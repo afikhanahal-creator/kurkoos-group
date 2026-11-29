@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react'
+import { createPortal } from 'react-dom'
 import { listLeads, updateLead, deleteLead, createLead, reorderRows, restoreLead, useSettings } from '../../lib/cms.js'
 import { reviewWaLink } from '../../lib/reviewRequest.js'
 import { channelLabel, channelColor } from '../../lib/attribution.js'
@@ -151,6 +152,8 @@ function StageMenu({ stageId, onChange }) {
       bottom: goUp ? Math.round(window.innerHeight - r.top + 4) + 'px' : 'auto',
       minWidth: Math.max(r.width, 152) + 'px',
       zIndex: 400,
+      // the menu lives on <body>, outside the admin's theme: carry its colours over (dark mode)
+      ...Object.fromEntries(['--adm-surface', '--adm-border', '--adm-ink', '--adm-bg'].map((v) => [v, getComputedStyle(btnRef.current).getPropertyValue(v)]).filter(([, x]) => x && x.trim())),
     })
     setOpen(true)
   }
@@ -160,8 +163,11 @@ function StageMenu({ stageId, onChange }) {
     const close = (e) => {
       if (!popRef.current?.contains(e.target) && !btnRef.current?.contains(e.target)) setOpen(false)
     }
+    const shut = () => setOpen(false)
     document.addEventListener('mousedown', close)
-    return () => document.removeEventListener('mousedown', close)
+    window.addEventListener('scroll', shut, true)
+    window.addEventListener('resize', shut)
+    return () => { document.removeEventListener('mousedown', close); window.removeEventListener('scroll', shut, true); window.removeEventListener('resize', shut) }
   }, [open])
 
   return (
@@ -174,8 +180,11 @@ function StageMenu({ stageId, onChange }) {
         <span className="adm-stage-btn__lbl">{st.label}</span>
         <IcChevron width={8} height={5} className="adm-stage-btn__chevron"/>
       </button>
-      {open && (
-        <div ref={popRef} className="adm-stage-popup" style={pos}>
+      {/* The menu is rendered on <body>, not inside the card: the card is draggable and lifts on hover (a transform),
+          which made a position:fixed menu inside it clip and sit under the board, so a click on a stage hit the board
+          and nothing was saved (29.11.2026). */}
+      {open && createPortal(
+        <div ref={popRef} className="adm-stage-popup" style={pos} dir="rtl">
           {STAGES.map((s) => (
             <button key={s.id} type="button" draggable="false"
               className={`adm-stage-popup__item${s.id === stageId ? ' is-active' : ''}`}
@@ -186,7 +195,8 @@ function StageMenu({ stageId, onChange }) {
               {s.id === stageId && <IcCheck width={11} height={11} style={{ marginInlineStart: 'auto', flexShrink: 0 }}/>}
             </button>
           ))}
-        </div>
+        </div>,
+        document.body
       )}
     </>
   )

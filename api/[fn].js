@@ -69,9 +69,12 @@ async function financeOnly(req) {
   const url = String(process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '').replace(/\/$/, '')
   const key = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY
   if (!url || !key) return false
-  const r = await fetch(`${url}/rest/v1/rpc/fin_is_external`, { method: 'POST', headers: { apikey: key, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: '{}' }).catch(() => null)
-  if (!r || !r.ok) return false   // function not installed yet, or not a user token
-  return (await r.json().catch(() => false)) === true
+  // fin_is_external: a finance member who is not a finance admin; is_finance_only: a finance member (admins too) who is
+  // not on the site staff list (supabase/site_staff.sql). Either one keeps the account to /api/finance.
+  const ask = (fn) => fetch(`${url}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: key, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: '{}' })
+    .then((r) => (r.ok ? r.json() : false)).catch(() => false)   // function not installed yet, or not a user token
+  const [ext, only] = await Promise.all([ask('fin_is_external'), ask('is_finance_only')])
+  return ext === true || only === true
 }
 
 export default async function handler(req, res) {

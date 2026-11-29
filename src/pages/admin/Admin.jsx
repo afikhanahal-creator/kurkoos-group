@@ -118,11 +118,13 @@ const THEME_KEY = 'kurkoos-adm-theme'
 
 export default function Admin() {
   const session = useAuth()
-  // members of the finance system who are not admins never get the website admin (supabase/finance.sql)
+  // a finance member who is not on the site staff list (supabase/site_staff.sql is_finance_only, finance admins too) and
+  // a finance member who is not an admin (fin_is_external) never get the website admin, only /admin/finance
   const [financeOnly, setFinanceOnly] = useState(false)
   useEffect(() => {
     if (!session || !supabase) return
-    supabase.rpc('fin_is_external').then(({ data }) => setFinanceOnly(data === true), () => {})
+    Promise.all([supabase.rpc('fin_is_external'), supabase.rpc('is_finance_only')])
+      .then(([a, b]) => setFinanceOnly(a?.data === true || b?.data === true), () => {})
   }, [session])
   // ?tab=<id> opens a tab directly; ?embed=1 shows only that tab (the content engine embeds the inbox this way)
   const params = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : new URLSearchParams()

@@ -46,10 +46,12 @@ version, never an edit of an old one, and never from a news article (`docs/finan
 
 ## Who may change the site (site_staff)
 
-Sign-up is open, so a signed-in account is not an admin by itself. Only accounts in `public.site_staff` (or finance admins) can
+Sign-up is closed (2026-11-18), and a signed-in account is not an admin by itself. Only accounts in `public.site_staff` can
 change site tables, read leads, DMs and drafts, or upload and delete images. `supabase/site_staff.sql` adds RESTRICTIVE policies
 to every non-finance public table and to storage writes: re-run it after adding a site table. A new team member who edits the
 site needs one line: `insert into public.site_staff (user_id, email) select id, email from auth.users where email = '<email>';`
+A finance admin is not a website admin by that alone (owner, 2026-11-29): a finance member who is not on the list gets
+`/admin/finance` only (`is_finance_only()`, checked in `Admin.jsx` and in `api/[fn].js`).
 
 ## Videos: no white noise, ever
 

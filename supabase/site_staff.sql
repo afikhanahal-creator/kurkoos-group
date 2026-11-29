@@ -4,7 +4,7 @@
 -- "authenticated = admin" (e.g. `pages ALL true`, `leads ALL true`, storage `media` insert/delete).
 -- Anyone who registered an account could read every lead and change or delete pages and images.
 -- These RESTRICTIVE policies add one condition on top of every existing policy: the signed-in user must
--- be in public.site_staff (or be a finance admin). Anonymous visitors are not affected (the contact form,
+-- be in public.site_staff. Anonymous visitors are not affected (the contact form,
 -- the newsletter form and public page reads keep working), and the server's service role bypasses RLS.
 --
 -- Safe to re-run. Run it again after adding a site table (it covers every public table that is not fin_*).
@@ -29,13 +29,26 @@ returns boolean
 language sql stable security definer
 set search_path = public
 as $$
-  select auth.uid() is not null and (
-    exists (select 1 from public.site_staff s where s.user_id = auth.uid())
-    or exists (select 1 from public.fin_members m where m.user_id = auth.uid() and m.active and m.role = 'admin')
-  )
+  -- only the list: a finance admin is not a website admin by that alone (owner, 29.11.2026: Yaacov manages the finance
+  -- system only). Website access is given by adding the person to site_staff.
+  select auth.uid() is not null and exists (select 1 from public.site_staff s where s.user_id = auth.uid())
 $$;
 revoke all on function public.is_site_staff() from public;
 grant execute on function public.is_site_staff() to anon, authenticated;
+
+-- "finance only": a finance member (any role, admins too) who is not on the site staff list. The website admin screen
+-- (src/pages/admin/Admin.jsx) and the API gateway (api/[fn].js) send such an account to /admin/finance only.
+create or replace function public.is_finance_only()
+returns boolean
+language sql stable security definer
+set search_path = public
+as $$
+  select auth.uid() is not null
+    and exists (select 1 from public.fin_members m where m.user_id = auth.uid() and m.active)
+    and not exists (select 1 from public.site_staff s where s.user_id = auth.uid())
+$$;
+revoke all on function public.is_finance_only() from public;
+grant execute on function public.is_finance_only() to anon, authenticated;
 
 -- Every public table except the finance tables (they have their own role checks) and site_staff itself.
 do $$

@@ -1,0 +1,93 @@
+<!--
+  The invitation a new member of Kurkoos Finance receives (Supabase Auth sends it; server/finance.js action "invite").
+  Where it goes: Supabase dashboard › Authentication › Emails › Templates › "Invite user".
+    Subject:  הוזמנתם ל-Kurkoos Finance, מערכת הכספים של קבוצת קורקוס
+    Body:     this file, as is.
+  Supabase fills {{ .ConfirmationURL }} (the sign-in link), {{ .Email }} and {{ .Data.full_name }} (the name given in "הזמנת משתמש").
+  Every cell carries dir="rtl" and text-align:right of its own: Gmail and Outlook drop <body> styles.
+-->
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="supported-color-schemes" content="light">
+<title>הוזמנתם ל-Kurkoos Finance</title>
+</head>
+<body style="margin:0;padding:0;background:#eef1f4;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#eef1f4;">
+  <tr><td align="center" style="padding:32px 14px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;background:#ffffff;border-radius:16px;border:1px solid #dde3e9;">
+
+      <!-- the letterhead -->
+      <tr><td dir="rtl" style="background:#07293a;border-radius:16px 16px 0 0;padding:26px 32px;text-align:right;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+          <td dir="rtl" valign="middle" style="text-align:right;font-family:Arial,Helvetica,sans-serif;">
+            <div style="font-size:21px;line-height:26px;font-weight:bold;color:#ffffff;">Kurkoos Finance</div>
+            <div style="font-size:14px;line-height:20px;color:#b9d0dc;padding-top:2px;">מערכת הכספים של קבוצת קורקוס</div>
+          </td>
+          <td width="64" valign="middle" style="text-align:left;"><img src="https://www.kurkoos-group.co.il/finance/email-logo-white.png" width="44" height="52" alt="קבוצת קורקוס" style="display:block;border:0;"></td>
+        </tr></table>
+      </td></tr>
+
+      <!-- the greeting and what this is -->
+      <tr><td dir="rtl" style="padding:34px 32px 6px;text-align:right;font-family:Arial,Helvetica,sans-serif;color:#1f2a33;">
+        <div style="font-size:24px;line-height:32px;font-weight:bold;color:#07293a;">שלום {{ .Data.full_name }},</div>
+        <div style="font-size:16px;line-height:26px;padding-top:10px;color:#3a4651;">הוזמנתם להצטרף למערכת הכספים של קבוצת קורקוס. כאן מרוכזות כל החשבוניות והקבלות של הקבוצה, במקום אחד.</div>
+      </td></tr>
+
+      <!-- the one action -->
+      <tr><td align="center" style="padding:26px 32px 8px;">
+        <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+          <td align="center" bgcolor="#105572" style="border-radius:10px;">
+            <a href="{{ .ConfirmationURL }}" target="_blank" style="display:inline-block;padding:16px 44px;font-family:Arial,Helvetica,sans-serif;font-size:18px;line-height:22px;font-weight:bold;color:#ffffff;text-decoration:none;border-radius:10px;">כניסה למערכת</a>
+          </td>
+        </tr></table>
+      </td></tr>
+      <tr><td dir="rtl" align="center" style="padding:6px 32px 0;text-align:center;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:20px;color:#6b7680;">הקישור אישי, ובתוקף 24 שעות</td></tr>
+
+      <!-- three steps -->
+      <tr><td dir="rtl" style="padding:30px 32px 4px;text-align:right;font-family:Arial,Helvetica,sans-serif;">
+        <div style="font-size:15px;line-height:22px;font-weight:bold;color:#07293a;padding-bottom:12px;">איך מתחברים, בשלושה צעדים</div>
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+          <tr>
+            <td width="34" valign="top" style="padding:0 0 14px;"><div style="width:26px;height:26px;border-radius:13px;background:#e3eef3;color:#105572;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:26px;font-weight:bold;text-align:center;">1</div></td>
+            <td dir="rtl" valign="top" style="padding:2px 0 14px;text-align:right;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:22px;color:#1f2a33;">לוחצים על <b>כניסה למערכת</b>.</td>
+          </tr>
+          <tr>
+            <td width="34" valign="top" style="padding:0 0 14px;"><div style="width:26px;height:26px;border-radius:13px;background:#e3eef3;color:#105572;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:26px;font-weight:bold;text-align:center;">2</div></td>
+            <td dir="rtl" valign="top" style="padding:2px 0 14px;text-align:right;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:22px;color:#1f2a33;">בוחרים סיסמה, לפחות 10 תווים.</td>
+          </tr>
+          <tr>
+            <td width="34" valign="top" style="padding:0 0 4px;"><div style="width:26px;height:26px;border-radius:13px;background:#e3eef3;color:#105572;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:26px;font-weight:bold;text-align:center;">3</div></td>
+            <td dir="rtl" valign="top" style="padding:2px 0 4px;text-align:right;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:22px;color:#1f2a33;">מהפעם הבאה נכנסים עם המייל והסיסמה בכתובת:<br><a href="https://www.kurkoos-group.co.il/admin/finance" style="color:#105572;font-weight:bold;text-decoration:none;white-space:nowrap;" dir="ltr">kurkoos-group.co.il/admin/finance</a></td>
+          </tr>
+        </table>
+      </td></tr>
+
+      <!-- the account -->
+      <tr><td dir="rtl" style="padding:22px 32px 0;text-align:right;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f5f7f9;border-radius:10px;"><tr>
+          <td dir="rtl" style="padding:14px 18px;text-align:right;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:21px;color:#3a4651;">
+            המשתמש שלכם<br><span dir="ltr" style="font-weight:bold;color:#07293a;font-size:15px;white-space:nowrap;">{{ .Email }}</span>
+          </td>
+        </tr></table>
+      </td></tr>
+
+      <!-- if the button does not open -->
+      <tr><td dir="rtl" style="padding:22px 32px 0;text-align:right;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:20px;color:#6b7680;">
+        הכפתור לא נפתח? מעתיקים את הקישור הזה לדפדפן:<br>
+        <a href="{{ .ConfirmationURL }}" dir="ltr" style="color:#105572;word-break:break-all;">{{ .ConfirmationURL }}</a>
+      </td></tr>
+
+      <!-- the footer -->
+      <tr><td dir="rtl" style="padding:28px 32px 26px;text-align:right;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:19px;color:#8a949c;">
+        <div style="border-top:1px solid #e6ebef;padding-top:16px;">לא ציפיתם להזמנה? אפשר להתעלם מהמייל, ושום חשבון לא ייפתח.<br>קבוצת קורקוס · הנגר 24, הוד השרון</div>
+      </td></tr>
+
+    </table>
+  </td></tr>
+</table>
+</body>
+</html>

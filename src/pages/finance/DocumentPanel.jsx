@@ -439,12 +439,14 @@ export default function DocumentPanel({ doc, onClose, onSaved, onDeleted, onPrev
                 <div className="fin-form__grid">
                   <h4 className="fin-form__sec fin-field--wide">ספק</h4>
                   {F({ k: 'supplier_name', wide: true })}
-                  {(supplierRow || doc.suggestions?.supplier) && (
+                  {supplierRow?.status === 'pending' ? (
+                    <NewSupplierCallout name={supplierRow.name} canApprove={can('edit')} onOpen={() => go(`/suppliers/${supplierRow.id}`)}
+                      onApprove={async () => { try { await api.saveRow('fin_suppliers', { id: supplierRow.id, status: 'active' }); await api.callServer('revalidate', { document_id: doc.id }).then((r) => r?.document && onSaved(r.document)).catch(() => {}); reload(); return true } catch (e) { setErr(e.message); return false } }} />
+                  ) : (supplierRow || doc.suggestions?.supplier) && (
                     <div className="fin-field--wide fin-supplier-link">
                       {supplierRow ? <>
                         <span>רשומת ספק: <button type="button" className="fin-link" onClick={() => go(`/suppliers/${supplierRow.id}`)}>{supplierRow.name}</button></span>
-                        {supplierRow.status === 'pending' ? <><Pill tone="warn">ספק חדש, ממתין לאישור</Pill>{can('edit') && <button type="button" className="fin-btn fin-btn--sm fin-btn--newsup" onClick={async () => { try { await api.saveRow('fin_suppliers', { id: supplierRow.id, status: 'active' }); await api.callServer('revalidate', { document_id: doc.id }).then((r) => r?.document && onSaved(r.document)).catch(() => {}); reload() } catch (e) { setErr(e.message) } }}><Icon name="check" size={15} /> אישור הספק</button>}</>
-                          : <Pill tone="ok">{doc.suggestions?.supplier?.match === 'id' ? 'זוהה לפי ח.פ' : doc.suggestions?.supplier?.match === 'name' ? 'זוהה לפי שם' : doc.suggestions?.supplier?.match === 'new' ? 'נוצר מהחשבונית' : 'מקושר'}</Pill>}
+                        <Pill tone="ok">{doc.suggestions?.supplier?.match === 'id' ? 'זוהה לפי ח.פ' : doc.suggestions?.supplier?.match === 'name' ? 'זוהה לפי שם' : doc.suggestions?.supplier?.match === 'new' ? 'נוצר מהחשבונית' : 'מקושר'}</Pill>
                       </> : <span className="fin-muted">לא נמצא ספק תואם</span>}
                     </div>
                   )}
@@ -630,4 +632,25 @@ function fmt(v, k, businesses, projects) {
   if (k === 'doc_type') return DOC_TYPE[v] || v
   if (k === 'status') return ({ review: 'לבדיקה', approved: 'מוכן לרו״ח', sent: 'נשלח לרו״ח', rejected: 'נדחה', duplicate: 'כפול', failed: 'שגיאה', processing: 'בעיבוד' })[v] || v
   return String(v)
+}
+
+// A supplier seen for the first time waits for a person: the document can't be approved before it. It has to be
+// impossible to miss, so it is its own card with a short attention pulse (three beats, then still).
+function NewSupplierCallout({ name, canApprove, onApprove, onOpen }) {
+  const [busy, setBusy] = useState(false)
+  const approve = async () => { setBusy(true); const ok = await onApprove(); if (!ok) setBusy(false) }
+  return (
+    <div className="fin-field--wide fin-newsup" role="status">
+      <span className="fin-newsup__icon" aria-hidden="true"><Icon name="alert" size={20} /></span>
+      <div className="fin-newsup__body">
+        <strong className="fin-newsup__title">ספק חדש, צריך אישור</strong>
+        <span className="fin-newsup__text">
+          <button type="button" className="fin-link" onClick={onOpen}>{name}</button> עוד לא מופיע ברשימת הספקים. אחרי האישור המסמך ייבדק שוב ויוכל לעבור לאישור.
+        </span>
+      </div>
+      {canApprove
+        ? <button type="button" className="fin-btn fin-btn--newsup fin-newsup__btn" onClick={approve} disabled={busy}><Icon name="check" size={16} /> {busy ? 'מאשר…' : 'אישור הספק'}</button>
+        : <span className="fin-muted fin-newsup__text">מנהל צריך לאשר את הספק</span>}
+    </div>
+  )
 }

@@ -219,11 +219,11 @@ export default function Users() {
 
   const send = async (e) => {
     e.preventDefault(); setBusy(true); setMsg('')
-    try { const r = await api.callServer('invite', invite); setInvite(null); setMsg(r.emailed ? `נשלחה הזמנה ל-${invite.email}` : `${invite.email} נוסף (כבר היה לו חשבון, הוא יכול להיכנס עם הסיסמה שלו)`); reload() } catch (e2) { setMsg(e2.message) } finally { setBusy(false) }
+    try { const r = await api.callServer('invite', invite); setInvite(null); setMsg(inviteSaid(r, invite.email)); reload() } catch (e2) { setMsg(e2.message) } finally { setBusy(false) }
   }
   const resend = async (m) => {
     setMsg('')
-    try { await api.callServer('invite', { email: m.email, full_name: m.full_name || '', role: m.role, business_ids: m.business_ids }); setMsg(`ההזמנה נשלחה שוב ל-${m.email}`) } catch (e) { setMsg(e.message) }
+    try { const r = await api.callServer('invite', { email: m.email, full_name: m.full_name || '', role: m.role, business_ids: m.business_ids }); setMsg(inviteSaid(r, m.email, true)) } catch (e) { setMsg(e.message) }
   }
   const save = async (e) => {
     e.preventDefault()
@@ -357,4 +357,11 @@ export default function Users() {
       )}
     </div>
   )
+}
+
+/* what really happened with the invitation mail, in words (a mail that didn't go out is never reported as sent) */
+function inviteSaid(r, email, again = false) {
+  if (!r?.emailed) return `${email} נוסף, אבל המייל לא נשלח${r?.mail_error ? `: ${r.mail_error}` : ''}`
+  if (r.existing) return `${email} נוסף. כבר יש לו חשבון, ונשלח אליו מייל שהוא יכול להיכנס עם הסיסמה שלו`
+  return again ? `ההזמנה נשלחה שוב ל-${email}` : `נשלחה הזמנה ל-${email}`
 }

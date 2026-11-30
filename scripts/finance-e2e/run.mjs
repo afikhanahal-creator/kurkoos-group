@@ -1200,6 +1200,16 @@ record('SEND', 'סינון לפי טווח תאריכים ושליחה לרו״�
   /אוקטובר|נובמבר/.test(months) && /\?/.test(midTitle) && preview === 2 && new RegExp(`${dayHe(RANGE[0])}.*${dayHe(RANGE[1])}`).test(chip) && inRange === Number(expectRange) && inRange > 0 && inRange < totalRows && !!mailS && mailS.to.includes('cpa@accountants.test') && mailS.attachments.length === withFiles + 2 && mailS.attachments[0].filename.endsWith('.xlsx') && mailS.attachments[1].filename.endsWith('.csv') && auditSend === '1' && cleared === totalRows && empSend.status === 403 && /נשלח/.test(sentNote),
   [calShot, rangeShot, sendShot])
 
+// ORDER: "כל המסמכים" opens on what arrived last, like the control center (a paper dated last month that came in today
+// used to sink between older documents, and looked missing)
+{
+  const newest = sql("select coalesce(supplier_name,file_name) from fin_documents where status not in ('archived','rejected') order by coalesce(email_date,created_at) desc, id desc limit 1")
+  await go('/documents'); await page.waitForTimeout(1200)
+  const firstRow = (await page.locator('tbody tr, .fin-dlist li, .fin-doccard').first().innerText().catch(() => '')).replace(/\s+/g, ' ')
+  const sortLabel = (await page.locator('.fin-docsort').innerText().catch(() => '')).replace(/\s+/g, ' ')
+  record('ORDER', 'כל המסמכים מתחיל במה שהגיע אחרון', 'השורה הראשונה היא המסמך שהגיע אחרון (כמו במרכז הבקרה), והמיון כתוב: "התקבלו לאחרונה"', `האחרון שהגיע: ${newest}; שורה ראשונה: ${firstRow.slice(0, 80)}; מיון: ${sortLabel}`, !!newest && firstRow.includes(newest.slice(0, 12)) && /התקבלו לאחרונה/.test(sortLabel), [await shot('docs-order')])
+}
+
 // =================== ORGANIZATION ===================
 await api(adminToken, { action: 'invite', email: 'pending@kurkoos.test', role: 'employee', full_name: 'מוזמן חדש' })
 await nav('הארגון ומשתמשים'); await page.reload(); await page.waitForSelector('.fin-member'); await page.waitForTimeout(1200)

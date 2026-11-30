@@ -26,6 +26,9 @@ export function explainFailure(e) {
   if (/overloaded|rate.?limit|529|429/i.test(m)) return 'שירות הקריאה עמוס כרגע'
   return m.slice(0, 200)
 }
+// the reading account cannot work until a person fixes it (no credit, a bad key): not the file's fault. An overload is
+// different: it passes by itself, and keeps the nightly retry with its attempts
+export const isOutage = (why) => /אין יתרה בחשבון Claude|מפתח Claude לא תקין/.test(String(why || ''))
 const isoDate = (s) => (/^\d{4}-\d{2}-\d{2}$/.test(String(s || '')) ? s : null)
 const digits = (s) => String(s || '').replace(/\D/g, '') || null
 const money = (v) => (typeof v === 'number' && Number.isFinite(v) ? Math.round(v * 100) / 100 : null)
@@ -386,8 +389,16 @@ export async function processStored(doc, runs, trigger = 'upload', started = Dat
     return settled?.document || saved
   } catch (e) {
     runs.ocr.stat.errors++
-    const retry = nextRetry(cur.failures)
     const why = explainFailure(e)
+    // the reading account was out (no credit, a bad key): not the file's fault, so it does not use up an
+    // attempt, and the guardian (guardian.js) reads it again within 20 minutes of the service answering
+    if (isOutage(why)) {
+      return await patch(`fin_documents?id=eq.${doc.id}`, {
+        status: 'failed', attempts: cur.attempts, failures: Math.max(0, (cur.failures || 1) - 1), stage: 'failed', stage_at: new Date().toISOString(), next_retry_at: new Date(Date.now() + 20 * 60_000).toISOString(), ...usageFields(x, cur),
+        issues: [{ level: 'error', code: 'ocr_waiting', field: null, message: `ממתין לקריאה: ${why}. המסמך נשמר, והמערכת תקרא אותו מעצמה ברגע שהשירות יחזור.` }],
+      })
+    }
+    const retry = nextRetry(cur.failures)
     return await patch(`fin_documents?id=eq.${doc.id}`, {
       status: 'failed', attempts: cur.attempts, failures: cur.failures, stage: retry ? 'failed' : 'dead', stage_at: new Date().toISOString(), next_retry_at: retry, ...usageFields(x, cur),
       issues: [{ level: 'error', code: 'ocr_failed', field: null, message: retry ? `הקריאה נכשלה (ניסיון ${cur.attempts}): ${why}. ניסיון נוסף אוטומטי בסריקת הלילה.` : `הקריאה נכשלה ${cur.failures} פעמים ברצף: ${why}. אפשר לנסות שוב ידנית או למלא את הפרטים.` }],

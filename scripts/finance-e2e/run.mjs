@@ -1647,6 +1647,45 @@ record('MOBILE11', 'טלפון: סקירה וסרגל ניווט תחתון', '�
     inFinance.length === 0 && flag.length > 0 && flag.every((x) => x === true) && /noindex/.test(robots) && /noindex/.test(adminHeaders['X-Robots-Tag'] || '') && adminHeaders['Referrer-Policy'] === 'no-referrer' && /Disallow: \/admin/.test(robotsTxt))
 }
 
+// =================== the guardian: nothing is missed ===================
+// A document that failed for lack of Claude credit is read again as soon as the service answers, without using up its
+// attempts; a waiting document missing its company or category gets them from the supplier's unanimous history; a mailbox
+// that stopped is reported to the managers once, not again within the day, and once more when it is solved.
+{
+  const tick = async () => (await fetch('http://127.0.0.1:5180/api/finance?action=scan-tick', { headers: { Authorization: 'Bearer test-cron' } }).then((r) => r.json()).catch((e) => ({ error: String(e) }))).guardian
+  const unthrottle = () => sql("update fin_settings set value = (case when jsonb_typeof(value) = 'string' then (value #>> '{}')::jsonb else value end) - 'at' where key='guardian_state'")
+  sql("delete from fin_settings where key='guardian_state'")
+  const emailsBefore = (await fetch(`${FAKES}/__log`).then((r) => r.json())).emails.length
+  // 1. no credit: two attempts already used, parked for tomorrow night
+  const victim = sql("select id from fin_documents where status='review' and file_path is not null and file_mime='application/pdf' and supplier_id is not null order by created_at limit 1")
+  sql(`update fin_documents set status='failed', failures=2, attempts=2, next_retry_at=now()+interval '14 hours', issues='[{"level":"error","code":"ocr_failed","message":"הקריאה נכשלה (ניסיון 2): אין יתרה בחשבון Claude (Anthropic). מנהל המערכת מוסיף קרדיט ב-console.anthropic.com"}]'::jsonb where id='${victim}'`)
+  // 2. a waiting document whose supplier's approved documents all share one company and one category, with both cleared
+  const fillable = sql("select d.id||'|'||d.supplier_id from fin_documents d where d.status='review' and d.supplier_id is not null and d.id <> '" + victim + "' and exists (select 1 from fin_documents a where a.supplier_id=d.supplier_id and a.status in ('approved','sent') and a.business_id is not null and a.category is not null) and (select count(distinct a.business_id)||'-'||count(distinct a.category) from fin_documents a where a.supplier_id=d.supplier_id and a.status in ('approved','sent'))='1-1' and not exists (select 1 from fin_documents a where a.supplier_id=d.supplier_id and a.status in ('approved','sent') and (a.business_id is null or a.category is null)) limit 1")
+  const [fillId, fillSup] = fillable.split('|')
+  const want = fillId ? sql(`select business_id||'|'||category from fin_documents where supplier_id='${fillSup}' and status in ('approved','sent') limit 1`) : ''
+  if (fillId) sql(`update fin_documents set business_id=null, category=null, category_id=null where id='${fillId}'`)
+  // 3. a mailbox in error
+  const box = sql("select id from fin_mailboxes where status <> 'revoked' order by created_at limit 1")
+  const boxWas = sql(`select status||'|'||coalesce(last_error,'') from fin_mailboxes where id='${box}'`)
+  sql(`update fin_mailboxes set status='error', last_error='invalid_grant' where id='${box}'`)
+  const g1 = await tick()
+  const v1 = sql(`select status||'|'||failures||'|'||coalesce(business_id::text,'')||'|'||coalesce(category,'') from fin_documents where id='${victim}'`)
+  const f1 = fillId ? sql(`select coalesce(business_id::text,'')||'|'||coalesce(category,'') from fin_documents where id='${fillId}'`) : ''
+  const mails1 = (await fetch(`${FAKES}/__log`).then((r) => r.json())).emails.slice(emailsBefore)
+  const run1 = sql("select agent||'|'||trigger||'|'||status from fin_agent_runs where trigger='guardian' order by started_at desc limit 1")
+  // the same problem twenty minutes later: no second message
+  unthrottle(); await tick()
+  const mails2 = (await fetch(`${FAKES}/__log`).then((r) => r.json())).emails.slice(emailsBefore)
+  // solved: one message that says so
+  sql(`update fin_mailboxes set status='${boxWas.split('|')[0]}', last_error=${boxWas.split('|')[1] ? `'${boxWas.split('|')[1].replace(/'/g, "''")}'` : 'null'}, last_success_at=now() where id='${box}'`)
+  unthrottle(); await tick()
+  const mails3 = (await fetch(`${FAKES}/__log`).then((r) => r.json())).emails.slice(emailsBefore)
+  const guardMails = mails1.filter((m) => /דורש טיפול/.test(m.subject || ''))
+  record('GUARD', 'סוכן הבקרה: לא מפספסים כלום', 'מסמך שנכשל כי לא הייתה יתרה, עם שני ניסיונות ותאריך ללילה הבא, נקרא מחדש בהרצה הבאה ולא נשאר "נכשל"; מסמך לאישור בלי חברה וקטגוריה מקבל אותן מההיסטוריה של הספק; תיבה בשגיאה נשלחת למנהלים במייל פעם אחת, לא שוב באותו יום, והודעה כשהיא נפתרת; הרצה נרשמת ביומן הסוכנים',
+    `נכשל: ${v1}; השלמה: ${f1} (מצופה ${want}); מיילים: ${mails1.length}/${mails2.length}/${mails3.length} ${guardMails.map((m) => m.subject).join(',')}; ריצה: ${run1}; תוצאה: ${JSON.stringify(g1 || {}).slice(0, 220)}`,
+    !/^failed/.test(v1) && Number(v1.split('|')[1]) < 2 && (!fillId || f1 === want) && guardMails.length === 1 && mails2.length === mails1.length && mails3.length === mails2.length + 1 && /^validation\|guardian\|/.test(run1))
+}
+
 // =================== the explainer video: after a sign-in and after a sign-out ===================
 {
   const want = (c) => c.addInitScript(() => { window.__finExplainer = true })   // automated browsers do not get it unless they ask
@@ -3642,7 +3681,7 @@ await page.getByRole('button', { name: 'מצב בהיר' }).click()
       && (tick1.sent || []).length === 1 && tick1.sent[0].sent === 2 && tick1.sent[0].failed === 0 && (tick2.sent || []).length === 0
       && mails.length === 1 && /בדיקת הוצאות/.test(mails[0].subject) && String(mails[0].to).includes('admin@kurkoos.test') && /סך ההוצאות/.test(mails[0].html || '') && was.length === 1 && was[0].to === `${sender[1]}@c.us` && /בדיקת הוצאות/.test(was[0].message)
       && test.sent === 1 && test.recipients === 1 && sched?.status === 'ok' && String(opened.html || '').includes('בדיקת הוצאות') && afterMorning === 0
-      && /יום שני, יום שלישי, יום רביעי/.test(daysPrev.subject || '') && !/יום ראשון|יום חמישי/.test(daysPrev.subject || '')
+      && ['יום שני', 'יום שלישי', 'יום רביעי'].every((d) => (daysPrev.subject || '').includes(d)) && !/יום ראשון|יום חמישי/.test(daysPrev.subject || '')   // listed in date order: on a Monday the week before reads Tue, Wed, Mon
       && kpis === 5 && /בדיקת הוצאות/.test(cardText) && histRows >= 2 && steps === 5 && week === 7 && /נמען/.test(blocked), [repShot])
 }
 

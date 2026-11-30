@@ -1210,6 +1210,41 @@ record('SEND', 'סינון לפי טווח תאריכים ושליחה לרו״�
   record('ORDER', 'כל המסמכים מתחיל במה שהגיע אחרון', 'השורה הראשונה היא המסמך שהגיע אחרון (כמו במרכז הבקרה), והמיון כתוב: "התקבלו לאחרונה"', `האחרון שהגיע: ${newest}; שורה ראשונה: ${firstRow.slice(0, 80)}; מיון: ${sortLabel}`, !!newest && firstRow.includes(newest.slice(0, 12)) && /התקבלו לאחרונה/.test(sortLabel), [await shot('docs-order')])
 }
 
+// CONSIST: every number that leads to another screen matches what that screen shows (src/pages/finance/queues.js). The sidebar
+// badges, the control center's lines and its latest documents, each clicked and compared with the list behind it.
+{
+  const rowsHere = async () => Number(await page.locator('[data-rows]').first().getAttribute('data-rows').catch(() => null) ?? 0)
+  const out = []
+  let ok = true
+  // sidebar badges
+  await go('/today'); await page.waitForTimeout(1200)
+  for (const [label, path, read] of [['חשבוניות חדשות', '/new', rowsHere], ['ממתינים לבדיקה', '/pending', rowsHere], ['השלמת פרטים', '/complete', async () => Number(await page.locator('[data-queue]').first().getAttribute('data-queue').catch(() => '0'))]]) {
+    const link = page.locator('.fin__nav a, .fin__nav button', { hasText: label }).first()
+    const badge = Number((await link.locator('.fin__badge').innerText().catch(() => '0')).replace(/\D/g, '') || 0)
+    await go(path); await page.waitForTimeout(900)
+    const there = await read()
+    out.push(`${label}: ${badge} → ${there}`); if (badge !== there) ok = false
+    await go('/today'); await page.waitForTimeout(600)
+  }
+  // the control center's lines
+  for (const sel of ['.fin-alertrow--warn', '.fin-alertrow:not(.fin-alertrow--warn)']) {
+    const row = page.locator(sel).first()
+    if (!(await row.count())) continue
+    const said = Number(((await row.innerText()).match(/\d+/) || ['1'])[0])
+    await row.click(); await page.waitForTimeout(1200)
+    const there = await rowsHere()
+    out.push(`${sel.includes('warn') ? 'סכומים לבדיקה' : 'דורשים טיפול'}: ${said} → ${there}`); if (said !== there) ok = false
+    await go('/today'); await page.waitForTimeout(800)
+  }
+  // the latest documents: the same documents, in the same order, at the top of "all documents"
+  const recent = (await page.locator('.fin-recent__main strong').allInnerTexts()).map((x) => x.trim()).filter(Boolean)
+  await go('/documents'); await page.waitForTimeout(1200)
+  const top = (await page.locator('tbody tr, .fin-dlist li, .fin-doccard').allInnerTexts()).slice(0, recent.length).map((x) => x.replace(/\s+/g, ' '))
+  const sameOrder = recent.length > 0 && recent.every((n, i) => (top[i] || '').includes(n.slice(0, 12)))
+  out.push(`אחרונים: ${sameOrder ? 'אותו סדר' : `שונה (${recent.slice(0, 3).join(', ')} / ${top.slice(0, 3).map((x) => x.slice(0, 20)).join(', ')})`}`); if (!sameOrder) ok = false
+  record('CONSIST', 'כל מספר שמוביל למסך אחר תואם את מה שהמסך מציג', 'מונה בתפריט, שורה במרכז הבקרה והמסמכים האחרונים: אותו מספר ואותם מסמכים במסך שנפתח', out.join('; '), ok && out.length >= 5)
+}
+
 // =================== ORGANIZATION ===================
 await api(adminToken, { action: 'invite', email: 'pending@kurkoos.test', role: 'employee', full_name: 'מוזמן חדש' })
 await nav('הארגון ומשתמשים'); await page.reload(); await page.waitForSelector('.fin-member'); await page.waitForTimeout(1200)

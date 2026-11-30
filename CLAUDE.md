@@ -41,6 +41,11 @@ re-run `supabase/finance.sql` after adding a site table (it adds RESTRICTIVE pol
 `FINANCE_ONLY_OK` check in `api/[fn].js`. Run `scripts/finance-e2e` (docs/finance/TESTING.md) after changing the finance system.
 A change to the finance screens goes through `docs/finance/DESIGN-REVIEW-PROCESS.md`: its size sets the gates, and gate 4
 (`node scripts/finance-e2e/review.mjs` after `run.mjs`) must exit 0 before you ask the owner to merge.
+**One rule per queue, the same number everywhere** (owner, 2026-11-30: documents on the control center looked missing from
+"all documents"). A count or list that leads to another screen (a sidebar badge, a control-center line, a list tab, a page of its
+own) uses the predicate in `src/pages/finance/queues.js`, and the screen it opens lists with the same one; never write a second
+filter for "new", "pending", "incomplete", "problems", "numbers", "unassigned" or "ready". The control center and "all
+documents" both open on arrival order. A new number that links somewhere gets a line in the CONSIST scenario of `run.mjs`.
 Tax rules (VAT rate, allocation threshold, ceilings) live only in `src/pages/finance/taxRules.js`, as dated versions with a source: a change in the law is a new
 version, never an edit of an old one, and never from a news article (`docs/finance/TAX-RULES.md`). Run `node scripts/finance-tax-tests.mjs` after touching them.
 

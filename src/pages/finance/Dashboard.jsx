@@ -4,10 +4,10 @@ import CaptureReceipt from './CaptureReceipt.jsx'
 import { useFinance } from './FinanceApp.jsx'
 import { useSession } from './session.js'
 import * as api from './api.js'
-import { byDocDate, ago, date, docDate, hasError, money, monthLabel, shiftMonth, signedTotal, thisMonth, byArrival, reportPeriod, periodKindOf, readyNow, NOT_COUNTED, collectingSince, comparable } from './format.js'
+import { byDocDate, ago, date, docDate, money, monthLabel, shiftMonth, signedTotal, thisMonth, byArrival, reportPeriod, periodKindOf, NOT_COUNTED, collectingSince, comparable } from './format.js'
 import { ProviderLogo } from './logos.jsx'
 import Thumbnail from './Thumbnail.jsx'
-import { unsureNumbers } from './Documents.jsx'
+import { Q } from './queues.js'
 import { Icon, Pill, StatusPill, useAsync } from './ui.jsx'
 
 // The night collection runs at 00:23 UTC (vercel.json: 02:23 or 03:23 in Israel); shown in the viewer's local time
@@ -30,17 +30,16 @@ export default function Dashboard() {
   const [capture, setCapture] = useState(false)
 
   const m = useMemo(() => {
-    const week = Date.now() - 7 * 86400_000
     const today = new Date().toDateString()
     const live = documents.filter((d) => !['archived'].includes(d.status))
     return {
-      fresh: live.filter((d) => new Date(d.created_at).getTime() > week && ['review', 'processing', 'failed'].includes(d.status)).length,
-      review: live.filter((d) => d.status === 'review').length,
+      fresh: live.filter((d) => Q.fresh(d)).length,
+      review: live.filter(Q.pending).length,
       // ready for the accountant: approved, not sent, in the current reporting period
-      ready: live.filter((d) => readyNow(d, reportPeriod(periodKindOf(businesses)))),
+      ready: live.filter((d) => Q.ready(d, reportPeriod(periodKindOf(businesses)))),
       sent: live.filter((d) => d.status === 'sent' && d.exported_at && new Date(d.exported_at).getMonth() === new Date().getMonth()).length,
-      numbers: live.filter(unsureNumbers).length,
-      attention: live.filter((d) => d.status === 'failed' || d.status === 'duplicate' || (d.status === 'review' && hasError(d))).length,
+      numbers: live.filter(Q.numbers).length,
+      attention: live.filter(Q.problems).length,
       todayCount: documents.filter((d) => new Date(d.created_at).toDateString() === today).length,
       // the latest documents by the date printed on them (a paper of last month that was added today is not "latest")
       recent: [...live].sort(byArrival).slice(0, 8),

@@ -16,6 +16,7 @@ import { useResizableColumns } from './columns.js'
 import { PeekCard, DocPic } from './Peek.jsx'
 import DocumentPanel from './DocumentPanel.jsx'
 import Select from './Select.jsx'
+import { Q } from './queues.js'
 import DateRange, { sayRange } from './DateRange.jsx'
 import SendToAccountant from './SendToAccountant.jsx'
 import { moments } from './moments.js'
@@ -33,25 +34,17 @@ const TABS = [
   { id: 'rejected', label: 'נדחו' },
   { id: 'archived', label: 'ארכיון' },
 ]
-/* the reading is not sure of the amounts: they do not add up, the VAT rate does not fit the date, a second reading
-   disagreed, or the confidence of a sum is low. A person confirms them before the document counts as checked. */
-const NUM_CODES = ['sum', 'vat_rate', 'ai_disagree', 'unsure_amount']
-const NUM_FIELDS = ['total_amount', 'vat_amount', 'amount_before_vat']
-export const unsureNumbers = (d) => ['review', 'duplicate'].includes(d.status) && (
-  issuesOf(d).some((i) => NUM_CODES.includes(i.code) || (i.level === 'error' && NUM_FIELDS.includes(i.field)))
-  || NUM_FIELDS.some((k) => d[k] !== null && d[k] !== undefined && Number(d.field_confidence?.[k] ?? 1) < 0.7))
+export { unsureNumbers } from './queues.js'
+const TAB_Q = { new: Q.fresh, numbers: Q.numbers, unassigned: Q.unassigned, problems: Q.problems }
 const inTab = (d, tab) => {
   if (!tab) return !['rejected', 'archived'].includes(d.status)
-  if (tab === 'new') return new Date(d.created_at).getTime() > Date.now() - 7 * 86400_000 && ['review', 'processing', 'failed'].includes(d.status)
-  if (tab === 'numbers') return unsureNumbers(d)
-  if (tab === 'unassigned') return !d.business_id && !['rejected', 'archived', 'duplicate', 'processing', 'failed'].includes(d.status)
-  if (tab === 'problems') return ['failed', 'duplicate', 'processing'].includes(d.status) || hasError(d)
+  if (TAB_Q[tab]) return TAB_Q[tab](d)
   return d.status === tab
 }
 const PRESET = {
   all: { title: null, filter: () => true },
-  new: { title: 'חשבוניות חדשות', sub: 'מה שנאסף בשבעת הימים האחרונים ועוד לא אושר', filter: (d) => Date.now() - new Date(d.created_at).getTime() < 7 * 86400_000 && ['processing', 'review', 'failed', 'duplicate'].includes(d.status) },
-  pending: { title: 'ממתינים לאישור', sub: 'מסמכים שנקראו ומחכים לבדיקה של אדם. שום מסמך לא מאושר אוטומטית', filter: (d) => d.status === 'review' },
+  new: { title: 'חשבוניות חדשות', sub: 'מה שנאסף בשבעת הימים האחרונים ועוד לא אושר', filter: (d) => Q.fresh(d) },
+  pending: { title: 'ממתינים לאישור', sub: 'מסמכים שנקראו ומחכים לבדיקה של אדם. שום מסמך לא מאושר אוטומטית', filter: Q.pending },
 }
 const SORTS = {
   date: (d) => String(docDate(d)), supplier: (d) => d.supplier_name || '', total: (d) => Number(d.total_amount) || 0, vat: (d) => Number(d.vat_amount) || 0,
@@ -466,7 +459,7 @@ export default function Documents({ preset = 'all' }) {
       {/* cards and the list have no table head to tick: the same "all" lives in a bar above them */}
       {rows.length > 0 && (
         <div className={`fin-selall ${view === 'table' ? 'fin-selall--phone' : ''}`}>
-          <label><input type="checkbox" checked={allOn} ref={(el) => { if (el) el.indeterminate = !allOn && rows.some((d) => sel.has(d.id)) }} onChange={() => setSel(allOn ? new Set() : new Set(rows.map((d) => d.id)))} aria-label="בחירת כל המסמכים שברשימה" /> <span>{allOn ? 'ניקוי הבחירה' : `בחירת הכול (${rows.length.toLocaleString('he-IL')})`}</span></label>
+          <label><input type="checkbox" checked={allOn} ref={(el) => { if (el) el.indeterminate = !allOn && rows.some((d) => sel.has(d.id)) }} onChange={() => setSel(allOn ? new Set() : new Set(rows.map((d) => d.id)))} aria-label="בחירת כל המסמכים שברשימה" /> <span data-rows={rows.length}>{allOn ? 'ניקוי הבחירה' : `בחירת הכול (${rows.length.toLocaleString('he-IL')})`}</span></label>
           {sel.size > 0 && !allOn && <small>{sel.size.toLocaleString('he-IL')} נבחרו</small>}
         </div>
       )}

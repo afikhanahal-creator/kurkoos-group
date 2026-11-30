@@ -3,21 +3,13 @@ import { useFinance } from './FinanceApp.jsx'
 import * as api from './api.js'
 import { DOC_TYPE, dateTime } from './format.js'
 import DocPreview from './DocPreview.jsx'
+import { Q, missing } from './queues.js'
 import { Empty, Icon, PageHead, askConfirm } from './ui.jsx'
 
 // "השלמת פרטים": the documents a report cannot count properly yet, one at a time, with the file next to the one detail that is
 // missing. Each save goes straight to the document (and teaches the assignment for the supplier's next document).
-const need = (d) => {
-  const m = []
-  if (!d.supplier_name) m.push('supplier_name')
-  if (!d.doc_type || d.doc_type === 'other') m.push('doc_type')
-  if (!d.business_id) m.push('business_id')
-  if (!d.issue_date) m.push('issue_date')
-  if (d.total_amount == null || d.total_amount === '') m.push('total_amount')
-  if (!d.doc_number) m.push('doc_number')
-  return m
-}
-export const incomplete = (documents) => documents.filter((d) => d.status === 'review' && need(d).length)
+const need = missing
+export const incomplete = (documents) => documents.filter(Q.incomplete)
 const LABEL = { supplier_name: 'חסר ספק', doc_type: 'חסר סוג מסמך', business_id: 'חסר שיוך לחברה', project_id: 'פרויקט (לא חובה)', issue_date: 'חסר תאריך המסמך', total_amount: 'חסר סכום כולל', doc_number: 'חסר מספר מסמך' }
 const TYPES = ['invoice', 'invoice_receipt', 'receipt', 'credit', 'supplier_bill', 'payment_confirmation', 'proforma', 'quote']
 
@@ -90,7 +82,7 @@ export default function Complete() {
   }
 
   return (
-    <div className="fin-stack">
+    <div className="fin-stack" data-queue={queue.length}>
       <PageHead title="השלמת פרטים" sub="מסמכים שחסר בהם פרט לדוח: ספק, סוג, חברה, תאריך, סכום או מספר. ממלאים מול המסמך, אחד אחד" />
       {!doc ? (
         <Empty title={doneCount ? 'הכול הושלם' : 'אין מסמכים שחסר בהם פרט'} icon="check" action={<button type="button" className="fin-btn fin-btn--primary" onClick={() => go('/pending')}>למסמכים שממתינים לאישור</button>}>

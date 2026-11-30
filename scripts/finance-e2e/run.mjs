@@ -1008,6 +1008,11 @@ await page.getByRole('button', { name: 'שליחת הזמנה' }).click(); await
 const inviteNote = await page.locator('.fin-note').first().innerText().catch(() => '')
 const usersShot = await shot('24-users')
 const smtp = (await fetch(`${FAKES}/__log`).then((r) => r.json())).smtp
+const invMails = (await fetch(`${FAKES}/__log`).then((r) => r.json())).emails.filter((m) => /הוזמנתם ל-Kurkoos Finance/.test(m.subject || ''))
+const invMail = invMails.find((m) => [].concat(m.to).includes('cpa@accountants.test'))
+const invLink = /href="([^"]+\/verify\?[^"]+)"/.exec(invMail?.html || '')?.[1]?.replace(/&amp;/g, '&')
+const invHop = invLink ? await fetch(invLink, { redirect: 'manual' }) : null
+const invTo = invHop?.headers.get('location') || ''
 const accId = sql("select user_id from fin_members where email='cpa@accountants.test'")
 execSync(`curl -s -X PUT ${SB}/auth/v1/admin/users/${accId} -H "apikey: ${SERVICE}" -H "Authorization: Bearer ${SERVICE}" -H 'Content-Type: application/json' -d '{"password":"Acc0untant!x","email_confirm":true}'`)
 // an employee too (created as an account, then invited: the "already has an account" path)
@@ -1065,7 +1070,8 @@ const t13 = {
 const t13pass = ['sent', 'approved', 'approved,sent', 'sent,approved'].includes(t13.accountantSees)
 record('T13', 'משתמשים לא מורשים לא ניגשים לרשומות', 'רו״ח רואה רק מאושרים/מיוצאים, לא עורך, לא רואה לידים, לא קורא קבצים של מסמכים לא מאושרים; עובד רואה רק את שלו ולא מאשר; משתמש זר לא רואה כלום',
   JSON.stringify(t13), t13pass && t13.accountantEdit === '0 שורות' && t13.accountantLeads === '0 שורות' && t13.accountantApi === 403 && t13.accountantPrivateFile >= 400 && t13.employeeSees === 0 && t13.employeeApprove === '0 שורות' && t13.strangerSees === 0 && inv2.status === 200, [usersShot])
-record('INV', 'הזמנת משתמש במייל', 'נשלח מייל הזמנה (SMTP) והמשתמש נוסף עם תפקיד רו״ח', `${inviteNote}; מיילים ב-SMTP: ${smtp.length}; תפקיד: ${sql("select role from fin_members where email='cpa@accountants.test'")}`, smtp.length >= 1 && sql("select role from fin_members where email='cpa@accountants.test'") === 'accountant')
+const addedMail = (await fetch(`${FAKES}/__log`).then((r) => r.json())).emails.find((m) => /נוספתם ל-Kurkoos Finance/.test(m.subject || '') && [].concat(m.to).includes('worker@kurkoos.test'))
+record('INV', 'הזמנת משתמש במייל', 'המערכת שולחת את ההזמנה בעצמה (Resend, לא המייל המובנה של Supabase שמגיע רק לצוות הפרויקט): קישור כניסה אישי שמחבר ופותח את בחירת הסיסמה; למי שכבר יש חשבון נשלח "נוספתם" עם דף הכניסה', `${inviteNote}; מייל: ${invMail ? 'נשלח' : 'אין'}; קישור → ${invTo.replace(/access_token=[^&]+/, 'access_token=…').slice(0, 120)}; מי שכבר רשום: ${addedMail ? 'קיבל "נוספתם"' : 'לא קיבל'}; SMTP של Supabase: ${smtp.length}; תפקיד: ${sql("select role from fin_members where email='cpa@accountants.test'")}`, !!invMail && /dir="rtl"/.test(invMail.html || '') && /רואה|דנה/.test(invMail.html || '') && /access_token=/.test(invTo) && /type=invite/.test(invTo) && !!addedMail && sql("select role from fin_members where email='cpa@accountants.test'") === 'accountant')
 
 // =================== SECURITY CHECKS ON THE NEW INTAKE PATHS ===================
 {

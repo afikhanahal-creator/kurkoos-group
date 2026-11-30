@@ -638,21 +638,15 @@ export default async function handler(req, res) {
         const email = String(body.email || '').trim().toLowerCase()
         const role = body.role
         if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || !['admin', 'finance_manager', 'employee', 'accountant'].includes(role)) { res.status(400).json({ error: 'מייל או תפקיד לא תקינים' }); return }
-        const auth = (path, init) => fetch(`${env.sbUrl()}/auth/v1/${path}`, { ...init, headers: { apikey: env.sbKey(), Authorization: `Bearer ${env.sbKey()}`, 'Content-Type': 'application/json' } })
-        let uid = null
-        const r = await auth(`invite?redirect_to=${encodeURIComponent(`${origin(req)}/admin/finance`)}`, { method: 'POST', body: JSON.stringify({ email, data: { full_name: body.full_name || '' } }) })
-        const d = await r.json().catch(() => ({}))
-        if (r.ok) uid = d.id
-        else {
-          // already has an account: find it
-          const list = await auth(`admin/users?per_page=1000`, { method: 'GET' }).then((x) => x.json()).catch(() => ({}))
-          uid = (list.users || []).find((u) => String(u.email).toLowerCase() === email)?.id || null
-          if (!uid) { res.status(502).json({ error: d.msg || d.message || 'ההזמנה נכשלה' }); return }
-        }
+        // the system mails the invitation itself (server/finance/invite.js): Supabase's built-in mail reaches only its own team
+        const { sendInvite } = await import('./finance/invite.js')
+        const sent = await sendInvite({ email, fullName: body.full_name || '', redirectTo: `${origin(req)}/admin/finance` })
+        const uid = sent.uid
+        if (!uid) { res.status(502).json({ error: sent.error || 'ההזמנה נכשלה' }); return }
         const member = { user_id: uid, email, full_name: body.full_name || null, role, business_ids: Array.isArray(body.business_ids) && body.business_ids.length ? body.business_ids : null, active: true, invited_by: user.id }
         await sb('fin_members', { method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal', body: member })
-        await audit('member', uid, 'invited', { email, role, business_ids: member.business_ids }, user)
-        res.status(200).json({ ok: true, user_id: uid, emailed: r.ok })
+        await audit('member', uid, 'invited', { email, role, business_ids: member.business_ids, emailed: sent.emailed, via: sent.via || null }, user)
+        res.status(200).json({ ok: true, user_id: uid, emailed: sent.emailed, existing: sent.existing, mail_error: sent.emailed ? null : sent.error || null })
         return
       }
       case 'outbound-save': {

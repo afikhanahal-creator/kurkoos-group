@@ -3,7 +3,7 @@ import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { useFinance } from './FinanceApp.jsx'
 import * as api from './api.js'
-import { DOC_TYPE, SOURCE, date, docDate, hasError, issuesOf, money, nameOf, signedTotal, isFresh, reportPeriod, periodKindOf, inPeriod } from './format.js'
+import { DOC_TYPE, SOURCE, date, docDate, hasError, issuesOf, money, nameOf, signedTotal, isFresh, arrivedAt, reportPeriod, periodKindOf, inPeriod } from './format.js'
 import { makeZip, saveBlob } from './zip.js'
 import { Confidence, Empty, Icon, Modal, MoreMenu, PageHead, StatusPill, UploadZone, askConfirm, useAsync } from './ui.jsx'
 import ShareDialog from './ShareDialog.jsx'
@@ -55,7 +55,7 @@ const PRESET = {
 }
 const SORTS = {
   date: (d) => String(docDate(d)), supplier: (d) => d.supplier_name || '', total: (d) => Number(d.total_amount) || 0, vat: (d) => Number(d.vat_amount) || 0,
-  before: (d) => Number(d.amount_before_vat) || 0, conf: (d) => Number(d.confidence ?? -1), created: (d) => d.created_at, number: (d) => d.doc_number || '',
+  before: (d) => Number(d.amount_before_vat) || 0, conf: (d) => Number(d.confidence ?? -1), created: (d) => d.created_at, arrived: (d) => String(arrivedAt(d)), number: (d) => d.doc_number || '',
 }
 const EMPTY_F = { from: '', to: '', supplier: '', biz: '', project: '', cat: '', type: '', source: '', min: '', max: '' }
 const VIEW_KEY = 'fin-doc-view'
@@ -76,7 +76,7 @@ export default function Documents({ preset = 'all' }) {
   const [confirm, setConfirm] = useState(null)   // { label, run, count, skipped }
   const switchView = (v) => { setView(v); try { localStorage.setItem(VIEW_KEY, v) } catch { /* noop */ } }
   const [showFilters, setShowFilters] = useState(false)
-  const [sort, setSort] = useState(() => { try { if (params.get('ids') && JSON.parse(sessionStorage.getItem('fin-x-ids') || 'null')?.sort === 'chrono') return { key: 'date', dir: 1 } } catch { /* noop */ } return { key: 'date', dir: -1 } })
+  const [sort, setSort] = useState(() => { try { if (params.get('ids') && JSON.parse(sessionStorage.getItem('fin-x-ids') || 'null')?.sort === 'chrono') return { key: 'date', dir: 1 } } catch { /* noop */ } return { key: 'arrived', dir: -1 } })
   const [sel, setSel] = useState(() => new Set())
   const [busy, setBusy] = useState('')
   const [note, setNote] = useState('')
@@ -340,6 +340,16 @@ export default function Documents({ preset = 'all' }) {
           <input type="search" placeholder="ספק, מספר, חברה, פרויקט, קטגוריה, סכום…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="חיפוש מסמכים" />
         </label>
         <DateRange from={f.from} to={f.to} label={dateBy === 'received' ? 'תאריך קליטה' : 'תאריך המסמך'} by={dateBy} onBy={setDateBy} byOptions={[['doc', 'תאריך המסמך'], ['received', 'תאריך קליטה']]} onChange={(from, to) => setF((x) => ({ ...x, from, to }))} />
+        {/* the list opens on what arrived last, as the control center does: a paper dated last month that came in today
+            used to sink between older documents */}
+        <Select className="fin-docsort" aria-label="מיון" value={`${sort.key}:${sort.dir}`} onChange={(e) => { const [key, dir] = e.target.value.split(':'); setSort({ key, dir: Number(dir) }) }}>
+          <option value="arrived:-1">התקבלו לאחרונה</option>
+          <option value="date:-1">תאריך המסמך, מהחדש</option>
+          <option value="date:1">תאריך המסמך, מהישן</option>
+          <option value="total:-1">סכום, מהגבוה</option>
+          <option value="supplier:1">ספק, א–ת</option>
+          {!['arrived:-1', 'date:-1', 'date:1', 'total:-1', 'supplier:1'].includes(`${sort.key}:${sort.dir}`) && <option value={`${sort.key}:${sort.dir}`}>מיון לפי עמודה</option>}
+        </Select>
         <div className="fin-seg" role="group" aria-label="תצוגה">
           <button type="button" className={view === 'list' ? 'is-on' : ''} onClick={() => switchView('list')} aria-pressed={view === 'list'} title="רשימה"><Icon name="list" size={17} /><span className="fin-sr">רשימה</span></button>
           <button type="button" className={`fin-col-md ${view === 'table' ? 'is-on' : ''}`} onClick={() => switchView('table')} aria-pressed={view === 'table'} title="טבלה"><Icon name="table" size={17} /><span className="fin-sr">טבלה</span></button>

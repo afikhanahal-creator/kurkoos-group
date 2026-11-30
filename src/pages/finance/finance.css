@@ -5254,3 +5254,7 @@ button.fin-trend2__col:focus-visible { outline: 2px solid var(--ocean); outline-
 .fin[data-theme='dark'] .fin-newsup__text { color: #d9c9a3; }
 @media (max-width: 640px) { .fin-newsup { flex-wrap: wrap; } .fin-newsup__btn { flex: 1 1 100%; justify-content: center; } }
 @media (prefers-reduced-motion: reduce) { .fin-newsup, .fin-newsup__btn { animation: none; } }
+
+/* the documents list's order (Documents.jsx): beside the view switch, never wider than it needs */
+.fin-docsort { flex: none; min-width: 11.5rem; }
+@media (max-width: 760px) { .fin-docsort { flex: 1 1 100%; min-width: 0; order: 9; } }

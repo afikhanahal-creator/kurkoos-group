@@ -560,7 +560,7 @@ for (const [dirName, col] of Object.entries(COLUMNS)) {
           guides.map((g) => `<li><a href="${esc(g.to)}">${esc(g.label)}</a></li>`).join('') + `</ul>` +
           `<h2>בונים בית פרטי באזור</h2><ul>` +
           siblings.map((x) => `<li><a href="${esc(x.path)}">${esc(x.navLabel)}</a></li>`).join('') + `</ul>` +
-          `<p>טלפון 055-981-1814. רחוב הנגר 24, הוד השרון. <a href="/contact?topic=${esc(pg.topic || 'construction')}">השארת פרטים</a></p>`,
+          `<p>טלפון 055-981-1814. רחוב הנגר 24, הוד השרון. <a href="/contact#topic=${esc(pg.topic || 'construction')}">השארת פרטים</a></p>`,
       }))
     }
   }

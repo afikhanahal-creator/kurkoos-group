@@ -437,7 +437,7 @@ export default function Division() {
   /* פנייה מעמוד החטיבה: הטופס ב-/contact וגם הטופס בתחתית נפתחים על
      הנושא של החטיבה הזו, וה-src מסמן בלידים שהפנייה הגיעה מעמוד שירות */
   const topic = DIVISION_TOPIC[slug] || 'other'
-  const consultTo = `/contact?topic=${topic}&src=division`
+  const consultTo = `/contact#topic=${topic}&src=division`
   const consultLabel = slug === 'brokerage'
     ? L({ he: 'לשיחת ייעוץ', en: 'Talk to us' })
     : L({ he: 'לשיחת ייעוץ עם נציג', en: 'Talk to our team' })

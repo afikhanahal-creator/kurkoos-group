@@ -87,7 +87,7 @@ export default function ArticleCta({ column = 'yazamut' }) {
               וואטסאפ
             </a>
           )}
-          <Link to={`/contact?topic=${c.topic}&src=article`} className="btn art-cta__btn art-cta__btn--ghost" onClick={() => hit('form')}>
+          <Link to={`/contact#topic=${c.topic}&src=article`} className="btn art-cta__btn art-cta__btn--ghost" onClick={() => hit('form')}>
             השארת פרטים
           </Link>
         </div>

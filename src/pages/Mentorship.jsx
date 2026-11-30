@@ -91,7 +91,7 @@ const LOCAL = {
             {/* קביעת פגישה: הטופס נפתח עם "ליווי יזמים" כבר מסומן */}
             <div className="mentor-intro__cta mentor-intro__cta--desktop">
               <Link
-                to="/contact?topic=mentorship&src=mentorship"
+                to="/contact#topic=mentorship&src=mentorship"
                 className="btn btn--primary btn--lg mentor-intro__btn"
                 onClick={() => track('cta_click', { placement: 'mentor_intro' })}
               >
@@ -117,7 +117,7 @@ const LOCAL = {
             {/* במובייל הכפתור יושב כאן, מתחת לציטוט, במקום מעל התמונה */}
             <div className="mentor-intro__cta mentor-intro__cta--mobile">
               <Link
-                to="/contact?topic=mentorship&src=mentorship"
+                to="/contact#topic=mentorship&src=mentorship"
                 className="btn btn--primary btn--lg mentor-intro__btn"
                 onClick={() => track('cta_click', { placement: 'mentor_intro_mobile' })}
               >
@@ -319,7 +319,7 @@ const LOCAL = {
             </p>
             <div className="mentor-cta__actions">
               <Link
-                to="/contact?topic=mentorship&src=mentorship"
+                to="/contact#topic=mentorship&src=mentorship"
                 className="btn btn--primary btn--lg"
                 onClick={() => track('cta_click', { placement: 'mentor_bottom' })}
               >

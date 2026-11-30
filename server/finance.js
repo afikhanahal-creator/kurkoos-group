@@ -239,9 +239,12 @@ export default async function handler(req, res) {
       // new mail of the connected mailboxes (every 15 minutes) and email copies of documents already in the system (hourly)
       const collect = await quickCollectTick({ started }).catch((e) => ({ error: String(e.message || e).slice(0, 200) }))
       await duplicateSweepTick().catch(() => null)
+      // the guardian (every 20 minutes): recovers what failed because the reading service was out, fills a missing company or
+      // category from the supplier's history, and tells the managers what needs a person (server/finance/guardian.js)
+      const guardian = await import('./finance/guardian.js').then((g) => g.guardianTick({ origin: origin(req), started })).catch((e) => ({ error: String(e.message || e).slice(0, 200) }))
       // scheduled reports whose hour has come
       const reports = await import('./finance/reports.js').then((r) => r.reportsTick({ origin: origin(req) })).catch((e) => [{ error: String(e.message || e).slice(0, 200) }])
-      res.status(200).json({ ...(await scanTick({ trigger: 'scan', started })), drive, collect, reports })
+      res.status(200).json({ ...(await scanTick({ trigger: 'scan', started })), drive, collect, guardian, reports })
     } catch (e) { res.status(500).json({ error: String(e.message || e) }) }
     return
   }

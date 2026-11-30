@@ -9,7 +9,7 @@ import './ArticleCta.css'
    והקישור לעמוד השירות נשאר כאפשרות משנית.
    ============================================================ */
 
-export const contactHrefFor = (topic) => `/contact?topic=${topic}&src=article`
+export const contactHrefFor = (topic) => `/contact#topic=${topic}&src=article`
 
 export default function ArticleLeadCard({ column, topic, title, text, serviceTo, serviceLabel }) {
   const hit = (how) => track('article_cta', { column, how, place: 'body' })

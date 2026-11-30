@@ -19,7 +19,7 @@ export const BUILD_GUIDES = [
   { to: '/construction-supervision/mefakeach-bniya-bayit-prati', label: 'מה בודק מפקח בנייה' },
 ]
 
-export default function FaqCta({ to = '/contact?topic=construction&src=faq', placement = 'faq', guides = BUILD_GUIDES }) {
+export default function FaqCta({ to = '/contact#topic=construction&src=faq', placement = 'faq', guides = BUILD_GUIDES }) {
   const tel = String(site.contact?.phone || '').replace(/[^\d+]/g, '')
   const onForm = () => track('cta_click', { placement: `${placement}_form` })
   return (

@@ -80,7 +80,7 @@ export default function MentorGuideArticle() {
       <section className="section">
         <Reveal className="container yz-body">
           <p className="yz-lead">{article.excerpt}</p>
-          <ArticleBody article={article} contactHref="/contact?topic=mentorship&src=article" />
+          <ArticleBody article={article} contactHref="/contact#topic=mentorship&src=article" />
 
           {Array.isArray(article.tags) && article.tags.length > 0 && (
             <div className="yz-tags">

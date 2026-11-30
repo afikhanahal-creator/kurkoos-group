@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useI18n, useLocalized } from '../i18n/index.jsx'
 import heDict from '../i18n/he.js'
@@ -138,7 +138,15 @@ export default function ContactPage() {
   const { t } = useI18n()
   const L = useLocalized()
   const s = useSettings()
-  const [params] = useSearchParams()
+  const [search] = useSearchParams()
+  /* The site links to the form with the topic after "#" (/contact#topic=construction&src=faq): Google treats everything
+     after "#" as the same page, so these links no longer create "alternate page with canonical" URLs in Search Console
+     (30.11.2026). "?topic=" still works for older links and ads. */
+  const params = useMemo(() => {
+    const p = new URLSearchParams(search)
+    try { new URLSearchParams(window.location.hash.replace(/^#/, '')).forEach((v, k) => { if (!p.has(k)) p.set(k, v) }) } catch { /* noop */ }
+    return p
+  }, [search])
 
   const lf = useLeadForm({ form: 'contact_page', idPrefix: 'cpf' })
   const [topic, setTopic] = useState(TOPICS.includes(params.get('topic')) ? params.get('topic') : 'development')

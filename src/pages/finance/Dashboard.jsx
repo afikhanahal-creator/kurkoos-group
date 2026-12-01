@@ -4,7 +4,7 @@ import CaptureReceipt from './CaptureReceipt.jsx'
 import { useFinance } from './FinanceApp.jsx'
 import { useSession } from './session.js'
 import * as api from './api.js'
-import { byDocDate, ago, date, docDate, money, monthLabel, shiftMonth, signedTotal, thisMonth, byArrival, reportPeriod, periodKindOf, NOT_COUNTED, collectingSince, comparable } from './format.js'
+import { byDocDate, ago, date, docDate, money, monthLabel, shiftMonth, signedTotal, thisMonth, israelToday, byArrival, reportPeriod, periodKindOf, NOT_COUNTED, collectingSince, comparable } from './format.js'
 import { ProviderLogo } from './logos.jsx'
 import Thumbnail from './Thumbnail.jsx'
 import { Q } from './queues.js'
@@ -30,17 +30,17 @@ export default function Dashboard() {
   const [capture, setCapture] = useState(false)
 
   const m = useMemo(() => {
-    const today = new Date().toDateString()
+    const today = israelToday()
     const live = documents.filter((d) => !['archived'].includes(d.status))
     return {
       fresh: live.filter((d) => Q.fresh(d)).length,
       review: live.filter(Q.pending).length,
       // ready for the accountant: approved, not sent, in the current reporting period
       ready: live.filter((d) => Q.ready(d, reportPeriod(periodKindOf(businesses)))),
-      sent: live.filter((d) => d.status === 'sent' && d.exported_at && new Date(d.exported_at).getMonth() === new Date().getMonth()).length,
+      sent: live.filter((d) => d.status === 'sent' && d.exported_at && thisMonth(d.exported_at) === thisMonth()).length,
       numbers: live.filter(Q.numbers).length,
       attention: live.filter(Q.problems).length,
-      todayCount: documents.filter((d) => new Date(d.created_at).toDateString() === today).length,
+      todayCount: documents.filter((d) => israelToday(d.created_at) === today).length,
       // the latest documents by the date printed on them (a paper of last month that was added today is not "latest")
       recent: [...live].sort(byArrival).slice(0, 8),
     }

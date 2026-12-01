@@ -83,9 +83,13 @@ export const arrivedAt = (d) => d.email_date || d.created_at || ''
 export const isFresh = (d) => ['upload', 'camera', 'whatsapp'].includes(d.source) && !d.email_date && Date.now() - new Date(d.created_at).getTime() < 30 * 60_000
 export const byArrival = (a, b) => String(arrivedAt(b)).localeCompare(String(arrivedAt(a))) || String(docDate(b)).localeCompare(String(docDate(a))) || String(b.id).localeCompare(String(a.id))
 export const byDocDate = (a, b) => String(docDate(b)).localeCompare(String(docDate(a))) || String(arrivedAt(b)).localeCompare(String(arrivedAt(a))) || String(b.id).localeCompare(String(a.id))
-export const docDate = (d) => d.issue_date || (d.email_date || d.created_at || '').slice(0, 10)
+// the printed date, else the day the mail arrived, else the day it came in: Israel's day (a mail at 01:00 on the 1st is the 1st)
+export const docDate = (d) => d.issue_date || israelDay(d.email_date || d.created_at) || ''
 export const period = (d) => d.accounting_period || monthKey(docDate(d))
-export const thisMonth = () => new Date().toISOString().slice(0, 7)
+/* "today" and "this month" are Israel's, at every hour: toISOString() is UTC, and between midnight and 2–3 am in Israel
+   it still said yesterday (and on the 1st, last month). Every screen and agent asks these two (finance-calendar-tests). */
+export const israelToday = (d = new Date()) => IL_DAY.format(d instanceof Date ? d : new Date(d))
+export const thisMonth = (d = new Date()) => israelToday(d).slice(0, 7)
 export const shiftMonth = (k, n) => { const d = new Date(`${k}-01T00:00:00Z`); d.setUTCMonth(d.getUTCMonth() + n); return d.toISOString().slice(0, 7) }
 
 const sign = (d) => (d.doc_type === 'credit' ? -1 : 1)
@@ -157,13 +161,20 @@ export const HE_MONTHS = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 
 export const escHtml = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 const IL_DAY = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem', year: 'numeric', month: '2-digit', day: '2-digit' })
 /* the calendar day in Israel of a moment (YYYY-MM-DD); '' for an empty or invalid time */
-export const israelDay = (t) => { const x = new Date(t || 0); return !t || Number.isNaN(x.getTime()) ? '' : IL_DAY.format(x) }
+const DAY_CACHE = new Map()   // docDate runs inside sorts: a stored timestamp is turned into its day once
+export const israelDay = (t) => {
+  if (!t) return ''
+  if (typeof t === 'string' && DAY_CACHE.has(t)) return DAY_CACHE.get(t)
+  const x = new Date(t); const v = Number.isNaN(x.getTime()) ? '' : IL_DAY.format(x)
+  if (typeof t === 'string') { if (DAY_CACHE.size > 50_000) DAY_CACHE.clear(); DAY_CACHE.set(t, v) }
+  return v
+}
 export const periodKindOf = (businesses = []) => {
   const live = businesses.filter((b) => b.active !== false && !b.archived_at)
   return live.length && live.every((b) => (b.report_settings?.vat_period || 'bimonthly') === 'monthly') ? 'monthly' : 'bimonthly'
 }
 /* the period that holds `day` (YYYY-MM-DD), moved by `shift` periods: { key, from, to, label, short } */
-export function reportPeriod(kind = 'bimonthly', shift = 0, day = new Date().toISOString().slice(0, 10)) {
+export function reportPeriod(kind = 'bimonthly', shift = 0, day = israelToday()) {
   const span = kind === 'monthly' ? 1 : 2
   const y0 = Number(day.slice(0, 4)); const m0 = Number(day.slice(5, 7)) - 1
   const start = Math.floor(m0 / span) * span + shift * span

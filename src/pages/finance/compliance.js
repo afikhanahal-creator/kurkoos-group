@@ -10,6 +10,7 @@
    decision. Every check names the rule and the rule's version it used, so an old document keeps its old answer. */
 import { ENGINE_VERSION, KINDS, ruleOn, ruleRef, RULES } from './taxRules.js'
 import { assessVat } from './vatRules.js'
+import { israelToday } from './format.js'
 
 export const LEVEL = { ok: ['ok', 'תקין'], info: ['info', 'לידיעה'], doubt: ['warn', 'ספק: לבדיקה'], error: ['bad', 'דורש תיקון'] }
 export const STATUS = {
@@ -52,7 +53,7 @@ export function kindOf(doc, ctx = {}) {
 
 /* ctx: { categories, documents, today, confirmed: { ruleId: {...} } } */
 export function assessCompliance(doc, ctx = {}) {
-  const today = ctx.today || new Date().toISOString().slice(0, 10)
+  const today = ctx.today || israelToday()
   const day = dayOf(doc)
   const a = ctx.vat || assessVat(doc, ctx)
   const total = num(doc.total_amount); const net = num(doc.amount_before_vat); const vat = num(doc.vat_amount)

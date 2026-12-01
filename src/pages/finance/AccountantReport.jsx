@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { DocPic } from './Peek.jsx'
 import { useFinance } from './FinanceApp.jsx'
 import * as api from './api.js'
-import { DOC_TYPE, date, dateTime, money, reportPeriod, periodKindOf } from './format.js'
+import { DOC_TYPE, date, dateTime, israelToday, money, reportPeriod, periodKindOf } from './format.js'
 import { useCompliance } from './Compliance.jsx'
 import { STATUS } from './compliance.js'
 import { STATUS_TAG, TYPE_TAG, accountantCsv, accountantHtml, accountantWorkbook, reportLine, reportName, reportSummary } from './accountantReport.js'
@@ -30,17 +30,17 @@ const NOT_SENT = (d) => d.status !== 'sent' && !d.sent_at && !d.exported_at
 const READY = (d) => ['approved', 'sent'].includes(d.status)
 const STATUS_LABEL = { ...Object.fromEntries(Object.entries(STATUS).map(([k, v]) => [k, v[1]])), partial: 'קיזוז חלקי' }
 const pad = (x) => String(x).padStart(2, '0')
-const isoOf = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 function periods(kind, now = new Date()) {
-  const y = now.getFullYear(); const m = now.getMonth()
+  // Israel's date, whatever the device's clock zone
+  const il = israelToday(now); const y = Number(il.slice(0, 4)); const m = Number(il.slice(5, 7)) - 1
   const name = (mm, yy) => new Date(yy, mm, 1).toLocaleDateString('he-IL', { month: 'long', year: 'numeric' })
   // the reporting period (two months, or one) comes first: a report to the accountant is per period of the VAT return
   const cur = reportPeriod(kind, 0); const prev = reportPeriod(kind, -1)
   return [
     { key: 'rp', label: 'תקופת הדיווח', hint: cur.label, from: cur.from, to: cur.to },
     { key: 'rpprev', label: 'התקופה הקודמת', hint: prev.label, from: prev.from, to: prev.to },
-    { key: 'this', label: 'החודש', hint: name(m, y), from: `${y}-${pad(m + 1)}-01`, to: isoOf(now) },
-    { key: 'year', label: 'השנה', hint: String(y), from: `${y}-01-01`, to: isoOf(now) },
+    { key: 'this', label: 'החודש', hint: name(m, y), from: `${y}-${pad(m + 1)}-01`, to: il },
+    { key: 'year', label: 'השנה', hint: String(y), from: `${y}-01-01`, to: il },
     { key: 'all', label: 'כל התקופות', hint: 'בלי סינון לפי תאריך', from: '', to: '' },
   ]
 }

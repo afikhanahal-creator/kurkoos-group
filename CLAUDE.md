@@ -46,6 +46,11 @@ A change to the finance screens goes through `docs/finance/DESIGN-REVIEW-PROCESS
 own) uses the predicate in `src/pages/finance/queues.js`, and the screen it opens lists with the same one; never write a second
 filter for "new", "pending", "incomplete", "problems", "numbers", "unassigned" or "ready". The control center and "all
 documents" both open on arrival order. A new number that links somewhere gets a line in the CONSIST scenario of `run.mjs`.
+**Dates are Israel's, at every hour** (owner, 2026-12-01: a mail said invoices "had not arrived this month" on the 1st). "Today" and
+"this month" come only from `israelToday()` / `thisMonth()` in `format.js` (never `toISOString().slice(…)` for a business date);
+"late" means past the supplier's usual day (`recurring.js`), never "a new month started"; e2e fixtures are dated with
+`fixture-day.mjs` (inside the current month, never in the future). `node scripts/finance-calendar-tests.mjs` asks every rule at
+every hour around each month change, the year change and both DST days; it runs inside `run.mjs` (CALENDAR).
 Tax rules (VAT rate, allocation threshold, ceilings) live only in `src/pages/finance/taxRules.js`, as dated versions with a source: a change in the law is a new
 version, never an edit of an old one, and never from a news article (`docs/finance/TAX-RULES.md`). Run `node scripts/finance-tax-tests.mjs` after touching them.
 

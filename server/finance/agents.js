@@ -264,7 +264,7 @@ export async function dailySummary({ origin = '', email = true } = {}) {
   const run = await agentRun('summary', 'cron')
   try {
     const data = await buildSummary()
-    const day = new Date().toISOString().slice(0, 10)
+    const day = (await import('../../src/pages/finance/format.js')).israelToday()
     let sentTo = []
     if (email) { const to = await managers(); const s = await sendMail(to, `דוח בוקר · ${data.review} לבדיקה · ${data.ready_to_export} מוכנים לרו״ח (${data.period?.label || ''})${data.failed_mailboxes.length ? ` · ${data.failed_mailboxes.length} תיבות עם תקלה` : ''}`, summaryHtml(data, origin)); if (s.sent) sentTo = to; run.stat.details.email = s }
     await sb('fin_summaries', { method: 'POST', body: { day, data, sent_to: sentTo }, prefer: 'resolution=merge-duplicates,return=minimal' })
@@ -292,15 +292,24 @@ export async function runDaily(origin) {
     return sendMail(await managers(), `תיבת מייל מנותקת · ${bad.map((b) => b.email).join(', ')}`, `<div dir="rtl">${bad.map((b) => `<p><b>${b.email}</b>: ${b.last_error || ''}</p>`).join('')}<p><a href="${origin}/admin/finance/mailboxes">לחיבור מחדש</a></p></div>`)
   }))
   out.push(await automation('missing_docs', async () => {
-    // regular suppliers (3 of the last 4 months) with nothing yet this month
-    const since = new Date(); since.setUTCMonth(since.getUTCMonth() - 4); since.setUTCDate(1)
-    const rows = (await sb(`fin_documents?issue_date=gte.${since.toISOString().slice(0, 10)}&status=in.(review,approved,sent)&select=supplier_name,accounting_period`)) || []
-    const now = new Date().toISOString().slice(0, 7)
-    const by = {}
-    for (const r of rows) if (r.supplier_name) (by[r.supplier_name] ||= new Set()).add(r.accounting_period)
-    const missing = Object.entries(by).filter(([, s]) => s.size >= 3 && !s.has(now)).map(([n]) => n)
-    if (missing.length) await sendMail(await managers(), `חסרות ${missing.length} חשבוניות קבועות החודש`, `<div dir="rtl"><p>לא הגיעה עדיין חשבונית החודש מ:</p><ul>${missing.map((m) => `<li>${m}</li>`).join('')}</ul></div>`)
-    return { missing }
+    // a regular supplier's invoice is late only after its usual day of the month has passed (src/pages/finance/recurring.js), and each
+    // late supplier is told once a month
+    const { lateRecurring, toTell, israelDay } = await import('../../src/pages/finance/recurring.js')
+    const today = israelDay()
+    const since = `${(() => { const d = new Date(`${today.slice(0, 7)}-01T00:00:00Z`); d.setUTCMonth(d.getUTCMonth() - 4); return d.toISOString().slice(0, 7) })()}-01`
+    const rows = (await sb(`fin_documents?issue_date=gte.${since}&status=in.(review,approved,sent,archived,duplicate)&select=supplier_name,issue_date`)) || []
+    const late = lateRecurring(rows, today)
+    const row = await one('fin_settings?key=eq.missing_docs_state&select=value').catch(() => null)
+    const { fresh, next } = toTell(late, row?.value, today)
+    if (fresh.length) {
+      const mon = (ym) => new Date(`${ym}-01T12:00:00Z`).toLocaleDateString('he-IL', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+      const items = fresh.map((x) => `<li style="margin:0 0 8px;"><b>${esc(x.name)}</b><br><span style="color:#6b7680;">בדרך כלל מגיעה עד ה-${x.usual} בחודש. החשבונית האחרונה שהגיעה: ${mon(x.lastMonth)}.</span></li>`).join('')
+      await sendMail(await managers(), fresh.length === 1 ? `חשבונית של ${fresh[0].name} מאחרת החודש` : `${fresh.length} חשבוניות קבועות מאחרות החודש`,
+        `<div dir="rtl" style="font-family:Arial,sans-serif;text-align:right;"><p>החשבונית של ${mon(today.slice(0, 7))} עוד לא הגיעה, אף שהמועד הרגיל שלה עבר:</p><ul style="padding-right:18px;">${items}</ul><p><a href="${origin}/admin/finance/documents">לרשימת המסמכים</a></p></div>`)
+    }
+    const saved = await patch('fin_settings?key=eq.missing_docs_state', { value: next, updated_at: new Date().toISOString() }).catch(() => null)
+    if (!saved || (Array.isArray(saved) && !saved.length)) await insert('fin_settings', { key: 'missing_docs_state', value: next }).catch(() => {})
+    return { late: late.map((x) => x.name), told: fresh.map((x) => x.name) }
   }))
   out.push(await automation('outbound', async () => { const { flushOutbound } = await import('./outbound.js'); return flushOutbound({ max: 200, started, budgetMs: 40_000, trigger: 'cron' }) }))
   out.push(await automation('cloud_sync', async () => { const { syncCloud } = await import('./cloud.js'); return syncCloud({ started, trigger: 'cron' }) }))
@@ -315,8 +324,8 @@ export async function runDaily(origin) {
   try { const { sweep } = await import('./remove.js'); out.push({ key: 'storage_sweep', result: await sweep({}) }) } catch (e) { out.push({ key: 'storage_sweep', error: String(e.message || e).slice(0, 200) }) }
 
   out.push(await automation('monthly_package', async () => {
-    const prev = new Date(); prev.setUTCDate(1); prev.setUTCMonth(prev.getUTCMonth() - 1)
-    const period = prev.toISOString().slice(0, 7)
+    const { israelToday, shiftMonth } = await import('../../src/pages/finance/format.js')
+    const period = shiftMonth(israelToday().slice(0, 7), -1)
     const ready = ((await sb(`fin_documents?accounting_period=eq.${period}&status=eq.approved&exported_at=is.null&select=id`)) || []).length
     const pending = ((await sb(`fin_documents?accounting_period=eq.${period}&status=in.(review,processing,failed)&select=id`)) || []).length
     await sendMail(await managers(), `חבילת ${period} לרו״ח: ${ready} מאושרים, ${pending} עוד לא נבדקו`, `<div dir="rtl"><p>${ready} מסמכים מאושרים מחודש ${period} מוכנים לייצוא, ו-${pending} עוד מחכים לבדיקה.</p><p><a href="${origin}/admin/finance/integrations">לייצוא</a></p></div>`)

@@ -5,6 +5,7 @@ import * as api from './api.js'
 import { counts, docDate, money, monthLabel, nameOf, period, shiftMonth, signedTotal, thisMonth } from './format.js'
 import { Empty, Icon, PageHead, Pill, askConfirm } from './ui.jsx'
 import Select from './Select.jsx'
+import { firstsOf, israelDay, monthState } from './recurring.js'
 
 // "הוצאות קבועות": suppliers whose invoice comes again and again. A person marks one document as fixed (here, or on the
 // document); from then on every document of that supplier is classified by itself (the trigger in finance.sql). The screen
@@ -45,11 +46,12 @@ export default function Fixed() {
     const last3 = full.slice(-3)
     const monthly = last3.length ? last3.reduce((a, b) => a + b, 0) / last3.length : values[11] || Number(r.expected_amount) || 0
     const yearly = values.reduce((a, b) => a + b, 0)
-    const usual = full.length >= 2                                    // it has a rhythm: a missing month means something
     const arrived = !!values[11]
+    // late only after its usual day of the month has passed (recurring.js), never just because a month started
+    const st = arrived ? { state: 'arrived' } : monthState(firstsOf(docs.map(docDate)), israelDay(), 2)
     const changed = arrived && monthly && Math.abs(values[11] - monthly) / Math.abs(monthly) > 0.2
     const since = docs.map((d) => period(d)).sort()[0]
-    return { r, docs, values, monthly, yearly, arrived, missing: usual && !arrived, changed, since }
+    return { r, docs, values, monthly, yearly, arrived, missing: st.state === 'late', waiting: st.state === 'waiting' ? st.due : null, changed, since }
   }).sort((a, b) => b.monthly - a.monthly), [list, documents, months, biz])
 
   // suppliers that look fixed and are not marked: a document in at least 3 of the last 4 finished months
@@ -92,7 +94,7 @@ export default function Fixed() {
               <div><dt>לחודש (ממוצע 3 חודשים)</dt><dd>{money(tot.monthly)}</dd></div>
               <div><dt>ב-12 החודשים האחרונים</dt><dd>{money(tot.yearly)}</dd></div>
               <div><dt>הוצאות קבועות</dt><dd>{rows.length}</dd></div>
-              <div className={missing.length ? 'is-bad' : ''}><dt>לא הגיעו ב{monthLabel(now).split(' ')[0]}</dt><dd>{missing.length}</dd></div>
+              <div className={missing.length ? 'is-bad' : ''}><dt>מאחרות ב{monthLabel(now).split(' ')[0]}</dt><dd>{missing.length}</dd></div>
             </dl>
           )}
           {!rows.length ? (
@@ -113,7 +115,7 @@ export default function Fixed() {
                       <td data-label="12 חודשים"><Spark values={x.values} months={months} expected={Number(x.r.expected_amount) || 0} /></td>
                       <td className="fin-num" data-label="לחודש"><strong>{money(x.monthly)}</strong></td>
                       <td className="fin-num" data-label="לשנה">{money(x.yearly)}</td>
-                      <td data-label="החודש">{x.missing ? <Pill tone="warn">עוד לא הגיעה</Pill> : x.changed ? <Pill tone="info">{money(x.values[11])}, שונה מהרגיל</Pill> : x.arrived ? <Pill tone="ok">הגיעה</Pill> : <Pill tone="muted">—</Pill>}</td>
+                      <td data-label="החודש">{x.missing ? <Pill tone="warn">מאחרת</Pill> : x.waiting ? <Pill tone="muted">צפויה עד ה-{x.waiting}</Pill> : x.changed ? <Pill tone="info">{money(x.values[11])}, שונה מהרגיל</Pill> : x.arrived ? <Pill tone="ok">הגיעה</Pill> : <Pill tone="muted">—</Pill>}</td>
                       <td className="fin-table__acts">{operate && <button type="button" className="fin-btn fin-btn--sm fin-btn--ghost" disabled={busy === x.r.id} onClick={() => stop(x)}>הפסקה</button>}</td>
                     </tr>
                   ))}

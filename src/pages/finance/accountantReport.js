@@ -6,7 +6,7 @@
    a negative line. A receipt that pays a tax invoice already in the system is listed, marked "not counted", and left out
    of every total, so the same money is never there twice. Amounts in another currency are shown in that currency and
    are not added to the shekel totals (the system holds no exchange rate). Pure functions: the browser builds the file. */
-import { DOC_TYPE, monthLabel } from './format.js'
+import { DOC_TYPE, israelToday, monthLabel } from './format.js'
 import { PAY_LABEL, payState } from './ledger.js'
 import { STATUS } from './compliance.js'
 import { ENGINE_VERSION } from './taxRules.js'
@@ -135,7 +135,7 @@ export function accountantWorkbook(lines, opts = {}) {
   const head = (h) => ({ v: h, bold: true, color: C.headText, fill: C.head, border: C.head, wrap: true })
   const tag = (v, pair) => (v === '' || v === null || v === undefined ? { v: '', ...base } : { v, bold: true, fill: pair[0], color: pair[1], border: C.line })
   const pctFmt = (v) => (Math.abs(v * 100 - Math.round(v * 100)) < 0.005 ? '0%' : '0.00%')
-  const today = opts.today || new Date().toISOString().slice(0, 10)
+  const today = opts.today || israelToday()
 
   // ---- 1. the report (and, when asked, the same sheet for each company) ----
   const typeList = [...new Set(Object.values(DOC_TYPE))]; const statusList = [...new Set(Object.values(STATUS_LABEL))]; const payList = Object.values(PAY_LABEL).filter((x) => x !== '—')
@@ -273,7 +273,7 @@ h1{color:#07293a;font-size:18px;margin:0 0 2px}h2{color:#07293a;font-size:13px;m
 table{border-collapse:collapse;width:100%}th{background:#0b3a5b;color:#fff;padding:5px 4px;text-align:right;font-weight:700}td{border:1px solid #d5dee8;padding:4px;text-align:right;vertical-align:top}
 tr:nth-child(even) td{background:#f1f7fb}td.n{text-align:right;white-space:nowrap}.chip{display:inline-block;padding:1px 6px;border-radius:999px;font-weight:700;white-space:nowrap}tfoot td{background:#e3edf5!important;font-weight:700}
 .note{color:#5b6b7a;margin-top:10px}thead{display:table-header-group}tr{break-inside:avoid}</style></head><body>
-<h1>${e(title)}</h1><p class="sub">הופק ב-${d(opts.today || new Date().toISOString().slice(0, 10))} · הסכומים בשקלים, כל רכישה פעם אחת · כלי בקרה והכנת חומר; אינו תחליף לאישור רואה החשבון</p>
+<h1>${e(title)}</h1><p class="sub">הופק ב-${d(opts.today || israelToday())} · הסכומים בשקלים, כל רכישה פעם אחת · כלי בקרה והכנת חומר; אינו תחליף לאישור רואה החשבון</p>
 <div class="figs">${figs.map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join('')}</div>
 <table><thead><tr>${['ספק', 'ח.פ / עוסק', 'מספר', 'סוג מסמך', 'קטגוריה', 'תאריך', 'לפני מע״מ', 'מע״מ', 'כולל מע״מ', 'מטבע', '% הכרה', 'מע״מ לקיזוז', 'סטטוס'].map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>
 ${lines.map((l) => `<tr><td>${e(l.supplier)}</td><td><bdi>${e(l.vatId)}</bdi></td><td><bdi>${e(l.number)}</bdi></td><td>${chip(l.type, TAG[TYPE_TAG[l.typeKey] || 'red'])}</td><td>${e(l.category)}</td><td>${d(l.date)}</td><td class="n">${m(l.net, l.cur)}</td><td class="n">${m(l.vat, l.cur)}</td><td class="n"><b>${m(l.total, l.cur)}</b></td><td>${e(CUR_LABEL[l.cur] || l.cur)}</td><td>${p(l.incPct)}</td><td class="n">${m(l.vatAllowed)}</td><td>${chip(l.status, TAG[STATUS_TAG[l.statusKey] || 'grey'])}</td></tr>`).join('')}

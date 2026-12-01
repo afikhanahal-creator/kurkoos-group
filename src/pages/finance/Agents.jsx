@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useFinance } from './FinanceApp.jsx'
 import * as api from './api.js'
-import { AGENTS, ago, dateTime } from './format.js'
+import { AGENTS, ago, dateTime, israelToday } from './format.js'
 import { Card, Icon, PageHead, Pill, useAsync } from './ui.jsx'
 import AiCost from './AiCost.jsx'
 
@@ -43,10 +43,10 @@ export default function Agents() {
     const lastOk = boxes.map((m) => m.last_success_at).filter(Boolean).sort().pop()
     const ocrRuns = list.filter((r) => r.agent === 'ocr')
     const lastOcr = ocrRuns[0]
-    const today = new Date().toDateString()
-    const month = new Date().toISOString().slice(0, 7)
-    const todays = documents.filter((d) => new Date(d.created_at).toDateString() === today)
-    const thisMonth = documents.filter((d) => String(d.processed_at || d.created_at).slice(0, 7) === month)
+    const today = israelToday()
+    const month = israelToday().slice(0, 7)
+    const todays = documents.filter((d) => israelToday(d.created_at) === today)
+    const thisMonth = documents.filter((d) => israelToday(d.processed_at || d.created_at).slice(0, 7) === month)
     const fresh = (t, h) => t && Date.now() - new Date(t).getTime() < h * 3600_000
     return {
       email: !boxes.length ? ['muted', 'לא מחובר', 'אין תיבה מחוברת'] : boxes.some((m) => m.status === 'error') ? ['attn', 'תקלה', `${boxes.filter((m) => m.status === 'error').length} תיבות צריכות חיבור מחדש`] : fresh(lastOk, 26) ? ['ok', 'פעיל', `נסרק ${ago(lastOk)}`] : ['warn', 'לא נסרק לאחרונה', lastOk ? `נסרק ${ago(lastOk)}` : 'עוד לא נסרק'],

@@ -12,6 +12,7 @@
    the VAT screen shows that mark. Nothing here files a report or approves a deduction on its own: a deduction counts
    as confirmed only for a document a person approved. */
 import { ruleOn, RULES as TAX } from './taxRules.js'
+import { israelToday } from './format.js'
 
 export const VAT_VERSION = '2026-11-14.2'
 
@@ -48,7 +49,7 @@ const NO_VAT_BODY = /(עיריי?ת|מועצה (מקומית|אזורית)|מש�
 
 /* ctx: { categories, today: 'YYYY-MM-DD', documents (optional, to link a credit note to its invoice) } */
 export function assessVat(doc, ctx = {}) {
-  const today = ctx.today || new Date().toISOString().slice(0, 10)
+  const today = ctx.today || israelToday()
   const day = dayOf(doc)
   const type = doc.doc_type || ''
   const total = num(doc.total_amount); const net = num(doc.amount_before_vat); const vatCol = num(doc.vat_amount)

@@ -5,11 +5,11 @@
    A change in the law is one new row here. */
 // the rates live in the one rules registry (src/pages/finance/taxRules.js); this list is that registry, in the shape the
 // checks below read
-import { INVOICE_TYPES } from '../../src/pages/finance/format.js'
+import { INVOICE_TYPES, israelToday } from '../../src/pages/finance/format.js'
 import { RULES as TAX, ruleOn } from '../../src/pages/finance/taxRules.js'
 export const VAT_RATES = TAX.vat_rate.versions.map((v) => ({ from: v.from, to: v.to, rate: v.value }))
 export const vatRateOn = (iso) => {
-  const d = /^\d{4}-\d{2}-\d{2}$/.test(String(iso || '')) ? iso : new Date().toISOString().slice(0, 10)
+  const d = /^\d{4}-\d{2}-\d{2}$/.test(String(iso || '')) ? iso : israelToday()
   return (ruleOn('vat_rate', d) || TAX.vat_rate.versions[TAX.vat_rate.versions.length - 1]).value
 }
 

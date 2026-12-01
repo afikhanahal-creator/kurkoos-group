@@ -4,6 +4,7 @@ import { useFinance } from './FinanceApp.jsx'
 import { openDocs } from './links.js'
 import { SOURCE, STATUS, claimableVat, collectingSince, comparable, counts, date, docDate, money, monthLabel, nameOf, period, shiftMonth, signedNet, signedTotal, thisMonth, toCsv, recentMonths } from './format.js'
 import { saveBlob } from './zip.js'
+import { endOf, firstsOf, israelDay, monthState } from './recurring.js'
 import { buildXlsx, XLSX_MIME } from './xlsx.js'
 import * as api from './api.js'
 
@@ -71,14 +72,13 @@ export default function Reports() {
         chart: 3,
       } }
       case 'missing': {
-        const by = {}
-        for (const d of scoped.filter(counts)) if (d.supplier_name) (by[d.supplier_name] ||= new Set()).add(period(d))
+        // late, not just "a new month": the supplier's usual day has passed (recurring.js); a month that ended is asked on its last day
+        const asOf = [israelDay(), endOf(to)].sort()[0]
+        const by = new Map()
+        for (const d of scoped.filter(counts)) if (d.supplier_name) (by.get(d.supplier_name) || by.set(d.supplier_name, []).get(d.supplier_name)).push(docDate(d))
         const rows = []
-        for (const [name, set] of Object.entries(by)) {
-          const prev = [1, 2, 3, 4].map((n) => shiftMonth(to, -n)).filter((m) => set.has(m)).length
-          if (prev >= 3 && !set.has(to)) rows.push([name, `${prev} מתוך 4 החודשים הקודמים`, monthLabel(to)])
-        }
-        return { head: ['ספק קבוע', 'הופיע ב-', 'חסר ל-'], rows, note: 'ספק שהגיעה ממנו חשבונית ב-3 לפחות מ-4 החודשים הקודמים, ולא בחודש הנבחר.' }
+        for (const [name, dates] of by) { const st = monthState(firstsOf(dates), asOf); if (st.state === 'late') rows.push([name, `בדרך כלל עד ה-${st.usual} בחודש`, monthLabel(to)]) }
+        return { head: ['ספק קבוע', 'מגיעה בדרך כלל', 'חסר ל-'], rows, note: 'ספק שהגיעה ממנו חשבונית ב-3 לפחות מ-4 החודשים הקודמים, והמועד הרגיל שלו בחודש הנבחר עבר (ועוד שלושה ימים) בלי חשבונית.' }
       }
       case 'unprocessed': {
         const old = Date.now() - 3 * 86400_000

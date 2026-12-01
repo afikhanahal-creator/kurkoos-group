@@ -139,7 +139,7 @@ for (const [id, [how, url]] of Object.entries(SEEN)) { const r = RULES[id]; r.so
 /* the version of a rule in force on a day (null when none: before the first version, or a rule not yet in force) */
 export function ruleOn(id, day) {
   const r = RULES[id]; if (!r) return null
-  const d = /^\d{4}-\d{2}-\d{2}/.test(String(day || '')) ? String(day).slice(0, 10) : new Date().toISOString().slice(0, 10)
+  const d = /^\d{4}-\d{2}-\d{2}/.test(String(day || '')) ? String(day).slice(0, 10) : new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(new Date())
   return r.versions.find((v) => d >= v.from && (!v.to || d <= v.to)) || null
 }
 /* what a check writes down: the rule, the version that applied on the document's date, and the source */

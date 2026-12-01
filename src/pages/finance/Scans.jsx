@@ -3,7 +3,7 @@ import { openIds } from './links.js'
 import DateField from './DateField.jsx'
 import { useFinance } from './FinanceApp.jsx'
 import * as api from './api.js'
-import { date, dateTime, INVOICE_TYPES } from './format.js'
+import { date, dateTime, INVOICE_TYPES, israelToday } from './format.js'
 import { ProviderLogo } from './logos.jsx'
 import { Empty, Field, Icon, Modal, Pill, PageHead, askConfirm } from './ui.jsx'
 
@@ -11,7 +11,7 @@ import { Empty, Field, Icon, Modal, Pill, PageHead, askConfirm } from './ui.jsx'
    mailbox over one period, week by week, records every message, and is "done" only after a completeness pass found
    nothing left (server/finance/scan.js). In production it runs every minute in the background; this screen also moves it
    on while it is open. */
-const today = () => new Date().toISOString().slice(0, 10)
+const today = () => israelToday()
 const back = (days) => new Date(Date.now() - days * 86400_000).toISOString().slice(0, 10)
 const PRESETS = [['30d', '30 יום', 30], ['3m', '3 חודשים', 91], ['6m', 'חצי שנה', 182], ['1y', 'שנה', 365], ['3y', '3 שנים', 1096], ['5y', '5 שנים', 1826], ['all', 'כל ההיסטוריה', null]]
 const STATE = {

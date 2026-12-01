@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useFinance } from './FinanceApp.jsx'
 import * as api from './api.js'
-import { DOC_TYPE, date, dateTime, money, monthLabel, nameOf } from './format.js'
+import { DOC_TYPE, date, dateTime, israelToday, money, monthLabel, nameOf } from './format.js'
 import { AREA, LEVEL, STATUS, auditCompliance } from './compliance.js'
 import { ENGINE_VERSION, RULES, SOURCE_KIND, WATCH, ruleOn, ruleState } from './taxRules.js'
 import { buildXlsx, XLSX_MIME } from './xlsx.js'
@@ -33,7 +33,7 @@ export default function Compliance() {
   const [busy, setBusy] = useState('')
   const [msg, setMsg] = useState(null)
   const [tab, setTab] = useState('docs')
-  const today = new Date().toISOString().slice(0, 10)
+  const today = israelToday()
   const periods = useMemo(() => [...new Set(audit.rows.map((x) => x.c.period).filter((p) => /^\d{4}-\d{2}$/.test(p)))].sort().reverse(), [audit])
   const scope = useMemo(() => audit.rows.filter((x) => !['excluded', 'reading'].includes(x.c.status) && (!biz || (biz === 'none' ? !x.doc.business_id : x.doc.business_id === biz)) && (!per || x.c.period === per)), [audit, biz, per])
   const t = useMemo(() => totalsOf(scope), [scope])

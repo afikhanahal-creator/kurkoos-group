@@ -19,8 +19,8 @@ export function validId(prefix8) {
 }
 export const IDS = { ronir: validId('51611111'), raita: validId('51622222'), metal: validId('51633333'), cast: validId('51644444'), granite: validId('51377777'), hasharon: validId('51366666'), iec: validId('52000046'), cafe: validId('51333333'), meta: validId('51577777'), office: validId('51488888'), soleh: validId('52000121'), henrietta: validId('51699999'), tambour: validId('52003187'), bezeq: validId('52003193'), paz: validId('51021605'), electra: validId('51345678'), ace: validId('52003841'), kurkoos: validId('51500000'), execution: validId('51500001') }
 
-const today = new Date()
-const iso = (daysAgo) => { const d = new Date(today); d.setDate(d.getDate() - daysAgo); return d.toISOString().slice(0, 10) }
+import { fixtureDay } from './fixture-day.mjs'
+const iso = (daysAgo) => fixtureDay(daysAgo)
 const D = { photo: iso(0), old: iso(150), wa: iso(1), tambour: iso(6), bezeq: iso(5), paz: iso(4), electra: iso(3), ace: iso(2), meta: iso(2), office: iso(1), bg: iso(1), soleh: iso(1) }
 
 const invoice = ({ supplier, id, title, number, date, lines, before, vat, total, customer, customerId, note = '' }) => `<!doctype html><html dir="rtl" lang="he"><head><meta charset="utf-8"><style>
@@ -73,7 +73,16 @@ await photo('receipt-photo.jpg', invoice({ supplier: 'חומרי בניין הש
 await browser.close()
 
 const H = { ronirInv: sha('ronir-inv.pdf'), ronirRcpt: sha('ronir-receipt.pdf'), raitaInv: sha('raita-inv.pdf'), cast1: sha('cast-1.pdf'), cast2: sha('cast-2.pdf'), quote: sha('quote-hs22.pdf'), second: sha('cafe-second.pdf'), dupExact: sha('cafe-dup-exact.pdf'), dupFuzzy: sha('cafe-dup-fuzzy.pdf'), flaky: sha('flaky.pdf'), old: sha('old-invoice.pdf'), wa: sha('wa-receipt.png'), meta: sha('meta-ads.pdf'), office: sha('office-depot.pdf'), bg: sha('benguryon-blocks.pdf'), soleh: sha('soleh-boneh.pdf'), tambour: sha('tambour-4521.pdf'), copy: sha('tambour-4521-copy.pdf'), bezeq: sha('bezeq-oct.pdf'), brochure: sha('brochure.pdf'), electra: sha('electra-778.pdf'), ace: sha('ace-receipt.png') }
-const at = (d, h = 9) => `${d}T0${h}:15:00Z`
+// a mail's time: its own day at h:15 UTC, as before; when the day was moved into this month (fixture-day.mjs) or the time
+// is still ahead, it is the start of that Israel day plus a few seconds, kept in the original order (older day first,
+// then by hour), so "the original arrived before the forwarded copy" stays true on the 1st of a month too
+const AGO = { tambour: 6, bezeq: 5, paz: 4, electra: 3, ace: 2, meta: 2, office: 1, bg: 1, soleh: 1, wa: 1, photo: 0, old: 150 }
+const ilMidnight = (day) => { const t = Date.parse(`${day}T00:00:00Z`); const h = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jerusalem', hour: '2-digit', hourCycle: 'h23' }).format(new Date(t))); return t - h * 3600_000 }
+const at = (key, h = 9) => {
+  const raw = `${fixtureDay(AGO[key], new Date(), { clamp: false })}T0${h}:15:00Z`
+  if (D[key] === raw.slice(0, 10) && Date.parse(raw) < Date.now() - 60_000) return raw
+  return new Date(ilMidnight(D[key]) + ((10 - Math.min(AGO[key], 10)) * 12 + h) * 1000).toISOString()
+}
 const fixtures = {
   answers: {
     [H.ronirInv]: answer({ supplier_name: 'מתכת הצפון', supplier_vat_id: IDS.metal, customer_name: 'רוניר בע״מ', customer_vat_id: IDS.ronir, doc_number: 'MT-301', issue_date: D.office, amount_before_vat: 1000, vat_amount: 180, total_amount: 1180, description: 'קורות פלדה', category: 'חומרי בניין' }),
@@ -121,14 +130,14 @@ const fixtures = {
   mailboxes: {
     'invoices@kurkoos.test': {
       messages: [
-        { id: 'm1', date: at(D.tambour), subject: 'חשבונית מס 4521 - טמבור', from: 'טמבור <billing@tambour.test>', text: 'מצורפת חשבונית', files: ['tambour-4521.pdf'] },
-        { id: 'm2', date: at(D.bezeq), subject: 'Your October statement is ready', from: 'Bezeq Business <noreply@bezeq.test>', text: 'Your statement is attached.', files: ['bezeq-oct.pdf'] },
-        { id: 'm3', date: at(D.bezeq, 8), subject: 'קטלוג סתיו - מבצעים', from: 'Garden Shop <news@garden.test>', text: 'ניוזלטר', files: ['brochure.pdf', 'quote-hs22.pdf'] },
-        { id: 'm4', date: at(D.paz), subject: 'קבלה על תדלוק', from: 'פז <receipts@paz.test>', html: '<div dir="rtl"><h2>פז חברת נפט בע״מ</h2><p>חשבונית מס/קבלה 7731-22</p><p>דלק 95, 52.4 ליטר</p><p>סה״כ לפני מע״מ 349.41, מע״מ 62.89</p><p><b>סה״כ 412.30 ₪</b>, שולם באשראי</p></div>' },
-        { id: 'm5', date: at(D.paz, 7), subject: 'Fwd: חשבונית מס 4521', from: 'יוסי <yossi@kurkoos.test>', text: 'שוב החשבונית', files: ['tambour-4521.pdf'] },
-        { id: 'm6', date: at(D.electra, 6), subject: 'העתק חשבונית 4521', from: 'טמבור <billing@tambour.test>', text: 'העתק', files: ['tambour-4521-copy.pdf'] },
-        { id: 'm0', date: at(D.old), subject: 'חשבונית חשמל', from: 'חברת החשמל <bills@iec.test>', text: 'מצורפת', files: ['old-invoice.pdf'] },
-        { id: 'm7', date: at(D.electra), subject: 'חשבון 778 עבודות חשמל', from: 'אלקטרה <office@electra.test>', text: 'מצורף', files: ['electra-778.pdf'] },
+        { id: 'm1', date: at('tambour'), subject: 'חשבונית מס 4521 - טמבור', from: 'טמבור <billing@tambour.test>', text: 'מצורפת חשבונית', files: ['tambour-4521.pdf'] },
+        { id: 'm2', date: at('bezeq'), subject: 'Your October statement is ready', from: 'Bezeq Business <noreply@bezeq.test>', text: 'Your statement is attached.', files: ['bezeq-oct.pdf'] },
+        { id: 'm3', date: at('bezeq', 8), subject: 'קטלוג סתיו - מבצעים', from: 'Garden Shop <news@garden.test>', text: 'ניוזלטר', files: ['brochure.pdf', 'quote-hs22.pdf'] },
+        { id: 'm4', date: at('paz'), subject: 'קבלה על תדלוק', from: 'פז <receipts@paz.test>', html: '<div dir="rtl"><h2>פז חברת נפט בע״מ</h2><p>חשבונית מס/קבלה 7731-22</p><p>דלק 95, 52.4 ליטר</p><p>סה״כ לפני מע״מ 349.41, מע״מ 62.89</p><p><b>סה״כ 412.30 ₪</b>, שולם באשראי</p></div>' },
+        { id: 'm5', date: at('paz', 7), subject: 'Fwd: חשבונית מס 4521', from: 'יוסי <yossi@kurkoos.test>', text: 'שוב החשבונית', files: ['tambour-4521.pdf'] },
+        { id: 'm6', date: at('electra', 6), subject: 'העתק חשבונית 4521', from: 'טמבור <billing@tambour.test>', text: 'העתק', files: ['tambour-4521-copy.pdf'] },
+        { id: 'm0', date: at('old'), subject: 'חשבונית חשמל', from: 'חברת החשמל <bills@iec.test>', text: 'מצורפת', files: ['old-invoice.pdf'] },
+        { id: 'm7', date: at('electra'), subject: 'חשבון 778 עבודות חשמל', from: 'אלקטרה <office@electra.test>', text: 'מצורף', files: ['electra-778.pdf'] },
       ],
     },
     'broken@kurkoos.test': { failing: true, messages: [] },

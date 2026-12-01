@@ -11,6 +11,7 @@ import { env, costOf } from './env.js'
 import { claudePost, claudeText } from './http.js'
 import { DOC_TYPE, docDate, HE_MONTHS, escHtml as esc, INVOICE_TYPES, NOT_COUNTED, counts, collectingSince, comparable } from '../../src/pages/finance/format.js'
 import { markLedger } from '../../src/pages/finance/ledger.js'
+import { lateRecurring } from '../../src/pages/finance/recurring.js'
 
 export const TEMPLATES = {
   morning: { name: 'דוח בוקר', hint: 'מה נאסף ב-24 השעות האחרונות, מה ממתין לבדיקה ומה מוכן לרו״ח בתקופת הדיווח', fixedPeriod: true },
@@ -25,7 +26,7 @@ export const FIELDS = {
   total_expenses: 'סך ההוצאות', docs_count: 'מספר המסמכים', invoices_count: 'מספר החשבוניות', pending_count: 'ממתינים לבדיקה',
   by_company_fin: 'טבלה: הוצאות לפי חברה', by_company_change: 'טבלה: שינוי מול התקופה הקודמת', by_company_docs: 'טבלה: מסמכים לפי חברה',
   by_category: 'טבלה: הוצאות לפי קטגוריה', top_expenses: 'טבלה: ההוצאות הגבוהות', by_type: 'טבלה: לפי סוג מסמך',
-  suspicious: 'חריגות וכפילויות אפשריות', pending: 'מה ממתין לטיפול', missing: 'ספקים קבועים שלא שלחו החודש', alerts: 'התראות',
+  suspicious: 'חריגות וכפילויות אפשריות', pending: 'מה ממתין לטיפול', missing: 'ספקים קבועים שמאחרים החודש', alerts: 'התראות',
 }
 export const PERIODS = { today: 'היום', yesterday: 'אתמול', last7: '7 הימים האחרונים', this_week: 'השבוע', prev_week: 'השבוע שעבר', this_month: 'החודש', prev_month: 'החודש שעבר', days: 'ימים בשבוע לבחירה', custom: 'טווח תאריכים' }
 export const TZS = ['Asia/Jerusalem', 'Europe/London', 'Europe/Berlin', 'America/New_York', 'UTC']
@@ -130,12 +131,8 @@ export function buildModel(report, { docs, businesses, today, since = collecting
     if (d.duplicate_state === 'suspected' && d.status === 'review') suspicious.push({ d, why: 'חשד לכפילות של מסמך קיים' })
     else if (!OUT.includes(d.status)) { const past = (bySupplier.get(d.supplier_name) || []).sort((a, b) => a - b); const med = past.length >= 3 ? past[Math.floor(past.length / 2)] : 0; if (med && ils(d) >= med * 3 && ils(d) - med >= 500) suspicious.push({ d, why: `גבוה פי ${Math.round(ils(d) / med)} מהרגיל אצל הספק (${nis(med)})` }) }
   }
-  // regular suppliers (3 of the last 4 months) with nothing yet this month
-  const monthNow = today.slice(0, 7); const seen = new Map()
-  for (const d of counted) if (d.supplier_name) (seen.get(d.supplier_name) || seen.set(d.supplier_name, new Set()).get(d.supplier_name)).add(day(d).slice(0, 7))
-  const last4 = [1, 2, 3, 4].map((i) => { const t = new Date(`${monthNow}-01T00:00:00Z`); t.setUTCMonth(t.getUTCMonth() - i); return t.toISOString().slice(0, 7) })
-  const missing = [...seen.entries()].filter(([, s]) => last4.filter((m) => s.has(m)).length >= 3 && !s.has(monthNow)).map(([n]) => n).sort((a, b) => a.localeCompare(b, 'he')).slice(0, 12)
-
+  // regular suppliers whose invoice of this month is late: past their usual day, not just a new month (recurring.js)
+  const missing = lateRecurring(counted.map((d) => ({ supplier_name: d.supplier_name, issue_date: day(d) })), today).map((x) => x.name).slice(0, 12)
   const alerts = []
   if (failed.length) alerts.push(`${failed.length === 1 ? 'מסמך אחד לא נקרא' : `${int(failed.length)} מסמכים לא נקראו`} ומחכים לקריאה חוזרת או להשלמה ידנית`)
   if (lacking.length) alerts.push(`${lacking.length === 1 ? 'למסמך אחד חסרים פרטים' : `ל-${int(lacking.length)} מסמכים חסרים פרטים`} (חברה, סכום, תאריך או מספר)`)
@@ -157,7 +154,7 @@ export function buildModel(report, { docs, businesses, today, since = collecting
     by_type: types.size && { title: 'לפי סוג מסמך', head: ['סוג מסמך', 'התקבלו'], rows: [...types.entries()].sort((a, b) => b[1] - a[1]).map(([k, v]) => [k, int(v)]) },
     suspicious: suspicious.length && { title: 'חריגות וכפילויות אפשריות', head: ['ספק', 'סכום', 'הסיבה'], rows: suspicious.slice(0, 8).map(({ d, why }) => [d.supplier_name || 'לא ידוע', nis(Math.abs(Number(d.total_amount) || 0)), why]) },
     pending: (waiting.length || failed.length) ? { title: 'מה ממתין לטיפול', head: ['מה', 'כמה'], rows: [['ממתינים לבדיקה ולאישור', int(waiting.length)], ['מתוכם חסרי פרטים', int(lacking.length)], ['הקריאה נכשלה', int(failed.length)]] } : null,
-    missing: missing.length && { title: 'ספקים קבועים שעוד לא שלחו החודש', head: ['ספק'], rows: missing.map((n) => [n]) },
+    missing: missing.length && { title: 'ספקים קבועים שהמועד הרגיל שלהם עבר ועוד לא שלחו', head: ['ספק'], rows: missing.map((n) => [n]) },
   }
   const CARDS = { daily: ['received', 'invoices_count', 'total_expenses', 'pending_count'], expenses: ['total_expenses', 'docs_count', 'top', 'change'], documents: ['received', 'processed', 'pending_count', 'failed'], executive: ['total_expenses', 'docs_count', 'pending_count', 'alerts'] }
   const fields = tpl === 'custom' ? (Array.isArray(report.fields) ? report.fields : []).filter((f) => FIELDS[f]) : null

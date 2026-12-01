@@ -1158,7 +1158,9 @@ record('SENDC', 'מרכז השליחה לרו״ח', 'מופיעים כל המס�
 // =================== DATE RANGE + SEND TO THE ACCOUNTANT ===================
 // the range is the fixtures' own days (tambour = 6 days before they were made … electra = 3 days before), not fixed dates:
 // fixed dates emptied the range on any day the fixtures were made later, and the send button stayed disabled
-const RANGE = [meta.D.tambour, meta.D.electra]
+// in the first days of a month the fixtures share the 1st (fixture-day.mjs): the range then starts three days before it,
+// so there are still two days inside it to preview
+const RANGE = meta.D.tambour < meta.D.electra ? [meta.D.tambour, meta.D.electra] : [new Date(Date.parse(`${meta.D.electra}T12:00:00Z`) - 3 * 86400_000).toISOString().slice(0, 10), meta.D.electra]
 const dayHe = (iso) => `${Number(iso.slice(8, 10))} ב${['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'][Number(iso.slice(5, 7)) - 1]}`
 const auditBefore = Number(sql("select count(*) from fin_audit where action='sent_to_accountant'"))
 await nav('כל המסמכים'); await page.waitForTimeout(600)
@@ -1197,7 +1199,7 @@ const cleared = await page.locator('.fin-table tbody tr').count()
 const empSend = await api(empToken, { action: 'send-to-accountant', ids: [sql("select id from fin_documents limit 1")], to: 'x@y.test' })
 record('SEND', 'סינון לפי טווח תאריכים ושליחה לרו״ח', 'לוח שנה של שני חודשים: לחיצה ראשונה מתחילה, השנייה מסיימת, הטווח מוצג מראש בריחוף; "החל" מסנן את הרשימה; "שליחה לרו״ח" שולחת מייל אחד עם כל הקבצים המקוריים וקובץ CSV; ניקוי מחזיר הכול; עובד לא יכול לשלוח',
   `חודשים: ${months}; אחרי לחיצה ראשונה: "${midTitle}"; תצוגה מקדימה: ${preview} ימים; צ׳יפ: "${chip}"; שורות: ${inRange}/${totalRows} (צפוי ${expectRange}), בסרגל: "${barCount}"; נמען מוצע: "${prefilled}"; מייל: ${mailS ? `"${mailS.subject}" אל ${mailS.to}, ${mailS.attachments.length} קבצים (${mailS.attachments.filter((a) => /\.csv$/.test(a.filename)).length} CSV, ${mailS.attachments.filter((a) => /\.xlsx$/.test(a.filename)).length} Excel)` : 'לא נשלח'}; הודעה: "${sentNote}"; יומן: ${auditSend}; אחרי ניקוי: ${cleared}; עובד: ${empSend.status}`,
-  /אוקטובר|נובמבר/.test(months) && /\?/.test(midTitle) && preview === 2 && new RegExp(`${dayHe(RANGE[0])}.*${dayHe(RANGE[1])}`).test(chip) && inRange === Number(expectRange) && inRange > 0 && inRange < totalRows && !!mailS && mailS.to.includes('cpa@accountants.test') && mailS.attachments.length === withFiles + 2 && mailS.attachments[0].filename.endsWith('.xlsx') && mailS.attachments[1].filename.endsWith('.csv') && auditSend === '1' && cleared === totalRows && empSend.status === 403 && /נשלח/.test(sentNote),
+  months.split(' | ').length === 2 && /\?/.test(midTitle) && preview === 2 && new RegExp(`${dayHe(RANGE[0])}.*${dayHe(RANGE[1])}`).test(chip) && inRange === Number(expectRange) && inRange > 0 && inRange < totalRows && !!mailS && mailS.to.includes('cpa@accountants.test') && mailS.attachments.length === withFiles + 2 && mailS.attachments[0].filename.endsWith('.xlsx') && mailS.attachments[1].filename.endsWith('.csv') && auditSend === '1' && cleared === totalRows && empSend.status === 403 && /נשלח/.test(sentNote),
   [calShot, rangeShot, sendShot])
 
 // ORDER: "כל המסמכים" opens on what arrived last, like the control center (a paper dated last month that came in today
@@ -1243,6 +1245,14 @@ record('SEND', 'סינון לפי טווח תאריכים ושליחה לרו״�
   const sameOrder = recent.length > 0 && recent.every((n, i) => (top[i] || '').includes(n.slice(0, 12)))
   out.push(`אחרונים: ${sameOrder ? 'אותו סדר' : `שונה (${recent.slice(0, 3).join(', ')} / ${top.slice(0, 3).map((x) => x.slice(0, 20)).join(', ')})`}`); if (!sameOrder) ok = false
   record('CONSIST', 'כל מספר שמוביל למסך אחר תואם את מה שהמסך מציג', 'מונה בתפריט, שורה במרכז הבקרה והמסמכים האחרונים: אותו מספר ואותם מסמכים במסך שנפתח', out.join('; '), ok && out.length >= 5)
+}
+
+// CALENDAR: every date rule at every hour around every month change, the year change and both DST days (fake clock), and
+// the "late invoice" rule. A date bug fails here, not in the managers' mail on the 1st of a month.
+{
+  const run = (f) => { try { return { ok: true, out: execSync(`node ${f}`, { cwd: new URL('../..', import.meta.url).pathname, encoding: 'utf8' }).trim().split('\n').pop() } } catch (e) { return { ok: false, out: String(e.stdout || e.message).trim().split('\n').slice(-3).join(' | ') } } }
+  const cal = run('scripts/finance-calendar-tests.mjs'); const rec = run('scripts/finance-recurring-tests.mjs')
+  record('CALENDAR', 'כללי התאריכים נכונים בכל שעה בכל מעבר חודש', 'היום והחודש לפי שעון ישראל, תקופות דיווח רציפות, ספק "מאחר" רק אחרי היום הרגיל שלו, מסמכי הבדיקה בתוך החודש: בכל שעה סביב כל מעבר חודש, מעבר שנה ושעון קיץ/חורף', `${cal.out}; ${rec.out}`, cal.ok && rec.ok)
 }
 
 // =================== ORGANIZATION ===================
@@ -1409,6 +1419,13 @@ const thisMonthKey = new Date().toISOString().slice(0, 7)
 await page.locator('.fin-rep__period', { hasText: /^החודש/ }).filter({ hasNotText: 'שעבר' }).click(); await page.waitForTimeout(300)
 await page.locator('.fin-rep__ready').getByText('לכלול אותם בכל זאת').click().catch(() => {})
 await page.getByRole('button', { name: /סינון נוסף/ }).click(); await page.getByText('רק מה שטרם הועבר לרואה החשבון').click(); await page.waitForTimeout(500)
+// the fixtures are dated a few days back: in the first days of a month they all belong to the month before, so the
+// test moves on to the reporting period, then the previous one, until the documents are there (it used to fail every 1st)
+for (const label of ['תקופת הדיווח', 'התקופה הקודמת']) {
+  if (await page.locator('.fin-rep__list > li').count()) break
+  await page.locator('.fin-rep__period', { hasText: label }).first().click(); await page.waitForTimeout(500)
+  await page.locator('.fin-rep__ready').getByText('לכלול אותם בכל זאת').click().catch(() => {}); await page.waitForTimeout(300)
+}
 const mRows = await page.locator('.fin-rep__list > li').count()
 const mPrev = await page.locator('.fin-rep__summary').innerText().catch(() => '')
 const expectMonth = String(mRows)

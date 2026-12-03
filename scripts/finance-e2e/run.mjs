@@ -1661,6 +1661,43 @@ record('EXEC', 'סקירה פיננסית למנכ״ל', 'נפתחת ראשונ�
   Math.abs(hero - (naive - 1180)) < 0.01 && /קבלות/.test(kpiTxt) && /מהן אישור לחשבונית/.test(kpiTxt) && coRows.some((r) => /רוניר/.test(r)) && coRows.some((r) => /ממתין לשיוך/.test(r)) && coPage.includes(`company=${ronir.id}`) && Math.abs(ronirHero - ronirExpect) < 0.01 && /רוניר/.test(coCard) && /מהוצאות הקבוצה/.test(coCard) && /רוניר/.test(keptAfterReload) && Math.abs(backToGroup - hero) < 0.01,
   [xShot, coDashShot])
 
+// UND: the document understood. The Ronir invoice tells what it is, sums its rows against the total, says the receipt R-77
+// pays it and why (the receipt prints MT-301), and suggests steps that only navigate; the electra bill breaks the contract
+// down. Same on a phone, with nothing wider than the screen. The rules themselves: scripts/finance-understand-tests.mjs.
+{
+  const run = (f) => { try { return { ok: true, out: execSync(`node ${f}`, { cwd: new URL('../..', import.meta.url).pathname, encoding: 'utf8' }).trim().split('\n').pop() } } catch (e) { return { ok: false, out: String(e.stdout || e.message).trim().split('\n').slice(-3).join(' | ') } } }
+  const rules = run('scripts/finance-understand-tests.mjs')
+  const invId = sql("select id from fin_documents where file_name='ronir-inv.pdf'"); const rcId = sql("select id from fin_documents where file_name='ronir-receipt.pdf'")
+  const stored = sql(`select coalesce(extraction->'understanding'->>'kind','-')||'|'||jsonb_array_length(coalesce(extraction->'understanding'->'line_items','[]'::jsonb)) from fin_documents where id='${invId}'`)
+  await go(`/documents/${invId}`); await page.waitForTimeout(1200)
+  const strip = await page.locator('.fin-und-strip').innerText().catch(() => '')
+  await page.locator('.fin-und-strip').click(); await page.waitForTimeout(500)
+  const und = await page.locator('.fin-und').innerText().catch(() => '')
+  const undShot = await shot('92b-understanding')
+  const relOk = /שולם, לפי/.test(und) && /R-77/.test(und) && /מפנה למספר MT-301/.test(und)
+  await page.locator('.fin-und__rel', { hasText: 'R-77' }).click(); await page.waitForTimeout(1000)
+  const toReceipt = page.url().endsWith(`/documents/${rcId}`)
+  await page.locator('.fin-panel').getByRole('tab', { name: 'הבנת המסמך' }).click().catch(() => {}); await page.waitForTimeout(400)
+  const rcUnd = await page.locator('.fin-und').innerText().catch(() => '')
+  const elId = sql("select id from fin_documents where file_name='electra-778.pdf'")
+  await go(`/documents/${elId}`); await page.waitForTimeout(1200)
+  await page.locator('.fin-panel').getByRole('tab', { name: 'הבנת המסמך' }).click(); await page.waitForTimeout(400)
+  const el = await page.locator('.fin-und').innerText().catch(() => '')
+  const elShot = await shot('92c-understanding-claim')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await go(`/documents/${invId}`); await page.waitForTimeout(1200)
+  await page.locator('.fin-panel').getByRole('tab', { name: 'הבנת המסמך' }).click(); await page.waitForTimeout(400)
+  const wide = await page.evaluate(() => [...document.querySelectorAll('.fin-und, .fin-und *')].filter((n) => !n.closest('.fin-und__table')).some((n) => n.getBoundingClientRect().right > window.innerWidth + 1 || n.getBoundingClientRect().left < -1))
+  const phoneShot = await shot('92d-understanding-phone')
+  await page.setViewportSize({ width: 1440, height: 900 })
+  // nothing was changed by opening it: the steps only navigate
+  const untouched = sql(`select status from fin_documents where id='${invId}'`)
+  record('UND', 'הבנת המסמך: מה המסמך, השורות, הקשרים והצעדים', 'חשבונית רוניר: סוג המסמך ותפקידו, סיכום, שורות שמסתכמות לסכום, "שולם לפי קבלה R-77" עם הסיבה (הקבלה מפנה ל-MT-301), צעדים שרק מנווטים; הקבלה מאשרת תשלום של החשבונית; חשבון אלקטרה מפרק את החוזה; בטלפון אין דבר רחב מהמסך; כללי ההבנה עוברים',
+    `נשמר: ${stored}; פס: ${strip.replace(/\s+/g, ' ').slice(0, 80)}; קשר: ${relOk}; לקבלה: ${toReceipt}; הקבלה: ${/מאשר תשלום של/.test(rcUnd)}; חוזה: ${/יתרת חוזה/.test(el) && /100,000/.test(el)}; טלפון רחב: ${wide}; סטטוס: ${untouched}; ${rules.out}`,
+    rules.ok && stored === 'tax_invoice|1' && /חשבונית מס/.test(strip) && /קורות פלדה/.test(und) && /מסתכם/.test(und) && /רכישת קורות פלדה/.test(und) && relOk && toReceipt && /מאשר תשלום של/.test(rcUnd) && /חשבון לפי חוזה/.test(el) && /יתרת חוזה/.test(el) && /100,000/.test(el) && !wide && untouched !== 'approved',
+    [undShot, elShot, phoneShot])
+}
+
 // the assistant: answers computed from the database, the same number as the overview
 await go('/assistant'); await page.waitForTimeout(600)
 await page.getByRole('button', { name: 'שליחה: כמה הוצאנו החודש בכל החברות?', exact: true }).click()

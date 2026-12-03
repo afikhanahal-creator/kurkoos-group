@@ -2,6 +2,7 @@
 // Claude is told never to guess: a field it cannot read stays empty with a low confidence.
 import { env, DOC_TYPES, costOf, usageOf, cachedSystem } from './env.js'
 import { claudePost, claudeText, FALLBACK_BETA } from './http.js'
+import { KIND_KEYS, REF_KINDS } from '../../src/pages/finance/understand.js'
 
 // what a document can be. The first group is kept as an expense; the second is skipped (no financial record)
 export const RELEVANT_CLASSES = ['tax_invoice', 'invoice_receipt', 'receipt', 'transaction_invoice', 'credit_note', 'supplier_bill', 'payment_confirmation']
@@ -23,10 +24,59 @@ const FIELDS = ['supplier_name', 'supplier_vat_id', 'doc_type', 'doc_number', 'i
 const num = { type: ['number', 'null'] }
 const str = (description) => ({ type: 'string', description })
 
+/* the deeper reading: what the document is for, its lines, a contractor's claim, what it refers to, what is missing.
+   Every value only as printed; null / empty when not printed. Checked by src/pages/finance/understand.js. */
+const numN = (description) => ({ type: ['number', 'null'], description })
+const UNDERSTANDING = {
+  type: 'object', additionalProperties: false,
+  required: ['kind', 'kind_confidence', 'purpose', 'summary', 'line_items', 'lines_are', 'discount_total', 'contract', 'payment_status', 'payment_evidence', 'payment_terms', 'references', 'project_hint', 'findings', 'missing', 'field_pages'],
+  properties: {
+    kind: { type: 'string', enum: KIND_KEYS, description: 'the exact kind of document. Use unknown when it is none of them; never force a near kind' },
+    kind_confidence: { type: 'number', description: '0 to 1' },
+    purpose: str('one Hebrew sentence: what this document is for in business terms (e.g. "דרישת תשלום חלקית על עבודות שלד שבוצעו באתר"); empty if unclear'),
+    summary: str('2 to 5 short Hebrew lines, separated by \\n, only facts printed on the document: what it is, from whom to whom, what for, the key sums, payment terms, anything unclear. No guesses'),
+    line_items: {
+      type: 'array', description: 'every row of the items table, in order, as printed (up to 60 rows). Empty when there is no items table',
+      items: {
+        type: 'object', additionalProperties: false, required: ['description', 'quantity', 'unit', 'unit_price', 'discount', 'total', 'page'],
+        properties: { description: str('as printed'), quantity: numN('as printed; null if not printed'), unit: str('יח׳ / מ״ר / מ״ק / טון / שעה …; empty if none'), unit_price: numN('as printed'), discount: numN('a discount on this row, positive; null if none'), total: numN('the row total as printed'), page: { type: ['integer', 'null'], description: 'page number, from 1' } },
+      },
+    },
+    lines_are: { type: 'string', enum: ['before_vat', 'including_vat', 'unknown'], description: 'whether the row totals are before or including VAT' },
+    discount_total: numN('a discount on the whole document, positive; null if none'),
+    contract: {
+      type: 'object', additionalProperties: false, description: 'for a contractor bill / payment claim / partial or cumulative bill; all null otherwise',
+      required: ['contract_value', 'previously_billed', 'previously_paid', 'this_claim', 'cumulative_billed', 'retention', 'advance_deduction', 'balance_due'],
+      properties: {
+        contract_value: numN('the original contract / order value, as printed'), previously_billed: numN('billed in earlier claims (חשבונות קודמים)'),
+        previously_paid: numN('already paid, as printed'), this_claim: numN('the amount of THIS claim / this bill'), cumulative_billed: numN('cumulative to date (מצטבר)'),
+        retention: numN('retention / עיכבון / ערבות ביצוע deducted'), advance_deduction: numN('advance payment deducted (קיזוז מקדמה)'), balance_due: numN('what is to be paid now (יתרה לתשלום / לתשלום)'),
+      },
+    },
+    payment_status: { type: 'string', enum: ['paid', 'unpaid', 'partial', 'unknown'], description: 'only from what is printed (a receipt, "שולם", a payment confirmation); unknown otherwise' },
+    payment_evidence: str('the printed words that show the payment status; empty if none'),
+    payment_terms: str('as printed, e.g. "שוטף + 30"; empty if none'),
+    references: {
+      type: 'array', description: 'other documents this one names by number: the invoice a receipt pays, the order or quote an invoice follows, the original of a credit note, a delivery note, a contract',
+      items: { type: 'object', additionalProperties: false, required: ['kind', 'number', 'note'], properties: { kind: { type: 'string', enum: REF_KINDS }, number: str('as printed'), note: str('the printed words around it; empty if none') } },
+    },
+    project_hint: str('a project name, site address, plot (גוש/חלקה) or job code printed on the document; empty if none'),
+    findings: {
+      type: 'array', description: 'things a bookkeeper should notice: a retention, an advance, "שולם במלואו", a handwritten change, two totals, a total that differs from the order. At most 5',
+      items: { type: 'object', additionalProperties: false, required: ['level', 'text'], properties: { level: { type: 'string', enum: ['info', 'warn'] }, text: str('one Hebrew sentence') } },
+    },
+    missing: { type: 'array', description: 'what a valid document of this kind should show and this one does not (e.g. "מספר עוסק של הספק", "תאריך"), in Hebrew', items: { type: 'string' } },
+    field_pages: {
+      type: 'object', additionalProperties: false, required: ['supplier_name', 'doc_number', 'issue_date', 'total_amount', 'vat_amount'],
+      properties: Object.fromEntries(['supplier_name', 'doc_number', 'issue_date', 'total_amount', 'vat_amount'].map((f) => [f, { type: ['integer', 'null'], description: 'the page it is printed on, from 1' }])),
+    },
+  },
+}
+
 export const SCHEMA = {
   type: 'object',
   additionalProperties: false,
-  required: ['is_financial_document', 'document_class', 'relevance_confidence', 'doc_type', 'supplier_name', 'supplier_trading_name', 'supplier_vat_id', 'customer_name', 'customer_vat_id', 'customer_address', 'doc_number', 'issue_date', 'due_date', 'payment_date', 'currency', 'amount_before_vat', 'vat_amount', 'total_amount', 'vat_rate', 'description', 'category', 'payment_method', 'project_hint', 'supplier_email', 'supplier_phone', 'supplier_address', 'supplier_website', 'discount_amount', 'extra_charges', 'page_count', 'quality', 'totals_text', 'field_confidence', 'notes'],
+  required: ['is_financial_document', 'document_class', 'relevance_confidence', 'doc_type', 'supplier_name', 'supplier_trading_name', 'supplier_vat_id', 'customer_name', 'customer_vat_id', 'customer_address', 'doc_number', 'issue_date', 'due_date', 'payment_date', 'currency', 'amount_before_vat', 'vat_amount', 'total_amount', 'vat_rate', 'description', 'category', 'payment_method', 'project_hint', 'supplier_email', 'supplier_phone', 'supplier_address', 'supplier_website', 'discount_amount', 'extra_charges', 'page_count', 'quality', 'totals_text', 'field_confidence', 'notes', 'understanding'],
   properties: {
     is_financial_document: { type: 'boolean', description: 'true only for a document that records an expense or a payment: tax invoice, invoice-receipt, receipt, transaction invoice (חשבון עסקה), credit note, supplier bill, payment confirmation. false for a quote, order, contract, legal letter, marketing, correspondence, statement or anything personal' },
     document_class: { type: 'string', enum: DOC_CLASSES, description: 'what this document is' },
@@ -75,6 +125,7 @@ export const SCHEMA = {
       properties: Object.fromEntries(FIELDS.map((f) => [f, { type: 'number', description: '0 to 1' }])),
     },
     notes: str('anything unclear: illegible amounts, two totals, handwriting; empty if none'),
+    understanding: UNDERSTANDING,
   },
 }
 
@@ -106,11 +157,12 @@ export async function extract({ buf, mime, text, categories, hint }, { model = e
       'An order confirmation without a tax invoice, a shipping notice or a Word letter is not an expense. When the class is not clear, give relevance_confidence below 0.8.',
       `category must be one of: ${categories.join(' | ')}.`,
       'field_confidence: how sure you are that each value is exactly what is printed (1 = printed clearly, below 0.7 = unsure or missing).',
+      'understanding: read the document as a bookkeeper would. kind is the exact kind (a contractor\'s partial bill is partial_bill, a cumulative one cumulative_bill, a delivery note delivery_note); unknown when unsure. Copy every row of an items table into line_items without computing anything. For a contractor or progress bill, fill contract with the printed figures only: the contract value, earlier bills, this bill, retention, advance deduction and the balance due are different numbers, never one in place of another. "יתרה לתשלום" is balance_due, not the contract value. references are only numbers printed on the paper. summary and purpose are Hebrew and say only what is printed; when a value is unclear, say so.',
     ].join('\n'))
   content.push({ type: 'text', text: [hint ? `Context: ${hint}` : '', text ? `--- email ---\n${slim(text)}` : '', 'Read the document above and fill the fields.'].filter(Boolean).join('\n') })
   const r = await claudePost({
     model,
-    max_tokens: 4000,
+    max_tokens: 9000,
     fallbacks: 'default',
     // the small model takes no effort setting; the mid model reads at the configured effort
     output_config: { ...(/haiku/.test(model) ? {} : { effort: env.effort() }), format: { type: 'json_schema', schema: SCHEMA } },

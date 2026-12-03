@@ -515,7 +515,7 @@ button.fin-doccard__supplier:hover { color: var(--ocean); }
 .fin-preview__img { max-width: 100%; max-height: 100%; object-fit: contain; }
 .fin-panel__side { display: flex; flex-direction: column; min-height: 0; }
 .fin-panel__side > .fin-tabs { padding: 0 1rem; flex: none; }
-.fin-form, .fin-checks, .fin-dl, .fin-history { overflow-y: auto; padding: 1rem 1.25rem 1.5rem; display: grid; gap: 0.9rem; align-content: start; flex: 1; min-height: 0; margin: 0; }
+.fin-form, .fin-checks, .fin-dl, .fin-history, .fin-und { overflow-y: auto; padding: 1rem 1.25rem 1.5rem; display: grid; gap: 0.9rem; align-content: start; flex: 1; min-height: 0; margin: 0; }
 .fin-form__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.8rem 1rem; }
 .fin-field { display: grid; gap: 0.3rem; align-content: start; min-width: 0; }
 .fin-field__label { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; font-size: var(--t-sm); font-weight: 600; color: var(--text-2); }
@@ -702,7 +702,7 @@ button.fin-doccard__supplier:hover { color: var(--ocean); }
   .fin-modal__box { border-radius: var(--r-l) var(--r-l) 0 0; max-height: 92dvh; width: 100%; }
   .fin-panel__body { width: 100vw; }
   .fin-panel__head { padding: 0.6rem 0.75rem; }
-  .fin-form, .fin-checks, .fin-dl, .fin-history { padding: 0.9rem; }
+  .fin-form, .fin-checks, .fin-dl, .fin-history, .fin-und { padding: 0.9rem; }
   .fin-dl { grid-template-columns: minmax(0, 1fr); gap: 0.1rem; }
   .fin-dl dd { margin-bottom: 0.5rem; }
   .fin-splitbox__row { grid-template-columns: 1fr 100px auto; }
@@ -5335,3 +5335,63 @@ button.fin-trend2__col:focus-visible { outline: 2px solid var(--ocean); outline-
 /* the documents list's order (Documents.jsx): beside the view switch, never wider than it needs */
 .fin-docsort { flex: none; min-width: 11.5rem; }
 @media (max-width: 760px) { .fin-docsort { flex: 1 1 100%; min-width: 0; order: 9; } }
+
+/* ── הבנת המסמך (Understanding.jsx): the document explained before its fields. Phone first, quiet hairline parts. ── */
+.fin-und-strip { display: flex; align-items: center; gap: var(--s-2); width: 100%; min-height: 44px; margin: 0 0 var(--s-3); padding: var(--s-2) var(--s-3); border: 1px solid var(--line); border-radius: var(--r-m); background: var(--sheet-2); color: var(--text); font: inherit; font-size: var(--t-sm); text-align: start; cursor: pointer; transition: border-color var(--dur) var(--ease), background var(--dur) var(--ease); }
+.fin-und-strip:hover { border-color: var(--line-2); background: var(--wash); }
+.fin-und-strip:focus-visible { outline: none; box-shadow: var(--ring); }
+.fin-und-strip strong { color: var(--ink); }
+.fin-und-strip > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-2); }
+.fin-und-strip > em { font-style: normal; color: var(--ocean); font-weight: 700; white-space: nowrap; }
+.fin-und { gap: var(--s-4); color: var(--text); font-size: var(--t-md); line-height: 1.55; }
+.fin-und__head { display: grid; gap: var(--s-1); }
+.fin-und__kind { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
+.fin-und__kind > strong { font-size: var(--t-lg); color: var(--ink); }
+.fin-und__purpose { margin: 0; color: var(--text-2); }
+.fin-und__label { display: inline-flex; align-items: center; gap: var(--s-1); font-size: var(--t-sm); font-weight: 700; color: var(--text-2); }
+.fin-und__summary { padding: var(--s-3) var(--s-4); border-radius: var(--r-m); background: var(--ocean-wash); }
+.fin-und__summary ul { margin: var(--s-2) 0 0; padding: 0; list-style: none; display: grid; gap: 2px; }
+.fin-und__summary li:first-child { font-weight: 700; color: var(--ink); }
+.fin-und__part { border-top: 1px solid var(--line); padding-top: var(--s-3); }
+.fin-und__part > summary { display: flex; align-items: center; gap: var(--s-2); min-height: 32px; font-weight: 700; color: var(--ink); cursor: pointer; list-style: none; }
+.fin-und__part > summary::-webkit-details-marker { display: none; }
+.fin-und__part > summary::after { content: ''; width: 8px; height: 8px; margin-inline-start: auto; border-inline-end: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); transition: transform var(--dur) var(--ease); }
+.fin-und__part[open] > summary::after { transform: rotate(-135deg); }
+.fin-und__part > summary:focus-visible { outline: none; box-shadow: var(--ring); border-radius: var(--r-s); }
+.fin-und__count { min-width: 22px; padding: 0 6px; border-radius: 99px; background: var(--wash); color: var(--text-2); font-size: var(--t-xs); text-align: center; line-height: 22px; }
+.fin-und__claim { display: grid; grid-template-columns: 1fr; gap: 0; margin: var(--s-2) 0 0; }
+.fin-und__claim > div { display: flex; justify-content: space-between; gap: var(--s-3); padding: 6px 0; border-bottom: 1px solid var(--line); }
+.fin-und__claim dt { color: var(--text-2); }
+.fin-und__claim dd { margin: 0; font-variant-numeric: tabular-nums; direction: ltr; }
+.fin-und__claim > .is-key dt, .fin-und__claim > .is-key dd { font-weight: 700; color: var(--ink); }
+.fin-und__table { margin-top: var(--s-2); overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r-m); }
+.fin-und__table:focus-visible { outline: none; box-shadow: var(--ring); }
+.fin-und__table table { width: 100%; border-collapse: collapse; font-size: var(--t-sm); }
+.fin-und__table th { padding: 8px 10px; background: var(--sheet-2); color: var(--text-2); font-weight: 700; text-align: start; white-space: nowrap; border-bottom: 1px solid var(--line); }
+.fin-und__table td { padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.fin-und__table tr:last-child td { border-bottom: 0; }
+.fin-und__table td small { color: var(--muted); font-size: var(--t-xs); }
+.fin-und__table tr.is-bad td { background: var(--warn-wash); }
+.fin-und__line, .fin-und__warn { display: flex; align-items: flex-start; gap: var(--s-1); margin: var(--s-2) 0 0; font-size: var(--t-sm); }
+.fin-und__line.is-ok { color: var(--ok); }
+.fin-und__line.is-warn, .fin-und__warn { color: var(--warn); }
+.fin-und__line.is-muted { color: var(--muted); }
+.fin-und__hint { margin: var(--s-2) 0 0; color: var(--muted); font-size: var(--t-xs); }
+.fin-und__rels, .fin-und__notes, .fin-und__steps ul { margin: var(--s-2) 0 0; padding: 0; list-style: none; display: grid; gap: var(--s-2); }
+.fin-und__rels li { display: grid; gap: 2px; }
+.fin-und__rel { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); width: 100%; min-height: 44px; padding: var(--s-2) var(--s-3); border: 1px solid var(--line); border-radius: var(--r-m); background: var(--sheet); color: var(--text); font: inherit; text-align: start; cursor: pointer; transition: border-color var(--dur) var(--ease); }
+.fin-und__rel:hover { border-color: var(--ocean); }
+.fin-und__rel:focus-visible { outline: none; box-shadow: var(--ring); }
+.fin-und__rel-what b { color: var(--ink); }
+.fin-und__rel-sum { font-variant-numeric: tabular-nums; direction: ltr; color: var(--text-2); white-space: nowrap; }
+.fin-und__why { padding-inline-start: var(--s-3); color: var(--muted); font-size: var(--t-xs); }
+.fin-und__notes li { display: flex; align-items: flex-start; gap: var(--s-1); font-size: var(--t-sm); color: var(--text-2); }
+.fin-und__notes li.is-warn { color: var(--warn); }
+.fin-und__notes svg, .fin-und__line svg, .fin-und__warn svg { flex: none; margin-top: 3px; }
+.fin-und__steps { padding: var(--s-3) var(--s-4); border: 1px solid var(--line); border-radius: var(--r-m); background: var(--sheet-2); }
+.fin-und__steps li { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); }
+.fin-und__steps li > span { display: grid; gap: 1px; min-width: 0; }
+.fin-und__steps li small { color: var(--muted); font-size: var(--t-xs); }
+.fin-und__steps .fin-btn { flex: none; min-height: 40px; }
+@media (min-width: 720px) { .fin-und__claim { grid-template-columns: 1fr 1fr; column-gap: var(--s-6); } }
+@media (prefers-reduced-motion: reduce) { .fin-und-strip, .fin-und__rel, .fin-und__part > summary::after { transition: none; } }

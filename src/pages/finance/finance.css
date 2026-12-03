@@ -1802,7 +1802,7 @@ button.fin-doccard__supplier:hover { color: var(--ocean); }
 .fin-auth__sources li.is-live { transform: translateY(-2px); color: var(--ocean-2); border-color: var(--ocean); box-shadow: 0 0 0 3px var(--ocean-wash); }
 .fin-auth__sources li.is-wa.is-live { border-color: #25d366; box-shadow: 0 0 0 3px rgba(37, 211, 102, 0.18); }
 .fin-auth__app-body { display: grid; grid-template-columns: 200px minmax(0, 1fr); }
-.fin-auth__scan { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 26px 12px 12px; background: linear-gradient(180deg, #0d3a4f, #07293a); position: relative; }
+.fin-auth__scan { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 26px 12px 12px; background-color: #07293a; background-image: linear-gradient(180deg, #0d3a4f, #07293a); position: relative; }
 /* viewfinder corners around the bill being read */
 .fin-auth__scan::before { content: ''; position: absolute; inset: 12px 10px 40px; pointer-events: none; background:
   linear-gradient(#9fd2e6, #9fd2e6) top right / 14px 2px no-repeat, linear-gradient(#9fd2e6, #9fd2e6) top right / 2px 14px no-repeat,
@@ -1814,7 +1814,7 @@ button.fin-doccard__supplier:hover { color: var(--ocean); }
 .fin-auth__bill { position: absolute; inset: 0; border-radius: 10px 10px 4px 4px; background: #fff; color: var(--ink); text-align: right; box-shadow: 0 12px 26px rgba(0, 0, 0, 0.34); overflow: hidden; }
 .fin-auth__bill::before { content: ''; position: absolute; inset-inline: 0; top: 0; height: 4px; background: var(--bill, var(--ocean)); }
 .fin-auth__bill.is-back { display: flex; align-items: flex-start; padding: 10px 12px; opacity: 0.7; }
-.fin-auth__bill.is-back strong { font-size: 0.6875rem; color: var(--text-2); }
+.fin-auth__bill.is-back strong { font-size: var(--t-xs); color: var(--text-2); }
 .fin-auth__bill.is-back-1 { transform: translate(-10px, -9px) rotate(-4deg) scale(0.94); }
 .fin-auth__bill.is-back-2 { transform: translate(10px, -15px) rotate(4deg) scale(0.88); opacity: 0.45; }
 /* one step of the front bill: it lands, is read, stamped, then leaves for the month list */
@@ -1827,8 +1827,8 @@ button.fin-doccard__supplier:hover { color: var(--ocean); }
   100% { transform: translateX(-70px) scale(0.6); opacity: 0; }
 }
 .fin-auth__bill.is-front strong { font-size: var(--t-sm); }
-.fin-auth__bill.is-front span { font-size: 0.6875rem; color: var(--text-2); font-variant-numeric: tabular-nums; }
-.fin-auth__bill.is-front em { justify-self: start; font-style: normal; font-size: 0.6875rem; font-weight: 700; color: var(--bill, var(--ocean)); background: color-mix(in srgb, var(--bill, var(--ocean)) 12%, #fff); border-radius: 999px; padding: 1px 8px; margin-top: 3px; }
+.fin-auth__bill.is-front span { font-size: var(--t-xs); color: var(--text-2); font-variant-numeric: tabular-nums; }
+.fin-auth__bill.is-front em { justify-self: start; font-style: normal; font-size: var(--t-xs); font-weight: 700; color: var(--bill, var(--ocean)); background: color-mix(in srgb, var(--bill, var(--ocean)) 12%, #fff); border-radius: 999px; padding: 1px 8px; margin-top: 3px; }
 /* each field lights up as the reader passes it */
 .fin-auth__bill .is-f1, .fin-auth__bill .is-f2, .fin-auth__bill .is-f3 { border-radius: 4px; animation: fin-auth-field 700ms var(--ease) both; }
 .fin-auth__bill .is-f1 { animation-delay: 1050ms; } .fin-auth__bill .is-f2 { animation-delay: 1400ms; } .fin-auth__bill .is-f3 { animation-delay: 1750ms; }
@@ -1843,7 +1843,7 @@ button.fin-doccard__supplier:hover { color: var(--ocean); }
 .fin-auth__stamp { position: absolute; inset-inline-start: 10px; bottom: 10px; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #1f9d5b; color: #fff; box-shadow: 0 6px 14px rgba(31, 157, 91, 0.4); animation: fin-auth-stamp 520ms 2250ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
 @keyframes fin-auth-stamp { from { transform: scale(0) rotate(-30deg); opacity: 0; } to { transform: none; opacity: 1; } }
 .fin-auth__fields { list-style: none; margin: 0; padding: 0; display: flex; gap: 5px; }
-.fin-auth__fields li { display: inline-flex; align-items: center; gap: 3px; padding: 2px 7px; border-radius: 999px; background: rgba(255, 255, 255, 0.1); color: rgba(255, 255, 255, 0.55); font-size: 0.6875rem; animation: fin-auth-chip 300ms var(--ease) both; }
+.fin-auth__fields li { display: inline-flex; align-items: center; gap: 3px; padding: 2px 7px; border-radius: 999px; background: rgba(255, 255, 255, 0.1); color: rgba(255, 255, 255, 0.8); font-size: var(--t-xs); animation: fin-auth-chip 300ms var(--ease) both; }
 .fin-auth__fields li svg { opacity: 0; }
 .fin-auth__fields li:nth-child(1) { animation-delay: 1150ms; } .fin-auth__fields li:nth-child(2) { animation-delay: 1500ms; } .fin-auth__fields li:nth-child(3) { animation-delay: 1850ms; }
 @keyframes fin-auth-chip { to { background: rgba(158, 232, 192, 0.18); color: #9ee8c0; } }
@@ -1853,7 +1853,7 @@ button.fin-doccard__supplier:hover { color: var(--ocean); }
 .fin-auth__summary { display: grid; align-content: start; gap: 8px; padding: 12px 14px; min-width: 0; }
 .fin-auth__summary header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .fin-auth__summary header strong { color: var(--ink); font-size: var(--t-sm); }
-.fin-auth__summary header em { font-style: normal; font-size: 0.6875rem; color: var(--text-2); background: var(--wash); border-radius: 999px; padding: 1px 8px; }
+.fin-auth__summary header em { font-style: normal; font-size: var(--t-xs); color: var(--text-2); background: var(--wash); border-radius: 999px; padding: 1px 8px; }
 .fin-auth__summary ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
 .fin-auth__row { display: flex; align-items: center; gap: 7px; padding: 7px 9px; border-radius: 9px; background: var(--wash); font-size: var(--t-xs); font-variant-numeric: tabular-nums; min-width: 0; }
 .fin-auth__row.is-new { animation: fin-auth-row 900ms var(--ease) both; }

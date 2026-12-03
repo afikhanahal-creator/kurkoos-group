@@ -446,6 +446,22 @@ const approvedAtAfterFirst = sql(`select coalesce(approved_at::text, 'null') fro
 const again2 = await rest(`fin_documents?id=eq.${electraId}`, adminToken, { method: 'PATCH', body: JSON.stringify({ status: 'approved', first_approved_by: fmId }) })
 const second = await rest(`fin_documents?id=eq.${electraId}`, fmToken, { method: 'PATCH', body: JSON.stringify({ status: 'approved' }) })
 record('DUAL', 'אישור כפול לסכום גבוה (כולל ניסיונות עקיפה)', 'חשבונית 59,000 ₪: ניסיון לכבות את הדגל נכשל, חתימה ראשונה נרשמת בלי approved_at; ניסיון "לחתום בשם מישהו אחר" נחסם; מאשר שני מאשר', `אחרי ראשון: ${afterFirst}, approved_at=${approvedAtAfterFirst}; אותו מאשר שוב: ${again2.status} ${(again2.data?.message || '').slice(0, 30)}; מאשר שני: ${second.status} → ${sql(`select status from fin_documents where id='${electraId}'`)}`, afterFirst === 'review|true|true' && approvedAtAfterFirst === 'null' && again2.status >= 400 && /SECOND_APPROVAL/.test(again2.data?.message || '') && sql(`select status from fin_documents where id='${electraId}'`) === 'approved')
+// a sole approver (the CEO, owner 2026-12-03): his approval closes a document above the threshold alone. Only an admin
+// can name one: a finance manager who marks himself changes nothing.
+const execBiz = sql("select id from fin_businesses where name='קורקוס ביצוע'")
+const bigId = sql(`insert into fin_documents (status, source, business_id, supplier_name, total_amount, file_name, file_hash) values ('review', 'upload', '${execBiz}', 'קבלן שלד', 414795, 'sole-big.pdf', 'sole-${Date.now()}') returning id`).split('\n')[0]
+const selfMark = await rest(`fin_members?user_id=eq.${fmId}`, fmToken, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ sole_approver: true }) })
+const selfMarked = sql(`select sole_approver from fin_members where user_id='${fmId}'`)
+await rest(`fin_members?user_id=eq.${fmId}`, adminToken, { method: 'PATCH', body: JSON.stringify({ sole_approver: true }) })
+const sole = await rest(`fin_documents?id=eq.${bigId}`, fmToken, { method: 'PATCH', body: JSON.stringify({ status: 'approved' }) })
+const soleAfter = sql(`select status||'|'||requires_second_approval||'|'||(approved_by='${fmId}')||'|'||(first_approved_by is null) from fin_documents where id='${bigId}'`)
+const soleAudit = sql(`select count(*) from fin_audit where entity_id='${bigId}' and action='sole_approval'`)
+await rest(`fin_members?user_id=eq.${fmId}`, adminToken, { method: 'PATCH', body: JSON.stringify({ sole_approver: false }) })
+// the test document leaves no trace in the counts of the scenarios after this one
+sql(`set session_replication_role = replica; delete from fin_audit where entity_id='${bigId}'; delete from fin_documents where id='${bigId}'`)
+record('SOLE', 'מאשר יחיד (המנכ״ל) מאשר לבד מעל הסף', 'מנהלת כספים שמסמנת את עצמה כמאשרת יחידה לא משנה כלום (רק מנהל מערכת); אחרי שמנהל המערכת מסמן אותה, מסמך של 414,795 ₪ נסגר באישור אחד שלה, בלי חתימה ראשונה, ונרשם ביומן "sole_approval"',
+  `סימון עצמי: ${selfMark.status}, בבסיס ${selfMarked}; אישור: ${sole.status} → ${soleAfter}; יומן: ${soleAudit}`,
+  selfMarked === 'f' && sole.status < 300 && soleAfter === 'approved|true|true|true' && soleAudit === '1')
 const solehId = sql("select id from fin_documents where file_name='soleh-boneh.pdf'")
 await rest(`fin_documents?id=eq.${solehId}`, adminToken, { method: 'PATCH', body: JSON.stringify({ category_id: sql("select id from fin_categories where name='שירותים מקצועיים'") }) })
 const solehAfter = sql(`select status||'|'||coalesce(approved_by::text,'null') from fin_documents where id='${solehId}'`)
@@ -1759,6 +1775,32 @@ record('MOBILE11', 'טלפון: סקירה וסרגל ניווט תחתון', '�
   record('GUARD', 'סוכן הבקרה: לא מפספסים כלום', 'מסמך שנכשל כי לא הייתה יתרה, עם שני ניסיונות ותאריך ללילה הבא, נקרא מחדש בהרצה הבאה ולא נשאר "נכשל"; מסמך לאישור בלי חברה וקטגוריה מקבל אותן מההיסטוריה של הספק; תיבה בשגיאה נשלחת למנהלים במייל פעם אחת, לא שוב באותו יום, והודעה כשהיא נפתרת; הרצה נרשמת ביומן הסוכנים',
     `נכשל: ${v1}; השלמה: ${f1} (מצופה ${want}); מיילים: ${mails1.length}/${mails2.length}/${mails3.length} ${guardMails.map((m) => m.subject).join(',')}; ריצה: ${run1}; תוצאה: ${JSON.stringify(g1 || {}).slice(0, 220)}`,
     !/^failed/.test(v1) && Number(v1.split('|')[1]) < 2 && (!fillId || f1 === want) && guardMails.length === 1 && mails2.length === mails1.length && mails3.length === mails2.length + 1 && /^validation\|guardian\|/.test(run1))
+}
+
+// =================== the sign-in screen: the film and the live demonstration on its story side ===================
+{
+  const fc = await browser.newContext({ viewport: { width: 1280, height: 720 }, locale: 'he-IL' }); await fc.addInitScript(() => { window.__finExplainer = true }); const fp = await fc.newPage()
+  const errs = []; fp.on('pageerror', (e) => errs.push(e.message))
+  await fp.goto(APP); await fp.waitForSelector('.fin-auth__film', { timeout: 15000 }); await fp.waitForTimeout(2600)
+  const d = await fp.evaluate(() => { const r = (q) => document.querySelector(q)?.getBoundingClientRect(); const film = r('.fin-auth__film'), app = r('.fin-auth__app'), inner = r('.fin-auth__story-in'); const v = document.querySelector('.fin-auth__film video')
+    return { live: !!document.querySelector('.fin-auth__film.is-live'), playing: v && !v.paused, muted: v?.muted, filmIn: film && film.top >= 0 && film.bottom <= innerHeight, appIn: app && app.bottom <= innerHeight, innerIn: inner && inner.bottom <= innerHeight + 1, rows: document.querySelectorAll('.fin-auth__row').length, over: document.documentElement.scrollWidth - innerWidth, tour: !!document.querySelector('.fin-tour') } })
+  const deskShot = await shot('96-sign-in-film', fp)
+  await fp.locator('.fin-auth__film').click(); await fp.waitForSelector('.fin-tour video', { timeout: 10000 }); await fp.waitForTimeout(1200)
+  const m = await fp.evaluate(() => ({ t: document.querySelector('#fin-tour-title')?.textContent, back: document.querySelector('.fin-tour__foot .fin-btn--primary')?.textContent, playing: !document.querySelector('.fin-tour video').paused }))
+  await fp.keyboard.press('Escape'); await fp.waitForTimeout(300)
+  const closed = await fp.locator('.fin-tour').count(); const formOk = await fp.locator('input[type=email]').isVisible()
+  await fc.close()
+  const mc = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'he-IL' }); await mc.addInitScript(() => { window.__finExplainer = true }); const mp = await mc.newPage()
+  await mp.goto(APP); await mp.waitForSelector('.fin-auth__film-pill', { timeout: 15000 }); await mp.waitForTimeout(800)
+  const ph = await mp.evaluate(() => { const pill = document.querySelector('.fin-auth__film-pill').getBoundingClientRect(); const email = document.querySelector('input[type=email]').getBoundingClientRect(); const v = document.querySelector('.fin-auth__film video'); return { pillH: Math.round(pill.height), emailIn: email.bottom <= innerHeight, filmLoaded: !!(v && v.currentSrc), over: document.documentElement.scrollWidth - innerWidth } })
+  const phoneShot = await shot('96-sign-in-film-phone', mp)
+  await mp.locator('.fin-auth__film-pill').tap(); await mp.waitForSelector('.fin-tour video', { timeout: 10000 })
+  const phOpen = await mp.locator('.fin-tour').count()
+  await mc.close()
+  record('FILM', 'מסך הכניסה: סרטון ההסבר וההדגמה החיה', 'במחשב: לפני כניסה הסרטון מתנגן מושתק בכרטיס בצד הסיפור, כרטיס הסרטון וחלון ההדגמה (3 שורות בחודש) בתוך המסך גם ב-1280×720, בלי גלילה לצדדים; לחיצה פותחת את הסרטון עם קול, כותרת "היכרות עם המערכת" וכפתור "חזרה למסך הכניסה"; Escape סוגר והטופס במקומו. בטלפון: כפתור "צפו בסרטון ההסבר" בגובה 44 לפחות, הסרטון לא נטען עד שמבקשים, שדה המייל בתוך המסך, ולחיצה פותחת את הסרטון',
+    `מחשב: ${JSON.stringify(d)}; חלון: ${JSON.stringify(m)}; נסגר ${closed === 0}, טופס ${formOk}; טלפון: ${JSON.stringify(ph)}, נפתח ${phOpen}; שגיאות: ${errs.join('|') || 'אין'}`,
+    d.live && d.playing && d.muted && d.filmIn && d.appIn && d.innerIn && d.rows === 3 && d.over <= 0 && !d.tour && m.t === 'היכרות עם המערכת' && m.back === 'חזרה למסך הכניסה' && m.playing && closed === 0 && formOk
+      && ph.pillH >= 44 && ph.emailIn && !ph.filmLoaded && ph.over <= 0 && phOpen === 1 && !errs.length, [deskShot, phoneShot])
 }
 
 // =================== the explainer video: after a sign-in and after a sign-out ===================

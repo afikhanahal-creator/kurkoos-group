@@ -229,7 +229,7 @@ export default function Users() {
     e.preventDefault()
     if (edit.user_id === me?.id && edit.role !== 'admin' && admins <= 1) { setMsg('אי אפשר להוריד את מנהל המערכת האחרון'); return }
     try {
-      await api.updateMember(edit.user_id, { role: edit.role, full_name: edit.full_name || null, business_ids: edit.business_ids?.length ? edit.business_ids : null, active: edit.active })
+      await api.updateMember(edit.user_id, { role: edit.role, full_name: edit.full_name || null, business_ids: edit.business_ids?.length ? edit.business_ids : null, active: edit.active, sole_approver: !!edit.sole_approver })
       setEdit(null); reload()
     } catch (e2) { setMsg(e2.message) }
   }
@@ -301,6 +301,7 @@ export default function Users() {
                     </button>
                     <div className="fin-member__foot">
                       <Pill tone={ROLE_TONE[m.role]}>{ROLE[m.role]}</Pill>
+                      {m.sole_approver && <Pill tone="ok" title="האישור שלו מספיק לבד, גם מעל סף האישור הכפול">מאשר יחיד</Pill>}
                       <span className="fin-acc__sub">{m.business_ids?.length ? m.business_ids.map((b) => nameOf(businesses, b)).join(', ') : 'כל החברות'}</span>
                       <span className="fin-grow" />
                       {seen[m.user_id]?.mfa && <Pill tone="ok" title="אימות דו-שלבי פעיל"><Icon name="shield" size={12} /> 2FA</Pill>}
@@ -351,6 +352,12 @@ export default function Users() {
             <Field label="שם"><input value={edit.full_name || ''} onChange={(e) => setEdit({ ...edit, full_name: e.target.value })} /></Field>
             <Field label="תפקיד" hint={ROLE_DESC[edit.role]}><Select value={edit.role} onChange={(e) => setEdit({ ...edit, role: e.target.value })}>{Object.entries(ROLE).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select></Field>
             {BizPick({ value: edit.business_ids, onChange: (v) => setEdit({ ...edit, business_ids: v }) })}
+            {['admin', 'finance_manager'].includes(edit.role) && (
+              <div className="fin-field fin-field--wide fin-field--row">
+                <span className="fin-field__label">מאשר יחיד<small className="fin-field__hint">למנכ״ל: האישור שלו סוגר את המסמך לבד, גם מסמך מעל סף האישור הכפול, וגם מסמך שמישהו אחר כבר חתם עליו ראשון</small></span>
+                <Toggle checked={!!edit.sole_approver} onChange={(v) => setEdit({ ...edit, sole_approver: v })} label="מאשר יחיד" />
+              </div>
+            )}
             <div className="fin-field fin-field--wide fin-field--row"><span className="fin-field__label">משתמש פעיל</span><Toggle checked={edit.active} onChange={(v) => setEdit({ ...edit, active: v })} label="משתמש פעיל" disabled={edit.user_id === me?.id} /></div>
           </form>
         </Modal>

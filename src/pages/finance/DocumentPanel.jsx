@@ -534,7 +534,7 @@ export default function DocumentPanel({ doc, onClose, onSaved, onDeleted, onPrev
                       })()}
                     </div>
                   )}
-                  {doc.requires_second_approval && <p className="fin-field--wide fin-callout fin-callout--warn">מסמך מעל סף האישור הכפול: צריך שני מאשרים שונים.{doc.first_approved_at ? ` חתימה ראשונה נרשמה (${dateTime(doc.first_approved_at)}).` : ''}</p>}
+                  {doc.requires_second_approval && <p className="fin-field--wide fin-callout fin-callout--warn">מסמך מעל סף האישור הכפול: צריך שני מאשרים שונים, או מאשר יחיד (המנכ״ל).{doc.first_approved_at ? ` חתימה ראשונה נרשמה (${dateTime(doc.first_approved_at)}).` : ''}</p>}
                   {F({ k: 'payment_method', children: <><input value={form.payment_method || ''} onChange={set('payment_method')} list="fin-pay" disabled={!editable} /></> })}
                   <label className="fin-field fin-field--check"><input type="checkbox" checked={!!form.paid} onChange={set('paid')} disabled={!editable} /> שולם</label>
                   {F({ k: 'description', wide: true })}

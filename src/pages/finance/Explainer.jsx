@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Icon } from './ui.jsx'
 
-/* The product film: what the system does for you, in one minute. Shown after a sign-in and after a sign-out
+/* The product film: what the system does for you, in one minute. Shown after a sign-in and after a sign-out, and from the film card on the sign-in screen
    (owner's request), always with a way out: "דילוג", Escape, or a click outside. The file is made by the video engine
    (video/studio/finance-explainer, docs/finance/EXPLAINER-VIDEO.md). It has sound (a quiet bed, and the narrator when
    his lines are in). A browser may refuse to start a video with sound by itself: then it starts silent and a button
@@ -11,7 +11,8 @@ import { Icon } from './ui.jsx'
    window.__finExplainer = true. */
 export const explainerOn = () => typeof window !== 'undefined' && (!navigator.webdriver || window.__finExplainer === true)
 export const EXPLAINER_SRC = '/finance/explainer.mp4'
-const POSTER = '/finance/explainer-poster.jpg'
+export const EXPLAINER_POSTER = '/finance/explainer-poster.jpg'
+const POSTER = EXPLAINER_POSTER
 
 export default function Explainer({ when, onClose }) {
   const video = useRef(null)
@@ -37,6 +38,7 @@ export default function Explainer({ when, onClose }) {
   const soundOn = () => { const v = video.current; if (v) { v.muted = false; v.play().catch(() => {}) } setSilent(false) }
 
   const out = when === 'out'
+  const intro = when === 'intro'   // opened from the sign-in screen, before signing in
   return (
     <div className="fin-tour" role="dialog" aria-modal="true" aria-labelledby="fin-tour-title" dir="rtl">
       <button type="button" className="fin-tour__scrim" aria-label="סגירת הסרטון" tabIndex={-1} onClick={onClose} />
@@ -63,7 +65,7 @@ export default function Explainer({ when, onClose }) {
           <span>המספרים שמופיעים בסרטון להדגמה בלבד.</span>
           <div className="fin-tour__acts">
             {silent && !failed && <button type="button" className="fin-btn fin-tour__sound" onClick={soundOn}><Icon name="play" /><span>הפעלת קול</span></button>}
-            <button type="button" className="fin-btn fin-btn--primary" onClick={onClose}>{out ? 'חזרה למסך הכניסה' : 'כניסה למערכת'}</button>
+            <button type="button" className="fin-btn fin-btn--primary" onClick={onClose}>{out || intro ? 'חזרה למסך הכניסה' : 'כניסה למערכת'}</button>
           </div>
         </footer>
       </div>

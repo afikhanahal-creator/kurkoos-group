@@ -446,6 +446,22 @@ const approvedAtAfterFirst = sql(`select coalesce(approved_at::text, 'null') fro
 const again2 = await rest(`fin_documents?id=eq.${electraId}`, adminToken, { method: 'PATCH', body: JSON.stringify({ status: 'approved', first_approved_by: fmId }) })
 const second = await rest(`fin_documents?id=eq.${electraId}`, fmToken, { method: 'PATCH', body: JSON.stringify({ status: 'approved' }) })
 record('DUAL', 'אישור כפול לסכום גבוה (כולל ניסיונות עקיפה)', 'חשבונית 59,000 ₪: ניסיון לכבות את הדגל נכשל, חתימה ראשונה נרשמת בלי approved_at; ניסיון "לחתום בשם מישהו אחר" נחסם; מאשר שני מאשר', `אחרי ראשון: ${afterFirst}, approved_at=${approvedAtAfterFirst}; אותו מאשר שוב: ${again2.status} ${(again2.data?.message || '').slice(0, 30)}; מאשר שני: ${second.status} → ${sql(`select status from fin_documents where id='${electraId}'`)}`, afterFirst === 'review|true|true' && approvedAtAfterFirst === 'null' && again2.status >= 400 && /SECOND_APPROVAL/.test(again2.data?.message || '') && sql(`select status from fin_documents where id='${electraId}'`) === 'approved')
+// a sole approver (the CEO, owner 2026-12-03): his approval closes a document above the threshold alone. Only an admin
+// can name one: a finance manager who marks himself changes nothing.
+const execBiz = sql("select id from fin_businesses where name='קורקוס ביצוע'")
+const bigId = sql(`insert into fin_documents (status, source, business_id, supplier_name, total_amount, file_name, file_hash) values ('review', 'upload', '${execBiz}', 'קבלן שלד', 414795, 'sole-big.pdf', 'sole-${Date.now()}') returning id`).split('\n')[0]
+const selfMark = await rest(`fin_members?user_id=eq.${fmId}`, fmToken, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ sole_approver: true }) })
+const selfMarked = sql(`select sole_approver from fin_members where user_id='${fmId}'`)
+await rest(`fin_members?user_id=eq.${fmId}`, adminToken, { method: 'PATCH', body: JSON.stringify({ sole_approver: true }) })
+const sole = await rest(`fin_documents?id=eq.${bigId}`, fmToken, { method: 'PATCH', body: JSON.stringify({ status: 'approved' }) })
+const soleAfter = sql(`select status||'|'||requires_second_approval||'|'||(approved_by='${fmId}')||'|'||(first_approved_by is null) from fin_documents where id='${bigId}'`)
+const soleAudit = sql(`select count(*) from fin_audit where entity_id='${bigId}' and action='sole_approval'`)
+await rest(`fin_members?user_id=eq.${fmId}`, adminToken, { method: 'PATCH', body: JSON.stringify({ sole_approver: false }) })
+// the test document leaves no trace in the counts of the scenarios after this one
+sql(`set session_replication_role = replica; delete from fin_audit where entity_id='${bigId}'; delete from fin_documents where id='${bigId}'`)
+record('SOLE', 'מאשר יחיד (המנכ״ל) מאשר לבד מעל הסף', 'מנהלת כספים שמסמנת את עצמה כמאשרת יחידה לא משנה כלום (רק מנהל מערכת); אחרי שמנהל המערכת מסמן אותה, מסמך של 414,795 ₪ נסגר באישור אחד שלה, בלי חתימה ראשונה, ונרשם ביומן "sole_approval"',
+  `סימון עצמי: ${selfMark.status}, בבסיס ${selfMarked}; אישור: ${sole.status} → ${soleAfter}; יומן: ${soleAudit}`,
+  selfMarked === 'f' && sole.status < 300 && soleAfter === 'approved|true|true|true' && soleAudit === '1')
 const solehId = sql("select id from fin_documents where file_name='soleh-boneh.pdf'")
 await rest(`fin_documents?id=eq.${solehId}`, adminToken, { method: 'PATCH', body: JSON.stringify({ category_id: sql("select id from fin_categories where name='שירותים מקצועיים'") }) })
 const solehAfter = sql(`select status||'|'||coalesce(approved_by::text,'null') from fin_documents where id='${solehId}'`)
@@ -1645,6 +1661,43 @@ record('EXEC', 'סקירה פיננסית למנכ״ל', 'נפתחת ראשונ�
   Math.abs(hero - (naive - 1180)) < 0.01 && /קבלות/.test(kpiTxt) && /מהן אישור לחשבונית/.test(kpiTxt) && coRows.some((r) => /רוניר/.test(r)) && coRows.some((r) => /ממתין לשיוך/.test(r)) && coPage.includes(`company=${ronir.id}`) && Math.abs(ronirHero - ronirExpect) < 0.01 && /רוניר/.test(coCard) && /מהוצאות הקבוצה/.test(coCard) && /רוניר/.test(keptAfterReload) && Math.abs(backToGroup - hero) < 0.01,
   [xShot, coDashShot])
 
+// UND: the document understood. The Ronir invoice tells what it is, sums its rows against the total, says the receipt R-77
+// pays it and why (the receipt prints MT-301), and suggests steps that only navigate; the electra bill breaks the contract
+// down. Same on a phone, with nothing wider than the screen. The rules themselves: scripts/finance-understand-tests.mjs.
+{
+  const run = (f) => { try { return { ok: true, out: execSync(`node ${f}`, { cwd: new URL('../..', import.meta.url).pathname, encoding: 'utf8' }).trim().split('\n').pop() } } catch (e) { return { ok: false, out: String(e.stdout || e.message).trim().split('\n').slice(-3).join(' | ') } } }
+  const rules = run('scripts/finance-understand-tests.mjs')
+  const invId = sql("select id from fin_documents where file_name='ronir-inv.pdf'"); const rcId = sql("select id from fin_documents where file_name='ronir-receipt.pdf'")
+  const stored = sql(`select coalesce(extraction->'understanding'->>'kind','-')||'|'||jsonb_array_length(coalesce(extraction->'understanding'->'line_items','[]'::jsonb)) from fin_documents where id='${invId}'`)
+  await go(`/documents/${invId}`); await page.waitForTimeout(1200)
+  const strip = await page.locator('.fin-und-strip').innerText().catch(() => '')
+  await page.locator('.fin-und-strip').click(); await page.waitForTimeout(500)
+  const und = await page.locator('.fin-und').innerText().catch(() => '')
+  const undShot = await shot('92b-understanding')
+  const relOk = /שולם, לפי/.test(und) && /R-77/.test(und) && /מפנה למספר MT-301/.test(und)
+  await page.locator('.fin-und__rel', { hasText: 'R-77' }).click(); await page.waitForTimeout(1000)
+  const toReceipt = page.url().endsWith(`/documents/${rcId}`)
+  await page.locator('.fin-panel').getByRole('tab', { name: 'הבנת המסמך' }).click().catch(() => {}); await page.waitForTimeout(400)
+  const rcUnd = await page.locator('.fin-und').innerText().catch(() => '')
+  const elId = sql("select id from fin_documents where file_name='electra-778.pdf'")
+  await go(`/documents/${elId}`); await page.waitForTimeout(1200)
+  await page.locator('.fin-panel').getByRole('tab', { name: 'הבנת המסמך' }).click(); await page.waitForTimeout(400)
+  const el = await page.locator('.fin-und').innerText().catch(() => '')
+  const elShot = await shot('92c-understanding-claim')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await go(`/documents/${invId}`); await page.waitForTimeout(1200)
+  await page.locator('.fin-panel').getByRole('tab', { name: 'הבנת המסמך' }).click(); await page.waitForTimeout(400)
+  const wide = await page.evaluate(() => [...document.querySelectorAll('.fin-und, .fin-und *')].filter((n) => !n.closest('.fin-und__table')).some((n) => n.getBoundingClientRect().right > window.innerWidth + 1 || n.getBoundingClientRect().left < -1))
+  const phoneShot = await shot('92d-understanding-phone')
+  await page.setViewportSize({ width: 1440, height: 900 })
+  // nothing was changed by opening it: the steps only navigate
+  const untouched = sql(`select status from fin_documents where id='${invId}'`)
+  record('UND', 'הבנת המסמך: מה המסמך, השורות, הקשרים והצעדים', 'חשבונית רוניר: סוג המסמך ותפקידו, סיכום, שורות שמסתכמות לסכום, "שולם לפי קבלה R-77" עם הסיבה (הקבלה מפנה ל-MT-301), צעדים שרק מנווטים; הקבלה מאשרת תשלום של החשבונית; חשבון אלקטרה מפרק את החוזה; בטלפון אין דבר רחב מהמסך; כללי ההבנה עוברים',
+    `נשמר: ${stored}; פס: ${strip.replace(/\s+/g, ' ').slice(0, 80)}; קשר: ${relOk}; לקבלה: ${toReceipt}; הקבלה: ${/מאשר תשלום של/.test(rcUnd)}; חוזה: ${/יתרת חוזה/.test(el) && /100,000/.test(el)}; טלפון רחב: ${wide}; סטטוס: ${untouched}; ${rules.out}`,
+    rules.ok && stored === 'tax_invoice|1' && /חשבונית מס/.test(strip) && /קורות פלדה/.test(und) && /מסתכם/.test(und) && /רכישת קורות פלדה/.test(und) && relOk && toReceipt && /מאשר תשלום של/.test(rcUnd) && /חשבון לפי חוזה/.test(el) && /יתרת חוזה/.test(el) && /100,000/.test(el) && !wide && untouched !== 'approved',
+    [undShot, elShot, phoneShot])
+}
+
 // the assistant: answers computed from the database, the same number as the overview
 await go('/assistant'); await page.waitForTimeout(600)
 await page.getByRole('button', { name: 'שליחה: כמה הוצאנו החודש בכל החברות?', exact: true }).click()
@@ -1761,6 +1814,32 @@ record('MOBILE11', 'טלפון: סקירה וסרגל ניווט תחתון', '�
     !/^failed/.test(v1) && Number(v1.split('|')[1]) < 2 && (!fillId || f1 === want) && guardMails.length === 1 && mails2.length === mails1.length && mails3.length === mails2.length + 1 && /^validation\|guardian\|/.test(run1))
 }
 
+// =================== the sign-in screen: the film and the live demonstration on its story side ===================
+{
+  const fc = await browser.newContext({ viewport: { width: 1280, height: 720 }, locale: 'he-IL' }); await fc.addInitScript(() => { window.__finExplainer = true }); const fp = await fc.newPage()
+  const errs = []; fp.on('pageerror', (e) => errs.push(e.message))
+  await fp.goto(APP); await fp.waitForSelector('.fin-auth__film', { timeout: 15000 }); await fp.waitForTimeout(2600)
+  const d = await fp.evaluate(() => { const r = (q) => document.querySelector(q)?.getBoundingClientRect(); const film = r('.fin-auth__film'), app = r('.fin-auth__app'), inner = r('.fin-auth__story-in'); const v = document.querySelector('.fin-auth__film video')
+    return { live: !!document.querySelector('.fin-auth__film.is-live'), playing: v && !v.paused, muted: v?.muted, filmIn: film && film.top >= 0 && film.bottom <= innerHeight, appIn: app && app.bottom <= innerHeight, innerIn: inner && inner.bottom <= innerHeight + 1, rows: document.querySelectorAll('.fin-auth__row').length, over: document.documentElement.scrollWidth - innerWidth, tour: !!document.querySelector('.fin-tour') } })
+  const deskShot = await shot('96-sign-in-film', fp)
+  await fp.locator('.fin-auth__film').click(); await fp.waitForSelector('.fin-tour video', { timeout: 10000 }); await fp.waitForTimeout(1200)
+  const m = await fp.evaluate(() => ({ t: document.querySelector('#fin-tour-title')?.textContent, back: document.querySelector('.fin-tour__foot .fin-btn--primary')?.textContent, playing: !document.querySelector('.fin-tour video').paused }))
+  await fp.keyboard.press('Escape'); await fp.waitForTimeout(300)
+  const closed = await fp.locator('.fin-tour').count(); const formOk = await fp.locator('input[type=email]').isVisible()
+  await fc.close()
+  const mc = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'he-IL' }); await mc.addInitScript(() => { window.__finExplainer = true }); const mp = await mc.newPage()
+  await mp.goto(APP); await mp.waitForSelector('.fin-auth__film-pill', { timeout: 15000 }); await mp.waitForTimeout(800)
+  const ph = await mp.evaluate(() => { const pill = document.querySelector('.fin-auth__film-pill').getBoundingClientRect(); const email = document.querySelector('input[type=email]').getBoundingClientRect(); const v = document.querySelector('.fin-auth__film video'); return { pillH: Math.round(pill.height), emailIn: email.bottom <= innerHeight, filmLoaded: !!(v && v.currentSrc), over: document.documentElement.scrollWidth - innerWidth } })
+  const phoneShot = await shot('96-sign-in-film-phone', mp)
+  await mp.locator('.fin-auth__film-pill').tap(); await mp.waitForSelector('.fin-tour video', { timeout: 10000 })
+  const phOpen = await mp.locator('.fin-tour').count()
+  await mc.close()
+  record('FILM', 'מסך הכניסה: סרטון ההסבר וההדגמה החיה', 'במחשב: לפני כניסה הסרטון מתנגן מושתק בכרטיס בצד הסיפור, כרטיס הסרטון וחלון ההדגמה (3 שורות בחודש) בתוך המסך גם ב-1280×720, בלי גלילה לצדדים; לחיצה פותחת את הסרטון עם קול, כותרת "היכרות עם המערכת" וכפתור "חזרה למסך הכניסה"; Escape סוגר והטופס במקומו. בטלפון: כפתור "צפו בסרטון ההסבר" בגובה 44 לפחות, הסרטון לא נטען עד שמבקשים, שדה המייל בתוך המסך, ולחיצה פותחת את הסרטון',
+    `מחשב: ${JSON.stringify(d)}; חלון: ${JSON.stringify(m)}; נסגר ${closed === 0}, טופס ${formOk}; טלפון: ${JSON.stringify(ph)}, נפתח ${phOpen}; שגיאות: ${errs.join('|') || 'אין'}`,
+    d.live && d.playing && d.muted && d.filmIn && d.appIn && d.innerIn && d.rows === 3 && d.over <= 0 && !d.tour && m.t === 'היכרות עם המערכת' && m.back === 'חזרה למסך הכניסה' && m.playing && closed === 0 && formOk
+      && ph.pillH >= 44 && ph.emailIn && !ph.filmLoaded && ph.over <= 0 && phOpen === 1 && !errs.length, [deskShot, phoneShot])
+}
+
 // =================== the explainer video: after a sign-in and after a sign-out ===================
 {
   const want = (c) => c.addInitScript(() => { window.__finExplainer = true })   // automated browsers do not get it unless they ask
@@ -1797,9 +1876,9 @@ record('MOBILE11', 'טלפון: סקירה וסרגל ניווט תחתון', '�
   await pp.locator('.fin-tour__foot .fin-btn').click(); await pp.waitForTimeout(400)
   const phoneClosed = await pp.locator('.fin-tour').count()
   await px.close()
-  record('EXPLAINER', 'סרטון ההסבר אחרי כניסה ואחרי יציאה', 'לפני כניסה אין סרטון; אחרי כניסה נפתח חלון עם הסרטון (קובץ וידאו עם פס קול שנטען, 1280 רוחב, דקה עד שתיים, מתנגן עם קול או, אם הדפדפן חוסם, מושתק עם כפתור "הפעלת קול", עם פקדים), הפוקוס על "דילוג" בגובה 44 לפחות; דילוג סוגר והמערכת פתוחה; רענון לא מציג אותו שוב; התנתקות מציגה אותו מעל מסך הכניסה ו-Escape סוגר; בטלפון החלון ממלא את המסך בלי גלילה לצדדים והכפתורים בגודל מלא',
+  record('EXPLAINER', 'סרטון ההסבר אחרי כניסה ואחרי יציאה', 'לפני כניסה אין סרטון; אחרי כניסה נפתח חלון עם הסרטון (קובץ וידאו עם פס קול שנטען, HD ‏1920 רוחב, דקה עד שתיים, מתנגן עם קול או, אם הדפדפן חוסם, מושתק עם כפתור "הפעלת קול", עם פקדים), הפוקוס על "דילוג" בגובה 44 לפחות; דילוג סוגר והמערכת פתוחה; רענון לא מציג אותו שוב; התנתקות מציגה אותו מעל מסך הכניסה ו-Escape סוגר; בטלפון החלון ממלא את המסך בלי גלילה לצדדים והכפתורים בגודל מלא',
     `לפני: ${beforeLogin}; וידאו: ${JSON.stringify(v)}; קובץ: ${streams}; דילוג: ${Math.round(skipBox?.height || 0)}px; אחרי דילוג: ${afterSkip}, מערכת ${appUp}; רענון: ${onReload}; יציאה: "${outTitle}", טופס ${formUnder}; אחרי Escape: ${afterEsc}; טלפון: ${JSON.stringify(ph)}, נסגר ${phoneClosed === 0}`,
-    beforeLogin === 0 && /\/finance\/explainer\.mp4$/.test(v.src) && v.status === 200 && /video\/mp4/.test(v.type || '') && v.w === 1280 && v.dur >= 50 && v.dur <= 120 && streams === 'audio+video' && v.playing && (!v.muted || v.soundBtn) && v.controls && /דילוג/.test(v.focus || '') && (skipBox?.height || 0) >= 44
+    beforeLogin === 0 && /\/finance\/explainer\.mp4$/.test(v.src) && v.status === 200 && /video\/mp4/.test(v.type || '') && v.w === 1920 && v.dur >= 50 && v.dur <= 120 && streams === 'audio+video' && v.playing && (!v.muted || v.soundBtn) && v.controls && /דילוג/.test(v.focus || '') && (skipBox?.height || 0) >= 44
       && afterSkip === 0 && appUp === 1 && onReload === 0 && /יצאתם/.test(outTitle) && formUnder === 1 && afterEsc === 0
       && ph.over <= 0 && ph.vidW >= 380 && ph.vidIn && ph.skipH >= 44 && ph.goH >= 44 && ph.goIn && phoneClosed === 0, [inShot, outShot, phoneShot])
 }

@@ -4,6 +4,7 @@ import * as api from './api.js'
 import { ProviderLogo } from './logos.jsx'
 import { Icon } from './ui.jsx'
 import { BrandLoader, LogoIntro } from './Brand.jsx'
+import Explainer, { EXPLAINER_POSTER, EXPLAINER_SRC, explainerOn } from './Explainer.jsx'
 
 /* Sign-in for the finance system. The auth server (Supabase) hashes passwords, limits attempts and issues the session;
    this screen adds what a person needs: show the password, reset it, clear messages, sign-in with Google / Microsoft
@@ -31,70 +32,148 @@ export function AuthLayout({ children, aside = true }) {
   )
 }
 
-/* The story side: bills arrive from different places (mail, WhatsApp, a photo), the top one is read, gets its company
-   tag and joins the month. A demonstration with made-up amounts; it moves one step every few seconds, stops when the
-   tab is hidden, and stands still under reduced motion. */
+/* The story side, the first thing a visitor sees: the product film (plays muted inside its card, opens with sound on a
+   click) and a live demonstration under it. Bills arrive from mail, WhatsApp or an upload, the front one is read
+   (supplier, amount, company checked one after another), stamped, and joins the month on the other side, whose total
+   counts up. Made-up amounts. It moves one step every few seconds, stops while the tab is hidden, and stands still under
+   reduced motion. The film never downloads on a phone or a data-saver connection until it is asked for. */
 const BILLS = [
-  { name: 'חברת החשמל', tag: 'חשמל', amount: 1249.9, day: '03.11', src: 'mail', tone: 'is-power' },
-  { name: 'בזק', tag: 'תקשורת', amount: 389, day: '04.11', src: 'mail', tone: 'is-net' },
-  { name: 'פז חברת נפט', tag: 'רכב', amount: 642.5, day: '05.11', src: 'whatsapp', tone: 'is-fuel' },
-  { name: 'מי אביבים', tag: 'מים', amount: 612.4, day: '06.11', src: 'upload', tone: 'is-water' },
-  { name: 'עיריית תל אביב', tag: 'ארנונה', amount: 2840, day: '07.11', src: 'mail', tone: 'is-city' },
-  { name: 'מתכת הצפון', tag: 'חומרי בניין', amount: 1180, day: '08.11', src: 'whatsapp', tone: 'is-build' },
+  { name: 'חברת החשמל', tag: 'חשמל', amount: 1249.9, d: 3, src: 'mail', tone: 'is-power' },
+  { name: 'בזק', tag: 'תקשורת', amount: 389, d: 4, src: 'mail', tone: 'is-net' },
+  { name: 'פז חברת נפט', tag: 'רכב', amount: 642.5, d: 5, src: 'whatsapp', tone: 'is-fuel' },
+  { name: 'מי אביבים', tag: 'מים', amount: 612.4, d: 6, src: 'upload', tone: 'is-water' },
+  { name: 'עיריית תל אביב', tag: 'ארנונה', amount: 2840, d: 7, src: 'mail', tone: 'is-city' },
+  { name: 'מתכת הצפון', tag: 'חומרי בניין', amount: 1180, d: 8, src: 'whatsapp', tone: 'is-build' },
 ]
-const ils = (v) => `\u200e${v.toLocaleString('he-IL', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ₪`
+const STEP_MS = 4200
+const SRC_LABEL = { whatsapp: 'וואטסאפ', mail: 'מייל', upload: 'העלאה' }
+const ils = (v) => `‎${v.toLocaleString('he-IL', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ₪`
+const IL_MONTH = new Intl.DateTimeFormat('he-IL', { timeZone: 'Asia/Jerusalem', month: 'long' })
+const IL_MM = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jerusalem', month: '2-digit' })
+const calmMotion = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 function SourceIcon({ src, size = 14 }) { return src === 'whatsapp' ? <ProviderLogo name="whatsapp" size={size} /> : <Icon name={src === 'mail' ? 'mail' : 'upload'} size={size} /> }
+/* a number that rolls from its last value to the new one */
+function useRolling(value, ms = 900) {
+  const [shown, setShown] = useState(value)
+  const from = useRef(value)
+  useEffect(() => {
+    if (calmMotion()) { from.current = value; setShown(value); return undefined }
+    const start = from.current; const t0 = performance.now(); let raf
+    const step = (t) => { const k = Math.min(1, (t - t0) / ms); const e = 1 - (1 - k) ** 3; setShown(start + (value - start) * e); if (k < 1) raf = requestAnimationFrame(step); else from.current = value }
+    raf = requestAnimationFrame(step)
+    return () => { cancelAnimationFrame(raf); from.current = value }
+  }, [value, ms])
+  return shown
+}
+/* the film inside its card: muted and looping where it may play by itself, the poster elsewhere */
+function FilmCard({ onOpen, compact = false }) {
+  const v = useRef(null)
+  const [live, setLive] = useState(false)
+  useEffect(() => {
+    if (compact || calmMotion() || !explainerOn()) return undefined
+    const narrow = window.matchMedia?.('(max-width: 900px)').matches
+    if (narrow || navigator.connection?.saveData) return undefined
+    const x = v.current; if (!x) return undefined
+    x.muted = true; x.src = EXPLAINER_SRC
+    x.play().then(() => setLive(true)).catch(() => {})
+    const vis = () => { if (document.visibilityState === 'visible') x.play().catch(() => {}); else x.pause() }
+    document.addEventListener('visibilitychange', vis)
+    return () => { document.removeEventListener('visibilitychange', vis); x.pause() }
+  }, [compact])
+  if (compact) {
+    return (
+      <button type="button" className="fin-auth__film-pill" onClick={onOpen}>
+        <span className="fin-auth__film-pill-thumb"><img src={EXPLAINER_POSTER} alt="" /><i><Icon name="play" size={12} /></i></span>
+        <span>צפו בסרטון ההסבר<em>דקה אחת, לפני הכניסה</em></span>
+      </button>
+    )
+  }
+  return (
+    <button type="button" className={`fin-auth__film ${live ? 'is-live' : ''}`} onClick={onOpen} aria-label="צפייה בסרטון ההסבר על המערכת, דקה אחת, עם קול">
+      <img className="fin-auth__film-poster" src={EXPLAINER_POSTER} alt="" />
+      <video ref={v} muted loop playsInline preload="none" poster={EXPLAINER_POSTER} aria-hidden="true" tabIndex={-1} />
+      <span className="fin-auth__film-shade" />
+      <span className="fin-auth__film-play"><Icon name="play" size={22} /></span>
+      <span className="fin-auth__film-cap"><strong>צפו בסרטון ההסבר</strong><em>דקה אחת · עם קול</em></span>
+    </button>
+  )
+}
 function AuthStory() {
   const [n, setN] = useState(0)
+  const [film, setFilm] = useState(false)
   useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined
-    const t = setInterval(() => { if (document.visibilityState === 'visible') setN((x) => x + 1) }, 3400)
+    if (calmMotion()) return undefined
+    const t = setInterval(() => { if (document.visibilityState === 'visible') setN((x) => x + 1) }, STEP_MS)
     return () => clearInterval(t)
   }, [])
+  const now = new Date()
+  const mm = IL_MM.format(now)
+  const day = (b) => `${String(b.d).padStart(2, '0')}.${mm}`
   const cur = BILLS[n % BILLS.length]
   const queue = [1, 2].map((k) => BILLS[(n + k) % BILLS.length])
   // the month so far: the bills read before the one on the scanner, newest first
   const read = Array.from({ length: Math.min(n, BILLS.length) }, (_, k) => BILLS[(n - 1 - k + BILLS.length * 10) % BILLS.length])
   const total = 9840 + read.reduce((a, b) => a + b.amount, 0)
+  const rolled = useRolling(total)
+  const count = 14 + n
+  const rows = [...read, ...BILLS.slice().reverse()].filter((b, i, all) => all.indexOf(b) === i).slice(0, 3)
   return (
-    <aside className="fin-auth__story" aria-hidden="true">
+    <aside className="fin-auth__story">
       <div className="fin-auth__story-in">
         <h2>מפסיקים לרדוף אחרי חשבוניות</h2>
         <p>כל חשבונית שמגיעה במייל, בוואטסאפ או בצילום נקראת, מתויגת לחברה ולפרויקט ומחכה במקום אחד.</p>
-        <ul className="fin-auth__sources">
-          {['whatsapp', 'mail', 'upload'].map((k) => <li key={k} className={`${k === 'whatsapp' ? 'is-wa' : ''} ${cur.src === k ? 'is-live' : ''}`}><SourceIcon src={k} size={22} /></li>)}
-        </ul>
-        <div className="fin-auth__scan">
-          <div className="fin-auth__stack">
-            {queue.slice().reverse().map((b, i) => <div key={`${b.name}-${n}-q${i}`} className={`fin-auth__bill is-back is-back-${2 - i} ${b.tone}`}><strong>{b.name}</strong></div>)}
-            <div key={`${cur.name}-${n}`} className={`fin-auth__bill is-front ${cur.tone}`}>
-              <span className="fin-auth__bill-src"><SourceIcon src={cur.src} size={13} /></span>
-              <strong>{cur.name}</strong>
-              <span>{cur.day} · {ils(cur.amount)}</span>
-              <em>{cur.tag}</em>
-              <i className="fin-auth__beam" />
+        <FilmCard onOpen={() => setFilm(true)} />
+        <FilmCard compact onOpen={() => setFilm(true)} />
+        <div className="fin-auth__app" aria-hidden="true">
+          <header className="fin-auth__app-bar">
+            <span className="fin-auth__live"><i />קליטה חיה</span>
+            <ul className="fin-auth__sources">
+              {['whatsapp', 'mail', 'upload'].map((k) => <li key={k} className={`${k === 'whatsapp' ? 'is-wa' : ''} ${cur.src === k ? 'is-live' : ''}`} title={SRC_LABEL[k]}><SourceIcon src={k} size={15} /></li>)}
+            </ul>
+          </header>
+          <div className="fin-auth__app-body">
+            <div className="fin-auth__scan">
+              <div className="fin-auth__stack">
+                {queue.slice().reverse().map((b, i) => <div key={`${b.name}-${n}-q${i}`} className={`fin-auth__bill is-back is-back-${2 - i} ${b.tone}`}><strong>{b.name}</strong></div>)}
+                <div key={`${cur.name}-${n}`} className={`fin-auth__bill is-front ${cur.tone} from-${cur.src}`}>
+                  <span className="fin-auth__bill-src"><SourceIcon src={cur.src} size={13} /></span>
+                  <strong className="is-f1">{cur.name}</strong>
+                  <span className="is-f2">{day(cur)} · {ils(cur.amount)}</span>
+                  <em className="is-f3">{cur.tag}</em>
+                  <i className="fin-auth__beam" />
+                  <b className="fin-auth__stamp"><Icon name="check" size={16} /></b>
+                </div>
+              </div>
+              <ul key={`chk-${n}`} className="fin-auth__fields">
+                <li><Icon name="check" size={11} />ספק</li>
+                <li><Icon name="check" size={11} />סכום</li>
+                <li><Icon name="check" size={11} />חברה</li>
+              </ul>
+            </div>
+            <div className="fin-auth__summary">
+              <header><strong>{IL_MONTH.format(now)}, עד עכשיו</strong><em>הדגמה</em></header>
+              <ul>
+                {rows.map((b, i) => (
+                  <li key={`${b.name}-${n}-${i}`} className={`fin-auth__row ${i === 0 && read.length ? 'is-new' : ''}`}>
+                    <span className={`fin-auth__dot ${b.tone}`} /><span className="fin-auth__row-name">{b.name}</span><span className="fin-auth__amt">{ils(b.amount)}</span>
+                  </li>
+                ))}
+              </ul>
+              <footer>
+                <span>{count} מסמכים</span>
+                <strong className={`fin-auth__total ${read.length ? 'is-up' : ''}`} key={`t-${n}`}>{ils(rolled)}</strong>
+              </footer>
             </div>
           </div>
-          <span key={`ok-${n}`} className="fin-auth__read"><Icon name="check" size={13} /> נקראה ושויכה לקורקוס גרופ</span>
-        </div>
-        <div className="fin-auth__summary">
-          <header><strong>נובמבר, עד עכשיו</strong><em>הדגמה</em></header>
-          <ul>
-            {(read.length ? read : BILLS.slice(-2)).slice(0, 3).map((b, i) => (
-              <li key={`${b.name}-${n}-${i}`} className={`fin-auth__row ${i === 0 && read.length ? 'is-new' : ''}`}>
-                <span className={`fin-auth__dot ${b.tone}`} /><span className="fin-auth__row-name">{b.name}</span><b>{b.tag}</b><span className="fin-auth__amt">{ils(b.amount)}</span>
-              </li>
-            ))}
-          </ul>
-          <footer><span>מע״מ {ils(total - total / 1.18)}</span><strong key={`t-${n}`} className="fin-auth__total">סה״כ {ils(total)}</strong></footer>
         </div>
         <ul className="fin-auth__checks">
           <li><Icon name="check" size={15} /> נכנס לבד</li>
           <li><Icon name="check" size={15} /> מתויג לבד</li>
           <li><Icon name="check" size={15} /> ייצוא לרו״ח בלחיצה</li>
         </ul>
-        <p className="fin-auth__ticker"><SourceIcon src={cur.src} size={13} /> <span key={`tk-${n}`}>{cur.name} · {ils(cur.amount)} · נקראה</span></p>
+        <p className="fin-auth__ticker" aria-hidden="true"><SourceIcon src={cur.src} size={13} /> <span key={`tk-${n}`}>{cur.name} · {ils(cur.amount)}</span><b key={`tb-${n}`}><Icon name="check" size={12} /> נקראה</b></p>
       </div>
+      {film && <Explainer when="intro" onClose={() => setFilm(false)} />}
     </aside>
   )
 }

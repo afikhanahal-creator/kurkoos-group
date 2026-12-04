@@ -18,6 +18,8 @@ import { moments } from './moments.js'
 import { categoryConflict, moveImpact, nameIdeas, sayDocs, suggestCategory, supplierUsage } from './categorySuggest.js'
 
 import { rateOn } from './vatRules.js'
+import Understanding from './Understanding.jsx'
+import { factSummary, kindLabel, kindOf, understandingOf } from './understand.js'
 const FIELDS = ['supplier_name', 'supplier_vat_id', 'doc_type', 'doc_number', 'issue_date', 'due_date', 'payment_date', 'currency', 'amount_before_vat', 'vat_amount', 'total_amount', 'category_id', 'business_id', 'project_id', 'description', 'payment_method', 'paid', 'notes']
 const blank = (k) => (k === 'paid' ? false : '')
 const SOURCE_LABEL = { rule: 'כלל אוטומציה', supplier: 'ברירת מחדל של הספק', history: 'היסטוריית אישורים', document: 'מופיע במסמך', mailbox: 'לפי תיבת המייל', ai: 'הצעת AI' }
@@ -165,6 +167,9 @@ export default function DocumentPanel({ doc, onClose, onSaved, onDeleted, onPrev
   const fc = doc.field_confidence || {}
   // the raw reading is not in the list (it is heavy): fetched with the document when the panel opens
   const full = useAsync(() => (doc.extraction !== undefined ? Promise.resolve(doc) : api.loadDocumentFull(doc.id).catch(() => doc)), [doc.id, doc.updated_at])
+  // the other documents as the understanding sees them: the list rows, plus what was printed on this supplier's papers
+  const und = useAsync(() => (tab === 'understand' ? api.loadUnderstandingRefs(doc).catch(() => ({})) : Promise.resolve(null)), [doc.id, doc.updated_at, tab === 'understand'])
+  const undDocs = useMemo(() => (und.data ? documents.map((d) => (und.data[d.id] && !d.extraction ? { ...d, extraction: { understanding: und.data[d.id] } } : d)) : documents), [documents, und.data])
   const issues = issuesOf(doc)
   const issueFor = (k) => issues.filter((i) => i.field === k)
   const sug = doc.suggestions || {}
@@ -410,7 +415,7 @@ export default function DocumentPanel({ doc, onClose, onSaved, onDeleted, onPrev
 
           <div className="fin-panel__side">
             <div className="fin-tabs fin-tabs--small" role="tablist" aria-label="פרטי המסמך">
-              {[['fields', 'פרטים'], ['checks', `בקרה${issues.length ? ` (${issues.length})` : ''}`], ['source', 'מקור'], ['history', 'היסטוריה']].map(([id, label]) => (
+              {[['fields', 'פרטים'], ['understand', 'הבנת המסמך'], ['checks', `בקרה${issues.length ? ` (${issues.length})` : ''}`], ['source', 'מקור'], ['history', 'היסטוריה']].map(([id, label]) => (
                 <button key={id} type="button" role="tab" aria-selected={tab === id} className={`fin-tab ${tab === id ? 'is-active' : ''}`} onClick={() => setTab(id)}>{label}</button>
               ))}
             </div>
@@ -420,6 +425,18 @@ export default function DocumentPanel({ doc, onClose, onSaved, onDeleted, onPrev
                 {doc.status === 'processing' && <p className="fin-note"><Icon name="sparkle" size={16} /> הסוכנים קוראים את המסמך…</p>}
                 {doc.status === 'duplicate' && <p className="fin-note fin-note--warn"><Icon name="copy" size={16} /> זוהה ככפילות של מסמך קיים.</p>}
                 {['approved', 'sent'].includes(doc.status) && editable && <p className="fin-note"><Icon name="shield" size={16} /> מסמך מאושר. שינוי בסכומים, בספק או בשיוך יחזיר אותו לאישור.</p>}
+                {doc.status !== 'processing' && (() => {
+                  const full2 = { ...doc, extraction: full.data?.extraction }
+                  const u = understandingOf(full2)
+                  const first = u?.purpose || (u?.summary ? String(u.summary).split(/\n+/)[0] : factSummary(full2)[1])
+                  return (
+                    <button type="button" className="fin-und-strip" onClick={() => setTab('understand')}>
+                      <Icon name="sparkle" size={15} />
+                      <span><strong>{kindLabel(kindOf(full2))}</strong>{first ? <> · {first}</> : null}</span>
+                      <em>הבנת המסמך</em>
+                    </button>
+                  )
+                })()}
                 {/* the three numbers that matter, read at a glance before the fields: net, VAT with its rate, and the total */}
                 {(() => {
                   const net = Number(form.amount_before_vat); const vat = Number(form.vat_amount); const tot = Number(form.total_amount)
@@ -534,7 +551,7 @@ export default function DocumentPanel({ doc, onClose, onSaved, onDeleted, onPrev
                       })()}
                     </div>
                   )}
-                  {doc.requires_second_approval && <p className="fin-field--wide fin-callout fin-callout--warn">מסמך מעל סף האישור הכפול: צריך שני מאשרים שונים.{doc.first_approved_at ? ` חתימה ראשונה נרשמה (${dateTime(doc.first_approved_at)}).` : ''}</p>}
+                  {doc.requires_second_approval && <p className="fin-field--wide fin-callout fin-callout--warn">מסמך מעל סף האישור הכפול: צריך שני מאשרים שונים, או מאשר יחיד (המנכ״ל).{doc.first_approved_at ? ` חתימה ראשונה נרשמה (${dateTime(doc.first_approved_at)}).` : ''}</p>}
                   {F({ k: 'payment_method', children: <><input value={form.payment_method || ''} onChange={set('payment_method')} list="fin-pay" disabled={!editable} /></> })}
                   <label className="fin-field fin-field--check"><input type="checkbox" checked={!!form.paid} onChange={set('paid')} disabled={!editable} /> שולם</label>
                   {F({ k: 'description', wide: true })}
@@ -556,6 +573,12 @@ export default function DocumentPanel({ doc, onClose, onSaved, onDeleted, onPrev
                 {/* attachments scroll with the details, under the actions, instead of a strip pinned to the bottom */}
                 <Attachments doc={doc} />
               </form>
+            )}
+
+            {tab === 'understand' && (
+              <Understanding doc={{ ...doc, extraction: full.data?.extraction }} documents={undDocs} businesses={businesses} projects={projects}
+                onOpen={(id) => go(`/documents/${id}`)}
+                onStep={(k) => { if (k === 'export') go('/send'); else setTab('fields') }} />
             )}
 
             {tab === 'checks' && (

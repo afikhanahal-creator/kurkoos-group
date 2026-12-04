@@ -5,6 +5,7 @@ import crypto from 'node:crypto'
 import { env, costOf, MIME_OK, MAX_FILE, QUOTA_STOP, TIME_BUDGET_MS, DOC_TYPES } from './env.js'
 import { sb, one, insert, patch, q, rpc, upload, download, storageUsage, audit } from './db.js'
 import { noteSpend, overBudget } from './budget.js'
+import { understandingIssues } from '../../src/pages/finance/understand.js'
 import { extract, verify, needsVerify, crossCheck, relevanceOf, firstReadOk, CLASS_LABEL, RELEVANT_CLASSES } from './extract.js'
 import { validate, minConfidence } from './validate.js'
 import { assign, identifySupplier, settings, flushHits } from './assign.js'
@@ -261,6 +262,8 @@ export async function analyze(x, { selfId = null, selfCreated = null, mailbox = 
     if (past.length >= 3) supplierMedian = past[Math.floor(past.length / 2)]
   }
   fields.issues = [...validate(fields, { duplicateOf, possibleDuplicate: !!possibleDuplicate, flagAmount: thresholds.length ? Math.min(...thresholds) : null, supplierMedian, extractionNotes: x.notes, quality: x.quality, disagree: x.verification?.disagree }), ...cls.issues]
+  // the deeper reading: line items against the totals, a contractor claim's arithmetic (warnings only: the paper decides)
+  fields.issues.push(...understandingIssues(fields))
   // a suspected duplicate is linked to the original, never dropped: a person confirms or dismisses it
   fields.duplicate_of = duplicateOf || possibleDuplicate || null
   fields.duplicate_state = duplicateOf ? 'confirmed' : possibleDuplicate ? 'suspected' : null
@@ -343,6 +346,8 @@ export async function revalidate(doc) {
     if (['no_company', 'unknown_recipient', 'company_suggested'].includes(i.code) && !doc.business_id) issues.push(i)
     if (i.code === 'rule_missing_vat' && !doc.supplier_vat_id) issues.push(i)
   }
+  // the lines and a claim's arithmetic, against the values a person may just have corrected
+  if (doc.extraction && typeof doc.extraction === 'object') issues.push(...understandingIssues(doc))
   return patch(`fin_documents?id=eq.${doc.id}`, { issues, field_confidence: fc, confidence: minConfidence(fc) })
 }
 

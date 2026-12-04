@@ -758,6 +758,8 @@ alter table public.fin_documents add column if not exists ai_snapshot jsonb;    
 alter table public.fin_documents add column if not exists requires_second_approval boolean not null default false;
 alter table public.fin_documents add column if not exists first_approved_by uuid;
 alter table public.fin_documents add column if not exists first_approved_at timestamptz;
+-- a sole approver (the CEO, owner 2026-12-03) completes an approval alone, also above the dual-approval threshold
+alter table public.fin_members add column if not exists sole_approver boolean not null default false;
 alter table public.fin_documents add column if not exists archived_at timestamptz;
 update public.fin_documents d set category_id = c.id from public.fin_categories c where d.category_id is null and d.category = c.name;
 create index if not exists fin_documents_category_idx on public.fin_documents (category_id);
@@ -944,7 +946,11 @@ begin
       or (old.requires_second_approval and new.total_amount is not distinct from old.total_amount);
   end if;
   if tg_op = 'UPDATE' and new.status = 'approved' and old.status <> 'approved' and new.requires_second_approval then
-    if new.first_approved_by is null and old.first_approved_by is null then
+    if exists (select 1 from public.fin_members where user_id = uid and active and sole_approver) then
+      -- a sole approver (the CEO) signs alone: the document is approved at once, and the audit says why
+      insert into public.fin_audit (entity, entity_id, action, changes, user_id, user_email)
+      values ('document', new.id::text, 'sole_approval', jsonb_build_object('total_amount', new.total_amount), uid, (select email from public.fin_members where user_id = uid));
+    elsif new.first_approved_by is null and old.first_approved_by is null then
       -- first signature: recorded, the document stays in review until someone else signs
       new.first_approved_by := uid; new.first_approved_at := now(); new.status := old.status;
       insert into public.fin_audit (entity, entity_id, action, changes, user_id, user_email)

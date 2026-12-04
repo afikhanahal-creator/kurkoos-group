@@ -55,6 +55,15 @@ export const loadDocuments = async () => { try { return await all('fin_documents
 // newest change. The screen compares it every few seconds and reloads only when it moved.
 export const docsStamp = async () => { const r = await supabase.from('fin_documents').select('updated_at', { count: 'exact' }).order('updated_at', { ascending: false }).limit(1); return r.error ? null : `${r.count}|${r.data?.[0]?.updated_at || ''}` }
 export const loadDocumentFull = async (id) => must(await supabase.from('fin_documents').select('*').eq('id', id).single())
+// what the reader saw printed on the same supplier's documents (kind and references only, not the whole reading), so
+// "the receipt names this invoice's number" is seen from the invoice too. RLS keeps it to the member's companies.
+export const loadUnderstandingRefs = async (doc) => {
+  if (!doc?.supplier_id && !doc?.supplier_vat_id) return {}
+  let q = supabase.from('fin_documents').select('id, kind:extraction->understanding->>kind, refs:extraction->understanding->references').neq('id', doc.id).limit(300)
+  q = doc.supplier_id ? q.eq('supplier_id', doc.supplier_id) : q.eq('supplier_vat_id', doc.supplier_vat_id)
+  const rows = must(await q) || []
+  return Object.fromEntries(rows.filter((r) => r.kind || (Array.isArray(r.refs) && r.refs.length)).map((r) => [r.id, { kind: r.kind || null, references: Array.isArray(r.refs) ? r.refs : [] }]))
+}
 export const loadBusinesses = () => all('fin_businesses', 'sort', true)
 export const loadProjects = () => soft(all('fin_projects', 'name', true))
 export const loadCategories = () => all('fin_categories', 'sort', true)

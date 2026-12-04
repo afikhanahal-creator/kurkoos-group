@@ -64,13 +64,13 @@ the first beat after the last word and rings out. `mix.cjs` writes the cues (`ou
 ## Where it shows
 `src/pages/finance/Explainer.jsx`, opened by `FinanceApp.jsx`: after a sign-in made on the page, and after a sign-out
 over the sign-in screen. A page that opens already signed in shows nothing. "דילוג", Escape or a click outside close it.
-It starts with sound; a browser that refuses starts it silent and the window shows "הפעלת קול". Automated browsers do
+It also plays muted inside a card on the sign-in screen (desktop; a phone gets a button and loads nothing until it is pressed), and a click there opens it with sound. It starts with sound; a browser that refuses starts it silent and the window shows "הפעלת קול". Automated browsers do
 not get it unless a test sets `window.__finExplainer = true` (scenario EXPLAINER).
 
 ## The files
 | File | What |
 |---|---|
-| `public/finance/explainer.mp4`, `explainer-poster.jpg` | the web copy (1280x720, H.264 + AAC) and its first frame |
+| `public/finance/explainer.mp4`, `explainer-poster.jpg` | the web copy (1920x1080 HD, 30 fps, H.264 CRF 18 + AAC 160k, ~11 MB; it was 720p at 0.18 Mbps until 2026-12-03 and looked smeared) and its first frame |
 | `video/studio/finance-explainer/index.html` | the picture (animation studio contract: everything from `seek(t)`) |
 | `video/studio/finance-explainer/timeline.js` | the clock |
 | `video/studio/finance-explainer/mix.cjs`, `bed.py` | the sound |
@@ -87,8 +87,9 @@ node video/studio/finance-explainer/mix.cjs                                     
 cd video && node engine/anim_render.cjs studio/finance-explainer/index.html --config out/finance-explainer-config.json --check
 node engine/anim_render.cjs studio/finance-explainer/index.html --config out/finance-explainer-config.json --stills -o out/finance-explainer.mp4   # look at the stills
 node engine/anim_render.cjs studio/finance-explainer/index.html --config out/finance-explainer-config.json --fps 30 --sub 2 -o out/finance-explainer-picture.mp4
-ffmpeg -i out/finance-explainer-picture.mp4 -i out/finance-explainer-sound.wav -vf "scale=1280:720:flags=lanczos,fps=24" \
-  -c:v libx264 -preset veryslow -crf 30 -pix_fmt yuv420p -c:a aac -b:a 80k -movflags +faststart ../public/finance/explainer.mp4
+ffmpeg -i out/finance-explainer-picture.mp4 -i out/finance-explainer-sound.wav -map 0:v -map 1:a -c:v libx264 -preset slow -crf 18 \
+  -tune animation -profile:v high -level 4.1 -pix_fmt yuv420p -r 30 -c:a aac -b:a 160k -movflags +faststart -shortest ../public/finance/explainer.mp4
+ffmpeg -i ../public/finance/explainer.mp4 -frames:v 1 -q:v 3 ../public/finance/explainer-poster.jpg
 ```
 The Gemini key lives in the cloud environment "Kurkoos Group - Social Media Posts" (a network secret), not in this
 repository and not in the finance environment. It is on the free tier: a handful of lines a day per model.

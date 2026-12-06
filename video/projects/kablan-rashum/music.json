@@ -1,0 +1,35 @@
+{
+ "name": "קבלן רשום (מוזיקה)",
+ "duration": 48.68,
+ "music": {
+  "quiet": true,
+  "bpm": 100
+ },
+ "scenes": [
+  {
+   "start": 0,
+   "end": 46.13,
+   "shots": [
+    {
+     "len": 1
+    }
+   ],
+   "effects": []
+  },
+  {
+   "start": 46.13,
+   "end": 48.68,
+   "shots": [
+    {
+     "len": 1
+    }
+   ],
+   "effects": [
+    {
+     "type": "endcard",
+     "at": 0
+    }
+   ]
+  }
+ ]
+}

@@ -393,12 +393,13 @@ const kshield = new THREE.Group(); kshield.position.set(BX + 1.8, 3.4, DZ + 5.6)
 
 // ===== SET E: the sign, two pillars and one roof (in front of the site) =====
 const EZ = -9.2;
-const signTex = texCanvas(760, 480, (g, w, h) => {
-  g.fillStyle = CSS.night; g.fillRect(0, 0, w, h); g.fillStyle = CSS.red; g.fillRect(0, h - 26, w, 26);
-  if (LOGO) { const lw = 190, lh = lw * LOGO.height / LOGO.width; g.drawImage(LOGO, w / 2 - lw / 2, 30, lw, lh); }
-  g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = '700 64px Almoni'; g.fillText('קבוצת קורקוס', w / 2, h - 60);
+const signTex = texCanvas(1140, 720, (g, w, h) => {
+  g.fillStyle = CSS.night; g.fillRect(0, 0, w, h); g.fillStyle = CSS.red; g.fillRect(0, h - 34, w, 34);
+  if (LOGO) { const lh = 230, lw = lh * LOGO.width / LOGO.height; g.drawImage(LOGO, w / 2 - lw / 2, 40, lw, lh); }
+  g.direction = 'rtl'; g.textAlign = 'center'; g.fillStyle = '#fff'; g.font = '700 158px Almoni'; g.fillText('קבוצת קורקוס', w / 2, 468);
+  g.fillStyle = CSS.mist; g.font = '400 66px Almoni'; g.fillText('מקרקע ועד מסירת מפתח', w / 2, 590);
 });
-const sign = new THREE.Group(); sign.position.set(BX, 0, EZ); scene.add(sign);
+const sign = new THREE.Group(); sign.position.set(BX, 0, EZ); sign.scale.setScalar(1.1); scene.add(sign);
 mesh(new THREE.PlaneGeometry(1.9, 1.2), new THREE.MeshStandardMaterial({ map: signTex, roughness: .8 }), sign, [0, 1.85, .03]);
 mesh(box(2, 1.3, .05), M(0x0c1f2a), sign, [0, 1.85, 0]);
 for (const x of [-.8, .8]) mesh(box(.08, 1.3, .08), M(0x5d6870), sign, [x, .65, -.03]);
@@ -408,12 +409,13 @@ function pillarTex(text, col) {
     g.save(); g.translate(w / 2, h / 2); g.fillText(text, 0, 30); g.restore();
   });
 }
-const pillars = [['ביצוע', CSS.teal, 1.42], ['פיקוח', CSS.red, -1.42]].map(([txt, col, x]) => {
+const pillars = [['ביצוע', TEAL, 1.6], ['פיקוח', RED, -1.6]].map(([txt, col, x]) => {
   const p = new THREE.Group(); p.position.set(BX + x, 0, EZ); scene.add(p);
-  mesh(box(.5, 3.2, .5), new THREE.MeshStandardMaterial({ map: pillarTex(txt, col), roughness: .6 }), p, [0, 1.6, 0]);
+  mesh(box(.46, 3.0, .46), M(col, { roughness: .45 }), p, [0, 1.6, 0]);
+  mesh(box(.62, .14, .62), M(0xf7f8fa), p, [0, 3.13, 0]); mesh(box(.62, .14, .62), M(0xf7f8fa), p, [0, .07, 0]);
   return p;
 });
-const roof = new THREE.Group(); roof.position.set(BX, 3.2, EZ); scene.add(roof);
+const roof = new THREE.Group(); roof.position.set(BX, 3.2, EZ); roof.scale.set(1.12, 1, 1); scene.add(roof);
 {
   const rm = M(NIGHT, { roughness: .5 });
   for (const s of [-1, 1]) mesh(box(2.25, .14, .9), rm, roof, [1.0 * s, .5, 0], [0, 0, -.42 * s]);
@@ -648,6 +650,23 @@ function phoneCard(t) {
   C.fillStyle = '#1a1f24'; rrect(C, W / 2 - 50, y + b + 10, 100, 22, 11); C.fill();
   C.restore();
 }
+// the two pillars' names: sharp Almoni labels that sit on each pillar, with an icon
+let pillarLabels = null;
+function drawPillarLabels(t, { pe, ps }) {
+  [['ביצוע', 'crew', CSS.teal, 1.6, pe], ['פיקוח', 'sup', CSS.red, -1.6, ps]].forEach(([txt, ic, col, x, k]) => {
+    if (k <= .05) return;
+    const v = V(BX + x, 3.0, EZ + .24).project(camera);
+    const cx = (v.x * .5 + .5) * W, cy = (-v.y * .5 + .5) * H, kk = eout(clamp((k - .3) / .7)); if (kk <= 0) return;
+    C.save(); C.globalAlpha = kk; C.translate(cx, cy); C.scale(.85 + .15 * back(kk), .85 + .15 * back(kk));
+    C.font = '700 68px Almoni'; C.direction = 'rtl'; const tw = C.measureText(txt).width, r = 40, pw = tw + r * 2 + 70, ph = 104;
+    C.shadowColor = 'rgba(4,20,30,.35)'; C.shadowBlur = 24; C.shadowOffsetY = 8;
+    C.fillStyle = '#fff'; rrect(C, -pw / 2, -ph / 2, pw, ph, ph / 2); C.fill(); C.shadowColor = 'transparent';
+    C.fillStyle = col; C.beginPath(); C.arc(pw / 2 - ph / 2, 0, r, 0, Math.PI * 2); C.fill();
+    icon(ic, pw / 2 - ph / 2, 0, r * .9);
+    C.fillStyle = col; C.textAlign = 'right'; C.fillText(txt, pw / 2 - ph - 10, 24);
+    C.restore();
+  });
+}
 function closing(t) {
   const k = eout(P(t, VO_END + .05, .6)); if (k <= 0) return;
   C.save(); C.globalAlpha = k; C.fillStyle = 'rgba(7,41,58,.72)'; C.fillRect(0, 0, W, H);
@@ -861,14 +880,13 @@ function renderAt(t) {
     const pe = eout(P(t, K.exec - .1, .7)), ps = eout(P(t, K.supv - .1, .7));
     pillars[0].scale.y = Math.max(.001, pe); pillars[1].scale.y = Math.max(.001, ps);
     const rf = P(t, K.supv + .9, .7); roof.position.y = 3.2 + (1 - eout(rf)) * 3; roof.visible = rf > 0;
-    workers.forEach((w, i) => { placeChar(w, BX + 1.1 + i * .65, EZ - .75 - i * .25, -.35); idle(w, t, { look: -.2 }); });
-    placeChar(supervisor, BX - 1.35, EZ - .75, .35); idle(supervisor, t, { look: .2 }); reach(supervisor, 1, V(BX - 1.9, 1.3, EZ + .2), .6);
-    const tk = P(t, K.outsource - .3, 2.2); const tx = tk < .45 ? lerp(6, 2.6, eout(tk / .45)) : tk < .6 ? 2.6 : lerp(2.6, 6.5, eio((tk - .6) / .4));
-    truck.position.set(BX + tx, 0, EZ + 3.1); truck.visible = tk > 0 && tk < 1;
-    truck.rotation.y = 0;
+    workers.forEach((w, i) => { placeChar(w, BX + 1.72, EZ + .85 - i * 30, -.3); idle(w, t, { look: -.2 }); });
+    placeChar(supervisor, BX - 1.72, EZ + .85, .3); idle(supervisor, t, { look: .2 }); reach(supervisor, 1, V(BX - 1.4, 1.35, EZ + 1.2), .6);
+    truck.visible = false;
+    pillarLabels = { pe, ps };
     cam = camPath(t, [
-      [S5, S([BX, 1.9, EZ], 4.2, .44, 1010, 6, 8)],
-      [S6, S([BX, 2.0, EZ], 4.4, .4, 1010, -6, 10)],
+      [S5, S([BX, 2.1, EZ], 4.4, .39, 975, 3, 7)],
+      [S6, S([BX, 2.1, EZ], 4.4, .37, 975, -3, 9)],
     ]);
     title(t, K.exec - .1, S6, [{ text: 'ביצוע ופיקוח', size: 96 }, { text: 'תחת קורת גג אחת', size: 80, red: ['אחת'], at: K.supv + .9 }], 300);
   } else {
@@ -922,6 +940,7 @@ function renderAt(t) {
   bokeh.uniforms.aperture.value = cam.ap ?? APERTURE;
   composer.render();
   // overlay
+  if (pillarLabels) drawPillarLabels(t, pillarLabels); pillarLabels = null;
   if (t < .6) cover(t);
   captions(t);
   closing(t);

@@ -272,7 +272,7 @@ const phoneScreen = new THREE.Mesh(new THREE.PlaneGeometry(.1, .1778), new THREE
 phoneScreen.position.z = .0065; phone.add(phoneScreen);
 const noteTex = texCanvas(300, 170, (g, w, h) => {
   g.fillStyle = '#fffdf3'; g.fillRect(0, 0, w, h); g.fillStyle = '#1b2d38'; g.textAlign = 'center';
-  g.font = '700 34px Almoni'; g.fillText('מספר רישום', w / 2, 62); g.font = '700 50px Heebo'; g.fillText('* * * * * *', w / 2, 132);
+  g.font = '700 34px Almoni'; g.fillText('מספר רישום', w / 2, 62); for (let i = 0; i < 6; i++) { g.beginPath(); g.arc(w / 2 + (i - 2.5) * 34, 118, 9, 0, Math.PI * 2); g.fill(); }
 });
 const note = mesh(new THREE.PlaneGeometry(.15, .085), texMat(noteTex, { side: THREE.DoubleSide }), scene);
 
@@ -609,8 +609,8 @@ function phoneUI(t) {
   // search field
   rrect(g, 50, 316, w - 100, 104, 24); g.fillStyle = '#fff'; g.fill(); g.strokeStyle = '#b9c7cf'; g.lineWidth = 3; g.stroke();
   const typed = Math.floor(clamp((t - K.enter - .3) / 1.2) * 6);
-  g.fillStyle = CSS.night; g.font = '700 54px Heebo'; g.textAlign = 'right';
-  g.fillText(tab ? '' : '* '.repeat(typed).trim(), w - 90, 388);
+  g.fillStyle = CSS.night;
+  if (!tab) for (let i = 0; i < typed; i++) { g.beginPath(); g.arc(w - 104 - i * 40, 368, 11, 0, Math.PI * 2); g.fill(); }
   if (tab) { g.fillStyle = '#9aa9b2'; g.font = '400 44px Almoni'; g.fillText('שם הקבלן', w - 90, 384); }
   g.strokeStyle = CSS.teal; g.lineWidth = 6; g.beginPath(); g.arc(120, 362, 22, 0, Math.PI * 2); g.stroke(); g.beginPath(); g.moveTo(136, 378); g.lineTo(156, 398); g.stroke();
   // result card
@@ -633,6 +633,20 @@ function phoneUI(t) {
   for (let r = 0; r < 4; r++) { const y = 860 + r * 96; rrect(g, 50, y, w - 100, 76, 18); g.fillStyle = '#fff'; g.fill();
     g.fillStyle = '#c9d3d9'; rrect(g, w - 330, y + 28, 250, 20, 10); g.fill(); rrect(g, 90, y + 28, 140, 20, 10); g.fill(); }
   g.globalAlpha = 1; phoneTex.needsUpdate = true;
+}
+// the phone as a graphic: whole, centred above the checklist, over a soft background
+function phoneCard(t) {
+  const k = eout(P(t, K.enter - .35, .45)) * (1 - P(t, K.before - .2, .35)); if (k <= 0) return;
+  renderer.domElement.style.filter = `blur(${(k * 7).toFixed(1)}px)`;
+  C.save(); C.globalAlpha = k * .35; C.fillStyle = CSS.night; C.fillRect(0, 0, W, H); C.restore();
+  const sw = 372, sh = sw * 1280 / 720, b = 18, pw = sw + 2 * b, ph = sh + 2 * b, x = W / 2 - pw / 2, y = 300 + (1 - k) * 60;
+  C.save(); C.globalAlpha = k;
+  C.translate(W / 2, y + ph / 2); C.scale(.92 + .08 * k, .92 + .08 * k); C.translate(-W / 2, -(y + ph / 2));
+  C.shadowColor = 'rgba(4,20,30,.45)'; C.shadowBlur = 50; C.shadowOffsetY = 18;
+  C.fillStyle = '#1a1f24'; rrect(C, x, y, pw, ph, 52); C.fill(); C.shadowColor = 'transparent';
+  C.save(); rrect(C, x + b, y + b, sw, sh, 36); C.clip(); C.drawImage(phoneTex.image, x + b, y + b, sw, sh); C.restore();
+  C.fillStyle = '#1a1f24'; rrect(C, W / 2 - 50, y + b + 10, 100, 22, 11); C.fill();
+  C.restore();
 }
 function closing(t) {
   const k = eout(P(t, VO_END + .05, .6)); if (k <= 0) return;
@@ -680,10 +694,21 @@ composer.addPass(new ShaderPass({
 // ---------- the camera path ----------
 function camPath(t, keys) {
   // keys: [time, [px,py,pz], [lx,ly,lz], fov]
+  keys = keys.map(k => k.length === 2 ? [k[0], ...k[1]] : k);
   let i = 0; while (i < keys.length - 2 && t > keys[i + 1][0]) i++;
   const a = keys[i], b = keys[i + 1] || a, k = eio(P(t, a[0], Math.max(.001, b[0] - a[0])));
   const p = V(...a[1]).lerp(V(...b[1]), k), l = V(...a[2]).lerp(V(...b[2]), k);
   return { p, l, fov: lerp(a[3] ?? 38, b[3] ?? 38, k) };
+}
+// framing: put a subject of height objH at screen height ypx, filling frac of the frame, seen from az/el degrees
+function S(c, objH, frac, ypx, az = 0, el = 8, fov = 36) {
+  const r = Math.PI / 180, A = az * r, E = el * r;
+  const d = objH / frac / (2 * Math.tan(fov * r / 2));
+  const dir = V(Math.sin(A) * Math.cos(E), Math.sin(E), Math.cos(A) * Math.cos(E));
+  const u = V(-Math.sin(E) * Math.sin(A), Math.cos(E), -Math.sin(E) * Math.cos(A));
+  const off = (960 - ypx) / 1920 * 2 * d * Math.tan(fov * r / 2);
+  const l = V(...c).addScaledVector(u, -off), p = l.clone().addScaledVector(dir, d);
+  return [[p.x, p.y, p.z], [l.x, l.y, l.z], fov];
 }
 function drift(t, amt = 1) { return V(Math.sin(t * .37) * .05 * amt, Math.sin(t * .51 + 1) * .035 * amt, Math.cos(t * .29) * .04 * amt); }
 
@@ -727,12 +752,12 @@ function renderAt(t) {
     pen.position.copy(tmp).add(V(0, -.04, 0)); pen.rotation.set(.0, 0, .5); scene.add(pen);
     idle(woman, t, { look: -.25, nod: .25 }); idle(contractor, t, { look: .25, nod: .12 });
     cam = camPath(t, [
-      [0, [1.75, 1.75, 1.35], [.05, 1.15, -.05], 38],
-      [.45, [1.75, 1.75, 1.35], [.05, 1.15, -.05], 38],
+      [0, S([.05, 1.1, 0], 2.3, .33, 1060, -50, 14)],
+      [.45, S([.05, 1.1, 0], 2.3, .33, 1060, -50, 14)],
       [1.9, [-2.2, 6.8, 7.5], [0, .4, -6.5], 40],
-      [3.2, [-1.3, 2.1, 4.8], [.5, 1.2, -.1], 40],
-      [tf, [1.6, 1.62, 1.95], [.42, 1.0, .12], 34],
-      [S2, [1.5, 1.58, 1.82], [.42, 1.0, .12], 33],
+      [3.2, S([.05, 1.1, 0], 2.3, .36, 1000, -50, 12)],
+      [tf, S([.9, 1.1, .3], 2.3, .48, 1000, -45, 14)],
+      [S2, S([.9, 1.1, .3], 2.3, .5, 1000, -45, 14)],
     ]);
     resetMats(fz);
     title(t, .7, tf - .2, [{ text: 'בונים בית?', size: 96 }], 330);
@@ -760,11 +785,11 @@ function renderAt(t) {
     frame.material.opacity = P(t, K.scope + .9, .4) * (.75 + .25 * Math.sin(t * 6));
     frame.visible = frame.material.opacity > 0;
     cam = camPath(t, [
-      [S2, [BX - 1.9, 1.95, 2.9], [BX - .5, 1.9, -1.9], 38],
-      [K.title2 + .2, [BX - 1.0, 2.15, 3.0], [BX - .85, 2.3, -1.9], 36],
-      [K.anaf, [BX - .5, 1.9, 2.5], [BX - .45, 1.7, -1.6], 38],
-      [K.scope, [BX + 1.0, 1.95, 3.5], [BX + 1.2, 1.7, -1.5], 40],
-      [S3, [BX + 1.15, 1.9, 3.3], [BX + 1.3, 1.7, -1.5], 40],
+      [S2, S([BX - .8, 2.05, -1.7], 1.8, .38, 970, 12, 6)],
+      [K.title2 + .2, S([BX - .85, 2.05, -1.7], 1.7, .4, 960, 0, 4)],
+      [K.anaf, S([BX - .5, 1.8, -1.0], 1.1, .36, 960, -5, 8)],
+      [K.scope, S([BX + 1.3, 1.3, -1.1], 2.8, .44, 980, -8, 6)],
+      [S3, S([BX + 1.3, 1.3, -1.1], 2.8, .46, 980, -10, 6)],
     ]);
     title(t, K.title2 - .1, S3, [{ text: 'קבלן רשום ≠ רק תעודה', size: 88 }, { text: 'בדקו גם ענף וסיווג', size: 88, red: ['ענף', 'וסיווג'], at: K.anaf }], 300);
   } else if (t < S4) {
@@ -789,14 +814,14 @@ function renderAt(t) {
     const outK = eio(P(t, K.before - .1, .9));
     penGlow.intensity = P(t, K.before + .3, .4) * 1.2;
     cam = camPath(t, [
-      [S3, [.4, 1.75, 3.4], [.4, 1.25, 0], 38],
-      [K.ask + .2, [.7, 1.6, 2.4], [.65, 1.35, .25], 38],
-      [K.enter + .1, [inP.x + .1, inP.y + .05, inP.z + .45], [screenC.x, screenC.y, screenC.z], 36],
-      [K.enter + .9, [inP.x, inP.y, inP.z], [screenC.x, screenC.y, screenC.z], 34],
-      [K.before - .1, [inP.x, inP.y, inP.z], [screenC.x, screenC.y, screenC.z], 34],
-      [S4, [1.6, 1.55, 1.6], [.55, 1.0, .2], 36],
+      [S3, S([.5, 1.1, .2], 2.3, .33, 620, -40, 10)],
+      [K.ask + .2, S([.4, 1.25, .3], 1.3, .34, 620, -40, 12)],
+      [K.enter - .2, S([.5, 1.1, .2], 2.3, .33, 620, -40, 10)],
+      [K.before + .2, S([.55, 1.1, .2], 2.3, .35, 620, -36, 10)],
+      [S4, S([.55, 1.1, .2], 2.3, .35, 620, -34, 10)],
     ]);
     if (outK > 0 && t > K.before) { /* camPath already pulls out */ }
+    phoneCard(t);
     checklist(t);
   } else if (t < S5) {
     // ---- scene 4: around the contractor, the wall opens onto the site ----
@@ -821,10 +846,10 @@ function renderAt(t) {
     umb.visible = uo > 0; canopy.scale.set(Math.max(.05, uo), 1, Math.max(.05, uo)); umb.position.y = 8.4 + (1 - uo) * 1.5;
     const ks = back(P(t, K.war, .5)); kshield.visible = ks > 0; kshield.scale.setScalar(Math.max(.0001, ks)); kshield.rotation.y = Math.sin(t * 1.4) * .35;
     cam = camPath(t, [
-      [S4, [BX + .9, 1.75, 3.6], [BX - 1.4, 1.55, 1.0], 40],
-      [K.start - .2, [BX - 2.5, 2.35, 4.8], [BX - .7, 1.85, -1.9], 40],
-      [K.start + 1.0, [BX, 4.2, 1.2], [BX, 3.6, DZ], 40],
-      [S5, [BX + .6, 4.6, 2.2], [BX, 3.9, DZ], 38],
+      [S4, S([BX - .5, 1.4, -.3], 3.0, .36, 820, 25, 8)],
+      [K.start - .2, S([BX - .8, 1.7, -1.0], 3.4, .4, 820, 10, 6)],
+      [K.start + 1.0, S([BX + .3, 3.0, DZ + 3.5], 6.0, .36, 830, 0, 8)],
+      [S5, S([BX + .3, 3.0, DZ + 3.5], 6.0, .38, 830, 6, 8)],
     ]);
     title(t, K.start - .15, S5, [{ text: 'לא מסתפקים ברישום.', size: 84 }, { text: 'בודקים את כל מה שמאחורי הבנייה.', size: 64, at: K.does - .4 }], 240);
     iconRow(t);
@@ -842,8 +867,8 @@ function renderAt(t) {
     truck.position.set(BX + tx, 0, EZ + 3.1); truck.visible = tk > 0 && tk < 1;
     truck.rotation.y = 0;
     cam = camPath(t, [
-      [S5, [BX + .3, 2.5, 1.0], [BX, 2.1, EZ], 40],
-      [S6, [BX - .3, 2.7, 1.8], [BX, 2.3, EZ], 40],
+      [S5, S([BX, 1.9, EZ], 4.2, .44, 1010, 6, 8)],
+      [S6, S([BX, 2.0, EZ], 4.4, .4, 1010, -6, 10)],
     ]);
     title(t, K.exec - .1, S6, [{ text: 'ביצוע ופיקוח', size: 96 }, { text: 'תחת קורת גג אחת', size: 80, red: ['אחת'], at: K.supv + .9 }], 300);
   } else {
@@ -860,8 +885,8 @@ function renderAt(t) {
       const fl = eio(P(t, K.eight + 1.25, .8)); eight.rotation.y = fl * Math.PI + Math.sin(t * .8) * .06 * (1 - fl);
       eight.position.y = 2.45 + Math.sin(t * 1.2) * .04;
       cam = camPath(t, [
-        [S6, [FX + 1.2, 2.8, 8.4], [FX, 2.45, 0], 38],
-        [tCut, [FX + .2, 2.2, 8.6], [FX, 1.95, 0], 38],
+        [S6, S([FX, 2.45, 0], 4.6, .5, 860, 6, 4)],
+        [tCut, S([FX, 2.45, 0], 4.6, .55, 860, 0, 2)],
       ]);
       scene.fog.near = 40;
     } else {
@@ -876,10 +901,10 @@ function renderAt(t) {
       reach(man, 0, V(0, 1.12 + shake, -.75), hs); reach(contractor, 0, V(0, 1.12 + shake, -.75), hs);
       const vr = eout(P(t, tCut + 1.1, 1.3)); villa.visible = vr > 0; villa.scale.set(1, Math.max(.001, vr), 1); stakes.visible = vr < .2;
       cam = camPath(t, [
-        [tCut, [.55, 1.85, 4.4], [.3, 1.25, -.4], 40],
-        [tCut + 1.1, [.65, 2.0, 4.9], [.25, 1.3, -.5], 40],
-        [VO_END + .3, [4.6, 5.0, 10.5], [0, 2.8, -7.6], 42],
-        [DUR, [5.0, 5.3, 11.2], [0, 2.8, -7.6], 42],
+        [tCut, S([.3, 1.1, -.2], 2.4, .42, 990, 25, 12)],
+        [tCut + 1.1, S([.3, 1.1, -.2], 2.4, .4, 990, 28, 13)],
+        [VO_END + .3, [1.8, 5.0, 10.8], [.3, 2.7, -7.6], 42],
+        [DUR, [2.0, 5.3, 11.4], [.3, 2.7, -7.6], 42],
       ]);
       const blur = P(t, VO_END + .05, .7) * 10; if (blur > 0) renderer.domElement.style.filter = `blur(${blur.toFixed(1)}px)`;
     }
@@ -908,6 +933,7 @@ window.renderAt = t => {
   const inB = t >= S2 && t < S5;
   cert.visible = book.visible = house.visible = neq.visible = true; frame.visible = false;
   tagA.visible = tagS.visible = t >= S2 && t < S3;
+  contractor2.g.visible = t >= S4 && t < S5;
   floor2.visible = true; umb.visible = false; kshield.visible = false; roof.visible = true; truck.visible = false;
   sign.position.y = 0; pillars.forEach(p => p.scale.y = 1);
   if (t < S5) { sign.position.y = -3; pillars.forEach(p => p.scale.y = .001); roof.visible = false; }

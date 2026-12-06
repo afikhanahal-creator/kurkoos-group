@@ -1,6 +1,13 @@
 // "מה קבלן רשום אומר": a 3D reel for Kurkoos Group, rendered frame by frame (window.renderAt(t)).
 // Timing comes from timing.json (the voiceover's words at 1.12x). Nothing here runs on its own clock.
 import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { BokehPass } from 'three/addons/postprocessing/BokehPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const W = 1080, H = 1920;
 const NIGHT = 0x07293a, TEAL = 0x105572, MIST = 0x8fb6c8, RED = 0xa90b0c, PAPER = 0xf7f8fa;
@@ -44,7 +51,7 @@ window.TIMES = { S2, S3, S4, S5, S6, VO_END, DUR, ...K };
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 renderer.setPixelRatio(1); renderer.setSize(W, H, false);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.08;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 document.body.appendChild(renderer.domElement);
 const ov = document.createElement('canvas'); ov.width = W; ov.height = H; document.body.appendChild(ov);
@@ -62,7 +69,8 @@ scene.background = sky;
 scene.fog = new THREE.Fog(0xeee7da, 28, 95);
 const camera = new THREE.PerspectiveCamera(38, W / H, .03, 400);
 
-const hemi = new THREE.HemisphereLight(0xe6f0f5, 0xb7a487, 1.25); scene.add(hemi);
+const hemi = new THREE.HemisphereLight(0xe6f0f5, 0xb7a487, .8); scene.add(hemi);
+{ const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), .04).texture; scene.environmentIntensity = .4; }
 const sun = new THREE.DirectionalLight(0xfff0dc, 2.4); sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0004; sun.shadow.normalBias = .02; sun.shadow.radius = 4;
 Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11, near: .5, far: 60 });
@@ -73,7 +81,7 @@ const rim = new THREE.DirectionalLight(0x9cc3e0, .9); scene.add(rim, rim.target)
 const MATS = [];
 function M(color, o = {}) {
   const { keep, ...rest } = o;
-  const m = new THREE.MeshStandardMaterial({ color, roughness: .62, metalness: 0, ...rest });
+  const m = new THREE.MeshPhysicalMaterial({ color, roughness: .62, metalness: 0, ...rest });
   m.userData.base = m.color.clone(); m.userData.keep = !!keep; MATS.push(m); return m;
 }
 function mesh(geo, mat, parent, pos, rot, scl) {
@@ -94,7 +102,7 @@ function texMat(tex, o = {}) { const m = M(0xffffff, { map: tex, roughness: .75,
 // ---------- characters ----------
 function makeChar(o) {
   const g = new THREE.Group(); scene.add(g);
-  const skin = M(o.skin ?? 0xe8b48f, { roughness: .5 }), shirt = M(o.shirt), pants = M(o.pants ?? 0x2e3a48), shoe = M(0x2b2520);
+  const skin = M(o.skin ?? 0xe8b48f, { roughness: .48, sheen: .35, sheenColor: new THREE.Color(0xffb6a0), sheenRoughness: .5 }), shirt = M(o.shirt, { sheen: .6, sheenRoughness: .8, sheenColor: new THREE.Color(0xffffff) }), pants = M(o.pants ?? 0x2e3a48, { sheen: .5, sheenRoughness: .8, sheenColor: new THREE.Color(0xc8d4e0) }), shoe = M(0x2b2520, { roughness: .4, clearcoat: .4 });
   const hairM = M(o.hair ?? 0x3a2618, { roughness: .7 });
   const legs = [];
   for (const s of [-1, 1]) {
@@ -111,7 +119,7 @@ function makeChar(o) {
   mesh(new THREE.SphereGeometry(.3, 48, 32), skin, head, [0, 0, 0], null, [1, 1.05, .97]);
   for (const s of [-1, 1]) mesh(new THREE.SphereGeometry(.06, 14, 10), skin, head, [.29 * s, -.01, 0], null, [.55, 1, 1]);
   mesh(new THREE.SphereGeometry(.052, 18, 12), skin, head, [0, -.045, .29], null, [1, .9, 1]);
-  const white = M(0xffffff, { roughness: .15 }), iris = M(o.eye ?? 0x4a3221, { roughness: .25 }), pupil = M(0x0a0a0a, { roughness: .2 });
+  const white = M(0xffffff, { roughness: .12, clearcoat: 1, clearcoatRoughness: .05 }), iris = M(o.eye ?? 0x4a3221, { roughness: .2, clearcoat: 1, clearcoatRoughness: .05 }), pupil = M(0x0a0a0a, { roughness: .1, clearcoat: 1 });
   const shine = new THREE.MeshBasicMaterial({ color: 0xffffff });
   const eyes = [];
   for (const s of [-1, 1]) {
@@ -293,13 +301,32 @@ const neqM = M(RED, { roughness: .35 });
 mesh(box(.5, .09, .09), neqM, neq, [0, .1, 0]); mesh(box(.5, .09, .09), neqM, neq, [0, -.1, 0]);
 mesh(box(.09, .62, .09), neqM, neq, [0, 0, .02], [0, 0, -.5]);
 // the book
-const book = new THREE.Group(); book.position.set(BX - .6, 1.32, -1.3); scene.add(book);
+const book = new THREE.Group(); book.position.set(BX - .6, 1.95, -1.3); scene.add(book);
 const coverM = M(TEAL, { roughness: .5 }), pageM = M(0xf8f4ea, { roughness: .9 });
 const coverL = new THREE.Group(), coverR = new THREE.Group(); book.add(coverL, coverR);
 mesh(box(.42, .58, .025), coverL === coverL ? coverM : coverM, coverL, [-.21, 0, 0]);
 mesh(box(.42, .58, .025), coverM, coverR, [.21, 0, 0]);
 mesh(box(.4, .55, .05), pageM, coverL, [-.2, 0, .035]); mesh(box(.4, .55, .05), pageM, coverR, [.2, 0, .035]);
-const flips = []; for (let i = 0; i < 4; i++) { const f = new THREE.Group(); book.add(f); mesh(box(.39, .54, .004), pageM, f, [.2, 0, .065]); flips.push(f); }
+function ledgerTex(side) {
+  return texCanvas(400, 550, (g, w, h) => {
+    g.fillStyle = '#fbf8f0'; g.fillRect(0, 0, w, h);
+    g.fillStyle = CSS.night; g.textAlign = 'center'; g.font = '700 34px Almoni';
+    g.fillText(side ? 'פנקס הקבלנים' : 'רישום וסיווג', w / 2, 52);
+    g.fillStyle = CSS.red; g.fillRect(w / 2 - 30, 66, 60, 5);
+    g.font = '700 22px Almoni'; g.fillStyle = CSS.teal; g.textAlign = 'right';
+    g.fillText('קבלן', w - 24, 106); g.fillText('ענף', w - 200, 106); g.fillText('סיווג', w - 300, 106);
+    g.fillStyle = '#d9d3c4'; g.fillRect(20, 116, w - 40, 2);
+    for (let r = 0; r < 9; r++) {
+      const y = 140 + r * 44;
+      g.fillStyle = '#c9c3b5'; g.fillRect(w - 170, y, 146 - (r * 37 % 50), 9); g.fillRect(w - 260, y, 50, 9); g.fillRect(w - 350, y, 40, 9);
+      g.fillStyle = '#ebe6da'; g.fillRect(20, y + 22, w - 40, 1.5);
+    }
+  });
+}
+mesh(new THREE.PlaneGeometry(.38, .53), texMat(ledgerTex(0)), coverL, [-.2, 0, .062]);
+mesh(new THREE.PlaneGeometry(.38, .53), texMat(ledgerTex(1)), coverR, [.2, 0, .062]);
+const flipTex = ledgerTex(1);
+const flips = []; for (let i = 0; i < 4; i++) { const f = new THREE.Group(); book.add(f); mesh(new THREE.PlaneGeometry(.38, .53), texMat(flipTex, { side: THREE.DoubleSide }), f, [.2, 0, .066]); flips.push(f); }
 // tags ענף / סיווג
 function tagTex(text) {
   return texCanvas(400, 160, (g, w, h, glow = 0) => {
@@ -446,19 +473,41 @@ function drawRich(text, cx, y, size, o = {}) {
   });
   return tot;
 }
+// Reels safe area: nothing above y 250 or below y 1480 (the app's caption and buttons), sides 80 px.
+const SAFE = { top: 250, bottom: 1480, side: 80 };
+function fitFont(text, size, weight, maxW) {
+  let s = size; C.font = `${weight} ${s}px Almoni, Heebo`;
+  while (C.measureText(text).width > maxW && s > 30) { s -= 2; C.font = `${weight} ${s}px Almoni, Heebo`; }
+  return s;
+}
+function uiCard(x, y, w, h, o = {}) {
+  C.save(); C.shadowColor = 'rgba(4,20,30,.35)'; C.shadowBlur = 34; C.shadowOffsetY = 10;
+  C.fillStyle = o.fill || 'rgba(7,41,58,.84)'; rrect(C, x, y, w, h, o.r ?? 30); C.fill(); C.restore();
+  if (o.bar !== false) { C.fillStyle = CSS.red; rrect(C, x + w / 2 - 40, y - 5, 80, 10, 5); C.fill(); }
+}
+// a title: lines inside one navy card, centred, inside the safe area
 function title(t, a, b, lines, y0) {
   const k = eout(P(t, a, .45)) * (1 - P(t, b - .3, .3));
   if (k <= 0) return;
+  y0 = Math.max(y0, SAFE.top + 40);
+  const maxW = W - 2 * SAFE.side - 80;
+  const L = lines.map(ln => ({ ...ln, size: fitFont(ln.text, ln.size, ln.weight || 700, maxW) }));
+  const widths = L.map(ln => { C.font = `${ln.weight || 700} ${ln.size}px Almoni, Heebo`; return C.measureText(ln.text).width + (ln.red ? ln.size * .6 : 0); });
+  const cw = Math.min(W - 2 * SAFE.side, Math.max(...widths) + 90), ch = L.reduce((s, ln) => s + ln.size * 1.28, 0) + 46;
   C.save(); C.globalAlpha = k;
-  let y = y0 + (1 - k) * 40;
-  C.fillStyle = CSS.red; C.fillRect(W / 2 - 45, y - lines[0].size - 30, 90, 10);
-  for (const ln of lines) {
-    const kk = ln.at ? eout(P(t, ln.at, .4)) : 1; if (kk <= 0) { y += ln.size * 1.3; continue; }
-    C.globalAlpha = k * kk; drawRich(ln.text, W / 2, y + (1 - kk) * 30, ln.size, ln); y += ln.size * 1.3;
+  const yy = y0 + (1 - k) * 36;
+  C.translate(W / 2, yy + ch / 2); C.scale(.94 + .06 * k, .94 + .06 * k); C.translate(-W / 2, -(yy + ch / 2));
+  uiCard(W / 2 - cw / 2, yy, cw, ch);
+  let y = yy + 28;
+  for (const ln of L) {
+    y += ln.size * 1.02;
+    const kk = ln.at ? eout(P(t, ln.at, .4)) : 1;
+    if (kk > 0) { C.globalAlpha = k * kk; drawRich(ln.text, W / 2, y + (1 - kk) * 16, ln.size, { ...ln, shadow: false }); }
+    y += ln.size * .26;
   }
   C.restore();
 }
-// captions: word by word, chunks of up to four words, split at punctuation
+// captions: word by word in a soft pill, above the app's own caption area
 const KEY = ['רשום', 'הקבלנים', 'והענף', 'והסיווג', 'ענף', 'סיווג', 'מבצע', 'ביטוחים', 'מפקח', 'האחריות', 'קורקוס', 'שמונה', 'הרישום'];
 const chunks = [];
 {
@@ -471,18 +520,23 @@ const chunks = [];
 }
 function captions(t) {
   const ci = chunks.findIndex((c, i) => t >= c[0].s - .06 && t < (chunks[i + 1] ? chunks[i + 1][0].s - .06 : c[c.length - 1].e + .5));
-  if (ci < 0) return;
-  const ch = chunks[ci], size = 74, y = 1560;
-  C.font = `700 ${size}px Almoni`; C.direction = 'rtl'; C.textAlign = 'right';
+  if (ci < 0 || t > VO_END + .4) return;
+  const ch = chunks[ci], y = 1400;
   const clean = s => s.replace(/[.,]/g, '');
-  const ws = ch.map(w => clean(w.w)), sp = size * .27, wd = ws.map(w => C.measureText(w).width), tot = wd.reduce((a, b) => a + b, 0) + sp * (ws.length - 1);
+  const ws = ch.map(w => clean(w.w));
+  const size = fitFont(ws.join(' '), 66, 700, 800);
+  C.font = `700 ${size}px Almoni`; C.direction = 'rtl'; C.textAlign = 'right';
+  const sp = size * .27, wd = ws.map(w => C.measureText(w).width), tot = wd.reduce((a, b) => a + b, 0) + sp * (ws.length - 1);
+  const pk = eout(P(t, ch[0].s - .06, .15));
+  C.save(); C.globalAlpha = .78 * pk; C.fillStyle = 'rgba(7,41,58,1)'; rrect(C, W / 2 - tot / 2 - 34, y - size * .95, tot + 68, size * 1.36, size * .68); C.fill(); C.restore();
   let x = W / 2 + tot / 2;
   ch.forEach((w, i) => {
     const k = eout(P(t, w.s - .05, .16));
     if (k > 0) {
+      const cur = t >= w.s - .05 && t < w.e + .05;
       C.save(); C.globalAlpha = k; C.fillStyle = KEY.includes(strip(w.w)) ? CSS.redl : '#fff';
-      C.shadowColor = 'rgba(7,41,58,.95)'; C.shadowBlur = 22; C.shadowOffsetY = 4; C.lineWidth = 9; C.strokeStyle = 'rgba(7,41,58,.55)'; C.lineJoin = 'round';
-      const yy = y + (1 - k) * 18; C.strokeText(ws[i], x, yy); C.fillText(ws[i], x, yy); C.restore();
+      if (!cur && !KEY.includes(strip(w.w))) C.fillStyle = '#dce8ee';
+      C.fillText(ws[i], x, y + (1 - k) * 12); C.restore();
     }
     x -= wd[i] + sp;
   });
@@ -494,19 +548,22 @@ function checkMark(cx, cy, r, k, fill = CSS.red) {
   C.strokeStyle = '#fff'; C.lineWidth = r * .22; C.lineCap = 'round'; C.lineJoin = 'round';
   C.beginPath(); C.moveTo(-r * .42, 0); C.lineTo(-r * .1, r * .32); C.lineTo(r * .45, -r * .3); C.stroke(); C.restore();
 }
+// the three steps: one card, rows that fill in with the voice
 function checklist(t) {
   const k = eout(P(t, K.ask - .3, .4)) * (1 - P(t, S4 - .35, .3)); if (k <= 0) return;
   const rows = [['1', 'מבקשים מספר רישום', K.ask], ['2', 'נכנסים לפנקס הקבלנים', K.enter], ['3', 'בודקים ענף וסיווג', K.check3]];
+  const x0 = SAFE.side + 20, w = W - 2 * x0, rh = 92, n = rows.filter(r => t >= r[2] - .15).length;
+  const y0 = 1030, h = 36 + rh * Math.max(1, n);
   C.save(); C.globalAlpha = k;
-  const x0 = 90, w = W - 180, y0 = 1170, rh = 110;
-  rows.forEach(([n, txt, tt], i) => {
+  uiCard(x0, y0, w, h);
+  rows.forEach(([num, txt, tt], i) => {
     const kk = eout(P(t, tt - .15, .35)); if (kk <= 0) return;
-    const y = y0 + i * rh + (1 - kk) * 30;
+    const y = y0 + 18 + i * rh;
     C.globalAlpha = k * kk;
-    C.save(); C.shadowColor = 'rgba(0,0,0,.3)'; C.shadowBlur = 24; C.fillStyle = 'rgba(7,41,58,.9)'; rrect(C, x0, y, w, rh - 18, 26); C.fill(); C.restore();
-    C.fillStyle = CSS.mist; C.font = '700 54px Almoni'; C.textAlign = 'center'; C.direction = 'rtl'; C.fillText(n, x0 + w - 52, y + 64);
-    C.fillStyle = '#fff'; C.font = '700 52px Almoni'; C.textAlign = 'right'; C.fillText(txt, x0 + w - 105, y + 64);
-    checkMark(x0 + 62, y + (rh - 18) / 2, 32, P(t, tt + .35, .3));
+    if (i) { C.fillStyle = 'rgba(143,182,200,.25)'; C.fillRect(x0 + 40, y, w - 80, 2); }
+    C.fillStyle = CSS.mist; C.font = '700 50px Almoni'; C.textAlign = 'center'; C.direction = 'rtl'; C.fillText(num, x0 + w - 56, y + 62);
+    C.fillStyle = '#fff'; C.font = '700 50px Almoni'; C.textAlign = 'right'; C.fillText(txt, x0 + w - 106 + (1 - kk) * 20, y + 62);
+    checkMark(x0 + 64, y + rh / 2, 30, P(t, tt + .35, .3));
   });
   C.restore();
 }
@@ -519,18 +576,20 @@ function icon(kind, cx, cy, r) {
   if (kind === 'war') { C.beginPath(); C.moveTo(0, -30 * s); C.quadraticCurveTo(24 * s, -26 * s, 26 * s, -18 * s); C.lineTo(24 * s, 2 * s); C.quadraticCurveTo(18 * s, 22 * s, 0, 32 * s); C.quadraticCurveTo(-18 * s, 22 * s, -24 * s, 2 * s); C.lineTo(-26 * s, -18 * s); C.quadraticCurveTo(-24 * s, -26 * s, 0, -30 * s); C.stroke(); C.beginPath(); C.arc(0, -6 * s, 7 * s, 0, Math.PI * 2); C.stroke(); C.beginPath(); C.moveTo(0, 1 * s); C.lineTo(0, 16 * s); C.moveTo(0, 10 * s); C.lineTo(6 * s, 10 * s); C.stroke(); }
   C.restore();
 }
+// four checks behind the build: one card, four tiles, right to left
 function iconRow(t) {
-  const k = 1 - P(t, S5 - .3, .3); if (k <= 0) return;
+  const k = eout(P(t, K.does - .3, .35)) * (1 - P(t, S5 - .3, .3)); if (k <= 0) return;
   const items = [['crew', 'מי מבצע', K.does], ['umb', 'ביטוחים', K.ins], ['sup', 'מי מפקח', K.sup], ['war', 'אחריות', K.war]];
-  const r = 74, gap = 232, y = 600;
+  const x0 = SAFE.side + 20, w = W - 2 * x0, y0 = 1060, h = 250, gap = w / 4, r = 58;
   items.forEach(([kind, label, tt], i) => {
     const kk = P(t, tt - .1, .35); if (kk <= 0) return;
-    const cx = W / 2 + (1.5 - i) * gap; // right to left
-    C.save(); C.globalAlpha = k * clamp(kk * 2); C.translate(cx, y); C.scale(back(kk), back(kk));
-    C.shadowColor = 'rgba(0,0,0,.3)'; C.shadowBlur = 24; C.fillStyle = CSS.teal; C.beginPath(); C.arc(0, 0, r, 0, Math.PI * 2); C.fill(); C.restore();
-    C.save(); C.globalAlpha = k * clamp(kk * 2); icon(kind, cx, y, r * back(kk));
-    C.fillStyle = '#fff'; C.font = '700 40px Almoni'; C.textAlign = 'center'; C.shadowColor = 'rgba(7,41,58,.9)'; C.shadowBlur = 16; C.fillText(label, cx, y + r + 56); C.restore();
-    C.save(); C.globalAlpha = k; checkMark(cx + r * .72, y - r * .72, 24, P(t, tt + .45, .3)); C.restore();
+    const cx = x0 + w - gap * (i + .5), cy = y0 + 98;
+    C.save(); C.globalAlpha = k * clamp(kk * 2); uiCard(cx - gap / 2 + 8, y0 + (1 - eout(kk)) * 30, gap - 16, h, { bar: false, r: 26 }); C.restore();
+    C.save(); C.globalAlpha = k * clamp(kk * 2); C.translate(cx, cy); C.scale(back(kk), back(kk));
+    C.fillStyle = CSS.teal; C.beginPath(); C.arc(0, 0, r, 0, Math.PI * 2); C.fill(); C.restore();
+    C.save(); C.globalAlpha = k * clamp(kk * 2); icon(kind, cx, cy, r * back(kk));
+    C.fillStyle = '#fff'; C.font = '700 42px Almoni'; C.textAlign = 'center'; C.direction = 'rtl'; C.fillText(label, cx, cy + r + 58); C.restore();
+    C.save(); C.globalAlpha = k; checkMark(cx + r * .74, cy - r * .74, 22, P(t, tt + .45, .3)); C.restore();
   });
 }
 function phoneUI(t) {
@@ -569,6 +628,10 @@ function phoneUI(t) {
       g.fillStyle = '#fff'; g.font = '700 50px Almoni'; g.textAlign = 'center'; g.fillText(s, x, y + 230);
     });
   }
+  // the lower part of the screen: the record's details, as placeholders
+  g.globalAlpha = show; g.fillStyle = CSS.night; g.font = '700 38px Almoni'; g.textAlign = 'right'; g.fillText('פרטי הרישום', w - 60, 820);
+  for (let r = 0; r < 4; r++) { const y = 860 + r * 96; rrect(g, 50, y, w - 100, 76, 18); g.fillStyle = '#fff'; g.fill();
+    g.fillStyle = '#c9d3d9'; rrect(g, w - 330, y + 28, 250, 20, 10); g.fill(); rrect(g, 90, y + 28, 140, 20, 10); g.fill(); }
   g.globalAlpha = 1; phoneTex.needsUpdate = true;
 }
 function closing(t) {
@@ -590,10 +653,29 @@ function cover(t) {
   C.fillStyle = CSS.red; C.fillRect(W / 2 - 50, 300, 100, 10);
   drawRich('בדקתם שהקבלן', W / 2, 440, 124, {}); drawRich('רשום?', W / 2, 590, 150, { red: ['רשום'] });
   drawRich('לפני שחותמים', W / 2, 700, 66, { color: '#e8f1f5' });
-  const gb = C.createLinearGradient(0, 1450, 0, H); gb.addColorStop(0, 'rgba(7,41,58,0)'); gb.addColorStop(1, 'rgba(7,41,58,.8)'); C.fillStyle = gb; C.fillRect(0, 1450, W, H - 1450);
-  if (LOGO_W) { const lw = 150, lh = lw * LOGO_W.height / LOGO_W.width; C.drawImage(LOGO_W, W / 2 - lw / 2, 1660, lw, lh); }
+  const gb = C.createLinearGradient(0, 1100, 0, H); gb.addColorStop(0, 'rgba(7,41,58,0)'); gb.addColorStop(1, 'rgba(7,41,58,.8)'); C.fillStyle = gb; C.fillRect(0, 1100, W, H - 1100);
+  if (LOGO_W) { const lw = 150, lh = lw * LOGO_W.height / LOGO_W.width; C.drawImage(LOGO_W, W / 2 - lw / 2, 1290, lw, lh); }
   C.restore();
 }
+
+// ---------- post: depth of field, a soft glow, a filmic grade ----------
+const APERTURE = .0007;
+const composer = new EffectComposer(renderer); composer.setPixelRatio(1); composer.setSize(W, H);
+composer.addPass(new RenderPass(scene, camera));
+const bokeh = new BokehPass(scene, camera, { focus: 3, aperture: APERTURE, maxblur: .0035 }); composer.addPass(bokeh);
+composer.addPass(new UnrealBloomPass(new THREE.Vector2(W / 2, H / 2), .12, .4, 1.6));
+composer.addPass(new OutputPass());
+composer.addPass(new ShaderPass({
+  uniforms: { tDiffuse: { value: null } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `uniform sampler2D tDiffuse; varying vec2 vUv;
+    void main(){ vec4 c = texture2D(tDiffuse, vUv);
+      vec2 d = vUv - .5; d.y *= 1.4; float v = smoothstep(.95, .25, length(d));
+      c.rgb = mix(c.rgb * vec3(.86, .9, .97), c.rgb, v);           // cool, soft vignette
+      c.rgb = c.rgb * vec3(1.02, 1.0, .97) + vec3(.012, .008, 0.);  // a warm lift
+      c.rgb = mix(vec3(dot(c.rgb, vec3(.299, .587, .114))), c.rgb, 1.12); c.rgb = (c.rgb - .5) * 1.06 + .5;
+      gl_FragColor = c; }`,
+}));
 
 // ---------- the camera path ----------
 function camPath(t, keys) {
@@ -648,7 +730,7 @@ function renderAt(t) {
       [0, [1.75, 1.75, 1.35], [.05, 1.15, -.05], 38],
       [.45, [1.75, 1.75, 1.35], [.05, 1.15, -.05], 38],
       [1.9, [-2.2, 6.8, 7.5], [0, .4, -6.5], 40],
-      [3.2, [-1.0, 1.95, 3.9], [.6, 1.25, -.1], 38],
+      [3.2, [-1.3, 2.1, 4.8], [.5, 1.2, -.1], 40],
       [tf, [1.6, 1.62, 1.95], [.42, 1.0, .12], 34],
       [S2, [1.5, 1.58, 1.82], [.42, 1.0, .12], 33],
     ]);
@@ -668,7 +750,7 @@ function renderAt(t) {
     flips.forEach((f, i) => { f.position.z = .004 * i; f.rotation.y = -Math.PI * .97 * eio(P(t, K.book + .7 + i * .2, .35)); f.visible = bopen > .9; });
     const fly = (tag, tt, i) => {
       const k = eout(P(t, tt - .1, .55)), k2 = eio(P(t, K.scope + .1 + i * .15, .7));
-      const a = V(BX - .6, 1.45, -1.0), b = V(BX - .2 - i * .75, 1.62, -.75), c = V(BX + 1.35, 2.22 - i * .3, -.9);
+      const a = V(BX - .6, 1.95, -1.0), b = V(BX - .2 - i * .75, 1.55, -.75), c = V(BX + 1.35, 2.22 - i * .3, -.9);
       tag.position.copy(a.lerp(b, k).lerp(c, k2)); tag.position.y += Math.sin(t * 2 + i) * .02;
       tag.scale.setScalar(Math.max(.0001, back(clamp(k))) * (1 - .15 * k2)); tag.rotation.set(0, -.15 + i * .3 - k2 * .1, 0);
     };
@@ -679,7 +761,7 @@ function renderAt(t) {
     frame.visible = frame.material.opacity > 0;
     cam = camPath(t, [
       [S2, [BX - 1.9, 1.95, 2.9], [BX - .5, 1.9, -1.9], 38],
-      [K.title2 + .2, [BX - 1.0, 1.95, 2.35], [BX - 1.0, 1.95, -1.9], 36],
+      [K.title2 + .2, [BX - 1.0, 2.15, 3.0], [BX - .85, 2.3, -1.9], 36],
       [K.anaf, [BX - .5, 1.9, 2.5], [BX - .45, 1.7, -1.6], 38],
       [K.scope, [BX + 1.0, 1.95, 3.5], [BX + 1.2, 1.7, -1.5], 40],
       [S3, [BX + 1.15, 1.9, 3.3], [BX + 1.3, 1.7, -1.5], 40],
@@ -779,7 +861,7 @@ function renderAt(t) {
       eight.position.y = 2.45 + Math.sin(t * 1.2) * .04;
       cam = camPath(t, [
         [S6, [FX + 1.2, 2.8, 8.4], [FX, 2.45, 0], 38],
-        [tCut, [FX + .2, 2.5, 7.1], [FX, 2.45, 0], 38],
+        [tCut, [FX + .2, 2.2, 8.6], [FX, 1.95, 0], 38],
       ]);
       scene.fog.near = 40;
     } else {
@@ -794,8 +876,8 @@ function renderAt(t) {
       reach(man, 0, V(0, 1.12 + shake, -.75), hs); reach(contractor, 0, V(0, 1.12 + shake, -.75), hs);
       const vr = eout(P(t, tCut + 1.1, 1.3)); villa.visible = vr > 0; villa.scale.set(1, Math.max(.001, vr), 1); stakes.visible = vr < .2;
       cam = camPath(t, [
-        [tCut, [.5, 1.65, 3.1], [.2, 1.1, -.2], 38],
-        [tCut + 1.1, [.6, 1.8, 3.6], [.1, 1.2, -.4], 38],
+        [tCut, [.55, 1.85, 4.4], [.3, 1.25, -.4], 40],
+        [tCut + 1.1, [.65, 2.0, 4.9], [.25, 1.3, -.5], 40],
         [VO_END + .3, [4.6, 5.0, 10.5], [0, 2.8, -7.6], 42],
         [DUR, [5.0, 5.3, 11.2], [0, 2.8, -7.6], 42],
       ]);
@@ -811,7 +893,9 @@ function renderAt(t) {
   sun.position.copy(cam.l).add(V(5, 11, 7)); sun.target.position.copy(cam.l); sun.target.updateMatrixWorld();
   rim.position.copy(cam.l).add(V(-6, 5, -8)); rim.target.position.copy(cam.l); rim.target.updateMatrixWorld();
   if (t >= S6 && t < K.guide - .1) scene.fog.near = 40; else scene.fog.near = 28;
-  renderer.render(scene, camera);
+  bokeh.uniforms.focus.value = camera.position.distanceTo(cam.l);
+  bokeh.uniforms.aperture.value = cam.ap ?? APERTURE;
+  composer.render();
   // overlay
   if (t < .6) cover(t);
   captions(t);
@@ -822,7 +906,8 @@ function renderAt(t) {
 const _render = renderAt;
 window.renderAt = t => {
   const inB = t >= S2 && t < S5;
-  cert.visible = book.visible = tagA.visible = tagS.visible = house.visible = neq.visible = true; frame.visible = false;
+  cert.visible = book.visible = house.visible = neq.visible = true; frame.visible = false;
+  tagA.visible = tagS.visible = t >= S2 && t < S3;
   floor2.visible = true; umb.visible = false; kshield.visible = false; roof.visible = true; truck.visible = false;
   sign.position.y = 0; pillars.forEach(p => p.scale.y = 1);
   if (t < S5) { sign.position.y = -3; pillars.forEach(p => p.scale.y = .001); roof.visible = false; }

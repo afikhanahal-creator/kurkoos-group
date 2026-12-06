@@ -11,6 +11,7 @@ const FPS = 30;
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.ttf': 'font/ttf', '.png': 'image/png' };
 function file(u) {
   if (u.startsWith('/lib/')) return path.join(THREE_DIR, path.basename(u));
+  if (u.startsWith('/addons/')) return path.join(THREE_DIR, '../examples/jsm', u.slice(8));
   if (u.startsWith('/fonts/')) return path.join(VIDEO, 'fonts', path.basename(u));
   if (u.startsWith('/assets/')) return path.join(VIDEO, 'assets', path.basename(u));
   return path.join(HERE, u === '/' ? 'index.html' : path.basename(u));

@@ -63,6 +63,13 @@ site needs one line: `insert into public.site_staff (user_id, email) select id, 
 A finance admin is not a website admin by that alone (owner, 2026-11-29): a finance member who is not on the list gets
 `/admin/finance` only (`is_finance_only()`, checked in `Admin.jsx` and in `api/[fn].js`).
 
+## Videos: motion follows the 12 principles of animation
+
+Every video we make or edit (3D scenes, motion graphics, AI generation, edited footage with effects) plans and reviews its
+motion with `.claude/skills/animation-12-principles/SKILL.md` (owner, 2026-12-07): read it before planning the motion, and run
+its acceptance checklist (section 5.3) on the render before delivery. It serves the brief: it never adds an effect, gesture or
+movement the owner did not ask for, and the rules below still win.
+
 ## Videos: no white noise, ever
 
 The owner asked for this more than once (last on 2026-11-21): no white noise, static, hiss, TV noise or harsh sound between

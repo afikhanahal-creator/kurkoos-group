@@ -110,6 +110,7 @@ else; a talking head with a few stickers is what members call "nice but not enou
 
 ## Non-negotiable rules
 
+0. **Motion follows the 12 principles.** Plan and review every movement against `.claude/skills/animation-12-principles/SKILL.md` (read it before planning motion; run its acceptance checklist before delivery). It serves the brief and never adds effects or motion nobody asked for.
 1. **When the speaker is shown, the face is fully visible** (hair to chin). Punch-ins ≤ 1.25,
    top-weighted, never cover the mouth. Hiding the speaker *completely* with full-screen scenes
    is encouraged — a produced edit is ~half speaker, half scenes (style-recipes.md → Recipe D).

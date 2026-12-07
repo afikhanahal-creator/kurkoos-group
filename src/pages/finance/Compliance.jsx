@@ -4,7 +4,8 @@ import * as api from './api.js'
 import { DOC_TYPE, date, dateTime, israelToday, money, monthLabel, nameOf } from './format.js'
 import { AREA, LEVEL, STATUS, auditCompliance } from './compliance.js'
 import { ENGINE_VERSION, RULES, SOURCE_KIND, WATCH, ruleOn, ruleState } from './taxRules.js'
-import { buildXlsx, XLSX_MIME } from './xlsx.js'
+import { XLSX_MIME } from './xlsx.js'
+import { byCompanyTabs, tableXlsx } from './xlsxLook.js'
 import { saveBlob } from './zip.js'
 import { Empty, Icon, PageHead, Pill } from './ui.jsx'
 import Select from './Select.jsx'
@@ -227,7 +228,10 @@ export function complianceWorkbook(rows, businesses, { today } = {}) {
     { name: 'הכללים', columns: [T('כלל', 'text', 30), T('בתוקף היום', 'text', 22), T('מתאריך', 'date', 12), T('מקור', 'text', 44), T('סוג המקור', 'text', 16), T('קישור', 'text', 50), T('אומת', 'date', 12), T('גרסה', 'text', 14), T('תיאור', 'text', 80)],
       rows: Object.values(RULES).map((r) => { const v = ruleOn(r.id, today); return [r.name, v ? (r.show ? r.show(v.value) : String(v.value ?? '')) : '', v?.from || '', r.source.name, SOURCE_KIND[r.source.kind] || r.source.kind, r.source.url || '', r.verified || '', v?.v || '', r.text] }) },
   ]
-  return buildXlsx(sheets, { title: 'חבילה לרואה החשבון' })
+  // the documents of each company on a tab of its own, after "כל המסמכים"
+  const tabs = byCompanyTabs(all, 5, sheets.map((x) => x.name)).map((g) => ({ name: g.name, title: `כל המסמכים – ${g.company}`, columns: allCols, rows: g.rows, tab: '#16688C' }))
+  sheets.splice(2, 0, ...tabs)
+  return tableXlsx(sheets.map((x) => ({ title: x.name === 'כל המסמכים' ? 'חבילה לרואה החשבון: כל המסמכים' : x.title, ...x })), { title: 'חבילה לרואה החשבון', today: today || israelToday() })
 }
 
 /* inside a document: the check's answer, each point with the rule behind it */

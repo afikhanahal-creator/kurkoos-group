@@ -2,14 +2,15 @@ import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useFinance } from './FinanceApp.jsx'
 import { openDocs } from './links.js'
-import { SOURCE, STATUS, claimableVat, collectingSince, comparable, counts, date, docDate, money, monthLabel, nameOf, period, shiftMonth, signedNet, signedTotal, thisMonth, toCsv, recentMonths } from './format.js'
+import { SOURCE, STATUS, claimableVat, collectingSince, comparable, counts, date, docDate, money, monthLabel, nameOf, period, shiftMonth, signedNet, signedTotal, thisMonth, toCsv, recentMonths, israelToday } from './format.js'
 import { saveBlob } from './zip.js'
 import { endOf, firstsOf, israelDay, monthState } from './recurring.js'
-import { buildXlsx, XLSX_MIME } from './xlsx.js'
+import { XLSX_MIME } from './xlsx.js'
+import { tableXlsx } from './xlsxLook.js'
 import * as api from './api.js'
 
 /* a report table as a real right-to-left workbook: numbers stay numbers, ISO dates become dates */
-const reportXlsx = (name, head, rows) => buildXlsx([{ name, columns: head.map((h, i) => { const col = rows.map((r) => r[i]).filter((v) => v !== '' && v !== null && v !== undefined); const isNum = col.length > 0 && col.every((v) => typeof v === 'number'); const isDate = col.length > 0 && col.every((v) => /^\d{4}-\d{2}-\d{2}$/.test(String(v))); return { header: String(h), type: isDate ? 'date' : isNum ? (col.every(Number.isInteger) && !/סה״כ|מע״מ|סכום|לפני/.test(h) ? 'int' : 'money') : 'text', width: Math.min(40, Math.max(10, String(h).length + 4)) } }), rows }], { title: name })
+const reportXlsx = (name, head, rows) => tableXlsx([{ name, title: name, columns: head.map((h, i) => { const col = rows.map((r) => r[i]).filter((v) => v !== '' && v !== null && v !== undefined); const isNum = col.length > 0 && col.every((v) => typeof v === 'number'); const isDate = col.length > 0 && col.every((v) => /^\d{4}-\d{2}-\d{2}$/.test(String(v))); return { header: String(h), type: isDate ? 'date' : isNum ? (col.every(Number.isInteger) && !/סה״כ|מע״מ|סכום|לפני/.test(h) ? 'int' : 'money') : 'text', width: Math.min(40, Math.max(10, String(h).length + 4)) } }), rows }], { title: name, today: israelToday() })
 import { Card, Empty, Icon, PageHead } from './ui.jsx'
 import { MonthChart, MonthStrip, RankBars, ReportFigures, StatementHero, TopExpenses } from './ReportCharts.jsx'
 import { useResizableColumns } from './columns.js'

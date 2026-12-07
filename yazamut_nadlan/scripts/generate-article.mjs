@@ -8,6 +8,7 @@
 // (ה-GitHub Action מריץ את זה כל יום ראשון; ראו AUTOMATION.md)
 // ============================================================
 import Anthropic from '@anthropic-ai/sdk'
+import { guardOrRetry, avoidLine } from '../../scripts/article-guard.mjs'
 import { readFileSync, writeFileSync, readdirSync, existsSync, mkdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
@@ -46,6 +47,7 @@ const msg = await client.messages.create({
       `כתוב את כתבת יום ראשון הקרוב. התאריך: ${today}.\n` +
       `הכתבות שכבר קיימות בטור הזה: ${recent}\nאסור לכתוב כתבה על נושא או מילת מפתח שכבר מופיעים ברשימה, גם לא בזווית אחרת או בכותרת דומה. שתי כתבות על אותה מילת מפתח מתחרות זו בזו בגוגל ומחלישות את שתיהן. בחר נושא שעוד לא כוסה.\n` +
       `לוח הנושאים לבחירה:\n${calendar}\n` +
+      avoidLine() +
       `אין כלים זמינים בריצה זו — כתוב מתוך הידע שלך, אל תנסה לחפש.\n` +
       `התחל את התשובה מיד בשורת "---" (ה-frontmatter), בלי שום טקסט לפני, בלי code fences, ובלי טקסט אחרי.`,
   }],
@@ -100,6 +102,14 @@ const obj = {
 const file = `// נוצר אוטומטית — טור יזמות נדל"ן · ${date}\nexport default ${JSON.stringify(obj, null, 2)}\n`
 const outPath = join(contentDir, `${date}-${slug}.js`)
 if (!outPath.startsWith(contentDir + '/')) throw new Error(`Path traversal detected: ${outPath}`)
+/* לפני שמירה: לא כפילות של כתבה קיימת באף טור (scripts/article-guard.mjs). */
+await guardOrRetry({
+  client,
+  model: 'claude-opus-4-8',
+  root,
+  candidate: { title: obj.title, focusKeyword: obj.focusKeyword, slug: obj.slug, excerpt: obj.excerpt },
+  scriptPath: fileURLToPath(import.meta.url),
+})
 writeFileSync(outPath, file)
 console.log('נכתבה כתבה:', `${date}-${slug}.js`)
 if (!obj.cover) console.warn('⚠️ אין coverImage — יש להוסיף תמונה ידנית לכתבה.')

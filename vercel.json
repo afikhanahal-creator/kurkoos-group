@@ -162,6 +162,16 @@
       "source": "/constructions/service-after-handover",
       "destination": "/constructions/sherut-achrei-mesira",
       "permanent": true
+    },
+    {
+      "source": "/constructions/lead-time-private-house-build",
+      "destination": "/constructions/loach-zmanim-bniyat-bayit",
+      "permanent": true
+    },
+    {
+      "source": "/construction-supervision/construction-supervision-bedek-dira-lifney-mesira",
+      "destination": "/construction-supervision/construction-supervision-bdek-dira-lifney-mesira",
+      "permanent": true
     }
   ],
   "git": {

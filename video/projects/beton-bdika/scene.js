@@ -763,13 +763,14 @@ const SHOTS = [
   { t0: 2.05, t1: S2, vid: 'B', n: 258, at: 2.6, from: [.55, .40, 1.3], to: [.55, .39, 1.36] },           // the boom over the frame (cut on the pan)
   { t0: S2, t1: 5.3, img: 'photo_front.jpg', from: [.5, .56, 1.0], to: [.5, .52, 1.08] },              // the frame, from the ground
   { t0: 5.3, t1: 6.45, img: 'photo_top.jpg', from: [.53, .64, 1.12], to: [.53, .42, 1.2] },            // tilt up to the top floor in formwork
-  { t0: 6.45, t1: S3, three: 'crack' },
+  { t0: 6.45, t1: S3, vid: 'C', n: 101, at: 0, from: [.5, .5, 1.0], to: [.52, .46, 1.12] },              // AI 3D: the crack opens in the column (1.2x slow, holds its end)
   { t0: S3, t1: 12.7, vid: 'A', n: 284, at: 1.6, from: [.48, .5, 1], to: [.52, .5, 1.04] },            // formwork and props before the pour
-  { t0: 12.7, t1: S4, three: 'tests' },
+  { t0: 12.7, t1: K.samples - .12, three: 'tests' },
+  { t0: K.samples - .12, t1: K.samples + 2.33, vid: 'D', n: 75, at: 0, from: [.5, .52, 1.0], to: [.5, .5, 1.06] },   // AI 3D: the sample cubes are filled
+  { t0: K.samples + 2.33, t1: S4, vid: 'A', n: 284, at: 4.3, from: [.5, .5, 1.04], to: [.48, .5, 1.1] },   // formwork checked before the pour
   { t0: S4, t1: 25.55, vid: 'B', n: 258, at: 5.0, from: [.5, .45, 1.0], to: [.5, .43, 1.06] },           // the pour in progress
-  { t0: 25.55, t1: S5, three: 'roof' },
-  { t0: S5, t1: K.ask - .1, three: 'villa' },
-  { t0: K.ask - .1, t1: 34.7, img: 'villa.webp', from: [.5, .5, 1.0], to: [.5, .46, 1.08] },          // the questions over the real site
+  { t0: 25.55, t1: S5, vid: 'E', n: 101, at: 0, from: [.5, .5, 1.0], to: [.5, .48, 1.05] },             // AI 3D: the engineer watches the slab pour
+  { t0: S5, t1: 34.7, img: 'villa.webp', from: [.5, .5, 1.0], to: [.5, .45, 1.11] },          // the questions over the real site
   { t0: 34.7, t1: DUR, img: 'photo_street.jpg', from: [.55, .62, 1.15], to: [.56, .64, 1.3] },          // the villa and the crew on the roof
 ];
 const bxC = barrow.position.x, bzC = barrow.position.z;

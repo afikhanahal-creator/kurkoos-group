@@ -44,8 +44,8 @@ rumble(12.7, 14.5, .035)                # the truck behind the engineer (3D)
 rumble(S4, 25.55, .045)                 # the pour (real footage)
 slump = W['שקיעה'] if 'שקיעה' in W else 16.0
 ping(16.009 + .45, 1150, .05, .16)      # the cone lifts off the plate
-lab = 18.282
-for i in range(3): knock(lab + .2 + i * .15 + .8, .09, (-.2, 0, .2)[i])   # each cube lands
+# v4: the cubes are filled in the AI shot (no set-down), so no knocks
+rumble(25.55, 29.0, .03)                # the pump on the roof (AI shot)
 
 pk = max(np.abs(L).max(), np.abs(R).max()); print('sfx peak', round(float(pk), 3))
 out = np.clip(np.stack([L, R], 1), -1, 1)

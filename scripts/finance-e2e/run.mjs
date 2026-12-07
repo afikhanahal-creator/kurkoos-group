@@ -1386,12 +1386,24 @@ const cPath = `${OUT}/export.csv`; await cDl.saveAs(cPath)
 const csvText = fs.readFileSync(cPath, 'utf8')
 const csvLines = csvText.replace(/^﻿/, '').split('\r\n').filter(Boolean)
 let xCheck = ''
-try { xCheck = execSync(`python3 -c "import openpyxl,sys;wb=openpyxl.load_workbook(sys.argv[1]);ws=wb['מסמכים'];print(wb.sheetnames[0]=='מסמכים' and wb.sheetnames[-2:]==['לפי קטגוריה','לפי ספק'] and all(n not in ('סטטוס','מקור') for n in [c.value for c in ws[1]]), ws.sheet_view.rightToLeft, ws['A1'].value, type(ws['A2'].value).__name__, isinstance(ws['K2'].value,(int,float)), ws.max_row-3)" ${xPath}`, { encoding: 'utf8' }).trim() } catch (e) { xCheck = `openpyxl: ${String(e.message).slice(0, 120)}` }
+try { xCheck = execSync(`python3 -c "import openpyxl,sys;wb=openpyxl.load_workbook(sys.argv[1]);ws=wb['מסמכים'];print(wb.sheetnames[0]=='מסמכים' and wb.sheetnames[-2:]==['לפי קטגוריה','לפי ספק'] and all(n not in ('סטטוס','מקור') for n in [c.value for c in ws[3]]), ws.sheet_view.rightToLeft, ws['A3'].value, type(ws['A4'].value).__name__, isinstance(ws['K4'].value,(int,float)), sum(1 for r in ws.iter_rows(min_row=4, values_only=True) if r[0] is not None and r[0]!='סה״כ בש״ח'))" ${xPath}`, { encoding: 'utf8' }).trim() } catch (e) { xCheck = `openpyxl: ${String(e.message).slice(0, 120)}` }
 const logX = sql("select count(*) from fin_audit where action in ('exported_excel','exported_csv')")
-record('XLSX', 'ייצוא מסמכים מסומנים ל-Excel ו-CSV', 'קובץ xlsx אמיתי (מימין לשמאל, תאריכים ומספרים אמיתיים, גיליונות סיכום לפי קטגוריה וספק) וקובץ CSV ב-UTF-8 עם BOM; שורה לכל מסמך; כל הורדה נרשמת ביומן',
+record('XLSX', 'ייצוא מסמכים מסומנים ל-Excel ו-CSV', 'קובץ xlsx אמיתי (מימין לשמאל, כותרת, תאריכים ומספרים אמיתיים, טאב לכל חברה, סיכום לפי חברה, חודש, קטגוריה וספק, ומה מחכה לטיפול) וקובץ CSV ב-UTF-8 עם BOM; שורה לכל מסמך; כל הורדה נרשמת ביומן',
   `${pickedN} מסומנים; xlsx: ${xDl.suggestedFilename()} (${xBuf.length} בתים), ${xCheck}; csv: ${cDl.suggestedFilename()}, ${csvLines.length} שורות, BOM ${csvText.charCodeAt(0) === 0xFEFF}, כותרת "${csvLines[0].slice(0, 40)}"; ביומן: ${logX}`,
   xBuf.slice(0, 2).toString() === 'PK' && /rightToLeft="1"/.test(xText) && /\.xlsx$/.test(xDl.suggestedFilename()) && xCheck === `True True תאריך המסמך datetime True ${pickedN}` && /^קורקוס_.+\.xlsx$/.test(xDl.suggestedFilename()) && /\.csv$/.test(cDl.suggestedFilename()) && csvText.charCodeAt(0) === 0xFEFF && csvLines[0].startsWith('תאריך המסמך,ספק') && csvLines.length === pickedN + 2 && /^\d\d\/\d\d\/20\d\d,/.test(csvLines[1]) && Number(logX) >= 2,
   [bulkShot])
+// EXPORTS: every Excel file as a file. The documents export (and the accountant's mail), the reports and the tax package
+// in one look; every amount the system's own, a tab per company, totals in shekels equal to their rows, what needs a hand.
+{
+  let out = ''; let good = true
+  try { out = execSync('node scripts/finance-export-tests.mjs', { cwd: new URL('../..', import.meta.url).pathname, encoding: 'utf8' }).trim().split('\n').pop() } catch (e) { good = false; out = String(e.stdout || e.message).trim().split('\n').slice(-4).join(' | ') }
+  // and the file just downloaded: its total row is the sum of its shekel rows, to the agora
+  let sums = ''
+  try { sums = execSync(`python3 -c "import openpyxl,sys;ws=openpyxl.load_workbook(sys.argv[1])['מסמכים'];rows=[r for r in ws.iter_rows(min_row=4,values_only=True) if r[0] is not None and r[0]!='סה״כ בש״ח'];print(round(sum((r[10] or 0) for r in rows if r[11]=='ILS'),2))" ${xPath}`, { encoding: 'utf8' }).trim() } catch (e) { sums = String(e.message).slice(0, 80) }
+  const stored = (xText.match(/SUMPRODUCT\(SUBTOTAL\(109,OFFSET\(K[^<]*<\/f><v>([^<]+)<\/v>/) || [])[1]
+  record('EXPORTS', 'קובצי ה-Excel: מסודרים, טאב לכל חברה, כל מספר כמו במערכת', 'ייצוא המסמכים, המייל לרו״ח, הדוחות וחבילת המס באותו עיצוב; טאב לכל חברה; סכום כל טאב = סכום השורות שלו בשקלים; זיכוי שלילי; מטבע זר לא נוסף; רשימת "לטיפול" מהוותיק לחדש',
+    `${out}; בקובץ שהורד: שורות ${sums}, שורת הסיכום ${stored}`, good && /0 failed/.test(out) && stored !== undefined && Math.abs(Number(sums) - Number(stored)) < 0.005)
+}
 await page.locator('.fin-bulk').getByRole('button', { name: 'ביטול' }).click()
 
 // a quote in the newsletter email: read once, skipped (no financial record), listed; never read again
@@ -3168,7 +3180,7 @@ await page.getByRole('button', { name: 'מצב בהיר' }).click()
   record('TAX', 'סוכן הציות: בדיקת כל מסמך מול מאגר הכללים, הערות, מעקב אחרי המקורות וחבילה לרו״ח', 'ביקורת רושמת שינוי ביומן עם גרסאות הכללים ולא משנה מסמך; עובד נדחה; 8 מדדים; הערות על מספר הקצאה, שיעור מע״מ וקיזוז דלק; חוברת עם 10 גיליונות; 26 כללים עם מקור; אישור רו״ח נשמר; מעקב: עמוד שהשתנה, ערך שנעלם ועמוד חסום מסומנים, והכלל מסומן לבדיקה; אישור "בדקתי" רק למנהל; ההערה בתוך המסמך',
     `ריצות: ${run1.data.ok}/${run1.data.checked} → ${run2.data.changed} שינויים; יומן: ${logged.slice(0, 90)}; המסמך: ${untouched}; עובד: ${emp.status}; מדדים: ${figs}; תור: ${/מספר הקצאה/.test(qText)}/${/15\.0%/.test(qText)}/${/ביתר/.test(qText)}; גיליונות: ${sheets} ${/מע״מ תשומות/.test(bookHas)}; כללים: ${rules} ${/18%/.test(rateText)} ${/רשומות/.test(rateText)}; אישור: ${confirmedUi}/${confirmedDb}; מעקב: ${w1.data.unchanged}/10 → ${st('vat_law_text')},${st('vat_rate_order')},${st('allocation_page')}; מסך: ${/העמוד השתנה/.test(watchText)}/${/לא נקרא/.test(watchText)}; כלל מסומן: ${rateMarked}; יומן מקורות: ${stillValue}; בדקתי: עובד ${ackE.status}, מנהל ${ack.data.ok}; אחרי: ${w3.data.unchanged}; הערה: ${/מספר הקצאה/.test(note)} ${/גרסה/.test(report)}; סימון ברשימה: ${marks}`,
     run1.data.ok === true && run2.data.changed >= 1 && /^[1-9]\d*\|/.test(logged) && /vat_rate@2025-01/.test(logged) && untouched === '30000.00/5400.00/35400.00/review' && emp.status === 403 && figs === 8
-    && /מספר הקצאה/.test(qText) && /15\.0%/.test(qText) && /ביתר/.test(qText) && sheets === '10' && /מע״מ תשומות/.test(bookHas) && rules === 26 && /18%/.test(rateText) && /רשומות/.test(rateText) && confirmedUi && confirmedDb === 'admin@kurkoos.test'
+    && /מספר הקצאה/.test(qText) && /15\.0%/.test(qText) && /ביתר/.test(qText) && Number(sheets) >= 10 && /כל המסמכים/.test(bookHas) && /מע״מ תשומות/.test(bookHas) && rules === 26 && /18%/.test(rateText) && /רשומות/.test(rateText) && confirmedUi && confirmedDb === 'admin@kurkoos.test'
     && w1.data.unchanged === 10 && st('vat_law_text') === 'changed' && st('vat_rate_order') === 'value_missing' && st('allocation_page') === 'unreachable' && /העמוד השתנה/.test(watchText) && /לא נקרא/.test(watchText) && rateMarked && Number(stillValue) >= 2
     && ackE.status === 403 && ack.data.ok === true && w3.data.unchanged === 10 && /מספר הקצאה/.test(note) && /גרסה/.test(report) && marks >= 2, [taxShot, rulesShot, watchShot, noteShot])
 }

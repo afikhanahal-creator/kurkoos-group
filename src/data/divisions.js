@@ -111,7 +111,7 @@ export const divisions = [
     related: [
       { to: '/hod-hasharon/bniya-vepikuach', label: 'חברת בנייה ופיקוח בהוד השרון' },
       { to: '/villas-sharon', label: 'הווילות והבתים הפרטיים שאנחנו בונים בהוד השרון' },
-      { to: '/kablan-bniya-bayit-prati', label: 'קבלן בנייה לבית פרטי' },
+      { to: '/kablan-bniya-bayit-prati', label: 'קבלן לבניית בית פרטי' },
       { to: '/bniyat-vila-sharon', label: 'בניית וילה בשרון' },
       { to: '/constructions/livchor-chevrat-bniya-bayit-prati', label: 'איך בוחרים חברת בנייה לבית פרטי' },
       { to: '/constructions/kama-ole-livnot-bayit-prati', label: 'כמה עולה לבנות בית פרטי' },

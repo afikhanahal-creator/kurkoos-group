@@ -3,62 +3,29 @@ Allow: /
 Disallow: /style-guide
 Disallow: /admin
 Disallow: /engine
+Disallow: /app-shell
+Disallow: /finance-app
 
 Sitemap: https://www.kurkoos-group.co.il/sitemap.xml
 
-# סורקי AI — מוזמנים במפורש (נראות במנועי תשובות מבוססי AI)
+# סורקי AI ומנועי תשובות: מוזמנים במפורש (ChatGPT, Claude, Perplexity, Gemini, Apple, Bing).
+# קבוצה עם User-agent משלה לא יורשת את הכללים של *, ולכן החסימות חוזרות כאן במלואן.
 User-agent: GPTBot
-Allow: /
-Disallow: /admin
-Disallow: /engine
-
-User-agent: ClaudeBot
-Allow: /
-Disallow: /admin
-Disallow: /engine
-
-User-agent: PerplexityBot
-Allow: /
-Disallow: /admin
-Disallow: /engine
-
-User-agent: Google-Extended
-Allow: /
-Disallow: /admin
-Disallow: /engine
-
-User-agent: CCBot
-Allow: /
-Disallow: /admin
-Disallow: /engine
-
-# סורקי חיפוש ושליפה של מנועי תשובות (ChatGPT, Claude, Perplexity, Bing)
 User-agent: OAI-SearchBot
-Allow: /
-Disallow: /admin
-Disallow: /engine
-
 User-agent: ChatGPT-User
-Allow: /
-Disallow: /admin
-Disallow: /engine
-
+User-agent: ClaudeBot
 User-agent: Claude-SearchBot
-Allow: /
-Disallow: /admin
-Disallow: /engine
-
 User-agent: Claude-User
-Allow: /
-Disallow: /admin
-Disallow: /engine
-
+User-agent: PerplexityBot
 User-agent: Perplexity-User
-Allow: /
-Disallow: /admin
-Disallow: /engine
-
+User-agent: Google-Extended
+User-agent: Applebot
+User-agent: Applebot-Extended
+User-agent: CCBot
 User-agent: Bingbot
 Allow: /
+Disallow: /style-guide
 Disallow: /admin
 Disallow: /engine
+Disallow: /app-shell
+Disallow: /finance-app

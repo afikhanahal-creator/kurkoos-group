@@ -46,3 +46,5 @@ description: תוכנית ה-SEO של אתר קבוצת קורקוס (kurkoos-gr
 ## ביקורת חודשית
 
 הרצה מלאה של הסוכנים seo-technical, seo-content, seo-schema, seo-geo, seo-agentic, seo-sitemap ו-seo-local על עמוד הבית, ארבעת עמודי החטיבות, עמודי הנחיתה (`/kablan-bniya-bayit-prati`, `/bniyat-bayit-prati`, `/migrashim-vekarkaot`, `/villas-sharon`) ו-5 הכתבות עם הכי הרבה חשיפות. דוח ב-`docs/seo/audit-<תאריך>.md`, נתונים ב-`docs/seo/audit-data/<תאריך>.json`, ועדכון הבקלוג ב-`sprint-log.md`. בלי שינוי קוד.
+
+פעם ברבעון, ובכל בקשה לניתוח מתחרים: `.claude/skills/competitor-sitemap-analysis/SKILL.md` (מפות האתר של המתחרים, דרך הדפדפן של הבעלים). הנושאים שנבחרים נכנסים לראש `content-calendar.md` של הטור.

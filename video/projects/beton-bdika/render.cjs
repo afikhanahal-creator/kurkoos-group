@@ -8,7 +8,7 @@ const HERE = __dirname, VIDEO = path.resolve(HERE, '../..');
 const THREE_DIR = process.env.THREE_DIR;
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
 const FPS = 30;
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.ttf': 'font/ttf', '.png': 'image/png' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.ttf': 'font/ttf', '.png': 'image/png', '.webp': 'image/webp' };
 function file(u) {
   if (u.startsWith('/lib/')) return path.join(THREE_DIR, path.basename(u));
   if (u.startsWith('/addons/')) return path.join(THREE_DIR, '../examples/jsm', u.slice(8));

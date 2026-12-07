@@ -36,7 +36,7 @@ let seed = 11; const rnd = () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.im
 
 // ---------- the scene times ----------
 const S2 = at('עד') - .12, S3 = at('בדיוק') - .12, S4 = at('בקבוצת') - .12, S5 = at('אז', S4) - .12,
-      S6 = at('קבוצת קורקוס', 40) - .12, VO_END = T.vo_end;
+      S6 = at('קבוצת קורקוס', S5) - .12, VO_END = T.vo_end;
 const K = {
   n28: at('28'), pour: at('היציקה'), adv: at('מתקדם'), prob: at('מתגלה'), fix: at('התיקון'), costly: at('ויקר'),
   before: at('לפני', S3), fresh: at('בודקים', S3), slump: at('מבצעים'), samples: at('לוקחים'), lab: at('למעבדה'), ensure: at('ומוודאים'),
@@ -59,12 +59,12 @@ const scene = new THREE.Scene();
 const sky = (() => {
   const c = document.createElement('canvas'); c.width = 4; c.height = 512; const g = c.getContext('2d');
   const gr = g.createLinearGradient(0, 0, 0, 512);
-  gr.addColorStop(0, '#5f7f93'); gr.addColorStop(.42, '#a9bcc6'); gr.addColorStop(.6, '#e6d8c2'); gr.addColorStop(1, '#d9cbb4');
+  gr.addColorStop(0, '#2f74c8'); gr.addColorStop(.4, '#6fa6e0'); gr.addColorStop(.58, '#cfe0ee'); gr.addColorStop(1, '#d8d2c4');
   g.fillStyle = gr; g.fillRect(0, 0, 4, 512);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 })();
 scene.background = sky;
-scene.fog = new THREE.Fog(0xd8cdb9, 30, 110);
+scene.fog = new THREE.Fog(0xd3dde4, 34, 120);
 const camera = new THREE.PerspectiveCamera(38, W / H, .02, 500);
 
 const hemi = new THREE.HemisphereLight(0xdfe8ee, 0x9b8c74, .75); scene.add(hemi);
@@ -120,11 +120,33 @@ const greyM = M(0x7c848a, { roughness: .4, metalness: .4 });
 const yellowM = M(0xe0a526, { roughness: .45, metalness: .3 });
 
 mesh(new THREE.PlaneGeometry(600, 600), soilM, scene, [0, 0, 0], [-Math.PI / 2, 0, 0]);
+const asphaltM = M(0xffffff, { map: grain('#45484b', .12, 14, 3000, 256), roughness: .9 });
+const curbM = M(0xc9ccc8, { roughness: .8 });
+function road(cx, cz, len, ry) {
+  const g = new THREE.Group(); g.position.set(cx, 0, cz); g.rotation.y = ry; scene.add(g);
+  mesh(new THREE.PlaneGeometry(len, 6.6), asphaltM, g, [0, .012, 0], [-Math.PI / 2, 0, 0]);
+  for (let x = -len / 2; x < len / 2; x += 3) mesh(box(1.5, .01, .14), M(0xf2f2ee, { roughness: .6 }), g, [x, .02, 0]);
+  for (const z of [-3.4, 3.4]) { mesh(box(len, .16, .22), curbM, g, [0, .08, z]); mesh(box(len, .1, 1.8), M(0xb7b2a6, { roughness: .9 }), g, [0, .05, z + Math.sign(z) * 1.0]); }
+  return g;
+}
+// the photo of the villa we build, behind the road: a plate that fades into the sky
+const plateTex = texCanvas(1448, 1086, (g, w, h, img) => {
+  if (!img) return; g.drawImage(img, 0, 0, w, h);
+  g.globalCompositeOperation = 'destination-in';
+  const gv = g.createLinearGradient(0, 0, 0, h); gv.addColorStop(0, 'rgba(0,0,0,0)'); gv.addColorStop(.3, 'rgba(0,0,0,1)'); gv.addColorStop(1, 'rgba(0,0,0,1)');
+  g.fillStyle = gv; g.fillRect(0, 0, w, h);
+  const gh = g.createLinearGradient(0, 0, w, 0); gh.addColorStop(0, 'rgba(0,0,0,0)'); gh.addColorStop(.07, 'rgba(0,0,0,1)'); gh.addColorStop(.93, 'rgba(0,0,0,1)'); gh.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = gh; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'source-over';
+});
+const plateM = new THREE.MeshBasicMaterial({ map: plateTex, transparent: true, depthWrite: false });
+function photoPlate(target, azDeg, dist, hgt) {
+  const a = azDeg * Math.PI / 180, wdt = hgt * 1448 / 1086;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(wdt, hgt), plateM); m.position.set(target.x - Math.sin(a) * dist, hgt / 2 - 1.2, target.z - Math.cos(a) * dist); m.rotation.y = a; m.renderOrder = -1; scene.add(m); return m;
+}
 
 // a side panel with the brand, for the trucks
 const brandTex = texCanvas(1024, 256, (g, w, h) => {
   g.fillStyle = '#eef1f3'; g.fillRect(0, 0, w, h); g.fillStyle = CSS.red; g.fillRect(0, h - 34, w, 34);
-  g.fillStyle = CSS.night; g.textAlign = 'center'; g.font = '700 120px Almoni'; g.fillText('קבוצת קורקוס', w / 2, 160);
 });
 
 // ---------- vehicles ----------
@@ -150,7 +172,8 @@ function buildMixer(parent) {
   mesh(box(.6, .04, 1.12), redM, p.cab, [.05, -.36, 0]);
   p.drum = new THREE.Group(); p.drum.position.set(.42, 1.78, 0); p.drum.rotation.z = .2; parent.add(p.drum);
   const prof = [[.0, -1.25], [.38, -1.22], [.72, -.55], [.8, 0], [.7, .6], [.46, 1.15], [.42, 1.3]].map(([r, y]) => new THREE.Vector2(r, y));
-  p.spin = mesh(new THREE.LatheGeometry(prof, 40), M(0xffffff, { map: drumTex(), roughness: .35, clearcoat: .7 }), p.drum, [0, 0, 0], [0, 0, -Math.PI / 2]);
+  const orient = new THREE.Group(); orient.rotation.z = -Math.PI / 2; p.drum.add(orient);
+  p.spin = mesh(new THREE.LatheGeometry(prof, 40), M(0xffffff, { map: drumTex(), roughness: .35, clearcoat: .7 }), orient);
   p.chute = new THREE.Group(); p.chute.position.set(1.95, 1.36, 0); p.chute.rotation.set(0, 0, 0); parent.add(p.chute);
   const tr = new THREE.Group(); tr.rotation.x = .38; p.chute.add(tr);
   mesh(box(.34, .04, 1.15), steelM, tr, [0, 0, .58]); mesh(box(.04, .14, 1.15), steelM, tr, [.17, .06, .58]); mesh(box(.04, .14, 1.15), steelM, tr, [-.17, .06, .58]);
@@ -266,28 +289,65 @@ truckA.updateMatrixWorld(true);
 const tipA = CHUTE_TIP.clone().applyMatrix4(truckA.matrixWorld);
 const streamA = stream([tipA.clone().add(V(0, .02, -.04)), tipA.clone().add(V(0, -.1, .16)), V(tipA.x, tipA.y - .5, tipA.z + .34), V(tipA.x, .12, tipA.z + .44)], .07);
 const dropsA = makeDrops(16);
+road(AX - 4, -9.5, 80, 0); const plateA = photoPlate(V(AX, 0, -1), 38, 30, 16);
 const workerA = makeFigure({ shirt: 0x5b6670, vest: 0xe86f1c, helmet: 0xf2c230 }); workerA.g.position.set(AX - 1.9, 0, 1.1); workerA.g.rotation.y = 2.3;
 const rakeA = new THREE.Group(); workerA.arms[1].el.add(rakeA); mesh(cyl(.016, .016, 1.6, 8), M(0x8a6a44), rakeA, [0, -.3, .45], [1.1, 0, 0]);
 
-// ===== SET B: the skeleton (x = 40) =====
-const BX = 40, BZ = 0, FL = 5, FH = 3;
-const floors = [];
-for (let i = 0; i < FL; i++) {
-  const f = new THREE.Group(); f.position.set(BX, i * FH, BZ); scene.add(f);
-  for (const x of [-3.6, 0, 3.6]) for (const z of [-2.4, 2.4]) mesh(box(.42, FH, .42), concreteM, f, [x, FH / 2, z]);
-  mesh(box(8.2, .26, 5.6), concreteM, f, [0, FH - .13 + .13, 0]);
-  floors.push(f);
+// ===== SET B: the villa we build, as in the photo (x = 40) =====
+const BX = 40, BZ = 0;
+const boardTex = texCanvas(512, 512, (g, w, h) => {
+  g.fillStyle = '#a3a5a1'; g.fillRect(0, 0, w, h);
+  for (let y = 0; y < h; y += 26) { g.fillStyle = `rgba(0,0,0,${.05 + rnd() * .07})`; g.fillRect(0, y, w, 2); g.fillStyle = `rgba(255,255,255,${rnd() * .07})`; g.fillRect(0, y + 3, w, 10); }
+  for (let i = 0; i < 1600; i++) { g.fillStyle = rnd() > .5 ? 'rgba(255,255,255,.1)' : 'rgba(0,0,0,.12)'; g.fillRect(rnd() * w, rnd() * h, 2, 2); }
+});
+boardTex.wrapS = boardTex.wrapT = THREE.RepeatWrapping; boardTex.repeat.set(3, 1);
+const boardM = M(0xffffff, { map: boardTex, roughness: .9 });
+const blockTex = texCanvas(256, 256, (g, w, h) => { g.fillStyle = '#b9bbb8'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(70,70,70,.45)'; g.lineWidth = 3; for (let r = 0; r < 8; r++) { const y = r * 32; g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); for (let c = 0; c < 3; c++) { const x = c * 96 + (r % 2) * 48; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 32); g.stroke(); } } });
+blockTex.wrapS = blockTex.wrapT = THREE.RepeatWrapping; blockTex.repeat.set(2, 2);
+const blockM = M(0xffffff, { map: blockTex, roughness: .95 });
+const blueM = M(0x2f93db, { roughness: .55 });
+const timberM = M(0xc49a5c, { roughness: .8 });
+const formM = M(0xe1b43a, { roughness: .6 });
+const floors = []; // the villa's stages, each rises from its own base
+const stage = y => { const g = new THREE.Group(); g.position.set(BX, y, BZ); scene.add(g); floors.push(g); return g; };
+{ // 0: the podium and the ground-floor columns, blue insulation on the front ones, block walls
+  const g = stage(0);
+  mesh(box(10.8, .5, 7.8), boardM, g, [0, .25, 0]);
+  for (const x of [-4.6, -1.2, 1.2, 4.6]) for (const z of [3.3, -3.3]) mesh(box(.5, 3, .5), boardM, g, [x, 2, z]);
+  for (const x of [-4.6, 4.6]) mesh(box(.54, 2.9, .05), blueM, g, [x, 2, 3.58]);
+  mesh(box(2.2, 2.4, .22), blockM, g, [-2.9, 1.7, 3.3]); mesh(box(1.6, 1.8, .22), blockM, g, [2.9, 1.4, 3.3]);
+  mesh(box(.22, 2.6, 5.8), blockM, g, [-4.6, 1.8, 0]);
 }
-const topBars = new THREE.Group(); scene.add(topBars);
-for (const x of [-3.6, 0, 3.6]) for (const z of [-2.4, 2.4]) for (const dx of [-.12, .12]) mesh(cyl(.016, .016, .9, 6), rebarM, topBars, [BX + x + dx, 0, BZ + z]);
+{ // 1: the first slab, board-formed, with a deep edge beam
+  const g = stage(3.5);
+  mesh(box(10.6, .45, 7.6), boardM, g, [0, .22, 0]); mesh(box(10.6, .85, .3), boardM, g, [0, .1, 3.7]);
+}
+{ // 2: the upper floor: set-back columns, a blue band, block walls
+  const g = stage(3.95);
+  for (const x of [-4.2, 0, 4.2]) for (const z of [2.6, -3.0]) mesh(box(.45, 2.6, .45), boardM, g, [x, 1.3, z]);
+  mesh(box(9.0, .7, .06), blueM, g, [0, 2.2, 2.86]); mesh(box(3.0, 1.9, .2), blockM, g, [-2.1, .95, 2.6]);
+}
+{ // 3: the roof slab
+  const g = stage(6.55); mesh(box(9.8, .4, 6.6), boardM, g, [0, .2, -.2]);
+}
+{ // 4: formwork for the next pour: timber props and rails, a yellow form band
+  const g = stage(6.95);
+  for (let x = -4.6; x <= 4.6; x += .58) for (const z of [3.0, -3.4]) mesh(box(.06, 1.1 + rnd() * .3, .06), timberM, g, [x, .6, z]);
+  for (let z = -3.4; z <= 3.0; z += .64) for (const x of [-4.8, 4.8]) mesh(box(.06, 1.2, .06), timberM, g, [x, .6, z]);
+  for (const y of [.5, 1.05]) { mesh(box(9.8, .06, .06), timberM, g, [0, y, 3.02]); mesh(box(9.8, .06, .06), timberM, g, [0, y, -3.42]); mesh(box(.06, .06, 6.5), timberM, g, [-4.82, y, -.2]); mesh(box(.06, .06, 6.5), timberM, g, [4.82, y, -.2]); }
+  mesh(box(3.2, .45, .05), formM, g, [2.6, .3, 3.0]);
+}
+const deckY = 6.95;
+road(BX, BZ + 10, 90, 0); const plateB = photoPlate(V(BX, 0, BZ), 24, 44, 20);
 const crackTex = texCanvas(200, 1300, (g, w, h, k = 0) => {
   if (k <= 0) return; let x = 110, y = 140; g.strokeStyle = 'rgba(30,28,26,.95)'; g.lineWidth = 7; g.lineJoin = 'round'; g.beginPath(); g.moveTo(x, y);
   seed = 5; const n = Math.floor(26 * k);
   for (let i = 0; i < n; i++) { x = clamp(x + (rnd() - .5) * 70, 30, 170); y += 40; g.lineTo(x, y); if (i % 6 === 3) { g.moveTo(x, y); g.lineTo(x + (rnd() - .5) * 90, y + 50); g.moveTo(x, y); } }
   g.stroke();
 });
-const crack = mesh(new THREE.PlaneGeometry(.42, 2.73), new THREE.MeshStandardMaterial({ map: crackTex, transparent: true, roughness: 1 }), scene, [BX + 3.6, 1.5, BZ + 2.4 + .212]);
-const props = [-.55, .55].flatMap(dx => [-.55, .55].map(dz => { const g = new THREE.Group(); g.position.set(BX + 3.6 + dx, 0, BZ + 2.4 + dz); scene.add(g); mesh(cyl(.05, .05, 2.74, 12), yellowM, g, [0, 1.37, 0]); mesh(box(.28, .03, .28), steelM, g, [0, 2.75, 0]); mesh(box(.28, .03, .28), steelM, g, [0, .015, 0]); return g; }));
+const CRACK = V(BX + 1.2, 2.0, BZ + 3.3);
+const crack = mesh(new THREE.PlaneGeometry(.5, 2.9), new THREE.MeshStandardMaterial({ map: crackTex, transparent: true, roughness: 1 }), scene, [CRACK.x, CRACK.y, CRACK.z + .256]);
+const props = [-.6, .6].flatMap(dx => [.6].map(dz => { const g = new THREE.Group(); g.position.set(CRACK.x + dx, .5, CRACK.z + dz); scene.add(g); mesh(cyl(.05, .05, 2.95, 12), yellowM, g, [0, 1.48, 0]); mesh(box(.28, .03, .28), steelM, g, [0, 2.96, 0]); mesh(box(.28, .03, .28), steelM, g, [0, .015, 0]); return g; }));
 
 // ===== SET C: the tests before the pour (x = -40) =====
 const CX = -40;
@@ -310,10 +370,11 @@ const tape = mesh(box(.02, 1, .004), yellowM, scene);
 const cubes = [0, 1, 2].map(i => { const g = new THREE.Group(); scene.add(g); const m = M(0x232629, { roughness: .45, metalness: .5 });
   for (const [w, d, x, z] of [[.17, .01, 0, .08], [.17, .01, 0, -.08], [.01, .17, .08, 0], [.01, .17, -.08, 0]]) mesh(box(w, .16, d), m, g, [x, .08, z]);
   mesh(box(.17, .01, .17), m, g, [0, .005, 0]); const fill = mesh(box(.15, .15, .15), wetM, g, [0, .08, 0]); return { g, fill }; });
+road(CX - 4, -9.5, 80, 0); const plateC = photoPlate(V(CX, 0, -.5), 34, 30, 16);
 const vanC = new THREE.Group(); vanC.position.set(CX + 2.3, 0, -.9); vanC.rotation.y = Math.PI; scene.add(vanC); buildVan(vanC);
 const engC = makeFigure({ shirt: 0xe6eaed, vest: NIGHT, helmet: 0xf7f7f4 }); engC.g.position.set(CX - .75, 0, .75); engC.g.rotation.y = 2.4;
 const tabC = tablet(engC, tabTex);
-const workC = makeFigure({ shirt: 0x5b6670, vest: 0xe86f1c, helmet: 0xf2c230 }); workC.g.position.set(CX + .42, 0, -.25); workC.g.rotation.y = -1.2;
+const workC = makeFigure({ shirt: 0x5b6670, vest: 0xe86f1c, helmet: 0xf2c230 }); workC.g.position.set(tipC.x - .75, 0, tipC.z + .55); workC.g.rotation.y = 1.4;
 
 // ===== SET R: the robot studio (x = 90) =====
 const RX = 90;
@@ -358,28 +419,28 @@ const LOCK = R0 + 2.95;
 const chestLogo = mesh(new THREE.PlaneGeometry(1.1, 1.1), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, toneMapped: false }), scene);
 const visorM = mR.glass.material = M(0x1f3442, { roughness: .1, clearcoat: 1, emissive: new THREE.Color(RED), emissiveIntensity: 0 });
 
-// ===== SET E: the active site; the skeleton of set B, a pump pours on the top slab =====
-const pumpE = new THREE.Group(); pumpE.position.set(BX + 9.5, 0, BZ + .6); scene.add(pumpE); buildPump(pumpE, false);
+// ===== SET E: the active site; the pump on the road pours on the villa's roof =====
+const pumpE = new THREE.Group(); pumpE.position.set(BX + 4.2, 0, BZ + 10.6); scene.add(pumpE); buildPump(pumpE, false);
+const tipE = V(BX + .4, deckY + 1.15, BZ + .4);
 const boomE = (() => {
-  const base = new THREE.Group(); base.position.set(BX + 9.0, 2.1, BZ + .6); base.rotation.y = Math.PI; scene.add(base);
+  const base = new THREE.Group(); base.position.set(BX + 3.0, 2.1, BZ + 10.6); scene.add(base);
   mesh(cyl(.45, .55, .6, 20), greyM, base, [0, -.2, 0]);
-  const L = [10, 9.4, 2.2]; const segs = []; let par = base;
+  const L = [7.5, 7.0, 2.2]; const segs = []; let par = base;
   L.forEach((l, i) => { const s = new THREE.Group(); if (i) s.position.x = L[i - 1]; par.add(s); if (i < 2) mesh(box(l, .34 - i * .07, .32 - i * .06), i % 2 ? whiteM : redM, s, [l / 2, 0, 0]); else mesh(cyl(.07, .07, l, 12), rubberM, s, [l / 2, 0, 0], [0, 0, hpi]); mesh(cyl(.2, .2, .4, 14), greyM, s, [0, 0, 0], [hpi, 0, 0]); segs.push(s); par = s; });
   return { base, segs, L };
 })();
-const deckY = FL * FH + .13;
-const tipE = V(BX + .6, deckY + 1.15, BZ + .6);
-{ // two-link reach from the turret to above the hose, then the hose hangs
+{ // the boom turns to face the pour, then reaches it with two links; the hose hangs
   const b = boomE.base.position, [L1, L2, L3] = boomE.L, P2 = V(tipE.x, tipE.y + L3, tipE.z);
-  const dx = b.x - P2.x, dy = P2.y - b.y, d = Math.hypot(dx, dy), phi = Math.atan2(dy, dx);
-  const B = Math.acos((L1 * L1 + d * d - L2 * L2) / (2 * L1 * d)), a1 = phi + B;
+  boomE.base.rotation.y = Math.atan2(-(P2.z - b.z), P2.x - b.x);
+  const dx = Math.hypot(P2.x - b.x, P2.z - b.z), dy = P2.y - b.y, d = Math.hypot(dx, dy), phi = Math.atan2(dy, dx);
+  const B = Math.acos(clamp((L1 * L1 + d * d - L2 * L2) / (2 * L1 * d), -1, 1)), a1 = phi + B;
   const ex = L1 * Math.cos(a1), ey = L1 * Math.sin(a1), a2 = Math.atan2(dy - ey, dx - ex);
   boomE.segs[0].rotation.z = a1; boomE.segs[1].rotation.z = a2 - a1; boomE.segs[2].rotation.z = -hpi - a2;
 }
 const streamE = stream([tipE, V(tipE.x, tipE.y - .5, tipE.z), V(tipE.x, deckY + .02, tipE.z)], .07);
 const moundE = mesh(new THREE.SphereGeometry(1, 28, 12, 0, Math.PI * 2, 0, Math.PI / 2), wetM, scene, [tipE.x, deckY, tipE.z]);
-const workE = makeFigure({ shirt: 0x5b6670, vest: 0xe86f1c, helmet: 0xf2c230 }); workE.g.position.set(BX + 1.25, deckY, BZ + .95); workE.g.rotation.y = -2.2;
-const engE = makeFigure({ shirt: 0xe6eaed, vest: NIGHT, helmet: 0xf7f7f4 }); engE.g.position.set(BX - 1.4, deckY, BZ + 1.6); engE.g.rotation.y = 2.0; tablet(engE, tabTex);
+const workE = makeFigure({ shirt: 0x5b6670, vest: 0xe86f1c, helmet: 0xf2c230 }); workE.g.position.set(BX + 1.05, deckY, BZ + .75); workE.g.rotation.y = -2.2;
+const engE = makeFigure({ shirt: 0xe6eaed, vest: NIGHT, helmet: 0xf7f7f4 }); engE.g.position.set(BX - 1.5, deckY, BZ + 1.3); engE.g.rotation.y = 2.0; tablet(engE, tabTex);
 // ---------- overlay: text ----------
 function wordsOf(text) { return text.split(' '); }
 function drawRich(text, cx, y, size, o = {}) {
@@ -529,9 +590,9 @@ function timeline(t) {
 // a ring that marks the crack
 function crackMark(t) {
   const k = P(t, K.prob + .2, .5) * (1 - P(t, S3 - .4, .3)); if (k <= 0) return;
-  const v = V(BX + 3.6, 1.6, BZ + 2.6).project(camera), cx = (v.x * .5 + .5) * W, cy = (-v.y * .5 + .5) * H;
+  const v = CRACK.clone().add(V(0, 0, .3)).project(camera), cx = (v.x * .5 + .5) * W, cy = (-v.y * .5 + .5) * H;
   C.save(); C.globalAlpha = k; C.strokeStyle = CSS.red; C.lineWidth = 10;
-  C.beginPath(); C.ellipse(cx, cy, 120 * eout(k), 270 * eout(k), 0, 0, 7); C.stroke(); C.restore();
+  C.beginPath(); C.ellipse(cx, cy, 130 * eout(k), 300 * eout(k), 0, 0, 7); C.stroke(); C.restore();
 }
 // the four steps before the pour: one card, rows that fill in with the voice
 function checklist(t) {
@@ -660,8 +721,7 @@ function pourA(t) {
   pose(workerA, t, { turn: 0, nod: .35, arms: [[-.5, .1, -.9], [-.6, .15, -.7]] });
 }
 function skeleton(t) {
-  floors.forEach((f, i) => { const t0 = S2 + .2 + i * (K.prob - S2 - 1) / FL, k = t >= S3 + 20 ? 1 : eout(P(t, t0, .55)); f.scale.y = Math.max(.001, k); f.visible = k > .001; });
-  const nTop = floors.filter(f => f.scale.y > .99).length; topBars.position.y = nTop * FH + .45; topBars.visible = nTop > 0;
+  floors.forEach((f, i) => { const t0 = S2 + .15 + i * (K.prob - S2 - .9) / floors.length, k = t >= S4 ? 1 : eout(P(t, t0, .5)); f.scale.y = Math.max(.001, k); f.visible = k > .001; });
   crackTex.userData.draw(P(t, K.prob, .9)); crack.visible = t < S3 + 1 && t > K.prob;
   props.forEach((p, i) => { const k = back(P(t, K.fix + .3 + i * .15, .45)); p.scale.set(1, Math.max(.001, k), 1); p.visible = k > .001 && t < S3 + 1; });
 }
@@ -683,8 +743,7 @@ function testsC(t) {
     c.g.position.copy(a).lerp(b, go); c.g.position.y += Math.sin(Math.PI * go) * .35;
   });
   pose(engC, t, { nod: .3, look: Math.sin(t * .4) * .2, arms: [[-.75, .12, -1.25], [-.75, .12, -1.25]] });
-  const up = P(t, K.slump + .35, .3) * (1 - P(t, K.slump + 1.2, .3));
-  pose(workC, t, { nod: .5, arms: [[-.2 - up * .9, .1, -.4], [-.2 - up * .9, .1, -.4]] });
+  pose(workC, t, { nod: .5, arms: [[-.6, .1, -.6], [-.5, .1, -.7]] });
 }
 function siteE(t) {
   streamTex.offset.x = -t * .35;
@@ -702,20 +761,22 @@ function renderAt(t) {
   bloom.strength = .14;
   if (t < S2) {
     cam = camPath(t, [
-      [0, S([tipA.x - .5, .85, tipA.z + .1], 2.2, .5, 1140, 58, 10)],
-      [.45, S([tipA.x - .5, .85, tipA.z + .1], 2.2, .5, 1140, 58, 10)],
-      [2.3, S([tipA.x - .4, .8, tipA.z + .15], 2.0, .5, 1150, 42, 10)],
-      [K.pour, S([AX - .3, 1.3, -1.0], 3.4, .36, 1160, 32, 13)],
-      [S2, S([AX - .3, 1.3, -1.0], 3.4, .34, 1160, 28, 14)],
+      [0, S([tipA.x - .5, .85, tipA.z + .1], 2.2, .5, 1140, 50, 10)],
+      [.45, S([tipA.x - .5, .85, tipA.z + .1], 2.2, .5, 1140, 50, 10)],
+      [1.25, S([tipA.x - .5, .8, tipA.z + .15], 2.1, .52, 1150, 40, 9)],
+      [1.25, S([AX - .55, 1.7, -2.95], 2.4, .4, 1000, 12, 4)],
+      [K.n28 - .12, S([AX - .55, 1.7, -2.95], 2.4, .42, 1000, 4, 4)],
+      [K.n28 - .12, S([AX - .3, 1.3, -1.0], 3.4, .34, 1180, 36, 12)],
+      [S2, S([AX - .3, 1.3, -1.0], 3.4, .32, 1180, 30, 13)],
     ]);
     title(t, .55, K.n28 - .2, [{ text: 'בדיקת החוזק של הבטון', size: 84 }], 300);
     big28(t);
   } else if (t < S3) {
     cam = camPath(t, [
-      [S2, S([BX, 3.5, BZ], 8, .4, 700, 30, 8)],
-      [K.prob - .4, S([BX, 8, BZ], 16.5, .42, 700, 22, 8)],
-      [K.prob + .1, S([BX + 3.6, 1.5, BZ + 2.4], 3.1, .44, 930, 22, 6)],
-      [S3, S([BX + 3.6, 1.5, BZ + 2.4], 3.1, .46, 930, 14, 6)],
+      [S2, S([BX, 3.9, BZ], 8.4, .32, 700, 26, 7)],
+      [K.prob - .1, S([BX, 3.9, BZ], 8.4, .34, 700, 18, 8)],
+      [K.prob - .1, S([CRACK.x, CRACK.y, CRACK.z], 3.4, .42, 930, 22, 5)],
+      [S3, S([CRACK.x, CRACK.y, CRACK.z], 3.4, .45, 930, 12, 5)],
     ]);
     title(t, S2 + .1, K.prob - .25, [{ text: 'עד אז, השלד כבר מתקדם', size: 80 }], 290);
     title(t, K.prob - .1, S3, [{ text: 'אם מתגלה בעיה', size: 92 }, { text: 'התיקון מורכב ויקר יותר', size: 74, red: ['ויקר'], at: K.fix }], 290);
@@ -724,14 +785,14 @@ function renderAt(t) {
     const bx = barrow.position.x, bz = barrow.position.z;
     cam = camPath(t, [
       [S3, S([CX - .2, 1.0, -.7], 3.4, .4, 900, 28, 14)],
-      [K.fresh - .5, S([CX - .1, 1.0, -.6], 3.4, .42, 900, 22, 14)],
-      [K.fresh, S([bx + .1, .75, bz + .3], 1.9, .4, 680, 35, 18)],
-      [K.slump - .2, S([bx + .3, .75, bz + .4], 1.9, .4, 680, 28, 18)],
-      [K.slump + .1, S([CX + .1, .2, 0], .72, .5, 620, 12, 16)],
-      [K.samples - .15, S([CX + .1, .2, 0], .72, .52, 620, 4, 16)],
-      [K.samples + .1, S([CX + .85, .25, -.15], 1.1, .45, 620, -18, 24)],
-      [K.ensure - .1, S([CX + .95, .3, -.3], 1.3, .45, 620, -24, 22)],
-      [K.ensure + .3, S([CX - .2, 1.0, -.1], 2.6, .44, 620, 40, 10)],
+      [K.fresh - .12, S([CX - .1, 1.0, -.6], 3.4, .42, 900, 22, 14)],
+      [K.fresh - .12, S([bx - .2, .95, bz + .4], 2.3, .4, 640, 40, 16)],
+      [K.slump - .12, S([bx - .2, .95, bz + .4], 2.3, .42, 640, 30, 16)],
+      [K.slump - .12, S([CX + .1, .2, 0], .72, .5, 620, 12, 16)],
+      [K.samples - .12, S([CX + .1, .2, 0], .72, .52, 620, 4, 16)],
+      [K.samples - .12, S([CX + .85, .25, -.15], 1.1, .45, 620, -18, 24)],
+      [K.ensure - .12, S([CX + .95, .3, -.3], 1.3, .45, 620, -24, 22)],
+      [K.ensure - .12, S([CX - .2, 1.0, -.1], 2.6, .44, 620, 40, 10)],
       [S4, S([CX - .2, 1.0, -.1], 2.6, .42, 620, 48, 10)],
     ]);
     title(t, S3 + .05, K.fresh - .1, [{ text: 'הבדיקות החשובות', size: 88 }, { text: 'מתחילות לפני שהבטון נשפך', size: 72, red: ['לפני'], at: K.before - .1 }], 290);
@@ -750,12 +811,12 @@ function renderAt(t) {
     bloom.strength = .14 + .18 * P(t, LOCK, .05) * (1 - P(t, LOCK + .05, .5));
   } else {
     cam = camPath(t, [
-      [S5, S([BX + 3, 9.5, BZ], 20, .62, 980, 38, -3)],
-      [K.ask - .1, S([BX + 2, 9.5, BZ], 20, .6, 980, 30, -1)],
-      [K.q1 - .1, S([BX - .2, deckY + .9, BZ + .9], 2.5, .3, 1170, 28, 16)],
-      [K.wait - .3, S([BX - .2, deckY + .9, BZ + .9], 2.5, .3, 1170, 12, 18)],
-      [K.wait + .5, S([BX + 2, 9.5, BZ], 20, .55, 1000, 18, 4)],
-      [DUR, S([BX + 2, 9.5, BZ], 20, .52, 1000, 8, 6)],
+      [S5, S([BX + 1.5, 5.5, BZ + 3], 11.5, .5, 980, 30, 3)],
+      [K.q1 - .12, S([BX + 1.5, 5.5, BZ + 3], 11.5, .52, 980, 22, 4)],
+      [K.q1 - .12, S([BX - .3, deckY + .9, BZ + .8], 2.5, .3, 1170, -30, 16)],
+      [K.wait - .12, S([BX - .3, deckY + .9, BZ + .8], 2.5, .3, 1170, -44, 18)],
+      [K.wait - .12, S([BX + 1, 5.0, BZ + 3], 11.5, .48, 1010, 14, 6)],
+      [DUR, S([BX + 1, 5.0, BZ + 3], 11.5, .46, 1010, 6, 7)],
     ]);
     if (t < S6) {
       questions(t);
@@ -783,6 +844,7 @@ window.renderAt = renderAt;
 const loadImg = src => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; });
 await document.fonts.load('700 40px Almoni'); await document.fonts.load('400 40px Almoni');
 LOGO = await loadImg('/assets/logo-white.png'); LOGO_W = LOGO;
+plateTex.userData.draw(await loadImg('villa.webp'));
 brandTex.userData.draw(); tabTex.userData.draw(); drumTex;
 chestLogo.material.map = texCanvas(512, 512, (g, w, h) => {
   g.fillStyle = CSS.night; rrect(g, 0, 0, w, h, 90); g.fill(); g.strokeStyle = CSS.red; g.lineWidth = 18; rrect(g, 9, 9, w - 18, h - 18, 82); g.stroke();

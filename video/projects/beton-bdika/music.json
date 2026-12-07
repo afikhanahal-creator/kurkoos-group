@@ -1,14 +1,14 @@
 {
  "name": "בדיקות בטון (מוזיקה)",
- "duration": 49.86,
+ "duration": 45.07,
  "music": {
   "quiet": true,
-  "bpm": 92
+  "bpm": 100
  },
  "scenes": [
   {
    "start": 0,
-   "end": 46.13,
+   "end": 42.17,
    "shots": [
     {
      "len": 1
@@ -17,8 +17,8 @@
    "effects": []
   },
   {
-   "start": 46.13,
-   "end": 49.86,
+   "start": 42.17,
+   "end": 45.07,
    "shots": [
     {
      "len": 1

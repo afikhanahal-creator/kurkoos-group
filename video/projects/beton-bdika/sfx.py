@@ -43,7 +43,7 @@ rumble(0, S2, .05)                      # the mixers on the road (real footage)
 rumble(12.7, 14.5, .035)                # the truck behind the engineer (3D)
 rumble(S4, 25.55, .045)                 # the pour (real footage)
 slump = W['שקיעה'] if 'שקיעה' in W else 16.0
-ping(16.009 + .45, 1150, .05, .16)      # the cone lifts off the plate
+# v5: the cone lift is no longer on screen, so no ping
 # v4: the cubes are filled in the AI shot (no set-down), so no knocks
 rumble(25.55, 29.0, .03)                # the pump on the roof (AI shot)
 

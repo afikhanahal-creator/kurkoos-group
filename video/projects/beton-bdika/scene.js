@@ -765,7 +765,8 @@ const SHOTS = [
   { t0: 5.3, t1: 6.45, img: 'photo_top.jpg', from: [.53, .64, 1.12], to: [.53, .42, 1.2] },            // tilt up to the top floor in formwork
   { t0: 6.45, t1: S3, vid: 'C', n: 101, at: 0, from: [.5, .5, 1.0], to: [.52, .46, 1.12] },              // AI 3D: the crack opens in the column (1.2x slow, holds its end)
   { t0: S3, t1: 12.7, vid: 'A', n: 284, at: 1.6, from: [.48, .5, 1], to: [.52, .5, 1.04] },            // formwork and props before the pour
-  { t0: 12.7, t1: K.samples - .12, three: 'tests' },
+  { t0: 12.7, t1: 15.65, vid: 'F', n: 94, at: 0, from: [.42, .29, 1.6], to: [.44, .28, 1.68] },        // AI 3D: worker and engineer at the truck, fresh concrete (cone kept out of frame)
+  { t0: 15.65, t1: K.samples - .12, vid: 'G2', n: 53, at: 0, from: [.55, .24, 1.75], to: [.55, .22, 1.85] },   // AI 3D: the engineer measures the slump and smiles
   { t0: K.samples - .12, t1: K.samples + 2.33, vid: 'D', n: 75, at: 0, from: [.5, .52, 1.0], to: [.5, .5, 1.06] },   // AI 3D: the sample cubes are filled
   { t0: K.samples + 2.33, t1: S4, vid: 'A', n: 284, at: 4.3, from: [.5, .5, 1.04], to: [.48, .5, 1.1] },   // formwork checked before the pour
   { t0: S4, t1: 25.55, vid: 'B', n: 258, at: 5.0, from: [.5, .45, 1.0], to: [.5, .43, 1.06] },           // the pour in progress

@@ -52,6 +52,9 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 document.body.appendChild(renderer.domElement);
+// the real footage and photos sit between the 3D canvas and the graphics
+const plateCv = document.createElement('canvas'); plateCv.width = W; plateCv.height = H; document.body.appendChild(plateCv);
+const PL = plateCv.getContext('2d');
 const ov = document.createElement('canvas'); ov.width = W; ov.height = H; document.body.appendChild(ov);
 const C = ov.getContext('2d');
 
@@ -752,88 +755,98 @@ function siteE(t) {
   pose(engE, t, { nod: .3, look: -.2, arms: [[-.75, .12, -1.25], [-.75, .12, -1.25]] });
 }
 
-function renderAt(t) {
-  C.clearRect(0, 0, W, H); renderer.domElement.style.filter = '';
-  let cam;
-  robot(t); skeleton(t); pourA(t); testsC(t); siteE(t);
-  redLight.intensity = t >= S4 && t < S5 ? redLight.intensity : 0; keyLight.intensity = t >= S4 && t < S5 ? 260 : 0; scene.environmentIntensity = t >= S4 && t < S5 ? .22 : .45;
-  for (const o of [pumpE, boomE.base, streamE, moundE, workE.g, engE.g]) o.visible = t >= S5 - .5;
-  bloom.strength = .14;
-  if (t < S2) {
-    cam = camPath(t, [
-      [0, S([tipA.x - .5, .85, tipA.z + .1], 2.2, .5, 1140, 50, 10)],
-      [.45, S([tipA.x - .5, .85, tipA.z + .1], 2.2, .5, 1140, 50, 10)],
-      [1.25, S([tipA.x - .5, .8, tipA.z + .15], 2.1, .52, 1150, 40, 9)],
-      [1.25, S([AX - .55, 1.7, -2.95], 2.4, .4, 1000, 12, 4)],
-      [K.n28 - .12, S([AX - .55, 1.7, -2.95], 2.4, .42, 1000, 4, 4)],
-      [K.n28 - .12, S([AX - .3, 1.3, -1.0], 3.4, .34, 1180, 36, 12)],
-      [S2, S([AX - .3, 1.3, -1.0], 3.4, .32, 1180, 30, 13)],
-    ]);
-    title(t, .55, K.n28 - .2, [{ text: 'בדיקת החוזק של הבטון', size: 84 }], 300);
-    big28(t);
-  } else if (t < S3) {
-    cam = camPath(t, [
-      [S2, S([BX, 3.9, BZ], 8.4, .32, 700, 26, 7)],
-      [K.prob - .1, S([BX, 3.9, BZ], 8.4, .34, 700, 18, 8)],
-      [K.prob - .1, S([CRACK.x, CRACK.y, CRACK.z], 3.4, .42, 930, 22, 5)],
-      [S3, S([CRACK.x, CRACK.y, CRACK.z], 3.4, .45, 930, 12, 5)],
-    ]);
+// ---------- the cut ----------
+// Real footage and photos carry the story; 3D only where no footage exists (the crack, the tests, the engineer on the roof).
+// A shot is a 9:16 crop of its source that moves from [cx, cy, zoom] to [cx, cy, zoom]; a video shot starts at source second `at`.
+const SHOTS = [
+  { t0: 0, t1: 2.05, vid: 'B', n: 258, at: .3, from: [.5, .44, 1.08], to: [.5, .42, 1.14] },          // mixers and the pump boom
+  { t0: 2.05, t1: S2, vid: 'B', n: 258, at: 2.6, from: [.55, .40, 1.3], to: [.55, .39, 1.36] },           // the boom over the frame (cut on the pan)
+  { t0: S2, t1: 5.3, img: 'photo_front.jpg', from: [.5, .56, 1.0], to: [.5, .52, 1.08] },              // the frame, from the ground
+  { t0: 5.3, t1: 6.45, img: 'photo_top.jpg', from: [.53, .64, 1.12], to: [.53, .42, 1.2] },            // tilt up to the top floor in formwork
+  { t0: 6.45, t1: S3, three: 'crack' },
+  { t0: S3, t1: 12.7, vid: 'A', n: 284, at: 1.6, from: [.48, .5, 1], to: [.52, .5, 1.04] },            // formwork and props before the pour
+  { t0: 12.7, t1: S4, three: 'tests' },
+  { t0: S4, t1: 25.55, vid: 'B', n: 258, at: 5.0, from: [.5, .45, 1.0], to: [.5, .43, 1.06] },           // the pour in progress
+  { t0: 25.55, t1: S5, three: 'roof' },
+  { t0: S5, t1: K.ask - .1, three: 'villa' },
+  { t0: K.ask - .1, t1: 34.7, img: 'villa.webp', from: [.5, .5, 1.0], to: [.5, .46, 1.08] },          // the questions over the real site
+  { t0: 34.7, t1: DUR, img: 'photo_street.jpg', from: [.55, .62, 1.15], to: [.56, .64, 1.3] },          // the villa and the crew on the roof
+];
+const bxC = barrow.position.x, bzC = barrow.position.z;
+const CAMS = {
+  crack: [[6.45, S([CRACK.x, CRACK.y, CRACK.z], 3.4, .42, 930, 22, 5)], [S3, S([CRACK.x, CRACK.y, CRACK.z], 3.4, .45, 930, 12, 5)]],
+  tests: [
+    [12.7, S([CX - .2, 1.0, -.7], 3.4, .4, 900, 30, 14)],
+    [K.fresh - .12, S([CX - .1, 1.0, -.6], 3.4, .42, 900, 22, 14)],
+    [K.fresh - .12, S([bxC - .2, .95, bzC + .4], 2.3, .4, 640, 40, 16)],
+    [K.slump - .12, S([bxC - .2, .95, bzC + .4], 2.3, .42, 640, 30, 16)],
+    [K.slump - .12, S([CX + .1, .2, 0], .72, .5, 620, 12, 16)],
+    [K.samples - .12, S([CX + .1, .2, 0], .72, .52, 620, 4, 16)],
+    [K.samples - .12, S([CX + .85, .25, -.15], 1.1, .45, 620, -18, 24)],
+    [K.ensure - .12, S([CX + .95, .3, -.3], 1.3, .45, 620, -24, 22)],
+    [K.ensure - .12, S([CX - .2, 1.0, -.1], 2.6, .44, 620, 40, 10)],
+    [S4, S([CX - .2, 1.0, -.1], 2.6, .42, 620, 48, 10)],
+  ],
+  roof: [[25.55, S([BX - .3, deckY + .9, BZ + .8], 2.5, .3, 1170, -30, 16)], [S5, S([BX - .3, deckY + .9, BZ + .8], 2.5, .3, 1170, -42, 17)]],
+  villa: [[S5, S([BX + 1.5, 5.5, BZ + 3], 11.5, .5, 980, 30, 3)], [K.ask, S([BX + 1.5, 5.5, BZ + 3], 11.5, .52, 980, 24, 4)]],
+};
+const PHOTOS = {}, frames = new Map();
+const frame = src => { if (!frames.has(src)) { frames.set(src, loadImg(src)); if (frames.size > 8) frames.delete(frames.keys().next().value); } return frames.get(src); };
+// one grade for footage and photos: natural colour, controlled contrast, the same cool vignette as the 3D pass
+async function drawPlate(t, s, blur) {
+  const img = s.vid ? await frame(`/plates/${s.vid}/${String(clamp(Math.round((s.at + t - s.t0) * 30), 0, s.n - 1) + 1).padStart(4, '0')}.jpg`) : PHOTOS[s.img];
+  const sw = img.width, sh = img.height, k = clamp((t - s.t0) / (s.t1 - s.t0));
+  const [cx, cy, z] = s.from.map((v, i) => lerp(v, s.to[i], k));
+  let cw, ch; if (sw / sh > W / H) { ch = sh; cw = sh * W / H; } else { cw = sw; ch = sw * H / W; }
+  cw /= z; ch /= z;
+  const x = clamp(cx * sw - cw / 2, 0, sw - cw), y = clamp(cy * sh - ch / 2, 0, sh - ch);
+  PL.save(); PL.imageSmoothingEnabled = true; PL.imageSmoothingQuality = 'high';
+  PL.filter = `saturate(.84) contrast(1.08) brightness(.97)${blur > 0 ? ` blur(${blur.toFixed(1)}px)` : ''}`;
+  PL.drawImage(img, x, y, cw, ch, 0, 0, W, H); PL.filter = 'none';
+  const g = PL.createRadialGradient(W / 2, H / 2, H * .28, W / 2, H / 2, H * .78);
+  g.addColorStop(0, 'rgba(16,34,48,0)'); g.addColorStop(1, 'rgba(16,34,48,.38)'); PL.fillStyle = g; PL.fillRect(0, 0, W, H);
+  PL.restore();
+}
+
+async function renderAt(t) {
+  C.clearRect(0, 0, W, H); PL.clearRect(0, 0, W, H); renderer.domElement.style.filter = '';
+  const shot = SHOTS.find(s => t >= s.t0 && t < s.t1) || SHOTS[SHOTS.length - 1];
+  const blur = P(t, S6 + .05, .7) * 10;
+  if (!shot.three) await drawPlate(t, shot, blur);
+  else {
+    skeleton(t); pourA(t); testsC(t); siteE(t);
+    redLight.intensity = 0; keyLight.intensity = 0; scene.environmentIntensity = .45; bloom.strength = .14;
+    for (const o of [pumpE, boomE.base, streamE, moundE, workE.g, engE.g]) o.visible = shot.three === 'roof' || shot.three === 'villa';
+    const cam = camPath(t, CAMS[shot.three]), d = drift(t, .6);
+    camera.position.copy(cam.p).add(d); camera.lookAt(cam.l); camera.fov = cam.fov; camera.updateProjectionMatrix();
+    sun.position.copy(cam.l).add(V(-7, 9, 6)); sun.target.position.copy(cam.l); sun.target.updateMatrixWorld();
+    rim.position.copy(cam.l).add(V(6, 5, -8)); rim.target.position.copy(cam.l); rim.target.updateMatrixWorld();
+    bokeh.uniforms.focus.value = camera.position.distanceTo(cam.l);
+    bokeh.uniforms.aperture.value = APERTURE;
+    composer.render();
+    if (shot.three === 'crack') crackMark(t);
+    if (blur > 0) renderer.domElement.style.filter = `blur(${blur.toFixed(1)}px)`;
+  }
+  // the graphics follow the voice, not the shots
+  title(t, .55, K.n28 - .2, [{ text: 'בדיקת החוזק של הבטון', size: 84 }], 300);
+  big28(t);
+  if (t >= S2 && t < S3) {
     title(t, S2 + .1, K.prob - .25, [{ text: 'עד אז, השלד כבר מתקדם', size: 80 }], 290);
     title(t, K.prob - .1, S3, [{ text: 'אם מתגלה בעיה', size: 92 }, { text: 'התיקון מורכב ויקר יותר', size: 74, red: ['ויקר'], at: K.fix }], 290);
     timeline(t);
-  } else if (t < S4) {
-    const bx = barrow.position.x, bz = barrow.position.z;
-    cam = camPath(t, [
-      [S3, S([CX - .2, 1.0, -.7], 3.4, .4, 900, 28, 14)],
-      [K.fresh - .12, S([CX - .1, 1.0, -.6], 3.4, .42, 900, 22, 14)],
-      [K.fresh - .12, S([bx - .2, .95, bz + .4], 2.3, .4, 640, 40, 16)],
-      [K.slump - .12, S([bx - .2, .95, bz + .4], 2.3, .42, 640, 30, 16)],
-      [K.slump - .12, S([CX + .1, .2, 0], .72, .5, 620, 12, 16)],
-      [K.samples - .12, S([CX + .1, .2, 0], .72, .52, 620, 4, 16)],
-      [K.samples - .12, S([CX + .85, .25, -.15], 1.1, .45, 620, -18, 24)],
-      [K.ensure - .12, S([CX + .95, .3, -.3], 1.3, .45, 620, -24, 22)],
-      [K.ensure - .12, S([CX - .2, 1.0, -.1], 2.6, .44, 620, 40, 10)],
-      [S4, S([CX - .2, 1.0, -.1], 2.6, .42, 620, 48, 10)],
-    ]);
+  }
+  if (t >= S3 && t < S4) {
     title(t, S3 + .05, K.fresh - .1, [{ text: 'הבדיקות החשובות', size: 88 }, { text: 'מתחילות לפני שהבטון נשפך', size: 72, red: ['לפני'], at: K.before - .1 }], 290);
     checklist(t);
-  } else if (t < S5) {
-    cam = camPath(t, [
-      [S4, S([RX, 1.2, .5], 5, .2, 1000, 0, 5)],
-      [R0, S([RX, 2.2, .5], 6, .36, 980, 14, 8)],
-      [R0 + 1.4, S([RX, 3.6, 0], 7.6, .5, 960, 30, 8)],
-      [LOCK, S([RX, 3.7, 0], 7.6, .55, 980, -18, 3)],
-      [LOCK + .6, S([RX, 3.8, 0], 7.6, .58, 1000, -8, -6)],
-      [S5, S([RX, 3.9, 0], 7.6, .6, 1000, 6, -7)],
-    ]);
-    title(t, S4 + .05, R0 + .3, [{ text: 'בקבוצת קורקוס', size: 96 }], 290);
-    title(t, K.control - .15, S5, [{ text: 'בקרה מקצועית', size: 92, red: ['בקרה'] }, { text: 'לאורך כל הדרך', size: 76 }], 290);
-    bloom.strength = .14 + .18 * P(t, LOCK, .05) * (1 - P(t, LOCK + .05, .5));
-  } else {
-    cam = camPath(t, [
-      [S5, S([BX + 1.5, 5.5, BZ + 3], 11.5, .5, 980, 30, 3)],
-      [K.q1 - .12, S([BX + 1.5, 5.5, BZ + 3], 11.5, .52, 980, 22, 4)],
-      [K.q1 - .12, S([BX - .3, deckY + .9, BZ + .8], 2.5, .3, 1170, -30, 16)],
-      [K.wait - .12, S([BX - .3, deckY + .9, BZ + .8], 2.5, .3, 1170, -44, 18)],
-      [K.wait - .12, S([BX + 1, 5.0, BZ + 3], 11.5, .48, 1010, 14, 6)],
-      [DUR, S([BX + 1, 5.0, BZ + 3], 11.5, .46, 1010, 6, 7)],
-    ]);
-    if (t < S6) {
-      questions(t);
-      title(t, K.wait - .1, S6 + .2, [{ text: 'לא מחכים לגלות בעיות', size: 84 }, { text: 'מונעים אותן בזמן', size: 84, red: ['בזמן'], at: K.prevent }], 290);
-    }
-    const blur = P(t, S6 + .05, .7) * 10; if (blur > 0) renderer.domElement.style.filter = `blur(${blur.toFixed(1)}px)`;
   }
-  if (window.CAMOVR && t < .45) cam = { p: V(...window.CAMOVR[0]), l: V(...window.CAMOVR[1]), fov: window.CAMOVR[2] };
-  const d = drift(t, .6);
-  camera.position.copy(cam.p).add(d); camera.lookAt(cam.l); camera.fov = cam.fov; camera.updateProjectionMatrix();
-  sun.position.copy(cam.l).add(V(-7, 9, 6)); sun.target.position.copy(cam.l); sun.target.updateMatrixWorld();
-  rim.position.copy(cam.l).add(V(6, 5, -8)); rim.target.position.copy(cam.l); rim.target.updateMatrixWorld();
-  bokeh.uniforms.focus.value = camera.position.distanceTo(cam.l);
-  bokeh.uniforms.aperture.value = APERTURE;
-  composer.render();
-  if (t >= S2 && t < S3) crackMark(t);
-  if (t >= S4 && t < S5) { speedLines(t); lockFlash(t); }
+  if (t >= S4 && t < S5) {
+    title(t, S4 + .05, K.control - .3, [{ text: 'בקבוצת קורקוס', size: 96 }], 290);
+    title(t, K.control - .15, S5, [{ text: 'בקרה מקצועית', size: 92, red: ['בקרה'] }, { text: 'לאורך כל הדרך', size: 76 }], 290);
+  }
+  if (t >= S5 && t < S6) {
+    questions(t);
+    title(t, K.wait - .1, S6 + .2, [{ text: 'לא מחכים לגלות בעיות', size: 84 }, { text: 'מונעים אותן בזמן', size: 84, red: ['בזמן'], at: K.prevent }], 290);
+  }
   if (t < .6) cover(t);
   captions(t);
   closing(t);
@@ -845,6 +858,8 @@ const loadImg = src => new Promise(r => { const i = new Image(); i.onload = () =
 await document.fonts.load('700 40px Almoni'); await document.fonts.load('400 40px Almoni');
 LOGO = await loadImg('/assets/logo-white.png'); LOGO_W = LOGO;
 plateTex.userData.draw(await loadImg('villa.webp'));
+for (const f of ['photo_front.jpg', 'photo_top.jpg', 'photo_street.jpg']) PHOTOS[f] = await loadImg('/media/' + f);
+PHOTOS['villa.webp'] = await loadImg('villa.webp');
 brandTex.userData.draw(); tabTex.userData.draw(); drumTex;
 chestLogo.material.map = texCanvas(512, 512, (g, w, h) => {
   g.fillStyle = CSS.night; rrect(g, 0, 0, w, h, 90); g.fill(); g.strokeStyle = CSS.red; g.lineWidth = 18; rrect(g, 9, 9, w - 18, h - 18, 82); g.stroke();

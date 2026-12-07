@@ -22,7 +22,7 @@ import { fileURLToPath } from 'node:url'
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const dist = join(root, 'dist')
 
-const BUDGET_MB = 32        // הועלה מ-30 ל-32 ב-21.11.2026 בשביל סרטון ההסבר של מערכת הכספים (public/finance/explainer.mp4, 1.7 MB, 720p בלי קול); אם הוא יעבור ל-Cloudinary אפשר לחזור ל-30. לפני כן: הורד ל-30 ב-1.11.2026: הסרטונים עברו ל-Cloudinary (src/lib/cms.js MOVED_VIDEOS). היסטוריה: מעבר לזה ה-build נכשל. הועלה מ-30 בשביל 3 MB של לולאות וידאו מהשטח בעמוד הביצוע (public/divisions/showcase), ול-34 בשביל גרסת הטלפון של סרטון הרחפן (kurkoos-showcase-m.mp4, 1.2 MB), ול-38 בשביל עותקי WebM (3.6 MB) לדפדפנים בלי H.264
+const BUDGET_MB = 42        // הועלה מ-32 ל-42 ב-7.12.2026 באישור הבעלים: סרטון ההסבר של מערכת הכספים עבר ל-HD ב-#498 (10.6 MB) וה-deploy נעצר מאז 4.12. אם הסרטון יעבור ל-Cloudinary אפשר לחזור ל-32. לפני כן: הועלה מ-30 ל-32 ב-21.11.2026 בשביל סרטון ההסבר של מערכת הכספים (public/finance/explainer.mp4, 1.7 MB, 720p בלי קול); אם הוא יעבור ל-Cloudinary אפשר לחזור ל-30. לפני כן: הורד ל-30 ב-1.11.2026: הסרטונים עברו ל-Cloudinary (src/lib/cms.js MOVED_VIDEOS). היסטוריה: מעבר לזה ה-build נכשל. הועלה מ-30 בשביל 3 MB של לולאות וידאו מהשטח בעמוד הביצוע (public/divisions/showcase), ול-34 בשביל גרסת הטלפון של סרטון הרחפן (kurkoos-showcase-m.mp4, 1.2 MB), ול-38 בשביל עותקי WebM (3.6 MB) לדפדפנים בלי H.264
 const WARN_MB = 25          // מעבר לזה מתריעים בלוג
 const BIG_FILE_MB = 5       // קובץ בודד גדול מזה חשוד כמעט תמיד
 const MB = 1024 * 1024

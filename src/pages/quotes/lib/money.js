@@ -55,3 +55,9 @@ export function parseNumber(input) {
   const n = Number(cleaned)
   return Number.isFinite(n) ? n : null
 }
+
+/** A quantity or a price being typed; undefined while it cannot be accepted. */
+export function readAmount(text, allowNegative) {
+  const n = parseNumber(text)
+  return n !== null && (allowNegative || n >= 0) && Math.abs(n) <= 9_999_999 ? n : undefined
+}

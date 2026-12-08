@@ -22,14 +22,14 @@ export function changesSince(approved, lines) {
 }
 
 /** Stays at the top of the editor of a document that came from handwriting, and compares on every key press. */
-export function HandwritingCheck({ scan, lines, onPhotos }) {
+export function HandwritingCheck({ scan, lines, onPhotos, sticky = true }) {
   const checked = scan.pages.map((p) => p.review?.checked).find(Boolean)
   const written = checked ? checked.written : (scan.pages.map((p) => p.review?.documentTotal).find((t) => t !== null && t !== undefined) ?? null)
   const sum = sumLines(lines)
   const changes = checked ? changesSince(checked.lines, lines) : []
   const same = (written === null || sameMoney(sum, written)) && !changes.length
   return (
-    <div className={`sticky top-[4.25rem] z-10 mb-4 rounded-xl border-2 p-3 shadow-sm ${same ? 'border-good/40 bg-[#f2f8f5]' : 'border-check-rule bg-check-bg'}`}>
+    <div data-check className={`${sticky ? 'sticky top-[4.25rem] z-10 mb-4 p-3 shadow-sm' : 'mb-3 shrink-0 px-3 py-2'} rounded-xl border-2 ${same ? 'border-good/40 bg-[#f2f8f5]' : 'border-check-rule bg-check-bg'}`}>
       <div className="flex items-center gap-2">
         {same ? <CircleCheck className="size-6 shrink-0 text-good" aria-hidden /> : <CircleAlert className="size-6 shrink-0 text-check" aria-hidden />}
         <p role="status" className={`min-w-0 flex-1 font-semibold ${same ? 'text-good' : 'text-check'}`}>
@@ -47,10 +47,12 @@ export function HandwritingCheck({ scan, lines, onPhotos }) {
             'המספרים כפי שנבדקו מול הצילום'
           )}
         </p>
-        <Button variant="quiet" onClick={onPhotos}>
-          <ImageIcon className="size-5" aria-hidden />
-          הצילום
-        </Button>
+        {onPhotos && (
+          <Button variant="quiet" onClick={onPhotos}>
+            <ImageIcon className="size-5" aria-hidden />
+            הצילום
+          </Button>
+        )}
       </div>
       {changes.length > 0 && (
         <details className="text-[0.9375rem]">

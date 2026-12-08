@@ -1,7 +1,7 @@
 import { LoaderCircle, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { formatNumber, parseNumber } from '../lib/money.js'
+import { formatNumber, readAmount } from '../lib/money.js'
 import { buttonClass } from './buttonClass.js'
 
 export { buttonClass }
@@ -42,10 +42,7 @@ export function NumberInput({ value, onChange, decimals = 2, className = '', onE
   const { allowNegative = false, onFocus, ...inputProps } = rest
   const [draft, setDraft] = useState(null)
   const justFocused = useRef(false)
-  const read = (text) => {
-    const n = parseNumber(text)
-    return n !== null && (allowNegative || n >= 0) && Math.abs(n) <= 9_999_999 ? n : undefined
-  }
+  const read = (text) => readAmount(text, allowNegative)
   const invalid = draft !== null && draft.trim() !== '' && draft.trim() !== '-' && read(draft) === undefined
   return (
     <input

@@ -77,10 +77,10 @@ export function documentCss(branding) {
   `
 }
 
-export function letterheadHtml({ data, branding: b, assets }) {
+export function letterheadHtml({ data, branding: b, assets }, edit) {
   if (data.internal) return ''
   const contact = [b.phone && ltr(b.phone), b.email && ltr(b.email), b.address && `<span>${esc(b.address)}</span>`, b.taxId && `<span>עוסק מורשה ${ltr(b.taxId)}</span>`].filter(Boolean)
-  return `<div class="letterhead">
+  return `<div class="letterhead${edit?.brand ? ' brand" title="לוגו, פרטי העסק וחתימה' : ''}">
     <div>
       <div class="name">${esc(b.businessName)}</div>
       ${b.tagline ? `<div class="tagline">${esc(b.tagline)}</div>` : ''}
@@ -92,24 +92,28 @@ export function letterheadHtml({ data, branding: b, assets }) {
 
 export const NOTES = 'הערות'
 
-function rowsHtml(data) {
-  const rows = data.lines.filter((l) => l.text.trim() || l.price !== null)
+/** On the screen where the document is edited (lib/editInPlace.js): the name of the field, and what to write in it while it is empty. */
+const spot = (edit, field, value = 'x', hint = '') => (edit ? ` data-f="${field}"${String(value ?? '').trim() ? '' : ` data-ph="${hint}"`}` : '')
+const hintClass = (edit, value) => (edit && !String(value ?? '').trim() ? ' ph' : '')
+
+function rowsHtml(data, edit) {
+  const rows = data.lines.filter((l) => edit || l.text.trim() || l.price !== null)
   if (!rows.length) return `<tr class="empty"><td colspan="4">כאן יופיע פירוט העבודות</td></tr>`
   return rows
     .map((line, i) => {
       const id = `data-line="${esc(line.id)}"`
-      if (line.kind === 'heading') return `<tr class="group" ${id}><td colspan="4">${multiline(line.text)}</td></tr>`
+      if (line.kind === 'heading') return `<tr class="group" ${id}><td colspan="4" class="${hintClass(edit, line.text)}"${spot(edit, 'text', line.text, 'כותרת, למשל: קומה א')}>${multiline(line.text)}</td></tr>`
       if (line.kind === 'note') {
         // notes that follow each other are one block with a title of its own
         const first = rows[i - 1]?.kind !== 'note', last = rows[i + 1]?.kind !== 'note'
-        if (first && last) return `<tr class="note first last" ${id}><td colspan="4">${multiline(line.text)}</td></tr>`
-        return `${first ? `<tr class="note title first"><td colspan="4">${NOTES}</td></tr>` : ''}<tr class="note${last ? ' last' : ''}" ${id}><td colspan="4"><div class="point"><span>•</span><span>${multiline(line.text)}</span></div></td></tr>`
+        if (first && last) return `<tr class="note first last" ${id}><td colspan="4" class="${hintClass(edit, line.text)}"${spot(edit, 'text', line.text, 'הערה, ללא מחיר')}>${multiline(line.text)}</td></tr>`
+        return `${first ? `<tr class="note title first"><td colspan="4">${NOTES}</td></tr>` : ''}<tr class="note${last ? ' last' : ''}" ${id}><td colspan="4"><div class="point"><span>•</span><span class="${hintClass(edit, line.text)}"${spot(edit, 'text', line.text, 'הערה, ללא מחיר')}>${multiline(line.text)}</span></div></td></tr>`
       }
       const total = lineTotal(line)
       return `<tr ${id}>
-        <td>${multiline(line.text)}</td>
-        <td class="q">${line.qty === null ? '' : ltr(formatNumber(line.qty, 3))}</td>
-        <td class="n">${line.price === null ? '' : ltr(formatMoney(line.price))}</td>
+        <td class="${hintClass(edit, line.text)}"${spot(edit, 'text', line.text, 'תיאור העבודה')}>${multiline(line.text)}</td>
+        <td class="q"${spot(edit, 'qty')}>${line.qty === null ? '' : ltr(formatNumber(line.qty, 3))}</td>
+        <td class="n${hintClass(edit, line.price)}"${spot(edit, 'price', line.price, '₪')}>${line.price === null ? '' : ltr(formatMoney(line.price))}</td>
         <td class="n total">${total === null ? '' : ltr(formatMoney(total))}</td>
       </tr>`
     })
@@ -117,32 +121,38 @@ function rowsHtml(data) {
 }
 
 /** Everything under the letterhead. */
-export function bodyHtml(view) {
+export function bodyHtml(view, edit = null) {
   const { number, data, branding, assets } = asShown(view)
   const totals = computeTotals(data)
-  const field = (label, value, isLtr = false, wide = false) =>
-    value.trim() ? `<div${wide ? ' class="wide"' : ''}><span class="k">${label}</span><span class="v">${isLtr ? ltr(value) : esc(value)}</span></div>` : ''
-  const block = (title, value, className = '') => (value.trim() ? `<div class="text${className}"><h2>${title}</h2><p>${multiline(value)}</p></div>` : '')
+  const parties = edit && !data.internal
+  const field = (key, label, hint, isLtr = false, wide = false) => {
+    const value = data[key]
+    return value.trim() || parties
+      ? `<div${wide ? ' class="wide"' : ''}><span class="k">${label}</span><span class="v${hintClass(edit, value)}"${spot(edit, key, value, hint)}>${value.trim() ? (isLtr ? ltr(value) : esc(value)) : ''}</span></div>`
+      : ''
+  }
+  const block = (key, title, hint, open, className = '') =>
+    data[key].trim() || open ? `<div class="text${className}"><h2>${title}</h2><p class="${hintClass(edit, data[key])}"${spot(edit, key, data[key], hint)}>${multiline(data[key])}</p></div>` : ''
   const sign = `<div class="signs">
-      <div class="sign"><div class="space">${image(branding.signatureId, assets, '', 'חתימה')}${image(branding.stampId, assets, '', 'חותמת')}</div>
+      <div class="sign${edit?.brand ? ' brand" title="חתימה וחותמת' : ''}"><div class="space">${image(branding.signatureId, assets, '', 'חתימה')}${image(branding.stampId, assets, '', 'חותמת')}</div>
         <div class="label">${esc(branding.businessName)}</div></div>
       <div class="sign"><div class="space"></div><div class="label">חתימת הלקוח ותאריך</div></div>
     </div>`
   return `
     <div class="titlebar">
-      <h1>${esc(data.title)}</h1>
-      <div class="meta">${number === null ? '' : `<span>מספר <b>${ltr(String(number))}</b></span>`}<span>תאריך <b>${ltr(formatDate(data.date))}</b></span></div>
+      <h1 class="${hintClass(edit, data.title)}"${spot(edit, 'title', data.title, 'כותרת המסמך')}>${esc(data.title)}</h1>
+      <div class="meta">${number === null ? '' : `<span>מספר <b>${ltr(String(number))}</b></span>`}<span>תאריך <b${spot(edit, 'date')}>${ltr(formatDate(data.date))}</b></span></div>
     </div>
     <div class="client">
-      ${field('לכבוד', data.clientName)}
-      ${field('טלפון', data.clientPhone, true)}
-      ${field('כתובת הפרויקט', data.projectAddress, false, true)}
-      ${field('הנדון', data.subject, false, true)}
+      ${field('clientName', 'לכבוד', 'שם הלקוח')}
+      ${field('clientPhone', 'טלפון', 'מספר', true)}
+      ${field('projectAddress', 'כתובת הפרויקט', 'רחוב ועיר', false, true)}
+      ${field('subject', 'הנדון', 'נושא העבודה', false, true)}
     </div>
     <table>
       <colgroup><col><col style="width:64px"><col style="width:112px"><col style="width:120px"></colgroup>
       <thead><tr><th>תיאור העבודה</th><th class="q">כמות</th><th class="n">מחיר ליחידה</th><th class="n">סה"כ</th></tr></thead>
-      <tbody>${rowsHtml(data)}</tbody>
+      <tbody>${rowsHtml(data, edit)}</tbody>
     </table>
     <div class="sums">
       ${
@@ -153,8 +163,8 @@ export function bodyHtml(view) {
       }
       <div class="final"><span>${finalLabel(data.vatMode)}</span>${ltr(formatMoney(totals.total))}</div>
     </div>
-    ${block(NOTES, data.notes, ' notes')}
-    ${block('תנאי תשלום', data.paymentTerms)}
+    ${block('notes', NOTES, 'לחיצה כאן מוסיפה הערות', edit, ' notes')}
+    ${block('paymentTerms', 'תנאי תשלום', 'לחיצה כאן מוסיפה תנאי תשלום', parties)}
     ${data.showSignature ? sign : ''}`
 }
 
@@ -167,15 +177,15 @@ export function footerText(branding) {
   return branding.footerText.trim() || [branding.businessName, branding.tagline].filter(Boolean).join(' · ')
 }
 
-/** The whole document as one tall A4 sheet, for the screen. */
-export function screenHtml(full) {
+/** The whole document as one tall A4 sheet, for the screen. edit: with the empty rows and fields too, so that they can be filled in. */
+export function screenHtml(full, edit = null) {
   const view = asShown(full)
   const foot = footerText(view.branding)
   return `<style>${documentCss(view.branding)}
     .page { width: 794px; min-height: 1123px; padding: 45px 53px 36px; background: #fff; box-sizing: border-box; display: flex; flex-direction: column; }
     .page .sheet { flex: 1; padding: 22px 0 30px; }
   </style>
-  <div class="page">${letterheadHtml(view)}<div class="sheet">${bodyHtml(view)}</div>
+  <div class="page">${letterheadHtml(view, edit)}<div class="sheet">${bodyHtml(view, edit)}</div>
   ${foot ? `<div class="pagefoot"><span>${esc(foot)}</span></div>` : ''}</div>`
 }
 

@@ -69,6 +69,7 @@ function scrollerOf(el) {
 export function dragRows(host, { move, step }) {
   const root = host.shadowRoot
   let drag = null
+  let dropped = false
 
   const places = () => {
     const rows = rowsOf(root)
@@ -127,6 +128,10 @@ export function dragRows(host, { move, step }) {
     window.removeEventListener('pointercancel', onCancel)
     window.removeEventListener('keydown', onKey, true)
     if (!done.active) return
+    // the click that comes with letting go is not a click on the row
+    dropped = true
+    if (drop === null) window.addEventListener('pointerup', () => setTimeout(() => { dropped = false }), { once: true })
+    else setTimeout(() => { dropped = false })
     done.line?.remove()
     done.ghost?.remove()
     root.querySelector('.page')?.classList.remove('dragging')
@@ -149,8 +154,9 @@ export function dragRows(host, { move, step }) {
     if (e.key !== 'Escape') return
     e.preventDefault()
     e.stopPropagation()
-    end(false)
+    end(null) // the button is still down
   }
+  const onClick = (e) => dropped && e.stopImmediatePropagation()
 
   const onDown = (e) => {
     const row = e.target.closest('tr[data-line]')
@@ -168,10 +174,12 @@ export function dragRows(host, { move, step }) {
     e.preventDefault()
     step(row.dataset.line, by)
   }
+  root.addEventListener('click', onClick, true)
   root.addEventListener('pointerdown', onDown)
   root.addEventListener('keydown', onArrow)
   return () => {
     end(false)
+    root.removeEventListener('click', onClick, true)
     root.removeEventListener('pointerdown', onDown)
     root.removeEventListener('keydown', onArrow)
   }

@@ -1,4 +1,4 @@
-import { Archive, ArchiveRestore, Copy, EllipsisVertical, FileText, History, Image as ImageIcon, Palette, Pencil, PenLine, Send, Trash2, Undo2 } from 'lucide-react'
+import { Archive, ArchiveRestore, Copy, EllipsisVertical, FileText, History, Palette, Pencil, PenLine, Send, Trash2, Undo2 } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useEffect, useRef, useState } from 'react'
 import { api, messageOf } from '../lib/client.js'
@@ -8,10 +8,8 @@ import { useAutosave } from '../lib/useAutosave.js'
 import { BrandPanel } from './BrandPanel.jsx'
 import { RenameDialog } from './DocumentRow.jsx'
 import { EditorLayout } from './EditorLayout.jsx'
-import { HandwritingCheck } from './HandwritingCheck.jsx'
 import { SaveBadge } from './SaveBadge.jsx'
 import { SharePanel } from './SharePanel.jsx'
-import { SourcePhotos } from './SourcePhotos.jsx'
 import { TopBar } from './TopBar.jsx'
 import { Button, buttonClass, IconButton, Modal, toast } from './ui.jsx'
 import { VersionsPanel } from './VersionsPanel.jsx'
@@ -25,10 +23,13 @@ export function OwnerEditor({ doc, type, blank, branding: startBranding, heading
   const [panel, setPanel] = useState(null)
   const [busy, setBusy] = useState(false)
   const current = useRef(doc)
-  const [scan, setScan] = useState(null)
+  const [scan, setScan] = useState(null) // { pages: [] } when it could not be loaded: the form is shown instead of the photo
   const scanId = record?.scanId
   useEffect(() => {
-    if (scanId) api(`/scans/${scanId}`).then(setScan, (e) => toast(messageOf(e), { bad: true }))
+    if (scanId) api(`/scans/${scanId}`).then(setScan, (e) => {
+      setScan({ pages: [] })
+      toast(messageOf(e), { bad: true })
+    })
   }, [scanId])
 
   const keep = (next) => {
@@ -134,9 +135,11 @@ export function OwnerEditor({ doc, type, blank, branding: startBranding, heading
         view={view}
         onChange={change}
         action={shareButton}
-        notice={
+        hasScan={!!scanId}
+        scan={scan}
+        onBrand={() => withSaved(() => setPanel('brand'))}
+        formTop={
           <>
-            {scan && scan.pages.length > 0 && <HandwritingCheck scan={scan} lines={data.lines} onPhotos={() => setPanel('photos')} />}
             {!record && (
               <p className="mb-4 text-[0.9375rem]">
                 <Link className="inline-flex min-h-11 items-center font-semibold text-steel hover:underline" to={type === 'quote' ? '/documents/new?type=work_account' : '/documents/new'}>
@@ -144,6 +147,16 @@ export function OwnerEditor({ doc, type, blank, branding: startBranding, heading
                 </Link>
               </p>
             )}
+            {!data.internal && (
+              <Button variant="secondary" className="mb-4 w-full" onClick={() => withSaved(() => setPanel('brand'))}>
+                <PenLine className="size-5" aria-hidden />
+                לוגו, פרטי העסק וחתימה
+              </Button>
+            )}
+          </>
+        }
+        notice={
+          <>
             {state === 'conflict' && (
               <div role="alert" className="mb-4 rounded-xl border border-check-rule bg-check-bg p-4">
                 <p className="mb-3 font-semibold text-check">המסמך עודכן בינתיים ממכשיר אחר, ולכן השינויים האחרונים כאן לא נשמרו.</p>
@@ -161,12 +174,6 @@ export function OwnerEditor({ doc, type, blank, branding: startBranding, heading
                 </Button>
               </div>
             )}
-            {!data.internal && (
-              <Button variant="secondary" className="mb-4 w-full" onClick={() => withSaved(() => setPanel('brand'))}>
-                <PenLine className="size-5" aria-hidden />
-                לוגו, פרטי העסק וחתימה
-              </Button>
-            )}
             {record?.archived && <p className="mb-4 rounded-xl bg-[#e4e8ef] px-4 py-3 font-semibold">המסמך נמצא בארכיון.</p>}
           </>
         }
@@ -183,7 +190,6 @@ export function OwnerEditor({ doc, type, blank, branding: startBranding, heading
             }),
           )}
           {menuItem('גרסאות קודמות', History, () => withSaved(() => setPanel('versions')))}
-          {scan && scan.pages.length > 0 && menuItem('צילום המקור', ImageIcon, () => setPanel('photos'))}
           {menuItem('עדכון למיתוג הנוכחי', Palette, () =>
             withSaved(async (d) => {
               load(await api(`/documents/${d.id}`, 'PATCH', { refreshBranding: true }))
@@ -270,7 +276,6 @@ export function OwnerEditor({ doc, type, blank, branding: startBranding, heading
           }}
         />
       )}
-      {panel === 'photos' && scan && <SourcePhotos pages={scan.pages} onClose={() => setPanel(null)} />}
     </>
   )
 }

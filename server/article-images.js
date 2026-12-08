@@ -105,7 +105,7 @@ async function claudePick(a, cands, n) {
     const r = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-api-key': KEY, 'anthropic-version': '2023-06-01' },
-      body: JSON.stringify({ model: process.env.CLAUDE_MODEL_QUICK || 'claude-haiku-4-5-20251001', max_tokens: 200, messages: [{ role: 'user', content: `כתבה באתר של חברת בנייה ופיקוח: "${a.title}" (קטגוריה: ${a.category}).\nבחר ${n} תמונות שהכי מתאימות לכתבה, הראשונה לכריכה. החזר JSON בלבד: {"pick":[מספרים]}\n${list}` }] }),
+      body: JSON.stringify({ model: process.env.CLAUDE_MODEL_QUICK || 'claude-haiku-5-5', max_tokens: 1000, output_config: { effort: 'low' }, messages: [{ role: 'user', content: `כתבה באתר של חברת בנייה ופיקוח: "${a.title}" (קטגוריה: ${a.category}).\nבחר ${n} תמונות שהכי מתאימות לכתבה, הראשונה לכריכה. החזר JSON בלבד: {"pick":[מספרים]}\n${list}` }] }),
     })
     const d = await r.json()
     const txt = (d.content || []).map((c) => c.text || '').join('')

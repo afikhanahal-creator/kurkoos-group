@@ -10,7 +10,7 @@
 
 import { adminUser } from './_auth.js'
 const MODELS = {
-  quick: process.env.CLAUDE_MODEL_QUICK || 'claude-haiku-4-5-20251001',
+  quick: process.env.CLAUDE_MODEL_QUICK || 'claude-haiku-5-5',
   default: process.env.CLAUDE_MODEL_DEFAULT || 'claude-sonnet-5-5',
   complex: process.env.CLAUDE_MODEL_COMPLEX || 'claude-opus-5-5',
 }

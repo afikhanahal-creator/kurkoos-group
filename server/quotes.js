@@ -9,7 +9,7 @@ import { adminUser } from './_auth.js'
 import { env, QUOTA_STOP } from './finance/env.js'
 import { one, rpc, sb, storageUsage } from './finance/db.js'
 import { ApiError, checkPage, ocrReady, readPage } from './quotes-ocr.js'
-import { asShown, BUILTIN_LOGO, checkBranding, checkDoc, checkName, checkSettings, DEFAULT_SETTINGS, DOC_TYPES, InvalidData } from '../src/pages/quotes/lib/model.js'
+import { asShown, BUILTIN_LOGO, checkBranding, checkDoc, checkName, checkSettings, DEFAULT_SETTINGS, docRef, DOC_TYPES, InvalidData } from '../src/pages/quotes/lib/model.js'
 import { computeTotals } from '../src/pages/quotes/lib/money.js'
 import { learnedPrompt, learnFrom } from '../src/pages/quotes/lib/reading.js'
 import { reconcilePage, rowsToCheck } from '../src/pages/quotes/lib/reconcile.js'
@@ -73,15 +73,15 @@ async function listDocuments(query) {
   // the recycle bin shows everything that was deleted, from the archive too
   const path = (query.get('deleted') === '1' ? 'quote_documents?deleted_at=not.is.null' : `quote_documents?deleted_at=is.null&archived_at=${query.get('archived') === '1' ? 'not.is' : 'is'}.null`)
     + (Object.hasOwn(DOC_TYPES, type || '') ? `&type=eq.${type}` : '') + (from ? `&doc_date=gte.${from}` : '') + (to ? `&doc_date=lte.${to}` : '')
-    + '&select=id,type,number,status,client_name,subject,doc_date,total,updated_at,name:data->name,internal:data->internal&order=updated_at.desc,id'
+    + '&select=id,type,number,status,client_name,subject,doc_date,total,updated_at,name:data->name,ref:data->ref,internal:data->internal&order=updated_at.desc,id'
   // The search is a plain "contains" over the light rows, so no character typed in it has a special meaning.
   const step = q ? 1000 : limit, found = []
   for (let offset = 0; found.length < limit; offset += step) {
     const rows = await sb(`${path}&limit=${step}&offset=${offset}`)
-    found.push(...rows.filter((r) => [r.name, r.client_name, r.subject, String(r.number)].some((v) => (v || '').toLowerCase().includes(q))))
+    found.push(...rows.filter((r) => [r.name, r.client_name, r.subject, r.ref, String(r.number)].some((v) => (v || '').toLowerCase().includes(q))))
     if (rows.length < step) break
   }
-  return found.slice(0, limit).map((r) => ({ id: r.id, type: r.type, number: r.number, status: r.status, name: r.name || '', internal: r.internal === true, clientName: r.client_name, subject: r.subject, date: r.doc_date, total: r.total, updatedAt: r.updated_at }))
+  return found.slice(0, limit).map((r) => ({ id: r.id, type: r.type, number: docRef(r.number, r), status: r.status, name: r.name || '', internal: r.internal === true, clientName: r.client_name, subject: r.subject, date: r.doc_date, total: r.total, updatedAt: r.updated_at }))
 }
 const day = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(v || '') ? v : null)
 
@@ -131,7 +131,7 @@ async function sharedRoute(req, res, method, [token, action], body) {
   if (method === 'PUT') {
     if (link.permission !== 'edit') throw new ApiError(403, 'הקישור הזה מיועד לצפייה בלבד.')
     if (!open) throw new ApiError(403, 'צריך להזין את קוד הגישה.')
-    return { rev: (await save(doc.id, body.rev, checkDoc({ ...body.data, name: doc.data.name }))).rev }
+    return { rev: (await save(doc.id, body.rev, checkDoc({ ...body.data, name: doc.data.name, ref: doc.data.ref }))).rev }
   }
   throw new ApiError(405, 'הפעולה אינה נתמכת.')
 }
@@ -294,7 +294,7 @@ async function staffRoute(method, [area, docId, part, partId], query, body) {
   }
   if (part === 'copy' && method === 'POST') {
     const doc = await getDocument(docId)
-    return create(doc.type, { ...doc.data, name: doc.data.name ? `${doc.data.name} (עותק)`.slice(0, 120) : '', date: new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(new Date()) }, doc.branding)
+    return create(doc.type, { ...doc.data, name: doc.data.name ? `${doc.data.name} (עותק)`.slice(0, 120) : '', ref: '', date: new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(new Date()) }, doc.branding)
   }
   if (part === 'versions') {
     if (method === 'GET') {

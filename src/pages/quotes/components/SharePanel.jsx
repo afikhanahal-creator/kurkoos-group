@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { api, copyText, messageOf, saveToDevice } from '../lib/client.js'
 import { pdfFile, wordFile } from '../lib/exports.js'
 import { loadAssets } from '../lib/files.js'
-import { DOC_TYPES } from '../lib/model.js'
+import { docRef, DOC_TYPES } from '../lib/model.js'
 import { Button, Modal, toast } from './ui.jsx'
 
 /** 052-1234567 → 972521234567, the form WhatsApp expects. Anything unclear opens WhatsApp without a recipient. */
@@ -86,7 +86,7 @@ export function SharePanel({ doc, clientPhone, businessName, onSent, onClose }) 
             void run('whatsapp', async () => {
               try {
                 const link = await create('view')
-                const text = `שלום, זה הקישור אל ${DOC_TYPES[doc.type].label} ${doc.number}${businessName && ` מאת ${businessName}`}:\n${urlOf(link)}`
+                const text = `שלום, זה הקישור אל ${DOC_TYPES[doc.type].label} ${docRef(doc.number, doc.data)}${businessName && ` מאת ${businessName}`}:\n${urlOf(link)}`
                 const target = `https://wa.me/${whatsappNumber(clientPhone)}?text=${encodeURIComponent(text)}`
                 if (tab) {
                   tab.opener = null

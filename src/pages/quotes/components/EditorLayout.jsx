@@ -25,7 +25,7 @@ const useWide = () =>
  * they load), or the form with every field. On a phone the document is too small for typing on it, so it is edited in the
  * form, with the photo above it.
  */
-export function EditorLayout({ view, onChange, action, notice, formTop, hasScan = false, scan = null, onBrand }) {
+export function EditorLayout({ view, onChange, action, notice, formTop, hasScan = false, scan = null, onBrand, owner = false }) {
   const { change, undo, redo, canUndo, canRedo } = useHistory(onChange)
   const wide = useWide()
   const { data } = view
@@ -106,7 +106,7 @@ export function EditorLayout({ view, onChange, action, notice, formTop, hasScan 
   }
 
   const edit = {
-    get: (id, field) => (id === null ? data[field] : data.lines.find((l) => l.id === id)?.[field] ?? null),
+    get: (id, field) => (id === null ? data[field] ?? '' : data.lines.find((l) => l.id === id)?.[field] ?? null),
     set: (id, field, value) => {
       const key = `${id} ${field}`
       if (id === null) change((d) => ({ ...d, [field]: value }), key)
@@ -115,6 +115,7 @@ export function EditorLayout({ view, onChange, action, notice, formTop, hasScan 
     active: activate,
     addAfter: (id) => add('item', id),
     brand: onBrand,
+    owner,
     tap: (id) => {
       goTo.current = id
       setViewing(false)
@@ -202,7 +203,7 @@ export function EditorLayout({ view, onChange, action, notice, formTop, hasScan 
                 }}
               >
                 {formTop}
-                <DocForm data={data} onChange={(update) => change(update, 'form')} />
+                <DocForm data={data} number={owner ? view.number : undefined} onChange={(update) => change(update, 'form')} />
               </div>
             )}
           </div>

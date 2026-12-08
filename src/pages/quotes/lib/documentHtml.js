@@ -1,4 +1,4 @@
-import { asShown, FONTS } from './model.js'
+import { asShown, docRef, FONTS, isHebrew, isNumbered } from './model.js'
 import { computeTotals, finalLabel, formatDate, formatMoney, formatNumber, lineTotal } from './money.js'
 
 /**
@@ -124,6 +124,8 @@ function rowsHtml(data, edit) {
 export function bodyHtml(view, edit = null) {
   const { number, data, branding, assets } = asShown(view)
   const totals = computeTotals(data)
+  const ref = docRef(number, data)
+  const own = edit?.owner // a customer who may edit does not change the number
   const parties = edit && !data.internal
   const field = (key, label, hint, isLtr = false, wide = false) => {
     const value = data[key]
@@ -141,7 +143,7 @@ export function bodyHtml(view, edit = null) {
   return `
     <div class="titlebar">
       <h1 class="${hintClass(edit, data.title)}"${spot(edit, 'title', data.title, 'כותרת המסמך')}>${esc(data.title)}</h1>
-      <div class="meta">${number === null ? '' : `<span>מספר <b>${ltr(String(number))}</b></span>`}<span>תאריך <b${spot(edit, 'date')}>${ltr(formatDate(data.date))}</b></span></div>
+      <div class="meta">${ref || own ? `<span>${!ref || isNumbered(ref) ? 'מספר ' : ''}<b${own ? ` class="${hintClass(edit, ref)}" title="אפשר לכתוב מספר אחר או שם"${spot(edit, 'ref', ref, 'לפי הסדר')}` : ''}>${isHebrew(ref) ? `<bdi>${esc(ref)}</bdi>` : ltr(ref)}</b></span>` : ''}<span>תאריך <b${spot(edit, 'date')}>${ltr(formatDate(data.date))}</b></span></div>
     </div>
     <div class="client">
       ${field('clientName', 'לכבוד', 'שם הלקוח')}

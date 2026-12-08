@@ -80,7 +80,7 @@ export function DocumentRow({ doc }) {
   if (gone) return null
   const number = (
     <>
-      {DOC_TYPES[doc.type].label} <span className="num">{doc.number}</span>
+      {DOC_TYPES[doc.type].label} <bdi>{doc.number}</bdi>
     </>
   )
   const known = doc.clientName || doc.subject

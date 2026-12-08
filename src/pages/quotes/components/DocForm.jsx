@@ -64,7 +64,8 @@ function AudiencePicker({ internal, onChange }) {
   )
 }
 
-export function DocForm({ data, onChange }) {
+/** number: the running number, null before the first save; undefined when the number may not be changed. */
+export function DocForm({ data, number, onChange }) {
   const set = (change) => onChange((d) => ({ ...d, ...change }))
   const totals = computeTotals(data)
   const internal = data.internal === true
@@ -92,6 +93,11 @@ export function DocForm({ data, onChange }) {
         <Field label="כותרת המסמך">
           <input className="input" maxLength={120} value={data.title} onChange={(e) => set({ title: e.target.value })} />
         </Field>
+        {number !== undefined && (
+          <Field label="מספר או שם ההצעה" hint={data.ref && number ? `אם מוחקים, חוזר המספר ${number}` : null}>
+            <input className="input" autoComplete="off" maxLength={40} placeholder={number ? String(number) : 'לפי הסדר'} value={data.ref ?? ''} onChange={(e) => set({ ref: e.target.value })} />
+          </Field>
+        )}
         <Field label="תאריך">
           <input className="input" type="date" required value={data.date} onChange={(e) => e.target.value && set({ date: e.target.value })} />
         </Field>

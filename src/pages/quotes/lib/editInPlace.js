@@ -19,8 +19,8 @@ export const EDIT_CSS = `<style>
   .typing[aria-invalid=true] { outline-color: #b3261e; }
 </style>`
 
-const LIMITS = { title: 120, clientName: 160, clientPhone: 40, projectAddress: 240, subject: 240, notes: 4000, paymentTerms: 4000, text: 2000, qty: 20, price: 20 }
-const NAMES = { title: 'כותרת המסמך', date: 'תאריך', clientName: 'שם הלקוח', clientPhone: 'טלפון הלקוח', projectAddress: 'כתובת הפרויקט', subject: 'נושא העבודה', notes: 'הערות', paymentTerms: 'תנאי תשלום', text: 'תיאור', qty: 'כמות', price: 'מחיר ליחידה' }
+const LIMITS = { title: 120, ref: 40, clientName: 160, clientPhone: 40, projectAddress: 240, subject: 240, notes: 4000, paymentTerms: 4000, text: 2000, qty: 20, price: 20 }
+const NAMES = { title: 'כותרת המסמך', ref: 'מספר או שם', date: 'תאריך', clientName: 'שם הלקוח', clientPhone: 'טלפון הלקוח', projectAddress: 'כתובת הפרויקט', subject: 'נושא העבודה', notes: 'הערות', paymentTerms: 'תנאי תשלום', text: 'תיאור', qty: 'כמות', price: 'מחיר ליחידה' }
 const isNumber = (field) => field === 'qty' || field === 'price'
 const shown = (value) => (value === null ? '' : String(value))
 
@@ -52,7 +52,7 @@ export function editInPlace(host, actions) {
     let back = el
     while (back && getComputedStyle(back).backgroundColor === 'rgba(0, 0, 0, 0)') back = back.parentElement
     input.style.backgroundColor = back ? getComputedStyle(back).backgroundColor : '#fff'
-    const wide = cur.field === 'date' ? Math.max(box.width / k, 130) : box.width / k
+    const wide = cur.field === 'date' || cur.field === 'ref' ? Math.max(box.width / k + 8, 130) : box.width / k
     input.style.width = `${wide}px`
     input.style.left = `${(box.left - from.left) / k}px`
     input.style.top = `${(box.top - from.top) / k}px`
@@ -95,6 +95,11 @@ export function editInPlace(host, actions) {
     if (isNumber(field)) input.inputMode = field === 'price' ? 'text' : 'decimal'
     input.setAttribute('aria-label', NAMES[field])
     input.value = shown(value)
+    if (field === 'ref') {
+      input.dir = 'auto'
+      input.style.whiteSpace = 'pre'
+      if (!value) input.value = el.textContent // the running number, to start from
+    }
     cur = { line, field, was: value, last: value, input }
     root.append(input)
     actions.active(line)
@@ -104,7 +109,7 @@ export function editInPlace(host, actions) {
     el.scrollIntoView(center ? { block: 'center', behavior: 'smooth' } : { block: 'nearest' })
     if (field === 'date') {
       if (at) try { input.showPicker() } catch { /* the date can still be typed */ }
-    } else if (isNumber(field)) input.select()
+    } else if (isNumber(field) || field === 'ref') input.select()
     else {
       const spot = at && document.caretPositionFromPoint?.(at.x, at.y, { shadowRoots: [root] })
       const caret = spot && spot.offsetNode === input ? spot.offset : input.value.length

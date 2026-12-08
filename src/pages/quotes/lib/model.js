@@ -53,6 +53,8 @@ export const checkDoc = shape({
   /** What the staff call it in the lists. Not part of the printed document. */
   name: checkName,
   title: text(120),
+  /** A number or a name the staff chose, in place of the running number. Empty = the running number. */
+  ref: (v) => (v === undefined ? '' : text(40)(v)),
   date: realDate,
   clientName: text(160),
   clientPhone: text(40),
@@ -169,6 +171,12 @@ export function moveBefore(lines, id, beforeId) {
   return [...rest.slice(0, at), ...lines.slice(from, end), ...rest.slice(at)]
 }
 
+/** The number of the document as everyone sees it. The running number stays in the database, and is never used twice. */
+export const docRef = (number, data) => (data.ref ?? '').trim() || String(number ?? '')
+/** "מספר" is written before a number, not before a name. */
+export const isNumbered = (ref) => /\d/.test(ref)
+export const isHebrew = (text) => /[\u0590-\u05ff]/.test(text)
+
 export function todayIso() {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(new Date())
 }
@@ -177,6 +185,7 @@ export function blankDoc(settings, type) {
   return {
     name: '',
     title: type === 'quote' ? settings.defaultTitle || DOC_TYPES.quote.label : DOC_TYPES[type].label,
+    ref: '',
     date: todayIso(),
     clientName: '',
     clientPhone: '',

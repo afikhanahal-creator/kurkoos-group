@@ -7,7 +7,7 @@ const PAGE_WIDTH = 794
 
 /** The document exactly as the customer gets it, scaled to the space available. Isolated from the app's own styles.
  *  With edit, it is also where the document is changed: typing on it (lib/editInPlace.js) and dragging rows (lib/dragRows.js).
- *  edit: { get, set, active, addAfter, brand, tap } of editInPlace, and move(id, beforeId), step(id, ±1).
+ *  edit: { get, set, active, addAfter, brand, tap } of editInPlace, and move(id, beforeId), step(id, ±1). owner: the number can be changed too.
  *  activeId: the row to mark. control: a ref that gets open(line, field, at, center). */
 export function DocPreview({ view, edit, activeId = null, control }) {
   const outer = useRef(null)
@@ -16,7 +16,7 @@ export function DocPreview({ view, edit, activeId = null, control }) {
   const editor = useRef(null)
   const [size, setSize] = useState({ scale: 0, height: 1123 })
   const editable = !!edit
-  const html = screenHtml(view, editable && { brand: !!edit.brand }) + (editable ? GRIP_CSS + EDIT_CSS : '')
+  const html = screenHtml(view, editable && { brand: !!edit.brand, owner: edit.owner }) + (editable ? GRIP_CSS + EDIT_CSS : '')
   const actions = useRef(null)
   const moved = useRef(null)
   useLayoutEffect(() => {

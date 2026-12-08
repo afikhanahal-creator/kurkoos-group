@@ -18,7 +18,7 @@ import {
   VerticalAlign,
   WidthType,
 } from 'docx'
-import { asShown, FONTS } from './model.js'
+import { asShown, docRef, FONTS, isHebrew, isNumbered } from './model.js'
 import { footerText, NOTES } from './documentHtml.js'
 import { computeTotals, finalLabel, formatDate, formatMoney, formatNumber, lineTotal } from './money.js'
 
@@ -48,6 +48,7 @@ async function picture(src, maxW, maxH) {
 export async function renderWord(view) {
   const { number, data, branding: b, assets } = asShown(view)
   const images = { logo: assets[b.logoId], signature: assets[b.signatureId], stamp: assets[b.stampId] }
+  const ref = docRef(number, data)
   const primary = b.primaryColor.slice(1)
   const accent = b.accentColor.slice(1)
   // the same light backgrounds as on the screen: a little of the colour on white
@@ -220,7 +221,7 @@ export async function renderWord(view) {
 
   const font = FONTS[b.font].word
   const doc = new Document({
-    title: `${data.title} ${number ?? ''}`.trim(),
+    title: `${data.title} ${ref}`.trim(),
     creator: b.businessName,
     styles: {
       default: {
@@ -263,7 +264,7 @@ export async function renderWord(view) {
           p(he(data.title, { bold: true, size: 36, color: primary }), { heading: HeadingLevel.HEADING_1, spacing: { after: 60 } }),
           p(
             [
-              ...(number === null ? [] : [...he('מספר ', { color: soft }), en(String(number), { bold: true }), ...he('     ', {})]),
+              ...(ref ? [...(isNumbered(ref) ? he('מספר ', { color: soft }) : []), ...(isHebrew(ref) ? he(ref, { bold: true }) : [en(ref, { bold: true })]), ...he('     ', {})] : []),
               ...he('תאריך ', { color: soft }),
               en(formatDate(data.date), { bold: true }),
             ],

@@ -2,7 +2,7 @@ import { Archive, ArchiveRestore, Copy, EllipsisVertical, FileText, History, Pal
 import { Link, useNavigate } from 'react-router-dom'
 import { useEffect, useRef, useState } from 'react'
 import { api, messageOf } from '../lib/client.js'
-import { DOC_TYPES } from '../lib/model.js'
+import { docRef, DOC_TYPES } from '../lib/model.js'
 import { useAssets } from '../lib/files.js'
 import { useAutosave } from '../lib/useAutosave.js'
 import { BrandPanel } from './BrandPanel.jsx'
@@ -110,7 +110,7 @@ export function OwnerEditor({ doc, type, blank, branding: startBranding, heading
     <>
       <TopBar
         wide
-        title={record ? `${data.name ? `${data.name}, ` : ''}${DOC_TYPES[record.type].label} ${record.number}` : heading}
+        title={record ? `${data.name ? `${data.name}, ` : ''}${DOC_TYPES[record.type].label} ${docRef(record.number, data)}` : heading}
         titleAction={record && (
           <IconButton label="שינוי שם המסמך" className="max-sm:hidden" onClick={() => setPanel('name')}>
             <Pencil className="size-5" aria-hidden />
@@ -137,6 +137,7 @@ export function OwnerEditor({ doc, type, blank, branding: startBranding, heading
         action={shareButton}
         hasScan={!!scanId}
         scan={scan}
+        owner
         onBrand={() => withSaved(() => setPanel('brand'))}
         formTop={
           <>
@@ -206,12 +207,12 @@ export function OwnerEditor({ doc, type, blank, branding: startBranding, heading
         </Modal>
       )}
       {panel === 'name' && record && (
-        <RenameDialog name={data.name ?? ''} placeholder={data.clientName || data.subject || `${DOC_TYPES[record.type].label} ${record.number}`} onSave={async (name) => change((d) => ({ ...d, name }))} onClose={() => setPanel(null)} />
+        <RenameDialog name={data.name ?? ''} placeholder={data.clientName || data.subject || `${DOC_TYPES[record.type].label} ${docRef(record.number, data)}`} onSave={async (name) => change((d) => ({ ...d, name }))} onClose={() => setPanel(null)} />
       )}
       {panel === 'delete' && record && (
         <Modal title="למחוק את המסמך?" onClose={() => setPanel(null)}>
           <p className="mb-5">
-            {DOC_TYPES[record.type].label} <span className="num">{record.number}</span> {data.clientName && `עבור ${data.clientName}`}: המסמך יעבור לסל המחזור, ואפשר לשחזר אותו משם. בינתיים
+            {DOC_TYPES[record.type].label} <bdi>{docRef(record.number, data)}</bdi> {data.clientName && `עבור ${data.clientName}`}: המסמך יעבור לסל המחזור, ואפשר לשחזר אותו משם. בינתיים
             הקישורים ששותפו לא יעבדו.
           </p>
           <div className="grid grid-cols-2 gap-3">

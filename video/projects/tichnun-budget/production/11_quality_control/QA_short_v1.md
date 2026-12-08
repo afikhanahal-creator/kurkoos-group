@@ -29,3 +29,9 @@ P10 PASS (מאופק), P11 PASS חלקי (עותקים בשוטים 6–7, מו�
 - Titles of the check and plans shots moved down (y 900/940) to keep his face clear; guide card moved to y 1050.
 - Identity: same face, hair, glasses, blazer in all four shots; one of him per frame. PASS.
 - Audio unchanged from v2: vo_noise check "none", -13.9 LUFS.
+
+## v4 (2026-12-08): Shlomi taller and fuller
+- Owner: Shlomi is about 1.90 m and fuller than the others. New H3 Max clip (Canva VAHdI434aHw, media/ai/canva_h3max_founder_tall.mp4) with his height and build in the spec; replaces the v3 shots.
+- Check shot: the model added a second man behind the husband; cropped to Shlomi over the plans (zoom 1.45, left side). Villa shot: the first interpolated frame was a blend with the previous shot, replaced by the next frame.
+- Height: a head above the architect and the consultant, half a head and more above the husband, broader than all. PASS.
+- Audio unchanged: vo_noise check "none".

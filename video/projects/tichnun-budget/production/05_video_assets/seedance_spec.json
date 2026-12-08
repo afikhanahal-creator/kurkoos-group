@@ -29,7 +29,7 @@
    "id": "founder",
    "role": "presenter",
    "subject_kind": "real",
-   "description": "The company's founder as his approved animated character: the face, hair, glasses and clothes to reproduce one to one in every shot.",
+   "description": "The company's founder as his approved animated character: the face, hair, glasses and clothes to reproduce one to one in every shot. In the film he is about 1.90 m tall with a full, solid build, taller and broader than everyone else.",
    "preserve_details": [
     "short silver-grey hair combed up",
     "thick dark eyebrows",
@@ -38,7 +38,9 @@
     "clean-shaven round face with a calm confident half smile",
     "charcoal-grey textured blazer",
     "light blue open-collar shirt",
-    "dark navy trousers and black belt"
+    "dark navy trousers and black belt",
+    "about 1.90 m tall, a head taller than the others",
+    "broad shoulders and a full, solid build, wider than the others"
    ],
    "source": {
     "kind": "canva_asset",
@@ -263,7 +265,8 @@
   "The house model keeps the same shape in every shot and stays rigid; only the pool water moves.",
   "Paper, cardboard, timber and concrete stay rigid.",
   "Characters are original designs, not resembling any existing animated film character.",
-  "Each person's whole head stays in frame with air above it, except in the hands-only inserts."
+  "Each person's whole head stays in frame with air above it, except in the hands-only inserts.",
+  "The founder is the tallest person in every shot, about a head taller than the men and more than a head taller than the women, and the broadest, with a full solid build; the others are ordinary height and slimmer."
  ],
  "assumptions": [
   "Character looks were chosen by me for a typical Israeli family and professionals; the user approved the plan.",

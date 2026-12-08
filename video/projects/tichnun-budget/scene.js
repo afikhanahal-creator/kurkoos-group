@@ -27,11 +27,11 @@ const SHOTS = [
   { t0: cut(K.martef), t1: cut(K.kol), dir: 'model', n: 144, from: [.5, .55, 1.0], to: [.5, .55, 1.06] },     // the model: basement, levels, glass, pool
   { t0: cut(K.kol), t1: cut(K.aval), dir: 'site_frame_pan', n: 252, at: 2.0, from: [.5, .5, 1.0], to: [.5, .5, 1.04] }, // real concrete and steel
   { t0: cut(K.aval), t1: cut(K.derech), dir: 'decide', n: 101, from: [.5, .55, 1.12], to: [.5, .58, 1.2] },  // the architect circles the basement
-  { t0: cut(K.derech), t1: cut(K.leteam), dir: 'fcheck', n: 102, from: [.3, .5, 1.1], to: [.3, .47, 1.16] }, // Shlomi goes over the budget with the couple
-  { t0: cut(K.leteam), t1: cut(K.lehachin), dir: 'fteam', n: 118, from: [.5, .5, 1.0], to: [.5, .5, 1.06] }, // architect, Shlomi, consultant: one table
-  { t0: cut(K.lehachin), t1: cut(K.lifnei2), dir: 'fready', n: 99, at: .6, from: [.5, .5, 1.0], to: [.5, .48, 1.06] }, // Shlomi squares the drawings and closes the binder
+  { t0: cut(K.derech), t1: cut(K.leteam), dir: 'tcheck', n: 104, from: [.2, .4, 1.45], to: [.2, .39, 1.52] }, // Shlomi goes over the budget with the couple
+  { t0: cut(K.leteam), t1: cut(K.lehachin), dir: 'tteam', n: 118, from: [.5, .42, 1.1], to: [.5, .42, 1.16] }, // architect, Shlomi, consultant: one table
+  { t0: cut(K.lehachin), t1: cut(K.lifnei2), dir: 'tready', n: 114, at: 1.0, from: [.5, .5, 1.0], to: [.5, .48, 1.06] }, // Shlomi squares the drawings and closes the binder
   { t0: cut(K.lifnei2), t1: cut(K.shar), img: 'photo_excavation.jpg', from: [.45, .55, 1.0], to: [.45, .55, 1.12] }, // execution starts
-  { t0: cut(K.shar), t1: DUR, dir: 'fvilla', n: 160, from: [.5, .5, 1.0], to: [.5, .5, 1.03] },       // Shlomi and the couple in front of the finished house
+  { t0: cut(K.shar), t1: DUR, dir: 'tvilla', n: 158, from: [.5, .44, 1.22], to: [.5, .42, 1.3] },       // Shlomi and the couple in front of the finished house
 ];
 
 // ---------- canvases ----------
@@ -198,7 +198,7 @@ function closing(t) {
 // the cover (t < 0): one still from the animation, the hook line of the voiceover, the brand. -1: the table, -2: the plot, -3: Shlomi and the couple at their finished house
 async function cover(t) {
   const v = Math.round(-t);
-  const s = v === 3 ? { t0: 0, t1: 1, dir: 'fvilla', n: 160, at: 5.2, from: [.5, .5, 1.0], to: [.5, .5, 1.0] }
+  const s = v === 3 ? { t0: 0, t1: 1, dir: 'tvilla', n: 158, at: 5.2, from: [.5, .42, 1.25], to: [.5, .42, 1.25] }
           : v === 2 ? { t0: 0, t1: 1, dir: 'plot', n: 93, at: 3.0, from: [.5, .30, 1.0], to: [.5, .30, 1.0] }
                     : { t0: 0, t1: 1, dir: 'decide', n: 101, at: 2.0, from: [.5, .30, 1.0], to: [.5, .30, 1.0] };
   await drawPlate(0, s, 0);

@@ -1,7 +1,7 @@
 # Captions: תכנון בית פרטי בלי חריגה מהתקציב (short reel)
 
 Link to the article: https://www.kurkoos-group.co.il/constructions/tichnun-bayit-prati
-Cover: cover_short_v3.jpg (9:16, Shlomi and the couple at the house) and cover_short_v3_4x5.jpg for the feed; cover_short_v2 (the table) is the alternative.
+Cover: cover_short_v4.jpg (9:16, Shlomi and the couple at the house) and cover_short_v4_4x5.jpg for the feed; cover_short_v2 (the table) is the alternative.
 Every claim below comes from the voiceover or from the article's title.
 
 ## Facebook

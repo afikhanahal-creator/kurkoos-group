@@ -35,3 +35,9 @@ P10 PASS (מאופק), P11 PASS חלקי (עותקים בשוטים 6–7, מו�
 - Check shot: the model added a second man behind the husband; cropped to Shlomi over the plans (zoom 1.45, left side). Villa shot: the first interpolated frame was a blend with the previous shot, replaced by the next frame.
 - Height: a head above the architect and the consultant, half a head and more above the husband, broader than all. PASS.
 - Audio unchanged: vo_noise check "none".
+
+## v5 (2026-12-08): one text layer
+- Owner: the subtitles appeared twice (title cards at the top and the captions at the bottom) and did not feel in sync.
+- Removed every title card; the word-by-word captions are the only subtitle layer (74px). The labels on the model, the three roles, the guide card and the close stay: each appears on its own word.
+- Sync measured against a transcription of the final voice track: 78 words, median offset 0.01 s.
+- Audio unchanged: vo_noise check "none".

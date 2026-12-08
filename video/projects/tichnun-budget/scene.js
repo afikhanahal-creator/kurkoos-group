@@ -163,7 +163,7 @@ function captions(t) {
   if (ci < 0 || t >= cut(K.kvutza)) return;
   const ch = chunks[ci], y = 1420;
   const ws = ch.map(w => w.w.replace(/[.,]/g, ''));
-  const size = fitFont(ws.join(' '), 64, 700, 800);
+  const size = fitFont(ws.join(' '), 74, 700, 860);
   C.font = `700 ${size}px Almoni, Heebo`; C.direction = 'rtl'; C.textAlign = 'right';
   const sp = size * .27, wd = ws.map(w => C.measureText(w).width), tot = wd.reduce((a, b) => a + b, 0) + sp * (ws.length - 1);
   const pk = eout(P(t, ch[0].s - .06, .15));
@@ -219,15 +219,8 @@ async function renderAt(t) {
   if (t < 0) return cover(t);
   const shot = SHOTS.find(s => t >= s.t0 && t < s.t1) || SHOTS[SHOTS.length - 1];
   await drawPlate(t, shot, P(t, cut(K.kvutza), .7) * 10);
-  title(t, .15, cut(K.rov), [{ text: 'מתכננים לבנות', size: 96 }, { text: 'בית פרטי?', size: 120 }], 300);
-  title(t, cut(K.rov) + .1, cut(K.martef), [{ text: 'רוב החריגות בתקציב', size: 86 }, { text: 'מתחילות הרבה לפני', size: 86, red: ['לפני'], at: K.lifnei1 - .1 }, { text: 'שהקבלן מגיע לאתר', size: 70 }], 290);
   chips(t, cut(K.martef), cut(K.kol), [['מרתף', K.martef], ['מספר מפלסים', K.mifl], ['חלונות גדולים', K.chal], ['בריכה', K.brecha], ['מערכות מתקדמות', K.maar]], 290);
-  title(t, cut(K.kol) + .05, cut(K.aval), [{ text: 'כל אלה משפיעים', size: 88 }, { text: 'על עלות הבנייה', size: 88 }], 300);
-  title(t, cut(K.aval) + .05, cut(K.derech), [{ text: 'ההחלטות מתקבלות', size: 84 }, { text: 'כבר בשלב התכנון', size: 92, red: ['התכנון'], at: K.tichnun - .1 }], 290);
-  title(t, cut(K.derech) + .05, cut(K.leteam), [{ text: 'הדרך הנכונה', size: 80 }, { text: 'לבדוק את התקציב', size: 92, red: ['התקציב'], at: K.taktziv - .1 }, { text: 'לאורך כל התכנון', size: 74 }], 900);
   roles(t);
-  title(t, cut(K.lehachin) + .05, cut(K.shar), [{ text: 'מפרט טכני ותוכניות עבודה', size: 76 }, { text: 'לפני שמתחילים בביצוע', size: 84, red: ['לפני'], at: K.lifnei2 - .1 }], 940);
-  title(t, cut(K.shar) + .05, K.hiknesu - .1, [{ text: 'מתכננים לבנות בית', size: 88 }, { text: 'בשרון?', size: 120 }], 300);
   guideCard(t);
   captions(t);
   closing(t);

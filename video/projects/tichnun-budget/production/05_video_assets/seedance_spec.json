@@ -1,33 +1,273 @@
-{"schema_version": 1,
- "blueprint": {"id": "generic", "selection_reason": "A story reel for a construction company: a couple planning a private home, an architect, an engineer and a consultant. No product, so no named template fits; closest is a tutorial (steps in order), not used because it needs a product and speech to camera. Borrowed its one-step-per-shot order."},
- "brief": {"objective": "Show in a warm family-animation 3D look that the decisions that cost the most in a private home are made at the planning table, and that checking the budget through planning, with architect, engineer and consultants coordinated, prevents surprises. The shots are cut into a Hebrew reel with its own voiceover and real site footage.",
+{
+ "schema_version": 1,
+ "blueprint": {
+  "id": "generic",
+  "selection_reason": "A story reel for a construction company: a couple planning a private home, an architect, an engineer and a consultant. No product, so no named template fits; closest is a tutorial (steps in order), not used because it needs a product and speech to camera. Borrowed its one-step-per-shot order."
+ },
+ "brief": {
+  "objective": "Show in a warm family-animation 3D look that the decisions that cost the most in a private home are made at the planning table, and that checking the budget through planning, with architect, engineer and consultants coordinated, prevents surprises. The shots are cut into a Hebrew reel with its own voiceover and real site footage.",
   "audience": "Israeli families in the Sharon region planning to build a private home or villa, worried about budget overruns.",
   "placement": "Instagram, Facebook, TikTok Reels and YouTube Shorts, 9:16; silent source footage cut under the reel's own Hebrew narration and music.",
-  "subject": "Fictional animated characters: a couple, an architect, the company's site engineer and a consultant, in an architect's studio, a living room and on a building site. No real person, product or brand.",
-  "verified_claims": [], "call_to_action": "none"},
- "output": {"engine": "seedance", "aspect_ratio": "9:16", "duration_seconds": 30, "resolution": "720p"},
- "visual_direction": {"concept": "The money is decided on paper. Every shot keeps the plans and the house model at the centre: the couple's hope on an empty plot, the decisions around the model, the worry of a late quote, then calm when the professionals sit at one table and the plans are ready, ending with the couple and the engineer smiling at their rising frame.",
+  "subject": "The company's founder, a real person, shown only as his supplied animated character (reference id founder); a fictional couple, architect and consultant described in words.",
+  "verified_claims": [],
+  "call_to_action": "none"
+ },
+ "output": {
+  "engine": "seedance",
+  "aspect_ratio": "9:16",
+  "duration_seconds": 30,
+  "resolution": "720p"
+ },
+ "visual_direction": {
+  "concept": "The money is decided on paper. Every shot keeps the plans and the house model at the centre: the couple's hope on an empty plot, the decisions around the model, the worry of a late quote, then calm when the professionals sit at one table and the plans are ready, ending with the couple and the founder smiling at their rising frame.",
   "setting": "Israel's Sharon region: an empty sandy plot with cypress trees and low white houses with red-tile roofs behind; a bright architect's studio with a big oak table, rolled plans, pencils and a white cardboard house model; a warm living room at evening; a building site with a grey two-storey concrete frame.",
   "look": "Stylized 3D family-animation feature look: rounded appealing characters with slightly large heads and expressive eyes, soft subsurface skin, readable real materials (paper, cardboard, oak, concrete). Warm natural daylight, soft shadows, gentle depth of field; warm evening lamp light in the living room. Natural warm palette with soft blues.",
-  "continuity": "The same five characters with the same faces and clothes in every shot. The house model is the same white model in every shot: a two-level villa with a cut-open basement, a tall glass wall and a small pool. Plans show only lines and shapes, never letters or numbers."},
+  "continuity": "The same five characters with the same faces and clothes in every shot. The house model is the same white model in every shot: a two-level villa with a cut-open basement, a tall glass wall and a small pool. Plans show only lines and shapes, never letters or numbers."
+ },
  "reference_images": [
-  {"id": "engineer", "role": "presenter", "subject_kind": "fictional", "description": "The company's site engineer.", "preserve_details": ["white hard hat", "navy-blue vest with two silver reflective stripes", "light grey shirt", "short dark hair and short neat beard"], "source": {"kind": "generate", "image_prompt": "Stylized 3D animated family-feature-film character, full body, front view, plain light grey background, soft studio light: a 40-year-old male site engineer with a warm attentive smile, short dark hair, short neat dark beard, slightly large head and big brown eyes. White hard hat, navy-blue work vest with two horizontal silver reflective stripes over a light grey long-sleeve shirt, dark grey trousers, brown safety boots. No text or logo anywhere."}},
-  {"id": "wife", "role": "detail", "subject_kind": "fictional", "description": "The wife of the couple planning the house.", "preserve_details": ["black hair in a loose bun", "white blouse", "light blue jeans", "small gold earrings"], "source": {"kind": "generate", "image_prompt": "Stylized 3D animated family-feature-film character, full body, front view, plain light grey background, soft studio light: a 35-year-old Israeli woman, warm olive skin, black hair in a loose bun, big expressive dark eyes, white blouse, light blue jeans, white sneakers, small gold earrings. No text or logo."}},
-  {"id": "husband", "role": "detail", "subject_kind": "fictional", "description": "The husband of the couple planning the house.", "preserve_details": ["olive-green linen shirt", "short brown beard", "beige chinos"], "source": {"kind": "generate", "image_prompt": "Stylized 3D animated family-feature-film character, full body, front view, plain light grey background, soft studio light: a 36-year-old Israeli man, tanned skin, short brown hair and short brown beard, friendly eyes, olive-green linen shirt with rolled sleeves, beige chinos, brown shoes. No text or logo."}},
-  {"id": "architect", "role": "detail", "subject_kind": "fictional", "description": "The architect.", "preserve_details": ["round black glasses", "grey blazer", "silver short bob haircut"], "source": {"kind": "generate", "image_prompt": "Stylized 3D animated family-feature-film character, full body, front view, plain light grey background, soft studio light: a 50-year-old woman architect, silver short bob haircut, round black glasses, kind sharp eyes, grey blazer over a black top, dark trousers, holding a pencil. No text or logo."}},
-  {"id": "consultant", "role": "detail", "subject_kind": "fictional", "description": "The building-systems consultant.", "preserve_details": ["khaki vest", "light blue shirt", "bald head with short grey beard"], "source": {"kind": "generate", "image_prompt": "Stylized 3D animated family-feature-film character, full body, front view, plain light grey background, soft studio light: a 55-year-old male engineering consultant, bald head, short grey beard, cheerful face, khaki utility vest over a light blue shirt, dark trousers, holding a roll of tracing paper. No text or logo."}}
+  {
+   "id": "founder",
+   "role": "presenter",
+   "subject_kind": "real",
+   "description": "The company's founder as his approved animated character: the face, hair, glasses and clothes to reproduce one to one in every shot.",
+   "preserve_details": [
+    "short silver-grey hair combed up",
+    "thick dark eyebrows",
+    "black rectangular glasses",
+    "brown eyes",
+    "clean-shaven round face with a calm confident half smile",
+    "charcoal-grey textured blazer",
+    "light blue open-collar shirt",
+    "dark navy trousers and black belt"
+   ],
+   "source": {
+    "kind": "canva_asset",
+    "asset_id": "MAHdIzhmK3A"
+   }
+  },
+  {
+   "id": "wife",
+   "role": "detail",
+   "subject_kind": "fictional",
+   "description": "The wife of the couple planning the house.",
+   "preserve_details": [
+    "black hair in a loose bun",
+    "white blouse",
+    "light blue jeans",
+    "small gold earrings"
+   ],
+   "source": {
+    "kind": "generate",
+    "image_prompt": "Stylized 3D animated family-feature-film character, full body, front view, plain light grey background, soft studio light: a 35-year-old Israeli woman, warm olive skin, black hair in a loose bun, big expressive dark eyes, white blouse, light blue jeans, white sneakers, small gold earrings. No text or logo."
+   }
+  },
+  {
+   "id": "husband",
+   "role": "detail",
+   "subject_kind": "fictional",
+   "description": "The husband of the couple planning the house.",
+   "preserve_details": [
+    "olive-green linen shirt",
+    "short brown beard",
+    "beige chinos"
+   ],
+   "source": {
+    "kind": "generate",
+    "image_prompt": "Stylized 3D animated family-feature-film character, full body, front view, plain light grey background, soft studio light: a 36-year-old Israeli man, tanned skin, short brown hair and short brown beard, friendly eyes, olive-green linen shirt with rolled sleeves, beige chinos, brown shoes. No text or logo."
+   }
+  },
+  {
+   "id": "architect",
+   "role": "detail",
+   "subject_kind": "fictional",
+   "description": "The architect.",
+   "preserve_details": [
+    "round black glasses",
+    "grey blazer",
+    "silver short bob haircut"
+   ],
+   "source": {
+    "kind": "generate",
+    "image_prompt": "Stylized 3D animated family-feature-film character, full body, front view, plain light grey background, soft studio light: a 50-year-old woman architect, silver short bob haircut, round black glasses, kind sharp eyes, grey blazer over a black top, dark trousers, holding a pencil. No text or logo."
+   }
+  },
+  {
+   "id": "consultant",
+   "role": "detail",
+   "subject_kind": "fictional",
+   "description": "The building-systems consultant.",
+   "preserve_details": [
+    "khaki vest",
+    "light blue shirt",
+    "bald head with short grey beard"
+   ],
+   "source": {
+    "kind": "generate",
+    "image_prompt": "Stylized 3D animated family-feature-film character, full body, front view, plain light grey background, soft studio light: a 55-year-old male engineering consultant, bald head, short grey beard, cheerful face, khaki utility vest over a light blue shirt, dark trousers, holding a roll of tracing paper. No text or logo."
+   }
+  }
  ],
  "storyboard": [
-  {"id": "plot", "start_ms": 0, "end_ms": 3200, "intention": "Hook: a couple about to build their home.", "framing": "Wide at eye level: the couple stands in the middle of an empty sandy plot, cypress trees and low white red-roofed houses behind, full bodies with air above.", "action": "The wife unrolls a set of plans between them; the husband holds the other end; they look at each other with an excited smile.", "camera_movement": "Slow push in.", "lighting": "Warm morning sun from the left, soft shadows on the sand.", "reference_ids": ["wife", "husband"], "dialogue": "", "transition": "cut"},
-  {"id": "studio", "start_ms": 3200, "end_ms": 7200, "intention": "The problem starts at the table, before any contractor.", "framing": "Medium shot across the oak table: the architect at left, the couple at right leaning in, the white villa model and plans between them, empty space in the upper third.", "action": "The architect looks at the model, then draws a line on the plan with her pencil; the couple lean forward to follow her pencil.", "camera_movement": "Slow lateral move from left to right.", "lighting": "Soft daylight from a large window at the left.", "reference_ids": ["architect", "wife", "husband"], "dialogue": "", "transition": "cut"},
-  {"id": "model", "start_ms": 7200, "end_ms": 12000, "intention": "The costly elements: basement, levels, large windows, pool, systems.", "framing": "Close-up on the white cardboard villa model on the table, filling the frame: a cut-open basement under it, two levels, a tall glass wall, a small blue pool beside it, a small rooftop unit, empty space at top.", "action": "The model stands still while the camera circles it; the pool water shimmers slightly.", "camera_movement": "Slow orbit around the model from front-left to front-right.", "lighting": "Soft daylight from the left, gentle shadows inside the basement cut.", "reference_ids": [], "dialogue": "", "transition": "cut"},
-  {"id": "decide", "start_ms": 12000, "end_ms": 14400, "intention": "The decisions are made on paper.", "framing": "Insert, top-down on the plan sheet: the architect's hand with a pencil at frame centre.", "action": "Her hand draws a firm circle around the basement outline on the plan and lifts the pencil away.", "camera_movement": "Locked off.", "lighting": "Soft daylight from the left.", "reference_ids": ["architect"], "dialogue": "", "transition": "cut"},
-  {"id": "quote", "start_ms": 14400, "end_ms": 18800, "intention": "The common mistake: waiting for contractors' quotes to learn the price.", "framing": "Medium shot on the living room sofa at evening: the couple side by side, faces clear.", "action": "The husband hands his wife an envelope; she slides out one sheet and reads it; their smiles fade and she presses the sheet against her lap.", "camera_movement": "Slow push in on their faces.", "lighting": "Warm lamp light from the right, a cool window glow behind.", "reference_ids": ["wife", "husband"], "dialogue": "", "transition": "cut"},
-  {"id": "check", "start_ms": 18800, "end_ms": 22000, "intention": "The right way: check the budget through planning.", "framing": "Medium shot at the studio table: the engineer sitting opposite the couple, plans between them.", "action": "The engineer lays a plan sheet on the pile and points calmly at it; the couple relax and the husband exhales and nods.", "camera_movement": "Slow push in.", "lighting": "Soft daylight from the window at left.", "reference_ids": ["engineer", "wife", "husband"], "dialogue": "", "transition": "cut"},
-  {"id": "team", "start_ms": 22000, "end_ms": 24800, "intention": "Architect, engineer and consultants coordinate at one table.", "framing": "Wide, slightly high angle over the oak table: the architect, the engineer and the consultant around it, full upper bodies and heads visible.", "action": "One after another the architect, the engineer and the consultant lay a transparent sheet on the plan; the three sheets line up and they nod to each other.", "camera_movement": "Slow descending move toward the table.", "lighting": "Soft daylight from the window at left.", "reference_ids": ["architect", "engineer", "consultant"], "dialogue": "", "transition": "cut"},
-  {"id": "ready", "start_ms": 24800, "end_ms": 27000, "intention": "Specification and working drawings ready before execution.", "framing": "Top-down on the table: a neat stack of drawing sheets and a closed binder, the engineer's hands.", "action": "The engineer squares the stack of drawings, closes the binder on top and sets his white hard hat on it.", "camera_movement": "Locked off.", "lighting": "Soft daylight from the left.", "reference_ids": ["engineer"], "dialogue": "", "transition": "cut"},
-  {"id": "site", "start_ms": 27000, "end_ms": 30000, "intention": "Payoff: calm and control on site.", "framing": "Medium-wide: the couple and the engineer standing in front of a grey two-storey concrete house frame, full bodies, the frame rising behind them.", "action": "The engineer points up to the top floor; the couple look up and smile, the wife takes the husband's arm, and they hold.", "camera_movement": "Slow crane up.", "lighting": "Warm afternoon sun from the left.", "reference_ids": ["engineer", "wife", "husband"], "dialogue": "", "transition": "cut"}
+  {
+   "id": "plot",
+   "start_ms": 0,
+   "end_ms": 3200,
+   "intention": "Hook: a couple about to build their home.",
+   "framing": "Wide at eye level: the couple stands in the middle of an empty sandy plot, cypress trees and low white red-roofed houses behind, full bodies with air above.",
+   "action": "The wife unrolls a set of plans between them; the husband holds the other end; they look at each other with an excited smile.",
+   "camera_movement": "Slow push in.",
+   "lighting": "Warm morning sun from the left, soft shadows on the sand.",
+   "reference_ids": [
+    "wife",
+    "husband"
+   ],
+   "dialogue": "",
+   "transition": "cut"
+  },
+  {
+   "id": "studio",
+   "start_ms": 3200,
+   "end_ms": 7200,
+   "intention": "The problem starts at the table, before any contractor.",
+   "framing": "Medium shot across the oak table: the architect at left, the couple at right leaning in, the white villa model and plans between them, empty space in the upper third.",
+   "action": "The architect looks at the model, then draws a line on the plan with her pencil; the couple lean forward to follow her pencil.",
+   "camera_movement": "Slow lateral move from left to right.",
+   "lighting": "Soft daylight from a large window at the left.",
+   "reference_ids": [
+    "architect",
+    "wife",
+    "husband"
+   ],
+   "dialogue": "",
+   "transition": "cut"
+  },
+  {
+   "id": "model",
+   "start_ms": 7200,
+   "end_ms": 12000,
+   "intention": "The costly elements: basement, levels, large windows, pool, systems.",
+   "framing": "Close-up on the white cardboard villa model on the table, filling the frame: a cut-open basement under it, two levels, a tall glass wall, a small blue pool beside it, a small rooftop unit, empty space at top.",
+   "action": "The model stands still while the camera circles it; the pool water shimmers slightly.",
+   "camera_movement": "Slow orbit around the model from front-left to front-right.",
+   "lighting": "Soft daylight from the left, gentle shadows inside the basement cut.",
+   "reference_ids": [],
+   "dialogue": "",
+   "transition": "cut"
+  },
+  {
+   "id": "decide",
+   "start_ms": 12000,
+   "end_ms": 14400,
+   "intention": "The decisions are made on paper.",
+   "framing": "Insert, top-down on the plan sheet: the architect's hand with a pencil at frame centre.",
+   "action": "Her hand draws a firm circle around the basement outline on the plan and lifts the pencil away.",
+   "camera_movement": "Locked off.",
+   "lighting": "Soft daylight from the left.",
+   "reference_ids": [
+    "architect"
+   ],
+   "dialogue": "",
+   "transition": "cut"
+  },
+  {
+   "id": "quote",
+   "start_ms": 14400,
+   "end_ms": 18800,
+   "intention": "The common mistake: waiting for contractors' quotes to learn the price.",
+   "framing": "Medium shot on the living room sofa at evening: the couple side by side, faces clear.",
+   "action": "The husband hands his wife an envelope; she slides out one sheet and reads it; their smiles fade and she presses the sheet against her lap.",
+   "camera_movement": "Slow push in on their faces.",
+   "lighting": "Warm lamp light from the right, a cool window glow behind.",
+   "reference_ids": [
+    "wife",
+    "husband"
+   ],
+   "dialogue": "",
+   "transition": "cut"
+  },
+  {
+   "id": "check",
+   "start_ms": 18800,
+   "end_ms": 22000,
+   "intention": "The right way: check the budget through planning.",
+   "framing": "Medium shot at the studio table: the founder sitting opposite the couple, plans between them.",
+   "action": "The founder lays a plan sheet on the pile and points calmly at it; the couple relax and the husband exhales and nods.",
+   "camera_movement": "Slow push in.",
+   "lighting": "Soft daylight from the window at left.",
+   "reference_ids": [
+    "founder",
+    "wife",
+    "husband"
+   ],
+   "dialogue": "",
+   "transition": "cut"
+  },
+  {
+   "id": "team",
+   "start_ms": 22000,
+   "end_ms": 24800,
+   "intention": "Architect, engineer and consultants coordinate at one table.",
+   "framing": "Wide, slightly high angle over the oak table: the architect, the founder and the consultant around it, full upper bodies and heads visible.",
+   "action": "One after another the architect, the founder and the consultant lay a transparent sheet on the plan; the three sheets line up and they nod to each other.",
+   "camera_movement": "Slow descending move toward the table.",
+   "lighting": "Soft daylight from the window at left.",
+   "reference_ids": [
+    "architect",
+    "founder",
+    "consultant"
+   ],
+   "dialogue": "",
+   "transition": "cut"
+  },
+  {
+   "id": "ready",
+   "start_ms": 24800,
+   "end_ms": 27000,
+   "intention": "Specification and working drawings ready before execution.",
+   "framing": "Top-down on the table: a neat stack of drawing sheets and a closed binder, the founder's hands.",
+   "action": "The founder squares the stack of drawings, closes the binder on top and rests his hand on it and looks up with a confident smile.",
+   "camera_movement": "Locked off.",
+   "lighting": "Soft daylight from the left.",
+   "reference_ids": [
+    "founder"
+   ],
+   "dialogue": "",
+   "transition": "cut"
+  },
+  {
+   "id": "site",
+   "start_ms": 27000,
+   "end_ms": 30000,
+   "intention": "Payoff: calm and control on site.",
+   "framing": "Medium-wide: the couple and the founder standing in front of a grey two-storey concrete house frame, full bodies, the frame rising behind them.",
+   "action": "The founder points up to the top floor; the couple look up and smile, the wife takes the husband's arm, and they hold.",
+   "camera_movement": "Slow crane up.",
+   "lighting": "Warm afternoon sun from the left.",
+   "reference_ids": [
+    "founder",
+    "wife",
+    "husband"
+   ],
+   "dialogue": "",
+   "transition": "cut"
+  }
  ],
- "audio": {"mode": "none", "music": "none", "ambience": "none"},
- "constraints": ["No text, letters, numbers, signs, logos or brand marks anywhere: plans show only lines and shapes, the envelope and sheet carry no readable writing, vests and hats carry no marks.", "The five characters keep the same faces, hair, clothes and colours in every shot.", "The house model keeps the same shape in every shot and stays rigid; only the pool water moves.", "Paper, cardboard, timber and concrete stay rigid.", "Characters are original designs, not resembling any existing animated film character.", "Each person's whole head stays in frame with air above it, except in the hands-only inserts."],
- "assumptions": ["Character looks were chosen by me for a typical Israeli family and professionals; the user approved the plan.", "Silent: the reel has its own Hebrew voiceover, music and sound.", "The engineer matches the engineer in the company's previous reel for continuity."]}
+ "audio": {
+  "mode": "none",
+  "music": "none",
+  "ambience": "none"
+ },
+ "constraints": [
+  "No text, letters, numbers, signs, logos or brand marks anywhere: plans show only lines and shapes, the envelope and sheet carry no readable writing, vests and hats carry no marks.",
+  "The five characters keep the same faces, hair, clothes and colours in every shot.",
+  "The house model keeps the same shape in every shot and stays rigid; only the pool water moves.",
+  "Paper, cardboard, timber and concrete stay rigid.",
+  "Characters are original designs, not resembling any existing animated film character.",
+  "Each person's whole head stays in frame with air above it, except in the hands-only inserts."
+ ],
+ "assumptions": [
+  "Character looks were chosen by me for a typical Israeli family and professionals; the user approved the plan.",
+  "Silent: the reel has its own Hebrew voiceover, music and sound.",
+  "The founder's animated character replaces the generic engineer at the user's request (2026-12-08)."
+ ]
+}

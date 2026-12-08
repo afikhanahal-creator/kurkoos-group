@@ -118,7 +118,7 @@ function paginate(sheet, items, room) {
   for (const child of sheet.children) {
     if (child.tagName !== 'TABLE') { if (child.children.length) add(child); continue }
     units.push({ ...thead, keep: true, head: true })
-    for (const row of child.tBodies[0].rows) add(row, { row: true, keep: row.classList.contains('group') })
+    for (const row of child.tBodies[0].rows) add(row, { row: true, keep: row.matches('.group, .title') })
   }
   const pages = [{ start: 0, shift: 0, units: [] }]
   for (const unit of units) {

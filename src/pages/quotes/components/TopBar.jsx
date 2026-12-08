@@ -8,7 +8,7 @@ export const KurkoosLogo = ({ className = '' }) => <img src="/kurkoos-logo-h.svg
 export function TopBar({ title, titleAction, wide = false, children }) {
   return (
     <header className="sticky top-0 z-30 border-b border-rule bg-white">
-      <div className={`mx-auto flex min-h-16 items-center gap-2 px-3 sm:gap-3 sm:px-6 ${wide ? 'max-w-[104rem]' : 'max-w-7xl'}`}>
+      <div className={`mx-auto flex min-h-16 items-center gap-2 px-3 sm:gap-3 sm:px-6 ${wide ? 'max-w-page' : 'max-w-7xl'}`}>
         <Link to="/" className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg pe-2 font-semibold text-navy hover:bg-navy/8">
           <ArrowRight className="size-5" aria-hidden />
           ראשי

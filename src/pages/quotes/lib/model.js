@@ -156,6 +156,19 @@ export function moveLine(lines, id, by) {
   return next
 }
 
+/** To a place chosen by hand: before the row beforeId, or last when it is null. A heading takes the rows under it along. */
+export function moveBefore(lines, id, beforeId) {
+  const from = lines.findIndex((l) => l.id === id)
+  if (from < 0) return lines
+  let end = from + 1
+  if (lines[from].kind === 'heading') while (end < lines.length && lines[end].kind !== 'heading') end++
+  const to = beforeId === null ? lines.length : lines.findIndex((l) => l.id === beforeId)
+  if (to < 0 || (to >= from && to <= end)) return lines
+  const rest = [...lines.slice(0, from), ...lines.slice(end)]
+  const at = to > from ? to - (end - from) : to
+  return [...rest.slice(0, at), ...lines.slice(from, end), ...rest.slice(at)]
+}
+
 export function todayIso() {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(new Date())
 }

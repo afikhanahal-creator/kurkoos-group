@@ -43,15 +43,22 @@ export function documentCss(branding) {
   .sheet table { width: 100%; border-collapse: collapse; table-layout: fixed; }
   .sheet thead { display: table-header-group; }
   .sheet tr { break-inside: avoid; page-break-inside: avoid; }
-  .sheet th { font-size: 12px; font-weight: 600; color: var(--p); background: color-mix(in srgb, var(--p) 7%, white);
-    padding: 8px 10px; text-align: right; border-bottom: 1px solid var(--p); }
+  .sheet th { font-size: 12px; font-weight: 600; color: #fff; background: var(--p);
+    padding: 8px 10px; text-align: right; }
   .sheet td { padding: 8px 10px; border-bottom: 1px solid var(--rule); vertical-align: top; overflow-wrap: anywhere; }
   .sheet th.n, .sheet td.n { text-align: left; }
   .sheet th.q, .sheet td.q { text-align: center; }
   .sheet td.total { font-weight: 600; }
   .sheet tr.group { break-after: avoid; page-break-after: avoid; }
-  .sheet tr.group td { font-weight: 700; color: var(--p); padding-top: 16px; border-bottom-color: color-mix(in srgb, var(--p) 45%, white); }
-  .sheet tr.note td { color: var(--soft); }
+  .sheet tr.group td { font-size: 15.5px; font-weight: 700; color: var(--p); background: color-mix(in srgb, var(--p) 11%, white); border-bottom-color: color-mix(in srgb, var(--p) 30%, white); }
+  .sheet tr.note td, .sheet .text.notes { background: color-mix(in srgb, var(--a) 7%, white); }
+  .sheet tr.note td { padding: 3px 14px; border-bottom: 0; }
+  .sheet tr.note.first td { padding-top: 10px; }
+  .sheet tr.note.last td { padding-bottom: 11px; border-bottom: 1px solid var(--rule); }
+  .sheet tr.note.title { break-after: avoid; page-break-after: avoid; }
+  .sheet tr.note.title td { font-weight: 700; color: var(--a); }
+  .sheet tr.note .point { display: flex; gap: 8px; }
+  .sheet tr.note .point span:last-child { min-width: 0; }
   .sheet .empty td { color: var(--soft); text-align: center; padding: 28px; }
   .sheet .sums { width: 330px; margin: 18px auto 0 0; break-inside: avoid; }
   .sheet .sums div { display: flex; justify-content: space-between; gap: 16px; padding: 6px 14px; }
@@ -59,6 +66,8 @@ export function documentCss(branding) {
   .sheet .text { margin-top: 22px; break-inside: avoid; }
   .sheet .text h2 { font-size: 13.5px; font-weight: 700; color: var(--p); margin: 0 0 4px; }
   .sheet .text p { margin: 0; overflow-wrap: anywhere; }
+  .sheet .text.notes { padding: 11px 14px 12px; border-radius: 4px; }
+  .sheet .text.notes h2 { color: var(--a); }
   .sheet .signs { display: grid; grid-template-columns: 1fr 1fr; gap: 64px; margin-top: 34px; break-inside: avoid; }
   .sheet .sign .space { height: 74px; display: flex; align-items: flex-end; gap: 12px; }
   .sheet .sign img { max-height: 72px; max-width: 46%; object-fit: contain; }
@@ -81,15 +90,23 @@ export function letterheadHtml({ data, branding: b, assets }) {
   </div>`
 }
 
+export const NOTES = 'הערות'
+
 function rowsHtml(data) {
   const rows = data.lines.filter((l) => l.text.trim() || l.price !== null)
   if (!rows.length) return `<tr class="empty"><td colspan="4">כאן יופיע פירוט העבודות</td></tr>`
   return rows
-    .map((line) => {
-      if (line.kind === 'heading') return `<tr class="group"><td colspan="4">${multiline(line.text)}</td></tr>`
-      if (line.kind === 'note') return `<tr class="note"><td colspan="4">${multiline(line.text)}</td></tr>`
+    .map((line, i) => {
+      const id = `data-line="${esc(line.id)}"`
+      if (line.kind === 'heading') return `<tr class="group" ${id}><td colspan="4">${multiline(line.text)}</td></tr>`
+      if (line.kind === 'note') {
+        // notes that follow each other are one block with a title of its own
+        const first = rows[i - 1]?.kind !== 'note', last = rows[i + 1]?.kind !== 'note'
+        if (first && last) return `<tr class="note first last" ${id}><td colspan="4">${multiline(line.text)}</td></tr>`
+        return `${first ? `<tr class="note title first"><td colspan="4">${NOTES}</td></tr>` : ''}<tr class="note${last ? ' last' : ''}" ${id}><td colspan="4"><div class="point"><span>•</span><span>${multiline(line.text)}</span></div></td></tr>`
+      }
       const total = lineTotal(line)
-      return `<tr>
+      return `<tr ${id}>
         <td>${multiline(line.text)}</td>
         <td class="q">${line.qty === null ? '' : ltr(formatNumber(line.qty, 3))}</td>
         <td class="n">${line.price === null ? '' : ltr(formatMoney(line.price))}</td>
@@ -105,7 +122,7 @@ export function bodyHtml(view) {
   const totals = computeTotals(data)
   const field = (label, value, isLtr = false, wide = false) =>
     value.trim() ? `<div${wide ? ' class="wide"' : ''}><span class="k">${label}</span><span class="v">${isLtr ? ltr(value) : esc(value)}</span></div>` : ''
-  const block = (title, value) => (value.trim() ? `<div class="text"><h2>${title}</h2><p>${multiline(value)}</p></div>` : '')
+  const block = (title, value, className = '') => (value.trim() ? `<div class="text${className}"><h2>${title}</h2><p>${multiline(value)}</p></div>` : '')
   const sign = `<div class="signs">
       <div class="sign"><div class="space">${image(branding.signatureId, assets, '', 'חתימה')}${image(branding.stampId, assets, '', 'חותמת')}</div>
         <div class="label">${esc(branding.businessName)}</div></div>
@@ -136,7 +153,7 @@ export function bodyHtml(view) {
       }
       <div class="final"><span>${finalLabel(data.vatMode)}</span>${ltr(formatMoney(totals.total))}</div>
     </div>
-    ${block('הערות', data.notes)}
+    ${block(NOTES, data.notes, ' notes')}
     ${block('תנאי תשלום', data.paymentTerms)}
     ${data.showSignature ? sign : ''}`
 }

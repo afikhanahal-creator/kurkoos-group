@@ -36,11 +36,12 @@ export function DocumentsBrowser({ initial }) {
 
   return (
     <>
+      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_26rem] lg:items-end lg:gap-3">
       <div className="relative">
         <Search className="pointer-events-none absolute start-4 top-1/2 size-5 -translate-y-1/2 text-soft" aria-hidden />
         <input type="search" aria-label="חיפוש" placeholder="חיפוש לפי שם, לקוח, נושא או מספר" className="input min-h-14 ps-12 text-lg" value={filter.q} onChange={(e) => set({ q: e.target.value })} />
       </div>
-      <div className="mt-3 grid grid-cols-2 gap-3">
+      <div className="mt-3 grid grid-cols-2 gap-3 lg:mt-0 lg:[&_.input]:min-h-14">
         <Field label="סוג מסמך">
           <select className="input" value={filter.type} onChange={(e) => set({ type: e.target.value })}>
             <option value="">הכול</option>
@@ -58,9 +59,10 @@ export function DocumentsBrowser({ initial }) {
           </select>
         </Field>
       </div>
+      </div>
       <details className="group mt-1">
         <summary className="inline-flex min-h-11 items-center font-semibold text-steel hover:underline">סינון לפי תאריך{(filter.from || filter.to) && ' (פעיל)'}<ChevronDown className="ms-1 size-5 transition-transform group-open:rotate-180" aria-hidden /></summary>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid max-w-xl grid-cols-2 gap-3">
         <Field label="מתאריך">
           <input type="date" className="input" value={filter.from} max={filter.to || undefined} onChange={(e) => set({ from: e.target.value })} />
         </Field>
@@ -71,7 +73,7 @@ export function DocumentsBrowser({ initial }) {
       </details>
 
       {docs.length ? (
-        <ul className="panel mt-3 divide-y divide-rule overflow-hidden">
+        <ul className="panel mt-3 divide-y divide-rule overflow-hidden not-has-[>li:not(:empty)]:hidden">
           {docs.map((doc) => (
             <li key={doc.id}>
               <DocumentRow doc={doc} />

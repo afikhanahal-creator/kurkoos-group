@@ -17,6 +17,7 @@
   --color-check-rule: #eeb95f;
   --color-good: #1c6b45;
   --color-bad: #a90b0c;
+  --container-page: 120rem; /* max-w-page: the editors use the whole screen */
   --font-sans: "Almoni", "Assistant", "Arial Hebrew", Arial, sans-serif;
 }
 

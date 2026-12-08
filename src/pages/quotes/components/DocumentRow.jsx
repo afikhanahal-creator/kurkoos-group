@@ -1,4 +1,4 @@
-import { Pencil } from 'lucide-react'
+import { Pencil, RotateCcw, Trash2 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useEffect, useRef, useState } from 'react'
 import { api, messageOf } from '../lib/client.js'
@@ -55,7 +55,7 @@ function Row({ to, name, fallback, details, end, children, onRename }) {
         </span>
         <span className="shrink-0 text-left">{end}</span>
       </Link>
-      <IconButton label={`שינוי השם: ${name || fallback}`} className="mx-1 sm:mx-2" onClick={() => setEditing(true)}>
+      <IconButton label={`שינוי השם: ${name || fallback}`} className="last:me-1 sm:last:me-2" onClick={() => setEditing(true)}>
         <Pencil className="size-5" aria-hidden />
       </IconButton>
       {children}
@@ -66,6 +66,18 @@ function Row({ to, name, fallback, details, end, children, onRename }) {
 
 export function DocumentRow({ doc }) {
   const [name, setName] = useState(doc.name)
+  const [gone, setGone] = useState(false)
+  // no question first: it goes to the recycle bin, and comes back with one click
+  const remove = async (deleted) => {
+    try {
+      await api(`/documents/${doc.id}`, 'PATCH', { deleted })
+      setGone(deleted)
+      if (deleted) toast('המסמך הועבר לסל המחזור.', { action: { label: 'ביטול', run: () => remove(false) } })
+    } catch (error) {
+      toast(messageOf(error), { bad: true })
+    }
+  }
+  if (gone) return null
   const number = (
     <>
       {DOC_TYPES[doc.type].label} <span className="num">{doc.number}</span>
@@ -97,7 +109,49 @@ export function DocumentRow({ doc }) {
         await api(`/documents/${doc.id}`, 'PATCH', { name: next })
         setName(next)
       }}
-    />
+    >
+      <IconButton label={`מחיקה: ${name || known || doc.number}`} className="me-1 hover:text-bad sm:me-2" onClick={() => remove(true)}>
+        <Trash2 className="size-5" aria-hidden />
+      </IconButton>
+    </Row>
+  )
+}
+
+/** A document in the recycle bin: what it was, and the way back. */
+export function DeletedRow({ doc }) {
+  const [busy, setBusy] = useState(false)
+  const [back, setBack] = useState(false)
+  const title = `${DOC_TYPES[doc.type].label} ${doc.number}`
+  const name = doc.name || doc.clientName || doc.subject
+  if (back) return null
+  return (
+    <div className="flex min-h-20 flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-5">
+      <span className="min-w-0 flex-1">
+        <span className="line-clamp-2 text-lg leading-snug font-semibold">{name || title}</span>
+        <span className="block text-[0.9375rem] text-soft">
+          {name && `${title}, `}<span className="num">{formatMoney(doc.total)}</span>, <span className="num">{formatDate(doc.date)}</span>
+        </span>
+      </span>
+      <Button
+        variant="secondary"
+        busy={busy}
+        aria-label={`שחזור: ${name || title}`}
+        onClick={async () => {
+          setBusy(true)
+          try {
+            await api(`/documents/${doc.id}`, 'PATCH', { deleted: false })
+            setBack(true)
+            toast('המסמך שוחזר וחזר לרשימה.')
+          } catch (error) {
+            toast(messageOf(error), { bad: true })
+            setBusy(false)
+          }
+        }}
+      >
+        <RotateCcw className="size-5" aria-hidden />
+        שחזור
+      </Button>
+    </div>
   )
 }
 

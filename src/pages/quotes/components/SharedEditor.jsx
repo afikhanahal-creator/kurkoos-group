@@ -35,7 +35,7 @@ export function SharedEditor({ token, title, type, number, rev: startRev, data: 
   return (
     <>
       <header className="sticky top-0 z-30 border-b border-rule bg-white">
-        <div className="mx-auto flex min-h-16 max-w-7xl items-center gap-3 px-4 sm:px-6">
+        <div className="mx-auto flex min-h-16 max-w-page items-center gap-3 px-4 sm:px-6">
           <h1 className="min-w-0 flex-1 truncate text-lg font-bold">{title}</h1>
           <SaveBadge state={state} />
           <div className="hidden lg:block">{pdf}</div>

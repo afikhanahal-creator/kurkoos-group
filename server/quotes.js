@@ -11,6 +11,7 @@ import { one, rpc, sb, storageUsage } from './finance/db.js'
 import { ApiError, checkPage, ocrReady, readPage } from './quotes-ocr.js'
 import { asShown, BUILTIN_LOGO, checkBranding, checkDoc, checkName, checkSettings, DEFAULT_SETTINGS, DOC_TYPES, InvalidData } from '../src/pages/quotes/lib/model.js'
 import { computeTotals } from '../src/pages/quotes/lib/money.js'
+import { learnedPrompt, learnFrom } from '../src/pages/quotes/lib/reading.js'
 import { reconcilePage, rowsToCheck } from '../src/pages/quotes/lib/reconcile.js'
 
 const BUCKET = 'quote-files'
@@ -69,7 +70,8 @@ async function listDocuments(query) {
   const limit = Math.min(300, Number.parseInt(query.get('limit'), 10) || 300)
   const q = (query.get('q') || '').trim().slice(0, 100).toLowerCase()
   const type = query.get('type'), from = day(query.get('from')), to = day(query.get('to'))
-  const path = `quote_documents?deleted_at=is.null&archived_at=${query.get('archived') === '1' ? 'not.is' : 'is'}.null`
+  // the recycle bin shows everything that was deleted, from the archive too
+  const path = (query.get('deleted') === '1' ? 'quote_documents?deleted_at=not.is.null' : `quote_documents?deleted_at=is.null&archived_at=${query.get('archived') === '1' ? 'not.is' : 'is'}.null`)
     + (Object.hasOwn(DOC_TYPES, type || '') ? `&type=eq.${type}` : '') + (from ? `&doc_date=gte.${from}` : '') + (to ? `&doc_date=lte.${to}` : '')
     + '&select=id,type,number,status,client_name,subject,doc_date,total,updated_at,name:data->name,internal:data->internal&order=updated_at.desc,id'
   // The search is a plain "contains" over the light rows, so no character typed in it has a special meaning.
@@ -141,6 +143,14 @@ async function getScan(scanId) {
   const pages = await sb(`quote_scan_pages?scan_id=eq.${scanId}&select=page_no,original_id,enhanced_id,review&order=page_no`)
   return { id: scan.id, documentId: scan.document_id, createdAt: scan.created_at, pages: pages.map((p) => ({ pageNo: p.page_no, originalId: p.original_id, enhancedId: p.enhanced_id, review: p.review })) }
 }
+/* The last documents that came from photos, as a person left them, against what was read for them. A page is read without it too. */
+async function learned() {
+  try {
+    const docs = await sb('quote_documents?scan_id=not.is.null&deleted_at=is.null&select=scan_id,lines:data->lines&order=updated_at.desc&limit=6')
+    if (!docs.length) return ''
+    return learnedPrompt(learnFrom(docs, await sb(`quote_scan_pages?scan_id=in.(${docs.map((d) => d.scan_id).join(',')})&select=scan_id,rows:review->rows`)))
+  } catch (e) { console.error('quotes learned', e.message); return '' }
+}
 async function scanRoute(method, [scanId, part, pageNo, action], body) {
   if (!scanId) {
     if (method === 'GET') {
@@ -207,7 +217,8 @@ async function scanRoute(method, [scanId, part, pageNo, action], body) {
     if (page.review || (action === 'read' ? page[column] : !readings.length || readings[0].look)) return { ok: true }
     const images = Array.isArray(body.images) ? body.images : []
     if (images.length < 2 || images.length > 5 || images.some((s) => typeof s !== 'string' || !s.startsWith('/9j/') || !/^[A-Za-z0-9+/]+=*$/.test(s))) throw new ApiError(400, 'הבקשה אינה תקינה.')
-    const ask = { images, quick: body.quick === true }
+    // the second reading works without the earlier corrections (see learnedPrompt)
+    const ask = { images, quick: body.quick === true, learned: action === 'read' && body.slot === 1 ? '' : await learned() }
     const change = action === 'check'
       ? { [page.reading_a ? 'reading_a' : 'reading_b']: { ...readings[0], look: await checkPage({ ...ask, rows: rowsToCheck(readings) }) } }
       : { [column]: await readPage({ ...ask, slot: body.slot === 1 ? 1 : 0 }) }

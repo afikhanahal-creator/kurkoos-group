@@ -1,37 +1,12 @@
 import { newId } from './model.js'
 import { formatMoney, formatNumber, lineTotal, parseNumber, sameMoney, sumLines } from './money.js'
+import { normalize, sameMeaning, similarity } from './similarity.js'
 
 /**
  * Turns the readings of a page into rows for the person to check.
  * Nothing is calculated here and no value is made up: what most readings saw is shown, and every doubt becomes a visible flag.
  * The sums written by hand are the judge: rows that add up exactly to them need no second look at their numbers.
  */
-
-const normalize = (s) =>
-  s
-    .replace(/["'״׳.,\-–()]/g, '')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .toLowerCase()
-
-/** Dice similarity of letter pairs: 1 = same text, 0 = nothing in common. */
-export function similarity(a, b) {
-  const x = normalize(a).replace(/ /g, '')
-  const y = normalize(b).replace(/ /g, '')
-  if (x === y) return 1
-  if (x.length < 2 || y.length < 2) return 0
-  const pairs = new Map()
-  for (let i = 0; i < x.length - 1; i++) pairs.set(x.slice(i, i + 2), (pairs.get(x.slice(i, i + 2)) ?? 0) + 1)
-  let shared = 0
-  for (let i = 0; i < y.length - 1; i++) {
-    const left = pairs.get(y.slice(i, i + 2)) ?? 0
-    if (left > 0) {
-      shared++
-      pairs.set(y.slice(i, i + 2), left - 1)
-    }
-  }
-  return (2 * shared) / (x.length + y.length - 2)
-}
 
 function rowScore(a, b) {
   let score = similarity(a.text, b.text) * 3
@@ -115,11 +90,12 @@ function numberVote(fields, look, kind) {
   return { ...result, flags: [...(unsure ? [UNSURE] : []), ...result.others.map((v) => `בקריאה אחרת: ${show(v, kind)}`)] }
 }
 
-/** The reading closest to all the others, and the ones that differ from it. */
+/** The reading closest to all the others, and the ones that differ from it. Saying the same counts before looking alike:
+ *  "חוטים 1.5" and "חוטים 2.5" are almost the same letters. */
 function textVote(texts) {
-  const closeness = (t) => texts.reduce((sum, x) => sum + similarity(t, x), 0)
+  const closeness = (t) => texts.reduce((sum, x) => sum + similarity(t, x) + (sameMeaning(t, x) ? 2 : 0), 0)
   const value = texts.reduce((best, t) => (closeness(t) > closeness(best) + 1e-9 ? t : best), texts[0])
-  return { value, agree: texts.filter((t) => similarity(t, value) >= 0.9).length, others: [...new Set(texts.filter((t) => similarity(t, value) < 0.8))] }
+  return { value, agree: texts.filter((t) => similarity(t, value) >= 0.9 && sameMeaning(t, value)).length, others: [...new Set(texts.filter((t) => !sameMeaning(t, value)))] }
 }
 
 /** The written total against quantity × price, for the values as they stand now. */
@@ -137,7 +113,9 @@ function toRow(pair, look, compared) {
   const flags = { text: [], qty: [], price: [], total: [], row: [] }
 
   const text = textVote([...both.map((r) => r.text.trim()), ...(seen?.text.trim() ? [seen.text.trim()] : [])])
-  if (main.text_confidence === 'low' && text.agree < 2) flags.text.push(UNSURE)
+  // two guesses that agree are still guesses
+  const guessed = both.every((r) => r.text_confidence === 'low')
+  if (main.kind !== 'heading' && (guessed || (main.text_confidence === 'low' && text.agree < 2))) flags.text.push(UNSURE)
   flags.text.push(...text.others.map((t) => `בקריאה אחרת: ${t}`))
   if (compared && both.length === 1 && !seen) flags.row.push('השורה הזו זוהתה רק באחת הקריאות')
   if (both.length === 2 && both[0].kind !== both[1].kind) flags.row.push('הקריאות לא הסכימו על סוג השורה')
@@ -189,7 +167,7 @@ const pagePairs = (readings) => {
 }
 
 /** The rows as the third look gets them: descriptions only, so that it reads the numbers by itself. */
-export const rowsToCheck = (readings) => pagePairs(readings).map(([x, y]) => [(x ?? y).text, x && y && similarity(x.text, y.text) < 0.9 ? y.text : null])
+export const rowsToCheck = (readings) => pagePairs(readings).map(([x, y]) => [(x ?? y).text, x && y && (similarity(x.text, y.text) < 0.9 || !sameMeaning(x.text, y.text)) ? y.text : null])
 
 export function reconcilePage(readings, look = null) {
   const looks = new Map((look?.rows ?? []).map((r) => [r.row, r]))

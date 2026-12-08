@@ -19,7 +19,7 @@ import {
   WidthType,
 } from 'docx'
 import { asShown, FONTS } from './model.js'
-import { footerText } from './documentHtml.js'
+import { footerText, NOTES } from './documentHtml.js'
 import { computeTotals, finalLabel, formatDate, formatMoney, formatNumber, lineTotal } from './money.js'
 
 const PAGE = { width: 11906, height: 16838 } // A4 in twentieths of a point
@@ -49,6 +49,9 @@ export async function renderWord(view) {
   const { number, data, branding: b, assets } = asShown(view)
   const images = { logo: assets[b.logoId], signature: assets[b.signatureId], stamp: assets[b.stampId] }
   const primary = b.primaryColor.slice(1)
+  const accent = b.accentColor.slice(1)
+  // the same light backgrounds as on the screen: a little of the colour on white
+  const tint = (hex, part) => hex.match(/../g).map((h) => Math.round(255 + (parseInt(h, 16) - 255) * part).toString(16).padStart(2, '0')).join('')
   const soft = '5B6475'
   const rule = { style: BorderStyle.SINGLE, size: 4, color: 'DFE3EA' }
   const strong = { style: BorderStyle.SINGLE, size: 8, color: primary }
@@ -70,7 +73,7 @@ export async function renderWord(view) {
       borders: o.borders ?? { top: NONE, left: NONE, right: NONE, bottom: rule },
       shading: o.fill ? { type: ShadingType.CLEAR, color: 'auto', fill: o.fill } : undefined,
       verticalAlign: o.align,
-      margins: { top: 90, bottom: 90, left: 110, right: 110 },
+      margins: { top: o.top ?? 90, bottom: o.bottom ?? 90, left: 110, right: 110 },
     })
 
   const table = (columnWidths, rows, o = {}) =>
@@ -126,32 +129,25 @@ export async function renderWord(view) {
 
   // Work table
   const W = [CONTENT - 900 - 1650 - 1750, 900, 1650, 1750]
-  const headFill = 'EEF0F4'
   const head = (text, width, alignment) =>
-    cell([p(he(text, { bold: true, size: 18, color: primary }), { alignment })], width, {
-      fill: headFill,
+    cell([p(he(text, { bold: true, size: 18, color: 'FFFFFF' }), { alignment })], width, {
+      fill: primary,
       borders: { top: NONE, left: NONE, right: NONE, bottom: strong },
     })
+  const wide = (children, o) => new TableRow({ cantSplit: true, children: [cell([children], CONTENT, { span: 4, ...o })] })
+  const noteFill = tint(accent, 0.07)
   const rows = data.lines
     .filter((l) => l.text.trim() || l.price !== null)
-    .map((line) => {
-      if (line.kind !== 'item') {
-        const heading = line.kind === 'heading'
-        return new TableRow({
-          cantSplit: true,
-          children: [
-            cell(
-              [
-                p(he(line.text, heading ? { bold: true, color: primary } : { color: soft }), {
-                  keepNext: heading,
-                  spacing: { before: heading ? 120 : 0 },
-                }),
-              ],
-              CONTENT,
-              { span: 4 },
-            ),
-          ],
-        })
+    .flatMap((line, i, all) => {
+      if (line.kind === 'heading') return wide(p(he(line.text, { bold: true, size: 24, color: primary }), { keepNext: true }), { fill: tint(primary, 0.11) })
+      if (line.kind === 'note') {
+        const first = all[i - 1]?.kind !== 'note', last = all[i + 1]?.kind !== 'note'
+        const box = { fill: noteFill, top: 30, bottom: last ? 110 : 30, borders: last ? undefined : { top: NONE, left: NONE, right: NONE, bottom: NONE } }
+        if (first && last) return wide(p(he(line.text)), { ...box, top: 110 })
+        return [
+          ...(first ? [wide(p(he(NOTES, { bold: true, color: accent }), { keepNext: true }), { ...box, top: 110 })] : []),
+          wide(p(he(`•  ${line.text}`), { indent: { start: 240, hanging: 240 } }), box),
+        ]
       }
       const total = lineTotal(line)
       const num = (text, bold = false) => p(text ? [en(text, { bold })] : [], { alignment: AlignmentType.END })
@@ -190,7 +186,7 @@ export async function renderWord(view) {
     { alignment: AlignmentType.END },
   )
 
-  const section = (title, value) => (value.trim() ? [p(he(title, { bold: true, color: primary }), { spacing: { before: 300, after: 40 }, keepNext: true }), p(he(value.trim()))] : [])
+  const section = (title, value, o = {}) => (value.trim() ? [p(he(title, { bold: true, color: o.color ?? primary }), { spacing: { before: 300, after: o.shading ? 0 : 40 }, keepNext: true, shading: o.shading }), p(he(value.trim()), { shading: o.shading })] : [])
 
   const half = Math.floor((CONTENT - 900) / 2)
   const signLine = { top: { style: BorderStyle.SINGLE, size: 6, color: '1D2330' }, left: NONE, right: NONE, bottom: NONE }
@@ -293,7 +289,7 @@ export async function renderWord(view) {
           ]),
           p([], { spacing: { after: 100 } }),
           sums,
-          ...section('הערות', data.notes),
+          ...section(NOTES, data.notes, { color: accent, shading: { type: ShadingType.CLEAR, color: 'auto', fill: noteFill } }),
           ...section('תנאי תשלום', data.paymentTerms),
           ...signs,
         ],

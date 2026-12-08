@@ -17,15 +17,16 @@ export class ApiError extends Error {
 }
 
 /** images: the whole page at 1000 pixels high, then enlarged strips of it.
+ *  learned: what people corrected on earlier pages (learnedPrompt).
  *  quick: less thinking, for a page that did not finish in time on the first try. */
-export async function readPage({ images, slot, quick }) {
-  const { engine, answer } = await askClaude({ model: MODELS[slot], images, text: READING_PROMPT, schema: PAGE_READING_SCHEMA, quick })
+export async function readPage({ images, slot, quick, learned = '' }) {
+  const { engine, answer } = await askClaude({ model: MODELS[slot], images, text: READING_PROMPT + learned, schema: PAGE_READING_SCHEMA, quick })
   return { engine, reading: answer }
 }
 
 /** The third look at a page. rows: the descriptions found so far, without their numbers. */
-export async function checkPage({ images, rows, quick }) {
-  return (await askClaude({ model: MODELS[0], images, text: checkPrompt(rows), schema: CHECK_SCHEMA, quick })).answer
+export async function checkPage({ images, rows, quick, learned = '' }) {
+  return (await askClaude({ model: MODELS[0], images, text: checkPrompt(rows, learned), schema: CHECK_SCHEMA, quick })).answer
 }
 
 async function askClaude({ model, images, text, schema, quick }) {

@@ -108,6 +108,7 @@ export function OwnerEditor({ doc, type, blank, branding: startBranding, heading
   return (
     <>
       <TopBar
+        wide
         title={record ? `${data.name ? `${data.name}, ` : ''}${DOC_TYPES[record.type].label} ${record.number}` : heading}
         titleAction={record && (
           <IconButton label="שינוי שם המסמך" className="max-sm:hidden" onClick={() => setPanel('name')}>
@@ -117,6 +118,11 @@ export function OwnerEditor({ doc, type, blank, branding: startBranding, heading
       >
         <SaveBadge state={state} />
         <div className="hidden lg:block">{shareButton}</div>
+        {record && (
+          <IconButton label="מחיקת המסמך" className="hover:text-bad max-sm:hidden" onClick={() => setPanel('delete')}>
+            <Trash2 className="size-5" aria-hidden />
+          </IconButton>
+        )}
         {record && (
           <IconButton label="פעולות נוספות" onClick={() => setPanel('menu')}>
             <EllipsisVertical className="size-6" aria-hidden />
@@ -199,8 +205,8 @@ export function OwnerEditor({ doc, type, blank, branding: startBranding, heading
       {panel === 'delete' && record && (
         <Modal title="למחוק את המסמך?" onClose={() => setPanel(null)}>
           <p className="mb-5">
-            {DOC_TYPES[record.type].label} <span className="num">{record.number}</span> {data.clientName && `עבור ${data.clientName}`}: המסמך יימחק, והקישורים ששותפו יפסיקו לעבוד. אם רק רוצים לפנות
-            מקום ברשימה, עדיף להעביר לארכיון.
+            {DOC_TYPES[record.type].label} <span className="num">{record.number}</span> {data.clientName && `עבור ${data.clientName}`}: המסמך יעבור לסל המחזור, ואפשר לשחזר אותו משם. בינתיים
+            הקישורים ששותפו לא יעבדו.
           </p>
           <div className="grid grid-cols-2 gap-3">
             <Button
@@ -209,7 +215,7 @@ export function OwnerEditor({ doc, type, blank, branding: startBranding, heading
               onClick={() =>
                 withSaved(async (d) => {
                   await api(`/documents/${d.id}`, 'PATCH', { deleted: true })
-                  toast('המסמך נמחק.', {
+                  toast('המסמך הועבר לסל המחזור.', {
                     action: {
                       label: 'ביטול המחיקה',
                       run: () =>

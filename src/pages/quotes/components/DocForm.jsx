@@ -44,9 +44,10 @@ const AUDIENCE = [
 
 function AudiencePicker({ internal, onChange }) {
   return (
-    <fieldset className="panel p-4 sm:p-5">
+    <fieldset className="panel p-4 @3xl:px-5 @3xl:py-3.5">
       <legend className="sr-only">סוג המסמך</legend>
-      <div className="grid grid-cols-2 gap-1 rounded-xl bg-ground p-1">
+      <div className="@3xl:flex @3xl:items-center @3xl:gap-5">
+      <div className="grid shrink-0 grid-cols-2 @3xl:w-80 gap-1 rounded-xl bg-ground p-1">
         {AUDIENCE.map((o) => (
           <label
             key={o.label}
@@ -57,7 +58,8 @@ function AudiencePicker({ internal, onChange }) {
           </label>
         ))}
       </div>
-      <p className="mt-2 text-[0.9375rem] text-soft">{AUDIENCE.find((o) => o.internal === internal).hint}</p>
+      <p className="mt-2 text-[0.9375rem] text-soft @3xl:mt-0">{AUDIENCE.find((o) => o.internal === internal).hint}</p>
+      </div>
     </fieldset>
   )
 }
@@ -83,9 +85,9 @@ export function DocForm({ data, onChange }) {
     </>
   )
   return (
-    <div className="space-y-5">
+    <div className="@container space-y-5">
       <AudiencePicker internal={internal} onChange={set} />
-      <section className="panel grid gap-4 p-4 sm:grid-cols-2 sm:p-5" aria-label="פרטי המסמך">
+      <section className={`panel grid gap-4 p-4 sm:grid-cols-2 sm:p-5 ${internal ? '' : '@3xl:grid-cols-3'}`} aria-label="פרטי המסמך">
         {!internal && parties}
         <Field label="כותרת המסמך">
           <input className="input" maxLength={120} value={data.title} onChange={(e) => set({ title: e.target.value })} />
@@ -105,13 +107,13 @@ export function DocForm({ data, onChange }) {
       </section>
 
       <section aria-label="פירוט עבודות">
-        <h2 className="mb-2 text-xl font-bold">פירוט העבודות</h2>
+        <h2 className="mb-2 text-xl font-bold text-navy">פירוט העבודות</h2>
         <LineEditor lines={data.lines} onChange={(update) => onChange((d) => ({ ...d, lines: update(d.lines) }))} />
       </section>
 
-      <section className="panel space-y-4 p-4 sm:p-5" aria-label="סיכום כספי">
+      <section className="panel space-y-4 p-4 sm:p-5 @3xl:grid @3xl:grid-cols-2 @3xl:items-center @3xl:gap-8 @3xl:space-y-0" aria-label="סיכום כספי">
         <VatPicker mode={data.vatMode} rate={data.vatRate} onChange={set} />
-        <dl className="space-y-1 border-t border-rule pt-4">
+        <dl className="space-y-1 border-t border-rule pt-4 @3xl:border-0 @3xl:pt-0">
           {data.vatMode === 'add' && (
             <>
               <div className="flex justify-between">

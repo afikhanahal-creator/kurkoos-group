@@ -432,7 +432,7 @@ function ReviewForm({ scan, settings, reviews }) {
     <>
       <TopBar title="בדיקה מול הצילום" wide />
       <nav aria-label="עמודים" className="sticky top-16 z-20 h-16 border-b border-rule bg-white">
-        <div className="mx-auto flex h-full max-w-[104rem] gap-1 overflow-x-auto px-3 sm:px-6">
+        <div className="mx-auto flex h-full max-w-page gap-1 overflow-x-auto px-3 sm:px-6">
           {[...draft.pages.map((p) => p.source), 'end'].map((where) => {
             const s = where === 'end' ? overall : sums.get(where)
             const todo = where === 'end' ? openFields.length : leftOn(where)
@@ -462,7 +462,7 @@ function ReviewForm({ scan, settings, reviews }) {
           })}
         </div>
       </nav>
-      <div className="mx-auto max-w-[104rem] px-3 sm:px-6 lg:grid lg:grid-cols-2 lg:gap-6">
+      <div className="mx-auto max-w-page px-3 sm:px-6 lg:grid lg:grid-cols-2 lg:gap-6">
         <div className="sticky top-32 z-10 -mx-3 flex h-[36dvh] flex-col gap-2 bg-ground px-3 pt-2 pb-2 sm:mx-0 sm:px-0 lg:top-32 lg:h-[calc(100dvh-13.5rem)] lg:pt-4 lg:pb-0">
           <div className="min-h-0 flex-1">
             <PhotoPane pageNo={photo.pageNo} originalId={photo.originalId} enhancedId={photo.enhancedId} position={activeRow?.position ?? null} onPick={pickRow} />
@@ -721,7 +721,7 @@ function ReviewForm({ scan, settings, reviews }) {
       </div>
 
       <div className="fixed inset-x-0 bottom-0 z-20 border-t border-rule bg-white px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-        <div className="mx-auto flex max-w-[104rem] items-center justify-between gap-4">
+        <div className="mx-auto flex max-w-page items-center justify-between gap-4">
           <div>
             <span className="flex flex-wrap items-baseline gap-x-3">
               <span className="num text-xl font-bold text-navy">{formatMoney(overall.sum)}</span>

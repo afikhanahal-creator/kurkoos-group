@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
-import { ArrowLeft, ChevronLeft, FilePlus2, FolderOpen, ScanText, Settings } from 'lucide-react'
+import { ArrowLeft, ChevronLeft, FilePlus2, FolderOpen, ScanText, Settings, Trash2 } from 'lucide-react'
 import { Link, Route, Routes, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { hasSupabase, supabase } from '../../lib/supabase.js'
 import { useAuth } from '../../lib/useAuth.js'
-import { DocumentRow, ScanRow } from './components/DocumentRow.jsx'
+import { DeletedRow, DocumentRow, ScanRow } from './components/DocumentRow.jsx'
 import { DocumentsBrowser } from './components/DocumentsBrowser.jsx'
 import { OwnerEditor } from './components/OwnerEditor.jsx'
 import { ScanReview } from './components/ScanReview.jsx'
@@ -47,7 +47,7 @@ function Home({ settings, recent, scans }) {
   return (
     <>
       <header className="border-b border-rule bg-white">
-        <div className="mx-auto flex min-h-20 max-w-5xl items-center justify-between gap-4 px-4 sm:min-h-24 sm:px-6">
+        <div className="mx-auto flex min-h-20 max-w-[96rem] items-center justify-between gap-4 px-4 sm:min-h-24 sm:px-6">
           <KurkoosLogo className="-ms-7 h-12 sm:-ms-10 sm:h-16" />
           <a href="/admin" className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-steel hover:underline">
             <span><span className="hidden sm:inline">חזרה </span>למערכת הניהול</span>
@@ -55,9 +55,11 @@ function Home({ settings, recent, scans }) {
           </a>
         </div>
       </header>
-      <main className="mx-auto max-w-5xl px-4 pt-6 pb-16 sm:px-6 sm:pt-10">
+      <main className="mx-auto max-w-[96rem] px-4 pt-6 pb-16 sm:px-6 sm:pt-10">
         <h1 className="mb-4 text-3xl font-bold text-navy sm:mb-6 sm:text-4xl">הצעות מחיר</h1>
 
+        <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_21rem] lg:gap-8">
+        <div className="min-w-0">
         <nav aria-label="פעולות ראשיות" className="grid gap-3 sm:grid-cols-2 sm:gap-4">
           <Link to="/scan" className="flex min-h-24 items-center gap-5 rounded-2xl bg-navy p-5 text-white transition-colors hover:bg-navy-deep sm:min-h-32 sm:p-7">
             <ScanText className="size-11 shrink-0" strokeWidth={1.6} aria-hidden />
@@ -84,7 +86,7 @@ function Home({ settings, recent, scans }) {
             </Link>
           </div>
           {recent.length || scans.open.length ? (
-            <ul className="panel divide-y divide-rule overflow-hidden">
+            <ul className="panel divide-y divide-rule overflow-hidden not-has-[>li:not(:empty)]:hidden">
               {scans.open.slice(0, 5).map((scan) => (
                 <li key={scan.id}><ScanRow scan={scan} /></li>
               ))}
@@ -97,14 +99,24 @@ function Home({ settings, recent, scans }) {
           )}
         </section>
 
-        <Link to="/settings" className="panel mt-6 flex min-h-20 items-center gap-4 px-4 py-3 transition-colors hover:border-navy sm:px-5">
-          <Settings className="size-7 shrink-0 text-steel" strokeWidth={1.7} aria-hidden />
-          <span className="min-w-0 flex-1">
-            <span className="block text-lg font-semibold">פרטי השולח והלוגו שעל המסמכים</span>
-            <span className="block truncate text-[0.9375rem] text-soft">{settings.branding.businessName}</span>
-          </span>
-          <ChevronLeft className="size-5 shrink-0 text-soft" aria-hidden />
-        </Link>
+        </div>
+        <aside className="mt-6 grid content-start gap-3 sm:grid-cols-2 lg:mt-0 lg:grid-cols-1" aria-label="עוד">
+          {[
+            { to: '/settings', Icon: Settings, title: 'פרטי השולח והלוגו', text: settings.branding.businessName },
+            { to: '/documents', Icon: FolderOpen, title: 'כל המסמכים', text: 'חיפוש, סינון וארכיון' },
+            { to: '/trash', Icon: Trash2, title: 'סל מחזור', text: 'מסמכים שנמחקו, עם אפשרות שחזור' },
+          ].map(({ to, Icon, title, text }) => (
+            <Link key={to} to={to} className="panel flex min-h-20 items-center gap-4 px-4 py-3 transition-colors hover:border-navy sm:px-5">
+              <Icon className="size-7 shrink-0 text-steel" strokeWidth={1.7} aria-hidden />
+              <span className="min-w-0 flex-1">
+                <span className="block text-lg font-semibold">{title}</span>
+                <span className="block truncate text-[0.9375rem] text-soft">{text}</span>
+              </span>
+              <ChevronLeft className="size-5 shrink-0 text-soft" aria-hidden />
+            </Link>
+          ))}
+        </aside>
+        </div>
       </main>
     </>
   )
@@ -215,7 +227,25 @@ export default function QuotesApp() {
                 <TopBar title="המסמכים שלי">
                   <Link to="/documents/new" className={buttonClass('primary', 'whitespace-nowrap')}><FilePlus2 className="size-5" aria-hidden />הצעה חדשה</Link>
                 </TopBar>
-                <main className="mx-auto max-w-4xl px-4 py-6 sm:px-6"><DocumentsBrowser initial={docs} /></main>
+                <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6"><DocumentsBrowser initial={docs} /></main>
+              </>
+            )}
+          </Load>
+        }
+      />
+      <Route
+        path="trash"
+        element={
+          <Load paths={['/documents?deleted=1']} title="סל מחזור">
+            {(docs) => (
+              <>
+                <TopBar title="סל מחזור" />
+                <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
+                  <p className="mb-4 text-soft">{docs.length ? 'מסמך ששוחזר חוזר לרשימה כמו שהיה, וגם הקישורים ששותפו חוזרים לעבוד.' : 'סל המחזור ריק.'}</p>
+                  <ul className="panel divide-y divide-rule overflow-hidden not-has-[>li:not(:empty)]:hidden">
+                    {docs.map((doc) => <li key={doc.id}><DeletedRow doc={doc} /></li>)}
+                  </ul>
+                </main>
               </>
             )}
           </Load>

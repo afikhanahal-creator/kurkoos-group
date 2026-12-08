@@ -2,7 +2,8 @@
 // The numbers repeat the mistakes of the first real scan (2026-12-08): a lost zero, rows counted twice, pixel positions.
 import assert from 'node:assert/strict'
 import { alignRows, compareSum, explainGap, mergeField, reasons, reconcilePage, rowsToCheck, settleTotals } from '../src/pages/quotes/lib/reconcile.js'
-import { moveLine } from '../src/pages/quotes/lib/model.js'
+import { learnedPrompt, learnFrom } from '../src/pages/quotes/lib/reading.js'
+import { moveBefore, moveLine } from '../src/pages/quotes/lib/model.js'
 
 const f = (value, confidence = 'high') => ({ value, confidence })
 const row = (kind, text, position, q = null, p = null, t = null) => ({ kind, text, position, text_confidence: 'medium', quantity: f(q), unit_price: f(p), written_total: f(t) })
@@ -81,4 +82,36 @@ assert.equal(ids(moveLine(L('x A a'), 'A', -1)), 'A x a')
 assert.equal(ids(moveLine(L('A a b'), 'b', -1)), 'A b a')
 assert.equal(ids(moveLine(L('A a'), 'A', -1)), 'A a')
 assert.equal(ids(moveLine(L('A a'), 'A', 1)), 'A a')
+
+// moving by hand: to a chosen place; a heading takes its rows along
+assert.equal(ids(moveBefore(L('A a b B c C d'), 'C', 'A')), 'C d A a b B c')
+assert.equal(ids(moveBefore(L('A a b B c C d'), 'A', 'C')), 'B c A a b C d')
+assert.equal(ids(moveBefore(L('A a b B c C d'), 'A', null)), 'B c C d A a b')
+assert.equal(ids(moveBefore(L('A a b B c'), 'c', 'b')), 'A a c b B')
+assert.equal(ids(moveBefore(L('A a b B c'), 'a', 'B')), 'A b a B c')
+for (const [id, to] of [['A', 'A'], ['A', 'b'], ['A', 'B'], ['a', 'b'], ['c', null], ['z', 'a'], ['a', 'z']]) { const l = L('A a b B c'); assert.equal(moveBefore(l, id, to), l) }
+
+// words: one digit of a wire size, or a word read as another one, is a doubt even when the letters are nearly the same
+const words = (...texts) => {
+  const [x, y, z] = texts.map((t) => (typeof t === 'string' ? [t] : t))
+  const one = ([text, c = 'medium']) => page([{ ...row('item', text, 500, 1, 300, 300), text_confidence: c }], 300)
+  return reconcilePage([one(x), one(y)], z && { page_total: '300', missing: [], rows: [{ row: 1, found: true, text: z[0], quantity: '1', unit_price: '300', written_total: '300' }] }).rows[0]
+}
+const wire = words('שקע נפרד למרכזיית חימום רצפה חוטים 2.5', 'שקע נפרד למרכזיית חימום רצפה חוטים 1.5', 'שקע נפרד למרכזיית חימום רצפה חוטים 1.5')
+assert.ok(wire.text.endsWith('1.5') && wire.flags.text.length === 1 && wire.flags.text[0].endsWith('2.5'))
+assert.equal(words('שקע נוסף מלבד 3 פזות', 'שקע נוסף מלוח 3 פזות').flags.text.length, 1)
+assert.deepEqual(words('טרמוסטט למיזוג אויר חוטים 1,5', 'טרמוסטט למיזוג אוויר, חוטים 1.5').flags.text, [])
+assert.deepEqual(words('צינור לחיישן רצפה', 'צינור לחיישן ברצפה').flags.text, [])
+assert.equal(words(['נקודה משאבת ניקוז', 'low'], ['נקודה משאבת ניקוז', 'low'], 'נקודה משאבת ניקוז').flags.text.length, 1) // two guesses that agree
+assert.deepEqual(words(['נקודה מטבח נוסף', 'low'], 'נקודה מטבח נוסף').flags.text, [])
+
+// learning from corrections: work rows only, by their own id, and never a row that was written anew
+const learnt = learnFrom(
+  [{ scan_id: 's', lines: [{ id: '1', kind: 'item', text: 'מזגן עם מפסק פוקט' }, { id: '2', kind: 'item', text: 'שקע למזגן' }, { id: '3', kind: 'item', text: 'משהו אחר לגמרי' }, { id: '4', kind: 'note', text: 'הערה' }, { id: '9', kind: 'item', text: 'נוספה ביד' }] }],
+  [{ scan_id: 's', rows: [{ id: '1', text: 'מזגן עם מפסק פקט' }, { id: '2', text: 'שקע למזגן' }, { id: '3', text: 'הזנה ראשית' }, { id: '4', text: 'הערות' }] }, { scan_id: 'other', rows: null }],
+)
+assert.deepEqual(learnt.corrections, [['מזגן עם מפסק פקט', 'מזגן עם מפסק פוקט']])
+assert.equal(learnt.phrases.length, 3)
+assert.ok(learnedPrompt(learnt).includes('"מזגן עם מפסק פקט" was really "מזגן עם מפסק פוקט"'))
+assert.equal(learnedPrompt(learnFrom([], [])), '')
 console.log('quotes reading: all passed')

@@ -29,7 +29,7 @@ const SHOTS = [
   { t0: cut(K.aval), t1: cut(K.derech), dir: 'decide', n: 101, from: [.5, .55, 1.12], to: [.5, .58, 1.2] },  // the architect circles the basement
   { t0: cut(K.derech), t1: cut(K.leteam), dir: 'check', n: 101, from: [.36, .5, 1.36], to: [.37, .48, 1.44] }, // the engineer goes over the budget with the couple
   { t0: cut(K.leteam), t1: cut(K.lehachin), dir: 'team', n: 82, from: [.36, .25, 1.6], to: [.56, .25, 1.6], floor: true }, // architect, engineer, consultant: one table
-  { t0: cut(K.lehachin), t1: cut(K.lifnei2), dir: 'site_rebar', n: 177, from: [.5, .5, 1.0], to: [.5, .48, 1.06] }, // the plan executed in steel
+  { t0: cut(K.lehachin), t1: cut(K.lifnei2), dir: 'decide', n: 101, at: 1.0, from: [.5, .76, 1.6], to: [.47, .74, 1.78] }, // insert: the drawings on the table, the pencil, the rolled plans and the model
   { t0: cut(K.lifnei2), t1: cut(K.shar), img: 'photo_excavation.jpg', from: [.45, .55, 1.0], to: [.45, .55, 1.12] }, // execution starts
   { t0: cut(K.shar), t1: DUR, dir: 'site_interior', n: 204, from: [.5, .64, 1.08], to: [.5, .62, 1.14] },       // inside the frame: the window opening
 ];

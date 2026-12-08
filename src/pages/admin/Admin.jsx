@@ -104,6 +104,7 @@ const TABS = [
   { id: 'covers', label: 'תמונות קאבר', sub: 'באנרי החטיבות וגלריית הביצוע — החלפה/סידור/גרירה', icon: 'covers', group: 'תוכן' },
   { id: 'leads', label: 'לידים', sub: 'ניהול פניות ולקוחות פוטנציאליים', icon: 'leads', group: 'לקוחות' },
   { id: 'dm', label: 'הודעות ואוטומציות', sub: 'הודעות ותגובות מאינסטגרם ומהעמודים בפייסבוק, ותשובות אוטומטיות', icon: 'chat', group: 'לקוחות' },
+  { id: 'quotes', label: 'הצעות מחיר', sub: 'הצעות מחיר וחשבונות עבודה: עריכה, סריקת כתב יד, PDF ושליחה ללקוח · נפתח במסך מלא', icon: 'leads', group: 'לקוחות', href: '/admin/quotes' },
   { id: 'newsletter', label: 'ניוזלטר', sub: 'מאגר הנרשמים + חיבור ESP/וובהוק לאוטומציות', icon: 'newsletter', group: 'לקוחות' },
   { id: 'analytics', label: 'תנועה וסטטיסטיקות', sub: 'חיבור Google Analytics — כמה נכנסים לאתר ומה הם רואים', icon: 'counters', group: 'לקוחות' },
   { id: 'social', label: 'מנוע התוכן לרשתות', sub: 'תזמון, עיצוב ופרסום לפייסבוק ואינסטגרם · נפתח במסך מלא', icon: 'engine', group: 'שיווק', ext: true },

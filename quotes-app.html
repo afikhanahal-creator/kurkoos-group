@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- quotes and customer links are private: never indexed, and the link is not passed on to other sites -->
+    <meta name="robots" content="noindex, nofollow, noarchive" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="theme-color" content="#07293a" />
+    <meta name="color-scheme" content="light" />
+    <link rel="preconnect" href="%VITE_SUPABASE_URL%" crossorigin />
+    <link rel="preload" href="/fonts/almoni-400.woff2" as="font" type="font/woff2" crossorigin />
+    <!-- the card a customer's link shows in WhatsApp: the group's name, no document details -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="קבוצת קורקוס" />
+    <meta property="og:title" content="מסמך מקבוצת קורקוס" />
+    <meta property="og:description" content="הצעת מחיר או חשבון עבודה מקבוצת קורקוס." />
+    <meta property="og:image" content="https://www.kurkoos-group.co.il/finance/og-kurkoos.png" />
+    <title>הצעות מחיר · קבוצת קורקוס</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/quotes-main.jsx"></script>
+  </body>
+</html>

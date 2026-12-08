@@ -52,6 +52,7 @@ const MentorGuideArticle = lazy(() => import('./pages/MentorGuideArticle.jsx'))
 const NotFound = lazy(() => import('./pages/NotFound.jsx'))
 const StyleGuide = lazy(() => import('./pages/StyleGuide.jsx'))
 const Admin = lazy(() => import('./pages/admin/Admin.jsx'))
+const QuotesApp = lazy(() => import('./pages/quotes/QuotesApp.jsx'))
 const FinanceApp = lazy(() => import('./pages/finance/FinanceApp.jsx'))
 
 // גלילה לראש העמוד במעבר בין דפים; גלילה לעוגן (#) אם קיים.
@@ -145,6 +146,15 @@ export default function App() {
     const id = ric ? window.requestIdleCallback(warm, { timeout: 3000 }) : setTimeout(warm, 1800)
     return () => { if (ric && window.cancelIdleCallback) window.cancelIdleCallback(id); else clearTimeout(id) }
   }, [])
+
+  // הצעות מחיר וחשבונות עבודה (פנימי, ולקוחות דרך /q/<token>). בייצור הם עמוד נפרד, quotes-app.html; כאן רק לשרת הפיתוח
+  if (location.pathname.startsWith('/admin/quotes') || location.pathname.startsWith('/q/')) {
+    return (
+      <Suspense fallback={null}>
+        <QuotesApp />
+      </Suspense>
+    )
+  }
 
   // מערכת הנהלת החשבונות (פנימית, תחת אותה כניסה של האדמין) — אפליקציה נפרדת על כל המסך
   if (location.pathname.startsWith('/admin/finance')) {

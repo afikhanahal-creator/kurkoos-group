@@ -13,6 +13,7 @@ owner runs it. The order matters only on a new project, or when a site table is 
 | 6 | `security_hardening.sql` | One-time removal of two old, open policies. Safe to run again. |
 | 7 | `site_staff.sql` | Who may change the site. Adds RESTRICTIVE policies to every non-finance table. **Run again after adding a site table.** |
 | 8 | `finance.sql` | The whole finance system (`fin_*`). Adds RESTRICTIVE policies that keep finance-only members out of the site tables. **Run again after adding a site table.** |
+| 9 | `quotes.sql` | Quotes and work accounts (`quote_*`, /admin/quotes). Service role only: RLS on, no policies, no grants to anon / authenticated; the server checks site staff. Pictures are kept in `quote_files` (the database), not in Storage. **After the first run, run `site_staff.sql` and `finance.sql` again.** |
 
 ## Rules
 

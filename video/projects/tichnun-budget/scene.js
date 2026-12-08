@@ -194,8 +194,28 @@ function closing(t) {
   C.restore();
 }
 
+
+// the cover (t < 0): one still from the animation, the hook line of the voiceover, the brand. -1: the table, -2: the plot
+async function cover(t) {
+  const v = Math.round(-t);
+  const s = v === 2 ? { t0: 0, t1: 1, dir: 'plot', n: 93, at: 3.0, from: [.5, .30, 1.0], to: [.5, .30, 1.0] }
+                    : { t0: 0, t1: 1, dir: 'decide', n: 101, at: 2.0, from: [.5, .30, 1.0], to: [.5, .30, 1.0] };
+  await drawPlate(0, s, 0);
+  // a navy floor under the headline, so the faces stay bright above it
+  const f = C.createLinearGradient(0, H * .50, 0, H); f.addColorStop(0, 'rgba(7,41,58,0)'); f.addColorStop(.28, 'rgba(7,41,58,.88)'); f.addColorStop(1, 'rgba(7,41,58,.97)');
+  C.fillStyle = f; C.fillRect(0, H * .50, W, H * .50);
+  const top = C.createLinearGradient(0, 0, 0, 300); top.addColorStop(0, 'rgba(7,41,58,.75)'); top.addColorStop(1, 'rgba(7,41,58,0)');
+  C.fillStyle = top; C.fillRect(0, 0, W, 300);
+  const maxW = W - 2 * SAFE.side;
+  drawRich('רוב החריגות בתקציב', W / 2, 1160, fitFont('רוב החריגות בתקציב', 112, 700, maxW));
+  drawRich('מתחילות הרבה לפני', W / 2, 1302, fitFont('מתחילות הרבה לפני', 120, 700, maxW - 40), { red: ['לפני'] });
+  drawRich('שהקבלן מגיע לאתר', W / 2, 1418, fitFont('שהקבלן מגיע לאתר', 84, 700, maxW), { color: CSS.mist });
+  C.fillStyle = CSS.red; rrect(C, W / 2 - 60, 1462, 120, 8, 4); C.fill();
+  if (LOGO) { const lw = 112, lh = lw * LOGO.height / LOGO.width; C.drawImage(LOGO, W / 2 - lw / 2, 1492, lw, lh); }
+}
 async function renderAt(t) {
   C.clearRect(0, 0, W, H); PL.clearRect(0, 0, W, H);
+  if (t < 0) return cover(t);
   const shot = SHOTS.find(s => t >= s.t0 && t < s.t1) || SHOTS[SHOTS.length - 1];
   await drawPlate(t, shot, P(t, cut(K.kvutza), .7) * 10);
   title(t, .15, cut(K.rov), [{ text: 'מתכננים לבנות', size: 96 }, { text: 'בית פרטי?', size: 120 }], 300);

@@ -18,7 +18,7 @@ import {
   VerticalAlign,
   WidthType,
 } from 'docx'
-import { FONTS } from './model.js'
+import { asShown, FONTS } from './model.js'
 import { footerText } from './documentHtml.js'
 import { computeTotals, finalLabel, formatDate, formatMoney, formatNumber, lineTotal } from './money.js'
 
@@ -45,7 +45,8 @@ async function picture(src, maxW, maxH) {
 }
 
 /** A native, editable Word file: real right-to-left paragraphs and tables, not a picture of the page. */
-export async function renderWord({ number, data, branding: b, assets }) {
+export async function renderWord(view) {
+  const { number, data, branding: b, assets } = asShown(view)
   const images = { logo: assets[b.logoId], signature: assets[b.signatureId], stamp: assets[b.stampId] }
   const primary = b.primaryColor.slice(1)
   const soft = '5B6475'
@@ -243,16 +244,16 @@ export async function renderWord({ number, data, branding: b, assets }) {
         properties: {
           page: {
             size: PAGE,
-            margin: { top: 2500, bottom: 1100, left: SIDE, right: SIDE, header: 500, footer: 450 },
+            margin: { top: data.internal ? 900 : 2500, bottom: 1100, left: SIDE, right: SIDE, header: 500, footer: 450 },
           },
         },
-        headers: { default: new Header({ children: [letterhead, p([])] }) },
+        headers: data.internal ? undefined : { default: new Header({ children: [letterhead, p([])] }) },
         footers: {
           default: new Footer({
             children: [
               p(
                 [
-                  ...he(`${footerText(b)}   |   עמוד `, { size: 16, color: soft }),
+                  ...he(`${data.internal ? '' : `${footerText(b)}   |   `}עמוד `, { size: 16, color: soft }),
                   new TextRun({ children: [PageNumber.CURRENT], size: 16, sizeComplexScript: 16, color: soft }),
                   ...he(' מתוך ', { size: 16, color: soft }),
                   new TextRun({ children: [PageNumber.TOTAL_PAGES], size: 16, sizeComplexScript: 16, color: soft }),

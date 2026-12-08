@@ -1,6 +1,6 @@
 import { beginText, endText, PDFDocument, PDFHexString, rgb, setFillingRgbColor, setFontAndSize, setTextMatrix, showText } from 'pdf-lib'
 import { bodyHtml, documentCss, footerHtml, letterheadHtml } from './documentHtml.js'
-import { FONTS } from './model.js'
+import { asShown, FONTS } from './model.js'
 import ttf from './ttf.js'
 
 /* A real A4 PDF made in the browser: selectable text, embedded fonts, letterhead and page numbers on every page.
@@ -178,7 +178,8 @@ async function wordPicture(word) {
   return { bytes: new Uint8Array(await blob.arrayBuffer()), left: word.left - pad, top: word.top - pad, width: canvas.width / zoom, height: canvas.height / zoom }
 }
 
-export async function renderPdf(view) {
+export async function renderPdf(full) {
+  const view = asShown(full)
   const { family } = FONTS[view.branding.font]
   await Promise.all([400, 600, 700].map((w) => document.fonts.load(`${w} 16px "${family}"`, 'אב ₪ 12 Ab')))
 
@@ -196,7 +197,7 @@ export async function renderPdf(view) {
     await Promise.all([...root.querySelectorAll('img')].map((img) => img.decode().catch(() => { throw new Error('אחת התמונות במסמך לא נטענה. אפשר לנסות שוב.') })))
     const head = root.getElementById('head'), foot = root.getElementById('foot'), sheet = root.querySelector('.sheet')
     const headItems = capture(head)
-    const bodyTop = Math.max(46 * MM, HEAD_TOP + head.offsetHeight + 22)
+    const bodyTop = view.data.internal ? 16 * MM : Math.max(46 * MM, HEAD_TOP + head.offsetHeight + 22)
     const pages = paginate(sheet, capture(sheet), PAGE.height - bodyTop - 20 * MM)
 
     const pdf = await PDFDocument.create()

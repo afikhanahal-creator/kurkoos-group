@@ -1,12 +1,14 @@
-import { Archive, ArchiveRestore, Copy, EllipsisVertical, FileText, History, Image as ImageIcon, Palette, PenLine, Send, Trash2, Undo2 } from 'lucide-react'
+import { Archive, ArchiveRestore, Copy, EllipsisVertical, FileText, History, Image as ImageIcon, Palette, Pencil, PenLine, Send, Trash2, Undo2 } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { api, messageOf } from '../lib/client.js'
 import { DOC_TYPES } from '../lib/model.js'
 import { useAssets } from '../lib/files.js'
 import { useAutosave } from '../lib/useAutosave.js'
 import { BrandPanel } from './BrandPanel.jsx'
+import { RenameDialog } from './DocumentRow.jsx'
 import { EditorLayout } from './EditorLayout.jsx'
+import { HandwritingCheck } from './HandwritingCheck.jsx'
 import { SaveBadge } from './SaveBadge.jsx'
 import { SharePanel } from './SharePanel.jsx'
 import { SourcePhotos } from './SourcePhotos.jsx'
@@ -23,6 +25,11 @@ export function OwnerEditor({ doc, type, blank, branding: startBranding, heading
   const [panel, setPanel] = useState(null)
   const [busy, setBusy] = useState(false)
   const current = useRef(doc)
+  const [scan, setScan] = useState(null)
+  const scanId = record?.scanId
+  useEffect(() => {
+    if (scanId) api(`/scans/${scanId}`).then(setScan, (e) => toast(messageOf(e), { bad: true }))
+  }, [scanId])
 
   const keep = (next) => {
     current.current = next
@@ -81,7 +88,7 @@ export function OwnerEditor({ doc, type, blank, branding: startBranding, heading
   const shareButton = (
     <Button busy={busy && panel === null} onClick={() => withSaved(() => setPanel('share'))}>
       <Send className="size-5 -scale-x-100" aria-hidden />
-      שליחה ללקוח
+      {data.internal ? 'שליחה או הורדה' : 'שליחה ללקוח'}
     </Button>
   )
   const menuItem = (label, Icon, run, danger = false) => (
@@ -100,7 +107,14 @@ export function OwnerEditor({ doc, type, blank, branding: startBranding, heading
 
   return (
     <>
-      <TopBar title={record ? `${DOC_TYPES[record.type].label} ${record.number}` : heading}>
+      <TopBar
+        title={record ? `${data.name ? `${data.name}, ` : ''}${DOC_TYPES[record.type].label} ${record.number}` : heading}
+        titleAction={record && (
+          <IconButton label="שינוי שם המסמך" className="max-sm:hidden" onClick={() => setPanel('name')}>
+            <Pencil className="size-5" aria-hidden />
+          </IconButton>
+        )}
+      >
         <SaveBadge state={state} />
         <div className="hidden lg:block">{shareButton}</div>
         {record && (
@@ -116,6 +130,7 @@ export function OwnerEditor({ doc, type, blank, branding: startBranding, heading
         action={shareButton}
         notice={
           <>
+            {scan && scan.pages.length > 0 && <HandwritingCheck scan={scan} lines={data.lines} onPhotos={() => setPanel('photos')} />}
             {!record && (
               <p className="mb-4 text-[0.9375rem]">
                 <Link className="inline-flex min-h-11 items-center font-semibold text-steel hover:underline" to={type === 'quote' ? '/documents/new?type=work_account' : '/documents/new'}>
@@ -140,10 +155,12 @@ export function OwnerEditor({ doc, type, blank, branding: startBranding, heading
                 </Button>
               </div>
             )}
-            <Button variant="secondary" className="mb-4 w-full" onClick={() => withSaved(() => setPanel('brand'))}>
-              <PenLine className="size-5" aria-hidden />
-              לוגו, פרטי העסק וחתימה
-            </Button>
+            {!data.internal && (
+              <Button variant="secondary" className="mb-4 w-full" onClick={() => withSaved(() => setPanel('brand'))}>
+                <PenLine className="size-5" aria-hidden />
+                לוגו, פרטי העסק וחתימה
+              </Button>
+            )}
             {record?.archived && <p className="mb-4 rounded-xl bg-[#e4e8ef] px-4 py-3 font-semibold">המסמך נמצא בארכיון.</p>}
           </>
         }
@@ -151,6 +168,7 @@ export function OwnerEditor({ doc, type, blank, branding: startBranding, heading
 
       {panel === 'menu' && record && (
         <Modal title="פעולות נוספות" onClose={() => setPanel(null)}>
+          {menuItem('שינוי שם המסמך', Pencil, () => setPanel('name'))}
           {menuItem('יצירת עותק', Copy, () =>
             withSaved(async (d) => {
               const copy = await api(`/documents/${d.id}/copy`, 'POST')
@@ -159,7 +177,7 @@ export function OwnerEditor({ doc, type, blank, branding: startBranding, heading
             }),
           )}
           {menuItem('גרסאות קודמות', History, () => withSaved(() => setPanel('versions')))}
-          {record.scanId && menuItem('צילום המקור', ImageIcon, () => setPanel('photos'))}
+          {scan && scan.pages.length > 0 && menuItem('צילום המקור', ImageIcon, () => setPanel('photos'))}
           {menuItem('עדכון למיתוג הנוכחי', Palette, () =>
             withSaved(async (d) => {
               load(await api(`/documents/${d.id}`, 'PATCH', { refreshBranding: true }))
@@ -174,6 +192,9 @@ export function OwnerEditor({ doc, type, blank, branding: startBranding, heading
             : menuItem('העברה לארכיון', Archive, () => flag({ archived: true }, 'המסמך הועבר לארכיון.'))}
           {menuItem('מחיקה', Trash2, () => setPanel('delete'), true)}
         </Modal>
+      )}
+      {panel === 'name' && record && (
+        <RenameDialog name={data.name ?? ''} placeholder={data.clientName || data.subject || `${DOC_TYPES[record.type].label} ${record.number}`} onSave={async (name) => change((d) => ({ ...d, name }))} onClose={() => setPanel(null)} />
       )}
       {panel === 'delete' && record && (
         <Modal title="למחוק את המסמך?" onClose={() => setPanel(null)}>
@@ -226,8 +247,8 @@ export function OwnerEditor({ doc, type, blank, branding: startBranding, heading
       {panel === 'share' && record && (
         <SharePanel
           doc={record}
-          clientPhone={data.clientPhone}
-          businessName={branding.businessName}
+          clientPhone={data.internal ? '' : data.clientPhone}
+          businessName={data.internal ? '' : branding.businessName}
           onSent={() => record.status !== 'sent' && void flag({ status: 'sent' })}
           onClose={() => setPanel(null)}
         />
@@ -243,7 +264,7 @@ export function OwnerEditor({ doc, type, blank, branding: startBranding, heading
           }}
         />
       )}
-      {panel === 'photos' && record?.scanId && <SourcePhotos scanId={record.scanId} onClose={() => setPanel(null)} />}
+      {panel === 'photos' && scan && <SourcePhotos pages={scan.pages} onClose={() => setPanel(null)} />}
     </>
   )
 }

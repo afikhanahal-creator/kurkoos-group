@@ -61,6 +61,7 @@
 @layer components {
   .num { direction: ltr; unicode-bidi: isolate; font-variant-numeric: tabular-nums; white-space: nowrap; display: inline-block; }
   .input { display: block; width: 100%; min-height: 3rem; padding: 0.6rem 0.8rem; border: 1px solid #bcc4d1; border-radius: 0.5rem; background: #fff; font-size: 1.0625rem; color: var(--color-ink); }
+  select.input { appearance: none; padding-inline-end: 2.4rem; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2352616c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat left 0.7rem center / 1.25rem; }
   .input::placeholder { color: #7d8697; }
   .input:hover { border-color: #8f9aad; }
   .input:focus { outline: 3px solid color-mix(in srgb, var(--color-steel) 28%, white); outline-offset: 0; border-color: var(--color-steel); }

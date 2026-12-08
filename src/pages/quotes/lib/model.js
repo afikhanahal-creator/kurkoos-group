@@ -47,7 +47,11 @@ const checkLine = shape({
  */
 const vatMode = oneOf('add', 'before', 'none')
 
+export const checkName = (v) => (v === undefined ? '' : text(120)(v))
+
 export const checkDoc = shape({
+  /** What the staff call it in the lists. Not part of the printed document. */
+  name: checkName,
   title: text(120),
   date: realDate,
   clientName: text(160),
@@ -60,6 +64,8 @@ export const checkDoc = shape({
   notes: text(4000),
   paymentTerms: text(4000),
   showSignature: oneOf(true, false),
+  /** true = only the quote itself (see asShown). Documents from before this choice are external. */
+  internal: (v) => v === true,
 })
 
 const color = match(/^#[0-9a-fA-F]{6}$/)
@@ -127,12 +133,36 @@ export function newLine(kind, text = '') {
   return { id: newId(), kind, text, qty: kind === 'item' ? 1 : null, price: null }
 }
 
+/**
+ * One step up (-1) or down (1). A heading takes the rows under it along, past the whole neighbouring group.
+ * Above it there may be rows with no heading of their own; then only the heading moves, one row at a time.
+ */
+export function moveLine(lines, id, by) {
+  const from = lines.findIndex((l) => l.id === id)
+  if (from < 0 || from + by < 0) return lines
+  const groupEnd = (start) => {
+    const next = lines.findIndex((l, i) => i > start && l.kind === 'heading')
+    return next < 0 ? lines.length : next
+  }
+  if (lines[from].kind === 'heading') {
+    const upper = by > 0 ? from : lines.slice(0, from).findLastIndex((l) => l.kind === 'heading')
+    const lower = by > 0 ? groupEnd(from) : from
+    if (lower >= lines.length) return lines
+    if (upper >= 0) return [...lines.slice(0, upper), ...lines.slice(lower, groupEnd(lower)), ...lines.slice(upper, lower), ...lines.slice(groupEnd(lower))]
+  }
+  if (from + by >= lines.length) return lines
+  const next = [...lines]
+  ;[next[from], next[from + by]] = [next[from + by], next[from]]
+  return next
+}
+
 export function todayIso() {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(new Date())
 }
 
 export function blankDoc(settings, type) {
   return {
+    name: '',
     title: type === 'quote' ? settings.defaultTitle || DOC_TYPES.quote.label : DOC_TYPES[type].label,
     date: todayIso(),
     clientName: '',
@@ -145,5 +175,19 @@ export function blankDoc(settings, type) {
     notes: '',
     paymentTerms: settings.paymentTerms,
     showSignature: true,
+    internal: false,
+  }
+}
+
+/**
+ * The document as it is shown, printed and sent. An internal one has the rows, the sums and the notes, and nothing about
+ * who sends it, who gets it or which project it is. The details stay saved, and come back when it is external again.
+ */
+export function asShown(view) {
+  if (!view.data.internal) return view
+  return {
+    ...view,
+    data: { ...view.data, clientName: '', clientPhone: '', projectAddress: '', subject: '', paymentTerms: '', showSignature: false },
+    branding: { ...view.branding, businessName: '', tagline: '', phone: '', email: '', address: '', taxId: '', footerText: '', logoId: null, signatureId: null, stampId: null },
   }
 }

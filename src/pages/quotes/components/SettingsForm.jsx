@@ -67,7 +67,7 @@ export function SettingsForm({ initial }) {
 
   return (
     <>
-      <TopBar title="הגדרות העסק והמיתוג">
+      <TopBar title="פרטי השולח והלוגו">
         <div className="hidden sm:block">{saveButton}</div>
       </TopBar>
       <main className="mx-auto max-w-7xl gap-8 px-4 pt-5 pb-28 sm:px-6 lg:grid lg:grid-cols-2">

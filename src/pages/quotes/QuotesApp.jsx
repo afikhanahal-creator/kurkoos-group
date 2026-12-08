@@ -1,18 +1,17 @@
 import { useCallback, useEffect, useState } from 'react'
-import { ArrowRight, ChevronLeft, FilePlus2, FolderOpen, ScanText, Settings } from 'lucide-react'
+import { ArrowLeft, ChevronLeft, FilePlus2, FolderOpen, ScanText, Settings } from 'lucide-react'
 import { Link, Route, Routes, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { hasSupabase, supabase } from '../../lib/supabase.js'
 import { useAuth } from '../../lib/useAuth.js'
-import { DocumentRow } from './components/DocumentRow.jsx'
+import { DocumentRow, ScanRow } from './components/DocumentRow.jsx'
 import { DocumentsBrowser } from './components/DocumentsBrowser.jsx'
 import { OwnerEditor } from './components/OwnerEditor.jsx'
 import { ScanReview } from './components/ScanReview.jsx'
 import { ScanUpload } from './components/ScanUpload.jsx'
 import { SettingsForm } from './components/SettingsForm.jsx'
-import { TopBar } from './components/TopBar.jsx'
+import { KurkoosLogo, TopBar } from './components/TopBar.jsx'
 import { Button, buttonClass, Field } from './components/ui.jsx'
 import { api, messageOf } from './lib/client.js'
-import { useAssets } from './lib/files.js'
 import { blankDoc, DOC_TYPES } from './lib/model.js'
 
 /** Loads what a screen needs, then shows it. A failure says what happened and offers another try. */
@@ -44,70 +43,70 @@ function Load({ paths, title, children }) {
   )
 }
 
-function Home({ settings, recent }) {
-  const { businessName, tagline, logoId } = settings.branding
-  const pictures = useAssets(settings.branding)
+function Home({ settings, recent, scans }) {
   return (
-    <main className="mx-auto max-w-4xl px-4 pt-4 pb-16 sm:px-6 sm:pt-8">
-      <a href="/admin" className="mb-4 inline-flex min-h-11 items-center gap-1.5 font-semibold text-steel hover:underline">
-        <ArrowRight className="size-5" aria-hidden />
-        למערכת הניהול של קבוצת קורקוס
-      </a>
-      <header className="mb-6 flex items-center justify-between gap-4 sm:mb-9">
-        <div className="min-w-0">
-          <h1 className="text-2xl font-bold text-navy sm:text-3xl">הצעות מחיר</h1>
-          <p className="truncate text-soft">{[businessName, tagline].filter(Boolean).join(', ')}</p>
+    <>
+      <header className="border-b border-rule bg-white">
+        <div className="mx-auto flex min-h-20 max-w-5xl items-center justify-between gap-4 px-4 sm:min-h-24 sm:px-6">
+          <KurkoosLogo className="-ms-7 h-12 sm:-ms-10 sm:h-16" />
+          <a href="/admin" className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-steel hover:underline">
+            <span><span className="hidden sm:inline">חזרה </span>למערכת הניהול</span>
+            <ArrowLeft className="size-5" aria-hidden />
+          </a>
         </div>
-        {logoId && pictures[logoId] && <img src={pictures[logoId]} alt="" className="h-16 w-auto max-w-32 object-contain mix-blend-multiply sm:h-20" />}
       </header>
+      <main className="mx-auto max-w-5xl px-4 pt-6 pb-16 sm:px-6 sm:pt-10">
+        <h1 className="mb-4 text-3xl font-bold text-navy sm:mb-6 sm:text-4xl">הצעות מחיר</h1>
 
-      <nav aria-label="פעולות ראשיות" className="grid gap-3 sm:grid-cols-2 sm:gap-4">
-        <Link to="/documents/new" className="flex min-h-32 items-center gap-5 rounded-2xl bg-navy p-6 text-white transition-colors hover:bg-navy-deep sm:min-h-44 sm:flex-col sm:items-start sm:justify-between">
-          <FilePlus2 className="size-11 shrink-0" strokeWidth={1.6} aria-hidden />
-          <span>
-            <span className="block text-2xl font-bold">הצעת מחיר חדשה</span>
-            <span className="text-white/80">ממלאים פרטים ועבודות, ושולחים</span>
-          </span>
-        </Link>
-        <Link to="/scan" className="flex min-h-32 items-center gap-5 rounded-2xl bg-steel p-6 text-white transition-colors hover:bg-steel-deep sm:min-h-44 sm:flex-col sm:items-start sm:justify-between">
-          <ScanText className="size-11 shrink-0" strokeWidth={1.6} aria-hidden />
-          <span>
-            <span className="block text-2xl font-bold">סריקת מסמך בכתב יד</span>
-            <span className="text-white/90">מצלמים את הדף ומקבלים הצעה מוכנה לעריכה</span>
-          </span>
-        </Link>
-        {[
-          { to: '/documents', label: 'המסמכים שלי', Icon: FolderOpen },
-          { to: '/settings', label: 'הגדרות העסק והמיתוג', Icon: Settings },
-        ].map(({ to, label, Icon }) => (
-          <Link key={to} to={to} className="panel flex min-h-20 items-center gap-4 px-6 text-lg font-bold text-navy transition-colors hover:border-navy">
-            <Icon className="size-7 shrink-0 text-steel" strokeWidth={1.7} aria-hidden />
-            {label}
+        <nav aria-label="פעולות ראשיות" className="grid gap-3 sm:grid-cols-2 sm:gap-4">
+          <Link to="/scan" className="flex min-h-24 items-center gap-5 rounded-2xl bg-navy p-5 text-white transition-colors hover:bg-navy-deep sm:min-h-32 sm:p-7">
+            <ScanText className="size-11 shrink-0" strokeWidth={1.6} aria-hidden />
+            <span>
+              <span className="block text-2xl font-bold">סריקת מסמך בכתב יד</span>
+              <span className="text-white/85">מעלים צילומים ומקבלים הצעה לעריכה</span>
+            </span>
           </Link>
-        ))}
-      </nav>
+          <Link to="/documents/new" className="flex min-h-24 items-center gap-5 rounded-2xl bg-steel p-5 text-white transition-colors hover:bg-steel-deep sm:min-h-32 sm:p-7">
+            <FilePlus2 className="size-11 shrink-0" strokeWidth={1.6} aria-hidden />
+            <span>
+              <span className="block text-2xl font-bold">הצעת מחיר חדשה</span>
+              <span className="text-white/90">מקלידים את הפרטים ואת העבודות</span>
+            </span>
+          </Link>
+        </nav>
 
-      <section className="mt-9" aria-labelledby="recent">
-        <div className="mb-2 flex items-baseline justify-between">
-          <h2 id="recent" className="text-xl font-bold">מסמכים אחרונים</h2>
-          {recent.length > 0 && (
+        <section className="mt-8 sm:mt-10" aria-labelledby="recent">
+          <div className="mb-2 flex items-center justify-between gap-4">
+            <h2 id="recent" className="text-xl font-bold sm:text-2xl">מסמכים אחרונים</h2>
             <Link to="/documents" className="inline-flex min-h-11 items-center font-semibold text-steel hover:underline">
-              לכל המסמכים
+              חיפוש וכל המסמכים
               <ChevronLeft className="size-5" aria-hidden />
             </Link>
+          </div>
+          {recent.length || scans.open.length ? (
+            <ul className="panel divide-y divide-rule overflow-hidden">
+              {scans.open.slice(0, 5).map((scan) => (
+                <li key={scan.id}><ScanRow scan={scan} /></li>
+              ))}
+              {recent.map((doc) => (
+                <li key={doc.id}><DocumentRow doc={doc} /></li>
+              ))}
+            </ul>
+          ) : (
+            <p className="panel px-6 py-8 text-center text-soft">עוד אין מסמכים. ההצעה הראשונה תופיע כאן.</p>
           )}
-        </div>
-        {recent.length ? (
-          <ul className="panel divide-y divide-rule overflow-hidden">
-            {recent.map((doc) => (
-              <li key={doc.id}><DocumentRow doc={doc} /></li>
-            ))}
-          </ul>
-        ) : (
-          <p className="panel px-6 py-8 text-center text-soft">עוד אין מסמכים. ההצעה הראשונה תופיע כאן.</p>
-        )}
-      </section>
-    </main>
+        </section>
+
+        <Link to="/settings" className="panel mt-6 flex min-h-20 items-center gap-4 px-4 py-3 transition-colors hover:border-navy sm:px-5">
+          <Settings className="size-7 shrink-0 text-steel" strokeWidth={1.7} aria-hidden />
+          <span className="min-w-0 flex-1">
+            <span className="block text-lg font-semibold">פרטי השולח והלוגו שעל המסמכים</span>
+            <span className="block truncate text-[0.9375rem] text-soft">{settings.branding.businessName}</span>
+          </span>
+          <ChevronLeft className="size-5 shrink-0 text-soft" aria-hidden />
+        </Link>
+      </main>
+    </>
   )
 }
 
@@ -158,6 +157,7 @@ function SignIn() {
   const [busy, setBusy] = useState(false)
   return (
     <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center px-5">
+      <KurkoosLogo className="-ms-10 mb-6 h-16 self-start" />
       <h1 className="text-2xl font-bold text-navy">הצעות מחיר</h1>
       <p className="mt-1 mb-6 text-soft">נכנסים עם אותו משתמש של מערכת הניהול של קבוצת קורקוס.</p>
       <form
@@ -205,14 +205,16 @@ export default function QuotesApp() {
   if (!staff.ok) return <Message>לחשבון הזה אין הרשאה להצעות המחיר. מנהל האתר יכול להוסיף אותו לרשימת הצוות.</Message>
   return (
     <Routes>
-      <Route index element={<Load paths={['/settings', '/documents?limit=5']}>{(settings, recent) => <Home settings={settings} recent={recent} />}</Load>} />
+      <Route index element={<Load paths={['/settings', '/documents?limit=8', '/scans']}>{(settings, recent, scans) => <Home settings={settings} recent={recent} scans={scans} />}</Load>} />
       <Route
         path="documents"
         element={
           <Load paths={['/documents']} title="המסמכים שלי">
             {(docs) => (
               <>
-                <TopBar title="המסמכים שלי" />
+                <TopBar title="המסמכים שלי">
+                  <Link to="/documents/new" className={buttonClass('primary', 'whitespace-nowrap')}><FilePlus2 className="size-5" aria-hidden />הצעה חדשה</Link>
+                </TopBar>
                 <main className="mx-auto max-w-4xl px-4 py-6 sm:px-6"><DocumentsBrowser initial={docs} /></main>
               </>
             )}
@@ -228,14 +230,14 @@ export default function QuotesApp() {
             {({ ocrReady, open }) => (
               <>
                 <TopBar title="סריקת כתב יד" />
-                <main className="mx-auto max-w-2xl px-4 py-6 sm:px-6"><ScanUpload ocrReady={ocrReady} open={open} /></main>
+                <main className="mx-auto max-w-4xl px-4 py-6 sm:px-6 sm:py-8"><ScanUpload ocrReady={ocrReady} open={open} /></main>
               </>
             )}
           </Load>
         }
       />
       <Route path="scan/:id" element={<Review />} />
-      <Route path="settings" element={<Load paths={['/settings']} title="הגדרות העסק והמיתוג">{(settings) => <SettingsForm initial={settings} />}</Load>} />
+      <Route path="settings" element={<Load paths={['/settings']} title="פרטי השולח והלוגו">{(settings) => <SettingsForm initial={settings} />}</Load>} />
       <Route path="*" element={<Message><p className="mb-5">העמוד לא נמצא.</p><Link to="/" className={buttonClass('primary')}>למסך הראשי</Link></Message>} />
     </Routes>
   )

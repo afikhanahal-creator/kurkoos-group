@@ -23,6 +23,8 @@ create table if not exists public.quote_scans (
   document_id uuid,
   created_at  timestamptz not null default now()
 );
+-- what the staff call the uploaded pages; the document made from them gets the same name
+alter table public.quote_scans add column if not exists name text not null default '';
 
 create table if not exists public.quote_scan_pages (
   scan_id     uuid not null references public.quote_scans (id) on delete cascade,
@@ -166,17 +168,6 @@ begin
   return jsonb_build_object('doc', to_jsonb(d));
 end $$;
 
-create or replace function public.quote_list(p_q text, p_type text, p_from date, p_to date, p_archived boolean, p_limit int)
-returns table (id uuid, type text, number int, status text, archived boolean, client_name text, subject text, doc_date date, total double precision, updated_at timestamptz)
-language sql stable set search_path = public as $$
-  select d.id, d.type, d.number, d.status, d.archived_at is not null, d.client_name, d.subject, d.doc_date, d.total, d.updated_at
-  from quote_documents d
-  where d.deleted_at is null and (d.archived_at is not null) = coalesce(p_archived, false)
-    and (p_type is null or d.type = p_type) and (p_from is null or d.doc_date >= p_from) and (p_to is null or d.doc_date <= p_to)
-    and (coalesce(p_q, '') = '' or strpos(lower(d.client_name), lower(p_q)) > 0 or strpos(lower(d.subject), lower(p_q)) > 0 or strpos(d.number::text, p_q) > 0)
-  order by d.updated_at desc limit p_limit
-$$;
-
 create or replace function public.quote_add_page(p_scan uuid, p_original uuid, p_enhanced uuid, p_max int)
 returns jsonb language plpgsql set search_path = public as $$
 declare s quote_scans; n int;
@@ -215,7 +206,7 @@ begin
   foreach f in array array[
     'quote_snapshot(public.quote_documents)', 'quote_create(text, int, jsonb, jsonb, double precision, uuid)',
     'quote_save(uuid, int, jsonb, jsonb, double precision)', 'quote_restore(uuid, uuid)',
-    'quote_list(text, text, date, date, boolean, int)', 'quote_add_page(uuid, uuid, uuid, int)',
+    'quote_add_page(uuid, uuid, uuid, int)',
     'quote_attempt(text, int, int)', 'quote_files_found(text[])'] loop
     execute 'revoke all on function public.' || f || ' from public, anon, authenticated';
     execute 'grant execute on function public.' || f || ' to service_role';

@@ -53,7 +53,7 @@ export function SharePanel({ doc, clientPhone, businessName, onSent, onClose }) 
   }
 
   return (
-    <Modal title="שליחה ללקוח" onClose={onClose}>
+    <Modal title={doc.data.internal ? 'שליחה או הורדה' : 'שליחה ללקוח'} onClose={onClose}>
       {localOnly && (
         <p className="mb-4 rounded-lg border border-check-rule bg-check-bg px-4 py-3 text-check">המערכת רצה כרגע על המחשב הזה בלבד, ולכן קישור לא ייפתח אצל הלקוח. בינתיים שולחים קובץ PDF.</p>
       )}
@@ -86,7 +86,7 @@ export function SharePanel({ doc, clientPhone, businessName, onSent, onClose }) 
             void run('whatsapp', async () => {
               try {
                 const link = await create('view')
-                const text = `שלום, זה הקישור אל ${DOC_TYPES[doc.type].label} ${doc.number} מאת ${businessName}:\n${urlOf(link)}`
+                const text = `שלום, זה הקישור אל ${DOC_TYPES[doc.type].label} ${doc.number}${businessName && ` מאת ${businessName}`}:\n${urlOf(link)}`
                 const target = `https://wa.me/${whatsappNumber(clientPhone)}?text=${encodeURIComponent(text)}`
                 if (tab) {
                   tab.opener = null

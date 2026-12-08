@@ -82,6 +82,17 @@ export async function preparePages(files, maxPages) {
   return pages
 }
 
+/** A small, smooth copy for the screen. A full-size photo squeezed by the browser turns handwriting into dots. */
+export async function thumbnail(blob) {
+  let { canvas } = await draw(blob, '', MAX_SIDE)
+  while (Math.max(canvas.width, canvas.height) > 900) {
+    const half = canvasOf(canvas.width / 2, canvas.height / 2)
+    half.context.drawImage(canvas, 0, 0, half.canvas.width, half.canvas.height)
+    canvas = half.canvas
+  }
+  return toBlob(canvas, 'image/jpeg', 0.85)
+}
+
 /* ---------- gray pictures ---------- */
 
 function toGray({ canvas, context }) {
@@ -324,21 +335,40 @@ const base64 = (blob) => new Promise((resolve, reject) => {
   reader.readAsDataURL(blob)
 })
 
+/**
+ * The whole page, exactly 1000 pixels high. Asked where a row is, the model answers sometimes in pixels and sometimes in
+ * thousandths of the height; on this picture the two are the same number, so the highlight cannot land on another row.
+ */
+export async function locatorPage(url) {
+  const { img, width, height } = await openImage(await (await fetch(url)).blob())
+  let source = img, w = width, h = height
+  while (h > 2000) {
+    const half = canvasOf(w / 2, h / 2)
+    half.context.drawImage(source, 0, 0, half.canvas.width, half.canvas.height)
+    ;({ canvas: source } = half)
+    w = source.width
+    h = source.height
+  }
+  const { canvas, context } = canvasOf((width * 1000) / height, 1000)
+  context.drawImage(source, 0, 0, canvas.width, 1000)
+  return base64(await toBlob(canvas, 'image/jpeg', 0.85))
+}
+
 /** Overlapping strips, enlarged, so small digits get more pixels when the page is read. Together under the 4.5 MB a call may carry. */
-export async function readingStrips(url, count = 3) {
+export async function readingStrips(url, count = 4) {
   const { img, width, height } = await openImage(await (await fetch(url)).blob())
   const overlap = height * 0.06
   for (const quality of [0.85, 0.7, 0.5]) {
     const strips = []
     for (let i = 0; i < count; i++) {
       const top = Math.max(0, (height * i) / count - overlap), bottom = Math.min(height, (height * (i + 1)) / count + overlap)
-      const { canvas, context } = canvasOf(1900, ((bottom - top) * 1900) / width)
+      const { canvas, context } = canvasOf(2200, ((bottom - top) * 2200) / width)
       context.drawImage(img, 0, top, width, bottom - top, 0, 0, canvas.width, canvas.height)
       strips.push(await base64(await toBlob(canvas, 'image/jpeg', quality)))
     }
-    if (strips.reduce((n, s) => n + s.length, 0) < 4_000_000) return strips
+    if (strips.reduce((n, s) => n + s.length, 0) < 3_700_000) return strips
   }
-  return []   // the original photo alone is still a full page
+  throw new Error('הצילום גדול מדי. כדאי לצלם שוב.')
 }
 
 /* ---------- logo, signature, stamp ---------- */

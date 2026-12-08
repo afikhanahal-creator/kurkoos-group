@@ -3,7 +3,7 @@ import { DOC_TYPES } from './model.js'
 
 /* The two files a document turns into. The libraries that make them load only when a file is asked for.
    `doc` has type, number, data and branding; `assets` gives the addresses of its pictures. */
-const nameOf = (doc, ext) => fileName(DOC_TYPES[doc.type].label, doc.number, doc.data.clientName, ext)
+const nameOf = (doc, ext) => fileName(DOC_TYPES[doc.type].label, doc.number, doc.data.internal ? 'פנימי' : doc.data.clientName, ext)
 
 export async function pdfFile(doc, assets) {
   const { renderPdf } = await import('./pdf.js')

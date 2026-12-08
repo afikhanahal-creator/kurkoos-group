@@ -1,3 +1,4 @@
+import { ChevronDown } from 'lucide-react'
 import { computeTotals, finalLabel, formatMoney } from '../lib/money.js'
 import { LineEditor } from './LineEditor.jsx'
 import { Field, GrowingTextarea, NumberInput } from './ui.jsx'
@@ -36,12 +37,37 @@ export function VatPicker({ mode, rate, onChange }) {
   )
 }
 
+const AUDIENCE = [
+  { internal: false, label: 'חיצוני', hint: 'מסמך מלא: לוגו, פרטי השולח, הנמען, הפרויקט, תנאי תשלום וחתימות.' },
+  { internal: true, label: 'פנימי', hint: 'רק הצעת המחיר: העבודות, הסכומים וההערות. בלי לוגו, שולח, נמען, פרויקט, תנאי תשלום וחתימות.' },
+]
+
+function AudiencePicker({ internal, onChange }) {
+  return (
+    <fieldset className="panel p-4 sm:p-5">
+      <legend className="sr-only">סוג המסמך</legend>
+      <div className="grid grid-cols-2 gap-1 rounded-xl bg-ground p-1">
+        {AUDIENCE.map((o) => (
+          <label
+            key={o.label}
+            className={`flex min-h-12 items-center justify-center rounded-lg text-lg font-semibold has-focus-visible:outline-3 has-focus-visible:outline-steel ${internal === o.internal ? 'bg-navy text-white' : 'hover:bg-white'}`}
+          >
+            <input type="radio" className="sr-only" name="audience" checked={internal === o.internal} onChange={() => onChange({ internal: o.internal })} />
+            {o.label}
+          </label>
+        ))}
+      </div>
+      <p className="mt-2 text-[0.9375rem] text-soft">{AUDIENCE.find((o) => o.internal === internal).hint}</p>
+    </fieldset>
+  )
+}
+
 export function DocForm({ data, onChange }) {
   const set = (change) => onChange((d) => ({ ...d, ...change }))
   const totals = computeTotals(data)
-  return (
-    <div className="space-y-5">
-      <section className="panel grid gap-4 p-4 sm:grid-cols-2 sm:p-5" aria-label="פרטי המסמך">
+  const internal = data.internal === true
+  const parties = (
+    <>
         <Field label="שם הלקוח">
           <input className="input" autoComplete="off" maxLength={160} value={data.clientName} onChange={(e) => set({ clientName: e.target.value })} />
         </Field>
@@ -54,12 +80,28 @@ export function DocForm({ data, onChange }) {
         <Field label="כתובת הפרויקט">
           <input className="input" autoComplete="off" maxLength={240} value={data.projectAddress} onChange={(e) => set({ projectAddress: e.target.value })} />
         </Field>
+    </>
+  )
+  return (
+    <div className="space-y-5">
+      <AudiencePicker internal={internal} onChange={set} />
+      <section className="panel grid gap-4 p-4 sm:grid-cols-2 sm:p-5" aria-label="פרטי המסמך">
+        {!internal && parties}
         <Field label="כותרת המסמך">
           <input className="input" maxLength={120} value={data.title} onChange={(e) => set({ title: e.target.value })} />
         </Field>
         <Field label="תאריך">
           <input className="input" type="date" required value={data.date} onChange={(e) => e.target.value && set({ date: e.target.value })} />
         </Field>
+        {internal && (
+          <details className="group sm:col-span-2">
+            <summary className="inline-flex min-h-11 items-center font-semibold text-steel">
+              לקוח ופרויקט, לא מופיעים במסמך
+              <ChevronDown className="ms-1 size-5 shrink-0 transition-transform group-open:rotate-180" aria-hidden />
+            </summary>
+            <div className="mt-2 grid gap-4 sm:grid-cols-2">{parties}</div>
+          </details>
+        )}
       </section>
 
       <section aria-label="פירוט עבודות">
@@ -95,6 +137,8 @@ export function DocForm({ data, onChange }) {
         <Field label="הערות">
           <GrowingTextarea className="min-h-20" maxLength={4000} value={data.notes} onChange={(e) => set({ notes: e.target.value })} />
         </Field>
+        {!internal && (
+          <>
         <Field label="תנאי תשלום">
           <GrowingTextarea className="min-h-20" maxLength={4000} value={data.paymentTerms} onChange={(e) => set({ paymentTerms: e.target.value })} />
         </Field>
@@ -102,6 +146,8 @@ export function DocForm({ data, onChange }) {
           <input type="checkbox" className="size-6 accent-navy" checked={data.showSignature} onChange={(e) => set({ showSignature: e.target.checked })} />
           להציג מקום לחתימות בסוף המסמך
         </label>
+          </>
+        )}
       </section>
     </div>
   )

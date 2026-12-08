@@ -1,4 +1,4 @@
-import { FONTS } from './model.js'
+import { asShown, FONTS } from './model.js'
 import { computeTotals, finalLabel, formatDate, formatMoney, formatNumber, lineTotal } from './money.js'
 
 /**
@@ -68,7 +68,8 @@ export function documentCss(branding) {
   `
 }
 
-export function letterheadHtml({ branding: b, assets }) {
+export function letterheadHtml({ data, branding: b, assets }) {
+  if (data.internal) return ''
   const contact = [b.phone && ltr(b.phone), b.email && ltr(b.email), b.address && `<span>${esc(b.address)}</span>`, b.taxId && `<span>עוסק מורשה ${ltr(b.taxId)}</span>`].filter(Boolean)
   return `<div class="letterhead">
     <div>
@@ -99,7 +100,8 @@ function rowsHtml(data) {
 }
 
 /** Everything under the letterhead. */
-export function bodyHtml({ number, data, branding, assets }) {
+export function bodyHtml(view) {
+  const { number, data, branding, assets } = asShown(view)
   const totals = computeTotals(data)
   const field = (label, value, isLtr = false, wide = false) =>
     value.trim() ? `<div${wide ? ' class="wide"' : ''}><span class="k">${label}</span><span class="v">${isLtr ? ltr(value) : esc(value)}</span></div>` : ''
@@ -149,13 +151,15 @@ export function footerText(branding) {
 }
 
 /** The whole document as one tall A4 sheet, for the screen. */
-export function screenHtml(view) {
+export function screenHtml(full) {
+  const view = asShown(full)
+  const foot = footerText(view.branding)
   return `<style>${documentCss(view.branding)}
     .page { width: 794px; min-height: 1123px; padding: 45px 53px 36px; background: #fff; box-sizing: border-box; display: flex; flex-direction: column; }
     .page .sheet { flex: 1; padding: 22px 0 30px; }
   </style>
   <div class="page">${letterheadHtml(view)}<div class="sheet">${bodyHtml(view)}</div>
-  <div class="pagefoot"><span>${esc(footerText(view.branding))}</span></div></div>`
+  ${foot ? `<div class="pagefoot"><span>${esc(foot)}</span></div>` : ''}</div>`
 }
 
 export function fileName(type, number, clientName, ext) {

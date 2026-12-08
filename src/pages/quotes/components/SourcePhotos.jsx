@@ -1,28 +1,24 @@
-import { useEffect, useState } from 'react'
-import { api, messageOf } from '../lib/client.js'
-import { useFiles } from '../lib/files.js'
-import { Modal, toast } from './ui.jsx'
+import { useState } from 'react'
+import { PhotoPane } from './PhotoPane.jsx'
+import { Modal } from './ui.jsx'
 
-export function SourcePhotos({ scanId, onClose }) {
-  const [pages, setPages] = useState([])
-  const files = useFiles(pages.map((p) => p.originalId))
-  useEffect(() => {
-    api(`/scans/${scanId}`).then(
-      (scan) => setPages(scan.pages),
-      (e) => toast(messageOf(e), { bad: true }),
-    )
-  }, [scanId])
+/** The photographed pages of a document that came from handwriting, one at a time, with zoom. */
+export function SourcePhotos({ pages, onClose }) {
+  const [open, setOpen] = useState(0)
+  const page = pages[open]
   return (
     <Modal title="צילום המקור" onClose={onClose} wide>
-      <div className="space-y-5">
-        {pages.map((p) => (
-          <figure key={p.pageNo}>
-            <figcaption className="mb-1 font-semibold">עמוד {p.pageNo}</figcaption>
-            <a href={files[p.originalId]} target="_blank" rel="noreferrer" title="פתיחה בגודל מלא">
-              <img src={files[p.originalId]} alt={`צילום עמוד ${p.pageNo}`} className="w-full rounded-lg border border-rule" />
-            </a>
-          </figure>
-        ))}
+      {pages.length > 1 && (
+        <div className="mb-3 flex flex-wrap gap-2">
+          {pages.map((p, i) => (
+            <button key={p.pageNo} type="button" aria-pressed={i === open} onClick={() => setOpen(i)} className={`min-h-11 rounded-lg border px-4 font-semibold ${i === open ? 'border-navy bg-navy text-white' : 'border-rule hover:border-navy'}`}>
+              עמוד {p.pageNo}
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="h-[68dvh]">
+        <PhotoPane pageNo={page.pageNo} originalId={page.originalId} enhancedId={page.enhancedId} />
       </div>
     </Modal>
   )

@@ -8,10 +8,10 @@ import { createHash, randomBytes, randomInt, scrypt, timingSafeEqual } from 'nod
 import { adminUser } from './_auth.js'
 import { env, QUOTA_STOP } from './finance/env.js'
 import { one, rpc, sb, storageUsage } from './finance/db.js'
-import { ApiError, ocrReady, readPage } from './quotes-ocr.js'
-import { BUILTIN_LOGO, checkBranding, checkDoc, checkSettings, DEFAULT_SETTINGS, DOC_TYPES, InvalidData } from '../src/pages/quotes/lib/model.js'
+import { ApiError, checkPage, ocrReady, readPage } from './quotes-ocr.js'
+import { asShown, BUILTIN_LOGO, checkBranding, checkDoc, checkName, checkSettings, DEFAULT_SETTINGS, DOC_TYPES, InvalidData } from '../src/pages/quotes/lib/model.js'
 import { computeTotals } from '../src/pages/quotes/lib/money.js'
-import { reconcilePage } from '../src/pages/quotes/lib/reconcile.js'
+import { reconcilePage, rowsToCheck } from '../src/pages/quotes/lib/reconcile.js'
 
 const BUCKET = 'quote-files'
 const MAX_PAGES = 20
@@ -23,11 +23,6 @@ const id = (v) => { if (!UUID.test(String(v))) throw missing('לא נמצא.'); 
 /* ---------- storage (service role) ---------- */
 const auth = () => ({ apikey: env.sbKey(), Authorization: `Bearer ${env.sbKey()}` })
 const storage = (path, init = {}) => fetch(`${env.sbUrl()}/storage/v1/${path}`, { ...init, headers: { ...auth(), ...init.headers } })
-async function fileBytes(fileId) {
-  const r = await storage(`object/${BUCKET}/${fileId}`)
-  if (!r.ok) throw missing('הצילום לא נמצא.')
-  return Buffer.from(await r.arrayBuffer())
-}
 async function removeFiles(ids) {
   if (!ids.length) return
   const r = await storage(`object/${BUCKET}`, { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prefixes: ids }) })
@@ -70,6 +65,22 @@ const save = async (docId, rev, data) => {
   return docResult(await rpc('quote_save', { p_id: docId, p_rev: rev, p_data: data, p_branding: null, p_total: computeTotals(data).total }))
 }
 const rebrand = async (docId, branding) => docResult(await rpc('quote_save', { p_id: docId, p_rev: null, p_data: null, p_branding: branding, p_total: null }))
+async function listDocuments(query) {
+  const limit = Math.min(300, Number.parseInt(query.get('limit'), 10) || 300)
+  const q = (query.get('q') || '').trim().slice(0, 100).toLowerCase()
+  const type = query.get('type'), from = day(query.get('from')), to = day(query.get('to'))
+  const path = `quote_documents?deleted_at=is.null&archived_at=${query.get('archived') === '1' ? 'not.is' : 'is'}.null`
+    + (Object.hasOwn(DOC_TYPES, type || '') ? `&type=eq.${type}` : '') + (from ? `&doc_date=gte.${from}` : '') + (to ? `&doc_date=lte.${to}` : '')
+    + '&select=id,type,number,status,client_name,subject,doc_date,total,updated_at,name:data->name,internal:data->internal&order=updated_at.desc,id'
+  // The search is a plain "contains" over the light rows, so no character typed in it has a special meaning.
+  const step = q ? 1000 : limit, found = []
+  for (let offset = 0; found.length < limit; offset += step) {
+    const rows = await sb(`${path}&limit=${step}&offset=${offset}`)
+    found.push(...rows.filter((r) => [r.name, r.client_name, r.subject, String(r.number)].some((v) => (v || '').toLowerCase().includes(q))))
+    if (rows.length < step) break
+  }
+  return found.slice(0, limit).map((r) => ({ id: r.id, type: r.type, number: r.number, status: r.status, name: r.name || '', internal: r.internal === true, clientName: r.client_name, subject: r.subject, date: r.doc_date, total: r.total, updatedAt: r.updated_at }))
+}
 const day = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(v || '') ? v : null)
 
 /* ---------- customer links ---------- */
@@ -111,12 +122,14 @@ async function sharedRoute(req, res, method, [token, action], body) {
   const open = link.permission === 'view' || (await unlocked(req, link))
   if (method === 'GET') {
     if (!open) return { locked: true }
-    return { permission: link.permission, type: doc.type, number: doc.number, rev: doc.rev, data: doc.data, branding: doc.branding, assets: await signedAssets(doc.branding) }
+    // what an internal document does not show is not sent to a view link either; whoever may edit needs the whole document
+    const { data: { name: _, ...data }, branding } = link.permission === 'view' ? asShown(doc) : doc
+    return { permission: link.permission, type: doc.type, number: doc.number, rev: doc.rev, data, branding, assets: await signedAssets(branding) }
   }
   if (method === 'PUT') {
     if (link.permission !== 'edit') throw new ApiError(403, 'הקישור הזה מיועד לצפייה בלבד.')
     if (!open) throw new ApiError(403, 'צריך להזין את קוד הגישה.')
-    return { rev: (await save(doc.id, body.rev, checkDoc(body.data))).rev }
+    return { rev: (await save(doc.id, body.rev, checkDoc({ ...body.data, name: doc.data.name }))).rev }
   }
   throw new ApiError(405, 'הפעולה אינה נתמכת.')
 }
@@ -131,8 +144,8 @@ async function getScan(scanId) {
 async function scanRoute(method, [scanId, part, pageNo, action], body) {
   if (!scanId) {
     if (method === 'GET') {
-      const rows = await sb('quote_scans?document_id=is.null&select=id,created_at,quote_scan_pages(page_no)&order=created_at.desc&limit=20')
-      return { ocrReady: ocrReady(), open: rows.filter((s) => s.quote_scan_pages.length).map((s) => ({ id: s.id, createdAt: s.created_at, pages: s.quote_scan_pages.length })) }
+      const rows = await sb('quote_scans?document_id=is.null&select=*,quote_scan_pages(page_no)&order=created_at.desc&limit=20')
+      return { ocrReady: ocrReady(), open: rows.filter((s) => s.quote_scan_pages.length).map((s) => ({ id: s.id, name: s.name || '', createdAt: s.created_at, pages: s.quote_scan_pages.length })) }
     }
     if (method === 'POST') {
       // the project is on the free plan (1 GB): stop at the same mark as the finance system
@@ -153,8 +166,27 @@ async function scanRoute(method, [scanId, part, pageNo, action], body) {
       return { ok: true }
     }
   }
+  if (!part && method === 'PATCH') {
+    if (!(await sb(`quote_scans?id=eq.${scanId}`, { method: 'PATCH', body: { name: checkName(body.name) } })).length) throw missing('הסריקה לא נמצאה.')
+    return { ok: true }
+  }
   if (method !== 'POST') throw new ApiError(405, 'הפעולה אינה נתמכת.')
-  if (part === 'approve') return create(docType(body.type), checkDoc(body.data), (await getSettings()).branding, scanId)
+  if (part === 'approve') {
+    const data = checkDoc({ ...body.data, name: (await one(`quote_scans?id=eq.${scanId}&select=*`))?.name || '' })
+    const doc = await create(docType(body.type), data, (await getSettings()).branding, scanId)
+    // What was approved against the photo, so the editor can say when the document no longer matches the handwriting.
+    const written = Number.isFinite(body.written) ? body.written : null
+    const first = await one(`quote_scan_pages?scan_id=eq.${scanId}&select=page_no,review&order=page_no&limit=1`)
+    const checked = { written, lines: data.lines.map(({ id: lineId, text, qty, price }) => ({ id: lineId, text: text.slice(0, 80), qty, price })) }
+    if (first) await sb(`quote_scan_pages?scan_id=eq.${scanId}&page_no=eq.${first.page_no}`, { method: 'PATCH', body: { review: { ...first.review, checked } } }).catch((e) => console.error('quotes checked', e.message))
+    return doc
+  }
+  // Reading the handwriting again from the start. The photos stay; the old readings go.
+  if (part === 'reread') {
+    if ((await getScan(scanId)).documentId) throw new ApiError(409, 'מהסריקה הזו כבר נוצר מסמך.')
+    await sb(`quote_scan_pages?scan_id=eq.${scanId}`, { method: 'PATCH', body: { reading_a: null, reading_b: null, review: null } })
+    return { ok: true }
+  }
   if (part !== 'pages') throw missing('לא נמצא.')
   if (!pageNo) {
     const files = [id(body.originalId), id(body.enhancedId)]
@@ -168,21 +200,24 @@ async function scanRoute(method, [scanId, part, pageNo, action], body) {
   const key = `quote_scan_pages?scan_id=eq.${scanId}&page_no=eq.${pageNo}`
   const page = await one(`${key}&select=*`)
   if (!page) throw missing('העמוד לא נמצא.')
-  /* Every page is read twice, each reading in its own call (a call has 60 seconds). Then the two are compared. */
-  if (action === 'read') {
+  /* Every page is read twice and then looked at again row by row, each in its own call (a call has 60 seconds). Then all are compared. */
+  const readings = [page.reading_a, page.reading_b].filter(Boolean)
+  if (action === 'read' || action === 'check') {
     const column = body.slot === 1 ? 'reading_b' : 'reading_a'
-    if (page.review || page[column]) return { ok: true }
-    const strips = Array.isArray(body.strips) ? body.strips : []
-    if (strips.length > 4 || strips.some((s) => typeof s !== 'string' || !s.startsWith('/9j/') || !/^[A-Za-z0-9+/]+=*$/.test(s))) throw new ApiError(400, 'הבקשה אינה תקינה.')
-    const reading = await readPage({ original: (await fileBytes(page.original_id)).toString('base64'), strips, slot: body.slot === 1 ? 1 : 0, quick: body.quick === true })
-    await sb(key, { method: 'PATCH', body: { [column]: reading } })
+    if (page.review || (action === 'read' ? page[column] : !readings.length || readings[0].look)) return { ok: true }
+    const images = Array.isArray(body.images) ? body.images : []
+    if (images.length < 2 || images.length > 5 || images.some((s) => typeof s !== 'string' || !s.startsWith('/9j/') || !/^[A-Za-z0-9+/]+=*$/.test(s))) throw new ApiError(400, 'הבקשה אינה תקינה.')
+    const ask = { images, quick: body.quick === true }
+    const change = action === 'check'
+      ? { [page.reading_a ? 'reading_a' : 'reading_b']: { ...readings[0], look: await checkPage({ ...ask, rows: rowsToCheck(readings) }) } }
+      : { [column]: await readPage({ ...ask, slot: body.slot === 1 ? 1 : 0 }) }
+    await sb(key, { method: 'PATCH', body: change })
     return { ok: true }
   }
   if (action === 'review') {
     if (page.review) return page.review
-    const readings = [page.reading_a, page.reading_b].filter(Boolean)
     if (!readings.length) throw new ApiError(409, 'העמוד עוד לא נקרא.')
-    const review = reconcilePage(readings)
+    const review = reconcilePage(readings, readings[0].look)
     await sb(key, { method: 'PATCH', body: { review } })
     return review
   }
@@ -217,11 +252,7 @@ async function staffRoute(method, [area, docId, part, partId], query, body) {
   if (area !== 'documents') throw missing('לא נמצא.')
   if (!docId) {
     if (method === 'GET') {
-      const rows = await rpc('quote_list', {
-        p_q: (query.get('q') || '').trim().slice(0, 100), p_type: query.get('type') || null, p_from: day(query.get('from')), p_to: day(query.get('to')),
-        p_archived: query.get('archived') === '1', p_limit: Math.min(300, Number.parseInt(query.get('limit'), 10) || 300),
-      })
-      return rows.map((r) => ({ id: r.id, type: r.type, number: r.number, status: r.status, archived: r.archived, clientName: r.client_name, subject: r.subject, date: r.doc_date, total: r.total, updatedAt: r.updated_at }))
+      return listDocuments(query)
     }
     if (method === 'POST') return create(docType(body.type), checkDoc(body.data), (await getSettings()).branding)
     throw new ApiError(405, 'הפעולה אינה נתמכת.')
@@ -231,6 +262,10 @@ async function staffRoute(method, [area, docId, part, partId], query, body) {
     if (method === 'GET') return getDocument(docId)
     if (method === 'PUT') return save(docId, body.rev, checkDoc(body.data))
     if (method === 'PATCH') {
+      if (typeof body.name === 'string') {
+        const doc = await getDocument(docId)
+        return save(docId, doc.rev, checkDoc({ ...doc.data, name: body.name }))
+      }
       if (body.refreshBranding === true) return rebrand(docId, (await getSettings()).branding)
       if (body.branding) {
         const branding = checkBranding(body.branding)
@@ -248,7 +283,7 @@ async function staffRoute(method, [area, docId, part, partId], query, body) {
   }
   if (part === 'copy' && method === 'POST') {
     const doc = await getDocument(docId)
-    return create(doc.type, { ...doc.data, date: new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(new Date()) }, doc.branding)
+    return create(doc.type, { ...doc.data, name: doc.data.name ? `${doc.data.name} (עותק)`.slice(0, 120) : '', date: new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(new Date()) }, doc.branding)
   }
   if (part === 'versions') {
     if (method === 'GET') {

@@ -1,0 +1,3 @@
+{"name": "תכנון בית פרטי (מוזיקה)", "duration": 38.55, "music": {"quiet": true, "bpm": 92},
+ "scenes": [{"start": 0, "end": 33.4, "shots": [{"len": 1}], "effects": []},
+            {"start": 33.4, "end": 38.55, "shots": [{"len": 1}], "effects": [{"type": "endcard", "at": 0}]}]}

@@ -1,0 +1,167 @@
+import { FONTS } from './model.js'
+import { computeTotals, finalLabel, formatDate, formatMoney, formatNumber, lineTotal } from './money.js'
+
+/**
+ * The one template for the document. The live preview, the customer's link and the PDF all use it,
+ * so what is seen on screen is what gets printed.
+ */
+
+const ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
+const esc = (s) => s.replace(/[&<>"']/g, (c) => ENTITIES[c])
+const multiline = (s) => esc(s.trim()).replace(/\r?\n/g, '<br>')
+const ltr = (s) => `<bdi dir="ltr" class="num">${esc(s)}</bdi>`
+
+function image(id, assets, className, alt) {
+  const src = id ? assets[id] : undefined
+  return src ? `<img class="${className}" src="${esc(src)}" alt="${esc(alt)}">` : ''
+}
+
+export function documentCss(branding) {
+  const family = `"${FONTS[branding.font].family}", "Arial Hebrew", Arial, sans-serif`
+  return `
+  .sheet, .letterhead, .pagefoot { font-family: ${family}; direction: rtl; text-align: right; color: #1d2330;
+    --p: ${branding.primaryColor}; --a: ${branding.accentColor}; --rule: #dfe3ea; --soft: #5b6475;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact; box-sizing: border-box; }
+  .sheet *, .letterhead *, .pagefoot * { box-sizing: border-box; }
+  .sheet { font-size: 13.5px; line-height: 1.5; }
+  .sheet .num, .letterhead .num { unicode-bidi: isolate; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .letterhead { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px;
+    padding-bottom: 12px; border-bottom: 2px solid var(--p); width: 100%; }
+  .letterhead .name { font-size: 25px; font-weight: 700; line-height: 1.2; color: var(--p); }
+  .letterhead .tagline { font-size: 13px; color: #1d2330; margin-top: 2px; }
+  .letterhead .contact { font-size: 11.5px; color: var(--soft); margin-top: 6px; display: flex; flex-wrap: wrap; gap: 2px 14px; }
+  .letterhead .logo { height: 92px; max-width: 220px; object-fit: contain; object-position: left bottom; display: block; flex: none; }
+  .sheet .titlebar { display: flex; justify-content: space-between; align-items: baseline; gap: 24px; margin: 0 0 16px; }
+  .sheet h1 { font-size: 24px; line-height: 1.25; font-weight: 700; color: var(--p); margin: 0; overflow-wrap: anywhere; }
+  .sheet .meta { display: flex; gap: 20px; font-size: 13px; color: var(--soft); white-space: nowrap; }
+  .sheet .meta b { color: #1d2330; font-weight: 600; }
+  .sheet .client { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 28px; margin-bottom: 20px; }
+  .sheet .client div { display: flex; gap: 8px; min-width: 0; }
+  .sheet .client .wide { grid-column: 1 / -1; }
+  .sheet .client .k { color: var(--soft); flex: none; }
+  .sheet .client .v { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+  .sheet table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  .sheet thead { display: table-header-group; }
+  .sheet tr { break-inside: avoid; page-break-inside: avoid; }
+  .sheet th { font-size: 12px; font-weight: 600; color: var(--p); background: color-mix(in srgb, var(--p) 7%, white);
+    padding: 8px 10px; text-align: right; border-bottom: 1px solid var(--p); }
+  .sheet td { padding: 8px 10px; border-bottom: 1px solid var(--rule); vertical-align: top; overflow-wrap: anywhere; }
+  .sheet th.n, .sheet td.n { text-align: left; }
+  .sheet th.q, .sheet td.q { text-align: center; }
+  .sheet td.total { font-weight: 600; }
+  .sheet tr.group { break-after: avoid; page-break-after: avoid; }
+  .sheet tr.group td { font-weight: 700; color: var(--p); padding-top: 16px; border-bottom-color: color-mix(in srgb, var(--p) 45%, white); }
+  .sheet tr.note td { color: var(--soft); }
+  .sheet .empty td { color: var(--soft); text-align: center; padding: 28px; }
+  .sheet .sums { width: 330px; margin: 18px auto 0 0; break-inside: avoid; }
+  .sheet .sums div { display: flex; justify-content: space-between; gap: 16px; padding: 6px 14px; }
+  .sheet .sums .final { background: var(--p); color: #fff; font-weight: 700; font-size: 16px; padding: 12px 14px; margin-top: 6px; border-radius: 4px; }
+  .sheet .text { margin-top: 22px; break-inside: avoid; }
+  .sheet .text h2 { font-size: 13.5px; font-weight: 700; color: var(--p); margin: 0 0 4px; }
+  .sheet .text p { margin: 0; overflow-wrap: anywhere; }
+  .sheet .signs { display: grid; grid-template-columns: 1fr 1fr; gap: 64px; margin-top: 34px; break-inside: avoid; }
+  .sheet .sign .space { height: 74px; display: flex; align-items: flex-end; gap: 12px; }
+  .sheet .sign img { max-height: 72px; max-width: 46%; object-fit: contain; }
+  .sheet .sign .label { border-top: 1px solid #1d2330; padding-top: 5px; font-size: 12px; color: var(--soft); }
+  .pagefoot { width: 100%; display: flex; justify-content: space-between; gap: 24px; font-size: 10.5px; color: var(--soft);
+    border-top: 1px solid var(--rule); padding-top: 7px; }
+  `
+}
+
+export function letterheadHtml({ branding: b, assets }) {
+  const contact = [b.phone && ltr(b.phone), b.email && ltr(b.email), b.address && `<span>${esc(b.address)}</span>`, b.taxId && `<span>עוסק מורשה ${ltr(b.taxId)}</span>`].filter(Boolean)
+  return `<div class="letterhead">
+    <div>
+      <div class="name">${esc(b.businessName)}</div>
+      ${b.tagline ? `<div class="tagline">${esc(b.tagline)}</div>` : ''}
+      ${contact.length ? `<div class="contact">${contact.join('')}</div>` : ''}
+    </div>
+    ${image(b.logoId, assets, 'logo', b.businessName)}
+  </div>`
+}
+
+function rowsHtml(data) {
+  const rows = data.lines.filter((l) => l.text.trim() || l.price !== null)
+  if (!rows.length) return `<tr class="empty"><td colspan="4">כאן יופיע פירוט העבודות</td></tr>`
+  return rows
+    .map((line) => {
+      if (line.kind === 'heading') return `<tr class="group"><td colspan="4">${multiline(line.text)}</td></tr>`
+      if (line.kind === 'note') return `<tr class="note"><td colspan="4">${multiline(line.text)}</td></tr>`
+      const total = lineTotal(line)
+      return `<tr>
+        <td>${multiline(line.text)}</td>
+        <td class="q">${line.qty === null ? '' : ltr(formatNumber(line.qty, 3))}</td>
+        <td class="n">${line.price === null ? '' : ltr(formatMoney(line.price))}</td>
+        <td class="n total">${total === null ? '' : ltr(formatMoney(total))}</td>
+      </tr>`
+    })
+    .join('')
+}
+
+/** Everything under the letterhead. */
+export function bodyHtml({ number, data, branding, assets }) {
+  const totals = computeTotals(data)
+  const field = (label, value, isLtr = false, wide = false) =>
+    value.trim() ? `<div${wide ? ' class="wide"' : ''}><span class="k">${label}</span><span class="v">${isLtr ? ltr(value) : esc(value)}</span></div>` : ''
+  const block = (title, value) => (value.trim() ? `<div class="text"><h2>${title}</h2><p>${multiline(value)}</p></div>` : '')
+  const sign = `<div class="signs">
+      <div class="sign"><div class="space">${image(branding.signatureId, assets, '', 'חתימה')}${image(branding.stampId, assets, '', 'חותמת')}</div>
+        <div class="label">${esc(branding.businessName)}</div></div>
+      <div class="sign"><div class="space"></div><div class="label">חתימת הלקוח ותאריך</div></div>
+    </div>`
+  return `
+    <div class="titlebar">
+      <h1>${esc(data.title)}</h1>
+      <div class="meta">${number === null ? '' : `<span>מספר <b>${ltr(String(number))}</b></span>`}<span>תאריך <b>${ltr(formatDate(data.date))}</b></span></div>
+    </div>
+    <div class="client">
+      ${field('לכבוד', data.clientName)}
+      ${field('טלפון', data.clientPhone, true)}
+      ${field('כתובת הפרויקט', data.projectAddress, false, true)}
+      ${field('הנדון', data.subject, false, true)}
+    </div>
+    <table>
+      <colgroup><col><col style="width:64px"><col style="width:112px"><col style="width:120px"></colgroup>
+      <thead><tr><th>תיאור העבודה</th><th class="q">כמות</th><th class="n">מחיר ליחידה</th><th class="n">סה"כ</th></tr></thead>
+      <tbody>${rowsHtml(data)}</tbody>
+    </table>
+    <div class="sums">
+      ${
+        data.vatMode === 'add'
+          ? `<div><span>סה"כ לפני מע"מ</span>${ltr(formatMoney(totals.subtotal))}</div>
+             <div><span>מע"מ ${ltr(`${formatNumber(data.vatRate)}%`)}</span>${ltr(formatMoney(totals.vat))}</div>`
+          : ''
+      }
+      <div class="final"><span>${finalLabel(data.vatMode)}</span>${ltr(formatMoney(totals.total))}</div>
+    </div>
+    ${block('הערות', data.notes)}
+    ${block('תנאי תשלום', data.paymentTerms)}
+    ${data.showSignature ? sign : ''}`
+}
+
+/** The foot of one printed page. */
+export function footerHtml(branding, page, pages) {
+  return `<div class="pagefoot"><span>${esc(footerText(branding))}</span><span>עמוד ${ltr(String(page))} מתוך ${ltr(String(pages))}</span></div>`
+}
+
+export function footerText(branding) {
+  return branding.footerText.trim() || [branding.businessName, branding.tagline].filter(Boolean).join(' · ')
+}
+
+/** The whole document as one tall A4 sheet, for the screen. */
+export function screenHtml(view) {
+  return `<style>${documentCss(view.branding)}
+    .page { width: 794px; min-height: 1123px; padding: 45px 53px 36px; background: #fff; box-sizing: border-box; display: flex; flex-direction: column; }
+    .page .sheet { flex: 1; padding: 22px 0 30px; }
+  </style>
+  <div class="page">${letterheadHtml(view)}<div class="sheet">${bodyHtml(view)}</div>
+  <div class="pagefoot"><span>${esc(footerText(view.branding))}</span></div></div>`
+}
+
+export function fileName(type, number, clientName, ext) {
+  const clean = [type, String(number), clientName].filter(Boolean).join(' ')
+  return `${clean
+    .replace(/[\\/:*?"<>|\u0000-\u001f]/g, '')
+    .trim()
+    .slice(0, 120)}.${ext}`
+}

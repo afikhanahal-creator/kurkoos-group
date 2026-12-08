@@ -207,6 +207,18 @@
       "destination": "/finance-app"
     },
     {
+      "source": "/admin/quotes",
+      "destination": "/quotes-app"
+    },
+    {
+      "source": "/admin/quotes/:path*",
+      "destination": "/quotes-app"
+    },
+    {
+      "source": "/q/:token",
+      "destination": "/quotes-app"
+    },
+    {
       "source": "/((?!api/|assets/).*)",
       "destination": "/app-shell"
     }
@@ -319,6 +331,40 @@
         {
           "key": "X-Robots-Tag",
           "value": "noindex, nofollow, noarchive"
+        }
+      ]
+    },
+    {
+      "source": "/quotes-app(.html)?",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow, noarchive"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        }
+      ]
+    },
+    {
+      "source": "/q/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow, noarchive"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
         }
       ]
     },

@@ -1,0 +1,149 @@
+/**
+ * Document types. To add invoices, receipts, work orders etc. later, add an entry here:
+ * numbering, lists, filters, the editor and the exports all read from this table.
+ */
+export const DOC_TYPES = {
+  quote: { label: 'הצעת מחיר', plural: 'הצעות מחיר', newLabel: 'הצעת מחיר חדשה', firstNumber: 1001 },
+  work_account: { label: 'חשבון עבודה', plural: 'חשבונות עבודה', newLabel: 'חשבון עבודה חדש', firstNumber: 5001 },
+}
+
+export const FONTS = {
+  plex: { label: 'פלקס – נקי ומודרני', family: 'IBM Plex Sans Hebrew', file: 'ibm-plex-sans-hebrew', word: 'Arial' },
+  heebo: { label: 'חיבו – עגול וברור', family: 'Heebo', file: 'heebo', word: 'Arial' },
+  assistant: { label: 'אסיסטנט – קליל', family: 'Assistant', file: 'assistant', word: 'Arial' },
+  frank: { label: 'פרנק רוהל – קלאסי', family: 'Frank Ruhl Libre', file: 'frank-ruhl-libre', word: 'David' },
+}
+
+/* ---------- checking what is saved (the server runs these on every save) ----------
+   Each check returns a clean copy with only the known fields, or throws InvalidData. */
+export class InvalidData extends Error {}
+const bad = () => { throw new InvalidData('חלק מהפרטים אינם תקינים.') }
+const text = (max) => (v) => (typeof v === 'string' && v.length <= max ? v : bad())
+const number = (min, max) => (v) => (typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max ? v : bad())
+const oneOf = (...list) => (v) => (list.includes(v) ? v : bad())
+const match = (re) => (v) => (typeof v === 'string' && re.test(v) ? v : bad())
+const orNull = (check) => (v) => (v === null ? null : check(v))
+const list = (check, max) => (v) => (Array.isArray(v) && v.length <= max ? v.map(check) : bad())
+const shape = (fields) => (v) => (v && typeof v === 'object' ? Object.fromEntries(Object.entries(fields).map(([k, check]) => [k, check(v[k])])) : bad())
+const realDate = (v) => {
+  const d = new Date(`${match(/^\d{4}-\d{2}-\d{2}$/)(v)}T00:00:00Z`)
+  return !Number.isNaN(d.getTime()) && d.toISOString().startsWith(v) ? v : bad()
+}
+
+const checkLine = shape({
+  id: match(/^.{1,40}$/),
+  /** item = priced work, heading = group title, note = free text without a price */
+  kind: oneOf('item', 'heading', 'note'),
+  text: text(2000),
+  /** null = no quantity was written; the price is then for the whole job */
+  qty: orNull(number(0, 1_000_000)),
+  price: orNull(number(-99_999_999, 99_999_999)),
+})
+
+/**
+ * add    – VAT is added to the total
+ * before – prices are before VAT; VAT is not calculated, and the document says so
+ * none   – the document does not mention VAT
+ */
+const vatMode = oneOf('add', 'before', 'none')
+
+export const checkDoc = shape({
+  title: text(120),
+  date: realDate,
+  clientName: text(160),
+  clientPhone: text(40),
+  projectAddress: text(240),
+  subject: text(240),
+  lines: list(checkLine, 400),
+  vatMode,
+  vatRate: number(0, 100),
+  notes: text(4000),
+  paymentTerms: text(4000),
+  showSignature: oneOf(true, false),
+})
+
+const color = match(/^#[0-9a-fA-F]{6}$/)
+const fileId = orNull(match(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/))
+
+export const checkBranding = shape({
+  businessName: text(120),
+  tagline: text(160),
+  phone: text(40),
+  email: text(160),
+  address: text(240),
+  taxId: text(40),
+  footerText: text(240),
+  primaryColor: color,
+  accentColor: color,
+  font: oneOf(...Object.keys(FONTS)),
+  logoId: fileId,
+  signatureId: fileId,
+  stampId: fileId,
+})
+
+export const checkSettings = shape({
+  branding: checkBranding,
+  defaultTitle: text(120),
+  paymentTerms: text(4000),
+  vatMode,
+  vatRate: number(0, 100),
+})
+
+/** The logo that comes with the system: a file of the site, not of the pictures bucket. */
+export const BUILTIN_LOGO = '00000000-0000-4000-8000-000000000001'
+export const BUILTIN_LOGO_URL = '/quotes/hyw-logo.png'
+
+export const DEFAULT_SETTINGS = {
+  branding: {
+    businessName: "חאג' יחיא ואליד",
+    tagline: 'תכנון וביצוע עבודות חשמל',
+    phone: '052-2593675',
+    email: 'waled.hajyahia@123gmail.com',
+    address: '',
+    taxId: '',
+    footerText: '',
+    primaryColor: '#16244d',
+    accentColor: '#1f6aa5',
+    font: 'plex',
+    logoId: BUILTIN_LOGO,
+    signatureId: null,
+    stampId: null,
+  },
+  defaultTitle: 'הצעת מחיר',
+  paymentTerms: '',
+  vatMode: 'before',
+  vatRate: 18,
+}
+
+export const GROUP_SUGGESTIONS = ['עבודות חשמל', 'הכנות לתשתיות', 'לוח חשמל', 'נקודות חשמל', 'תאורה', 'חומרים ואביזרים']
+
+export function newId() {
+  // crypto.randomUUID is missing on plain-http pages opened from a phone on the local network.
+  const bytes = crypto.getRandomValues(new Uint8Array(10))
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
+}
+
+export function newLine(kind, text = '') {
+  return { id: newId(), kind, text, qty: kind === 'item' ? 1 : null, price: null }
+}
+
+export function todayIso() {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(new Date())
+}
+
+export function blankDoc(settings, type) {
+  return {
+    title: type === 'quote' ? settings.defaultTitle || DOC_TYPES.quote.label : DOC_TYPES[type].label,
+    date: todayIso(),
+    clientName: '',
+    clientPhone: '',
+    projectAddress: '',
+    subject: '',
+    lines: [newLine('item')],
+    vatMode: settings.vatMode,
+    vatRate: settings.vatRate,
+    notes: '',
+    paymentTerms: settings.paymentTerms,
+    showSignature: true,
+  }
+}

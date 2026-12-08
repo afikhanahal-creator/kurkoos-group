@@ -1,17 +1,20 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import tailwindcss from '@tailwindcss/vite'
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react()],
+  /* tailwindcss: only for the quotes system's stylesheet (src/pages/quotes/quotes.css, the one file that imports it) */
+  plugins: [react(), tailwindcss()],
   server: {
     port: 5173,
     open: true,
   },
   build: {
     rollupOptions: {
-      /* two pages: the public site, and the finance system (finance-app.html), which loads none of the site's code */
-      input: { main: 'index.html', finance: 'finance-app.html' },
+      /* three pages: the public site, the finance system (finance-app.html) and the quotes system (quotes-app.html);
+         the last two load none of the site's code */
+      input: { main: 'index.html', finance: 'finance-app.html', quotes: 'quotes-app.html' },
       output: {
         /* קוד-ספליטינג מפורש:
            - ספריות-ליבה משותפות (React/Router, framer-motion, Supabase) יוצאות

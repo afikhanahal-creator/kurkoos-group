@@ -1,7 +1,8 @@
 {
   "functions": {
     "api/[fn].js": {
-      "maxDuration": 60
+      "maxDuration": 60,
+      "includeFiles": "public/quotes/fonts/**"
     }
   },
   "$schema": "https://openapi.vercel.sh/vercel.json",
@@ -199,6 +200,18 @@
       "destination": "/api/sitemap?part=images"
     },
     {
+      "source": "/admin/quotes",
+      "destination": "/quotes-app"
+    },
+    {
+      "source": "/admin/quotes/:path*",
+      "destination": "/quotes-app"
+    },
+    {
+      "source": "/q/:token",
+      "destination": "/quotes-app"
+    },
+    {
       "source": "/admin/finance",
       "destination": "/finance-app"
     },
@@ -306,6 +319,36 @@
         {
           "key": "X-Robots-Tag",
           "value": "noindex"
+        }
+      ]
+    },
+    {
+      "source": "/quotes-app(.html)?",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow, noarchive"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        }
+      ]
+    },
+    {
+      "source": "/q/:token",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow, noarchive"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
         }
       ]
     },

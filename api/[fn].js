@@ -17,6 +17,7 @@
 //   GET  /api/status         (מנוע התוכן: אילו שירותים מחוברים, בלי סודות)
 //   POST /api/finance       (מערכת החשבוניות: Gmail, סריקה, קריאת חשבוניות ע"י Claude)
 //   GET  /api/finance-oauth (חזרה מחלון ההרשאה של Google)
+//   GET/POST /api/quotes     (הצעות מחיר וחשבונות עבודה, /admin/quotes; קישורי לקוח /q/<token>)
 //   GET  /api/sitemap        (וגם /sitemap.xml דרך rewrite)
 //   GET  /api/indexnow       (cron יומי, מודיע ל-Bing על עמודים חדשים)
 //
@@ -44,6 +45,7 @@ const ROUTES = {
   'finance-oauth': () => import('../server/finance.js'),
   'finance-whatsapp': () => import('../server/finance.js'),
   'finance-drive-hook': () => import('../server/finance.js'),
+  quotes: () => import('../server/quotes.js'),
 }
 
 /* שם המטפל מגיע מהסגמנט הדינמי של הנתיב. יש גיבוי לקריאה מתוך
@@ -62,6 +64,8 @@ export function resolveRoute(req) {
    Supabase account, and the site's handlers trust any signed-in user. They are kept to /api/finance.
    Public routes (lead form, newsletter, sitemap) and cron calls are not affected. */
 const FINANCE_ONLY_OK = new Set(['finance', 'finance-oauth', 'finance-whatsapp', 'finance-drive-hook', 'notify-lead', 'newsletter-subscribe', 'sitemap', 'indexnow'])
+/* /api/quotes is not on the list: its staff actions check site_staff themselves (server/_auth.js), and its customer actions
+   (a share link) carry no user token, so financeOnly() never stops them. */
 async function financeOnly(req) {
   const auth = String(req.headers?.authorization || '')
   const token = auth.replace(/^Bearer\s+/i, '').trim()

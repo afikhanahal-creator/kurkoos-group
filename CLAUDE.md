@@ -54,6 +54,18 @@ every hour around each month change, the year change and both DST days; it runs 
 Tax rules (VAT rate, allocation threshold, ceilings) live only in `src/pages/finance/taxRules.js`, as dated versions with a source: a change in the law is a new
 version, never an edit of an old one, and never from a news article (`docs/finance/TAX-RULES.md`). Run `node scripts/finance-tax-tests.mjs` after touching them.
 
+## Quotes and work accounts (/admin/quotes)
+
+Merged from the HYW Smart Quote app (2026-12-08). Its own page like the finance system: `quotes-app.html` → `src/quotes-main.jsx` →
+`src/pages/quotes` (Tailwind, scoped to that folder by `quotes.css`), served for `/admin/quotes/*` and for customer links `/q/<token>`.
+Server: `server/quotes.js` (+ `server/quotes/`), one route in `api/[fn].js`. Tables: `supabase/quotes.sql`, service role only; every
+step that must happen together (a number and its document, a save with its revision check, a scan and its document) is one SQL
+function there. Rules: amounts are summed in whole agorot (`lib/money.js`); the VAT rate comes only from `legalVatRate()` (the
+finance tax rules), never a typed number; photos are cleaned in the browser (`lib/images.js`), never with a native library on the
+server; each page is read by two engines in two requests (60 s each) and compared (`lib/reconcile.js`), and nothing read is ever
+changed to make the arithmetic work. The PDF comes from Chromium (`server/quotes/pdf.js`, `@sparticuz/chromium-min` downloads its pack
+on a cold start), and the Word file is made in the browser. Run `node scripts/quotes-tests.mjs` after touching `lib/`.
+
 ## Who may change the site (site_staff)
 
 Sign-up is closed (2026-11-18), and a signed-in account is not an admin by itself. Only accounts in `public.site_staff` can

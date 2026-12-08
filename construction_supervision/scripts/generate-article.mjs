@@ -34,9 +34,12 @@ const today = new Date().toISOString().slice(0, 10)
 const calendar = readFileSync(join(__dir, '..', 'content-calendar.md'), 'utf8')
 
 const client = new Anthropic()
+/* Opus 5.5: newer and a fifth cheaper than Opus 4.8. Its thinking is always on and counts toward max_tokens, so the
+   ceiling is higher; effort "low" keeps the thinking short (a weekly article does not need deep reasoning). */
 const msg = await client.messages.create({
-  model: 'claude-opus-4-8',
-  max_tokens: 6000,
+  model: 'claude-opus-5-5',
+  max_tokens: 12000,
+  output_config: { effort: 'low' },
   system: SYSTEM,
   messages: [{
     role: 'user',
@@ -50,6 +53,9 @@ const msg = await client.messages.create({
   }],
 })
 
+const u = msg.usage || {}
+console.log(`שימוש: ${u.input_tokens || 0} טוקנים נכנסים, ${u.output_tokens || 0} יוצאים, כ-$${(((u.input_tokens || 0) * 4 + (u.output_tokens || 0) * 20) / 1e6).toFixed(3)}`)
+if (msg.stop_reason === 'max_tokens') { console.error('הכתבה נקטעה באמצע (max_tokens). לא נשמרת.'); process.exit(1) }
 const text = (msg.content.find((b) => b.type === 'text') || {}).text || ''
 let mdx = text.replace(/\r\n/g, '\n').trim()
 mdx = mdx.replace(/^```[^\n]*\n/, '').replace(/\n?```\s*$/, '').trim()
@@ -101,7 +107,7 @@ if (!outPath.startsWith(contentDir + '/')) throw new Error(`Path traversal detec
 /* לפני שמירה: לא כפילות של כתבה קיימת באף טור (scripts/article-guard.mjs). */
 await guardOrRetry({
   client,
-  model: 'claude-opus-4-8',
+  model: 'claude-haiku-5-5', // a yes/no check: the small model is a fortieth of the price and enough for it
   root,
   candidate: { title: obj.title, focusKeyword: obj.focusKeyword, slug: obj.slug, excerpt: obj.excerpt },
   scriptPath: fileURLToPath(import.meta.url),

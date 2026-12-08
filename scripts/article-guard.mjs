@@ -83,7 +83,9 @@ export async function intentDuplicate(client, model, candidate, articles) {
   try {
     const msg = await client.messages.create({
       model,
-      max_tokens: 300,
+      // the small model thinks by default and the thinking counts here: room for it, and low effort to keep it short
+      max_tokens: 1500,
+      output_config: { effort: 'low' },
       messages: [{
         role: 'user',
         content:

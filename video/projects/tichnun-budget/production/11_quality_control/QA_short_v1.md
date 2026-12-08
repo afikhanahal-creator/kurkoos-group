@@ -22,3 +22,10 @@ P10 PASS (מאופק), P11 PASS חלקי (עותקים בשוטים 6–7, מו�
 
 סאונד: מוזיקה שקטה עם הנמכה מתחת לקול, בלי צלילי מעבר. -13.9 LUFS, שיא -1.5 dBFS, `vo_noise.py check`: none.
 טקסטים: כולם מהקריינות, חוץ משם המדריך וכתובת האתר בכרטיס ההנעה לפעולה (מהאתר עצמו).
+
+## v3 (2026-12-08): Shlomi Kurkoos as the lead character
+- New H3 Max clip (Canva VAHdI13K0mM, media/ai/canva_h3max_founder.mp4), presenter = the approved animated character of Shlomi (media/ref/shlomi_pixar_ref.jpg, cropped from the owner's post, no text).
+- Replaced: "check" (Shlomi with the couple over the budget), "team" (architect, Shlomi, consultant), the plans insert (Shlomi squares the drawings and closes the binder), the last shot (Shlomi and the couple at the finished villa, under the guide card and the close).
+- Titles of the check and plans shots moved down (y 900/940) to keep his face clear; guide card moved to y 1050.
+- Identity: same face, hair, glasses, blazer in all four shots; one of him per frame. PASS.
+- Audio unchanged from v2: vo_noise check "none", -13.9 LUFS.

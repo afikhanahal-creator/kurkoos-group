@@ -27,11 +27,11 @@ const SHOTS = [
   { t0: cut(K.martef), t1: cut(K.kol), dir: 'model', n: 144, from: [.5, .55, 1.0], to: [.5, .55, 1.06] },     // the model: basement, levels, glass, pool
   { t0: cut(K.kol), t1: cut(K.aval), dir: 'site_frame_pan', n: 252, at: 2.0, from: [.5, .5, 1.0], to: [.5, .5, 1.04] }, // real concrete and steel
   { t0: cut(K.aval), t1: cut(K.derech), dir: 'decide', n: 101, from: [.5, .55, 1.12], to: [.5, .58, 1.2] },  // the architect circles the basement
-  { t0: cut(K.derech), t1: cut(K.leteam), dir: 'check', n: 101, from: [.36, .5, 1.36], to: [.37, .48, 1.44] }, // the engineer goes over the budget with the couple
-  { t0: cut(K.leteam), t1: cut(K.lehachin), dir: 'team', n: 82, from: [.36, .25, 1.6], to: [.56, .25, 1.6], floor: true }, // architect, engineer, consultant: one table
-  { t0: cut(K.lehachin), t1: cut(K.lifnei2), dir: 'decide', n: 101, at: 1.0, from: [.5, .76, 1.6], to: [.47, .74, 1.78] }, // insert: the drawings on the table, the pencil, the rolled plans and the model
+  { t0: cut(K.derech), t1: cut(K.leteam), dir: 'fcheck', n: 102, from: [.3, .5, 1.1], to: [.3, .47, 1.16] }, // Shlomi goes over the budget with the couple
+  { t0: cut(K.leteam), t1: cut(K.lehachin), dir: 'fteam', n: 118, from: [.5, .5, 1.0], to: [.5, .5, 1.06] }, // architect, Shlomi, consultant: one table
+  { t0: cut(K.lehachin), t1: cut(K.lifnei2), dir: 'fready', n: 99, at: .6, from: [.5, .5, 1.0], to: [.5, .48, 1.06] }, // Shlomi squares the drawings and closes the binder
   { t0: cut(K.lifnei2), t1: cut(K.shar), img: 'photo_excavation.jpg', from: [.45, .55, 1.0], to: [.45, .55, 1.12] }, // execution starts
-  { t0: cut(K.shar), t1: DUR, dir: 'site_interior', n: 204, from: [.5, .64, 1.08], to: [.5, .62, 1.14] },       // inside the frame: the window opening
+  { t0: cut(K.shar), t1: DUR, dir: 'fvilla', n: 160, from: [.5, .5, 1.0], to: [.5, .5, 1.03] },       // Shlomi and the couple in front of the finished house
 ];
 
 // ---------- canvases ----------
@@ -144,7 +144,7 @@ function roles(t) {
 // the guide: a card on "היכנסו לאתר שלנו וקראו את המדריך המלא"
 function guideCard(t) {
   const k = eout(P(t, K.hiknesu - .1, .45)) * (1 - P(t, cut(K.kvutza) - .2, .3)); if (k <= 0) return;
-  const x = SAFE.side + 20, w = W - 2 * x, y = 980 + (1 - k) * 40, h = 300;
+  const x = SAFE.side + 20, w = W - 2 * x, y = 1050 + (1 - k) * 40, h = 300;
   C.save(); C.globalAlpha = k; uiCard(x, y, w, h);
   C.textAlign = 'center'; C.direction = 'rtl';
   C.fillStyle = CSS.mist; C.font = '400 50px Almoni, Heebo'; C.fillText('המדריך המלא באתר', W / 2, y + 88);
@@ -195,10 +195,11 @@ function closing(t) {
 }
 
 
-// the cover (t < 0): one still from the animation, the hook line of the voiceover, the brand. -1: the table, -2: the plot
+// the cover (t < 0): one still from the animation, the hook line of the voiceover, the brand. -1: the table, -2: the plot, -3: Shlomi and the couple at their finished house
 async function cover(t) {
   const v = Math.round(-t);
-  const s = v === 2 ? { t0: 0, t1: 1, dir: 'plot', n: 93, at: 3.0, from: [.5, .30, 1.0], to: [.5, .30, 1.0] }
+  const s = v === 3 ? { t0: 0, t1: 1, dir: 'fvilla', n: 160, at: 5.2, from: [.5, .5, 1.0], to: [.5, .5, 1.0] }
+          : v === 2 ? { t0: 0, t1: 1, dir: 'plot', n: 93, at: 3.0, from: [.5, .30, 1.0], to: [.5, .30, 1.0] }
                     : { t0: 0, t1: 1, dir: 'decide', n: 101, at: 2.0, from: [.5, .30, 1.0], to: [.5, .30, 1.0] };
   await drawPlate(0, s, 0);
   // a navy floor under the headline, so the faces stay bright above it
@@ -223,9 +224,9 @@ async function renderAt(t) {
   chips(t, cut(K.martef), cut(K.kol), [['מרתף', K.martef], ['מספר מפלסים', K.mifl], ['חלונות גדולים', K.chal], ['בריכה', K.brecha], ['מערכות מתקדמות', K.maar]], 290);
   title(t, cut(K.kol) + .05, cut(K.aval), [{ text: 'כל אלה משפיעים', size: 88 }, { text: 'על עלות הבנייה', size: 88 }], 300);
   title(t, cut(K.aval) + .05, cut(K.derech), [{ text: 'ההחלטות מתקבלות', size: 84 }, { text: 'כבר בשלב התכנון', size: 92, red: ['התכנון'], at: K.tichnun - .1 }], 290);
-  title(t, cut(K.derech) + .05, cut(K.leteam), [{ text: 'הדרך הנכונה', size: 80 }, { text: 'לבדוק את התקציב', size: 92, red: ['התקציב'], at: K.taktziv - .1 }, { text: 'לאורך כל התכנון', size: 74 }], 290);
+  title(t, cut(K.derech) + .05, cut(K.leteam), [{ text: 'הדרך הנכונה', size: 80 }, { text: 'לבדוק את התקציב', size: 92, red: ['התקציב'], at: K.taktziv - .1 }, { text: 'לאורך כל התכנון', size: 74 }], 900);
   roles(t);
-  title(t, cut(K.lehachin) + .05, cut(K.shar), [{ text: 'מפרט טכני ותוכניות עבודה', size: 76 }, { text: 'לפני שמתחילים בביצוע', size: 84, red: ['לפני'], at: K.lifnei2 - .1 }], 290);
+  title(t, cut(K.lehachin) + .05, cut(K.shar), [{ text: 'מפרט טכני ותוכניות עבודה', size: 76 }, { text: 'לפני שמתחילים בביצוע', size: 84, red: ['לפני'], at: K.lifnei2 - .1 }], 940);
   title(t, cut(K.shar) + .05, K.hiknesu - .1, [{ text: 'מתכננים לבנות בית', size: 88 }, { text: 'בשרון?', size: 120 }], 300);
   guideCard(t);
   captions(t);

@@ -74,7 +74,7 @@ movement the owner did not ask for, and the rules below still win.
 
 When a character speaks on a voice recorded apart from the picture (ElevenLabs, a client recording, an AI clip whose sound
 we replace), sync the mouth before delivery with `.claude/skills/lip-sync/SKILL.md` (owner, 2026-12-09): re-time the
-speaking shots with `video/engine/lipsync/lipsync.py retime`, and report each shot's `score` (≥ 0.85 to deliver).
+speaking shots with `video/engine/lipsync/lipsync.py retime`, or with Sync Labs per `.claude/skills/hebrew-lipsync/SKILL.md` when its key is set, and report each shot's `score` (≥ 0.85 to deliver).
 
 ## Videos: no white noise, ever
 

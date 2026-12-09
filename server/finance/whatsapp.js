@@ -4,11 +4,14 @@
 // Every message of a registered phone is logged in fin_whatsapp_inbox, accepted or refused. A number that is not
 // registered leaves no trace: not logged, not shown, not answered.
 import crypto from 'node:crypto'
-import { env, MIME_OK, MAX_FILE, QUOTA_STOP } from './env.js'
+import { env, costOf, MIME_OK, MAX_FILE, QUOTA_STOP } from './env.js'
 import { sb, one, insert, patch, upload, storageUsage, audit } from './db.js'
 import { processStored } from './pipeline.js'
 import { newDocRuns, closeRuns } from './agents.js'
 import { money as _m } from './format-server.js'
+import { noteSpend } from './budget.js'
+import { gate, triage } from './triage.js'
+import { waDecision, notFinancialAfterRead, mayReply } from './wa-filter.js'
 
 /* a JPEG photo of a receipt, straightened (the same code as the upload in the browser); null when it is not a sheet on a background */
 async function straightenJpeg(buf) {
@@ -63,6 +66,8 @@ export async function notifyApproved(documentId, user) {
   if (doc.source !== 'whatsapp' || !['approved', 'sent'].includes(doc.status)) return { sent: false, reason: 'not_applicable' }
   const phone = String(doc.email_from || '').replace(/\D/g, '')
   if (!phone) return { sent: false, reason: 'no_sender' }
+  // a file the office itself sent to a contact: that contact is never told about it (wa-filter.js)
+  if (/מהמשרד/.test(String(doc.email_from || ''))) return { sent: false, reason: 'office_sent' }
   if (await one(`fin_audit?entity_id=eq.${doc.id}&action=eq.whatsapp_approved_notice&select=id`)) return { sent: false, reason: 'already' }
   const sent = await reply(phone, `המסמך אושר ונשמר בהצלחה במערכת.${doc.supplier_name ? `\n${doc.supplier_name}${doc.total_amount != null ? ` · ${_m(doc.total_amount)}` : ''}` : ''}`)
   if (sent) await audit('document', doc.id, 'whatsapp_approved_notice', { phone: `…${phone.slice(-4)}` }, user)
@@ -252,13 +257,15 @@ async function take(b, res) {
   }
   const log = (r) => patch(`fin_whatsapp_inbox?id=eq.${row.id}`, r).catch(() => {})
 
-  const out = await ingest({ phone, sender, kind, file: md.fileMessageData, log })
+  const out = await ingest({ phone, sender, kind, file: md.fileMessageData, log, fromOffice })
   res.status(200).json(out)
 }
 
 /* one file from a registered phone: checked, stored, read, answered. Used by the webhook and by the catch-up from the
    provider's own journal. `log` writes the message's inbox row. Returns what happened. */
-async function ingest({ phone, sender, kind, file, log, via = '' }) {
+async function ingest({ phone, sender, kind, file, log, via = '', fromOffice = false }) {
+  // a file the office sent went to someone else's chat: nothing is ever written there about it (wa-filter.js)
+  const say = (message) => (mayReply({ fromOffice }) ? reply(phone, message) : Promise.resolve(false))
   if (!['imageMessage', 'documentMessage'].includes(kind) || !file?.downloadUrl) {
     // an ordinary chat message from a registered phone is not a failed scan: logged, not answered
     await log({ sender_id: sender.id, outcome: 'unsupported' })
@@ -266,37 +273,62 @@ async function ingest({ phone, sender, kind, file, log, via = '' }) {
   }
   try {
     const mime = MIME_OK.has(file.mimeType) ? file.mimeType : kind === 'imageMessage' ? 'image/jpeg' : file.mimeType
-    if (!MIME_OK.has(mime)) { await log({ sender_id: sender.id, outcome: 'unsupported', file_name: file.fileName, detail: mime }); await reply(phone, 'אפשר לשלוח רק תמונה או PDF.'); return { ok: true, outcome: 'unsupported' } }
+    if (!MIME_OK.has(mime)) { await log({ sender_id: sender.id, outcome: 'unsupported', file_name: file.fileName, detail: mime }); await say('אפשר לשלוח רק תמונה או PDF.'); return { ok: true, outcome: 'unsupported' } }
     if (!mediaUrlOk(file.downloadUrl)) { await log({ sender_id: sender.id, outcome: 'failed', file_name: file.fileName, detail: `download host not allowed: ${(() => { try { return new URL(file.downloadUrl).hostname } catch { return 'unreadable address' } })()}` }); return { ok: false, outcome: 'failed' } }
     const usage = await storageUsage()
     if (usage !== null && usage >= QUOTA_STOP) {
       await log({ sender_id: sender.id, outcome: 'refused_quota', file_name: file.fileName, detail: `storage ${Math.round(usage * 100)}%` })
-      await reply(phone, 'המערכת לא יכולה לקבל קבצים כרגע (האחסון מלא). המשרד קיבל התראה. נסו שוב מחר.')
+      await say('המערכת לא יכולה לקבל קבצים כרגע (האחסון מלא). המשרד קיבל התראה. נסו שוב מחר.')
       return { ok: true, outcome: 'refused_quota' }
     }
     const buf = await fetchMedia(file.downloadUrl)
-    if (!buf) { await log({ sender_id: sender.id, outcome: 'unsupported', file_name: file.fileName, detail: 'too large' }); await reply(phone, 'הקובץ גדול מ-12MB.'); return { ok: true, outcome: 'too_large' } }
+    if (!buf) { await log({ sender_id: sender.id, outcome: 'unsupported', file_name: file.fileName, detail: 'too large' }); await say('הקובץ גדול מ-12MB.'); return { ok: true, outcome: 'too_large' } }
     const hash = crypto.createHash('sha256').update(buf).digest('hex')   // of the photo as sent: the same photo twice is one document
     const dup = await one(`fin_documents?file_hash=eq.${hash}&select=id`)
-    if (dup) { await log({ sender_id: sender.id, outcome: 'duplicate', document_id: dup.id, file_name: file.fileName }); await reply(phone, 'המסמך הזה כבר במערכת. אין צורך לשלוח שוב.'); return { ok: true, outcome: 'duplicate' } }
+    if (dup) { await log({ sender_id: sender.id, outcome: 'duplicate', document_id: dup.id, file_name: file.fileName }); await say('המסמך הזה כבר במערכת. אין צורך לשלוח שוב.'); return { ok: true, outcome: 'duplicate' } }
+    // only expense documents come in (wa-filter.js): a plan, a price list, a contract or a photo of a property the office
+    // sent on its line is not stored, not read and not answered. A file already skipped once is not asked about again.
+    const skipped = async (d) => {
+      await insert('fin_skipped', { source: 'whatsapp', email_from: `WhatsApp …${phone.slice(-4)}`, email_subject: file.caption ? String(file.caption).slice(0, 300) : null, file_name: String(file.fileName || '').slice(0, 200) || null, file_hash: hash, document_class: d.cls || 'other', confidence: d.conf ?? null, reason: `${fromOffice ? 'נשלח מהטלפון של המשרד' : 'נשלח בוואטסאפ'} · ${d.reason}` }, 'return=minimal').catch(() => {})
+      await log({ sender_id: sender.id, outcome: 'not_financial', file_name: file.fileName, detail: d.reason })
+      return { ok: true, outcome: 'not_financial' }
+    }
+    if (await one(`fin_skipped?file_hash=eq.${hash}&select=id`).catch(() => null)) { await log({ sender_id: sender.id, outcome: 'not_financial', file_name: file.fileName, detail: 'דולג כבר בעבר' }); return { ok: true, outcome: 'not_financial' } }
+    const g = gate({ name: String(file.fileName || ''), subject: String(file.caption || '') })
+    let t = null
+    if (g.verdict === 'unsure') {
+      try {
+        t = await triage({ buf, mime, name: file.fileName || '', subject: file.caption || '', from: fromOffice ? 'the office phone (sent to a contact)' : 'WhatsApp' })
+        noteSpend(costOf(env.modelTriage(), t.usage?.in, t.usage?.out))
+      } catch { t = null }
+    }
+    const decision = waDecision({ gate: g, triage: t, fromOffice })
+    if (!decision.keep) return await skipped(decision)
     const path = `whatsapp/${new Date().toISOString().slice(0, 7)}/${hash.slice(0, 24)}.${extOf(mime)}`
     // a photographed receipt is made to look scanned (docscan.js); the photo as it was is kept as an attachment
     const clean = mime === 'image/jpeg' ? await straightenJpeg(buf).catch(() => null) : null
     await upload(path, clean || buf, mime)
     const opath = clean ? path.replace(/\.[a-z0-9]+$/i, '-original.jpg') : null   // never the same path as the straightened file
     if (opath) await upload(opath, buf, mime)
-    const doc = await insert('fin_documents', { status: 'processing', source: 'whatsapp', business_id: sender.business_id, created_by: sender.user_id, file_path: path, file_name: String(file.fileName || `whatsapp.${extOf(mime)}`).slice(0, 200), file_mime: mime, file_size: (clean || buf).length, file_hash: hash, email_from: `WhatsApp ${phone}`, email_subject: file.caption ? String(file.caption).slice(0, 300) : null })
+    const doc = await insert('fin_documents', { status: 'processing', source: 'whatsapp', business_id: sender.business_id, created_by: sender.user_id, file_path: path, file_name: String(file.fileName || `whatsapp.${extOf(mime)}`).slice(0, 200), file_mime: mime, file_size: (clean || buf).length, file_hash: hash, email_from: `WhatsApp ${phone}${fromOffice ? ' · מהמשרד' : ''}`, email_subject: file.caption ? String(file.caption).slice(0, 300) : null })
     if (opath) await insert('fin_document_attachments', { document_id: doc.id, kind: 'file', file_path: opath, file_name: `מקור-${String(file.fileName || 'whatsapp.jpg')}`.slice(0, 200), file_mime: mime, file_size: buf.length, note: 'הצילום המקורי, לפני חיתוך ויישור', created_by: sender.user_id || null }, 'return=minimal').catch(() => {})
     const runs = await newDocRuns('whatsapp')
     const done = await processStored(doc, runs, 'whatsapp')
     await closeRuns(runs)
+    // the full reading is sure it is not a financial document: it leaves the system again, quietly
+    if (notFinancialAfterRead(done)) {
+      const r = await skipped({ cls: done.extraction?.document_class || 'other', conf: done.extraction?.relevance_confidence ?? null, reason: 'הקריאה: לא חשבונית, קבלה או מסמך כספי' })
+      const { removeDocuments } = await import('./remove.js')   // the row, its files and attachments
+      await removeDocuments({ ids: [doc.id], reason: 'not a financial document (WhatsApp)' }).catch(() => {})
+      return r
+    }
     if (sender.id) await patch(`fin_whatsapp_senders?id=eq.${sender.id}`, { docs_count: (sender.docs_count || 0) + 1, last_received_at: new Date().toISOString() })
     await log({ sender_id: sender.id, outcome: 'imported', document_id: doc.id, file_name: file.fileName, ...(via ? { detail: via } : {}) })
     const site = String(process.env.SITE_URL || '').replace(/\/$/, '')
     const link = site ? `\n${site}/admin/finance/documents/${doc.id}` : ''
     const company = done?.business_id ? (await one(`fin_businesses?id=eq.${done.business_id}&select=name`))?.name : null
     const unclear = done?.status === 'failed' || !done?.supplier_name || !done?.total_amount
-    await reply(phone, unclear
+    await say(unclear
       ? `קיבלנו את הקובץ, אבל לא הצלחנו לקרוא את כל הפרטים. המסמך נשמר וממתין לבדיקה ידנית.${link}`
       : `החשבונית התקבלה ונקלטה במערכת בהצלחה.\n\nספק: ${done.supplier_name}\nסכום: ${_m(done.total_amount)}${company ? `\nחברה: ${company}` : ''}\n\nאפשר לצפות בה ב-Kurkoos Finance.${link}`)
     // the sender already has the confirmation; now the automatic deliveries (webhook / email) for the new document
@@ -304,7 +336,7 @@ async function ingest({ phone, sender, kind, file, log, via = '' }) {
     return { ok: true, outcome: 'imported', document_id: doc.id }
   } catch (e) {
     await log({ sender_id: sender.id, outcome: 'failed', file_name: file?.fileName, detail: String(e.message || e).slice(0, 300) })
-    await reply(phone, 'משהו השתבש בקבלת הקובץ. נסו שוב בעוד כמה דקות.')
+    await say('משהו השתבש בקבלת הקובץ. נסו שוב בעוד כמה דקות.')
     return { ok: false, outcome: 'failed' }   // answered 200: a retry storm would not help
   }
 }

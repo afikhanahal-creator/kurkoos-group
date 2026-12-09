@@ -49,6 +49,7 @@ def mel_chunks(mel, n, fps):
 def loudness(path, start, n, fps):
     y, sr = librosa.load(path, sr=16000, mono=True, offset=max(0, start), duration=n / fps + .2)
     hop = int(sr / fps)
+    y = np.pad(y, (0, max(0, n * hop - len(y))))   # past the end of the track: silence
     return np.array([np.sqrt(np.mean(y[i * hop:(i + 1) * hop] ** 2) + 1e-12) for i in range(n)])
 
 # ---------- face: yoloface box, then 68 landmarks ----------

@@ -13,37 +13,41 @@ const lerp = (a, b, k) => a + (b - a) * k;
 const NAVY = '#07293a', BLUE = '#105572', BLUE2 = '#16688c', RED = '#a90b0c';
 
 // kind: ai (animation, house shown -> "הדמיה"), aiP (animation, no house), real (site footage)
+// Every shot holds a locked frame (no zoom or pan); each cut lands just before the first word of its line.
+// rate < 1 plays a plate slower; a shot longer than its plate holds the last frame.
+const S = (t0, t1, dir, n, kind, o = {}) => ({ t0, t1, dir, n, kind, fps: o.fps || 25, rate: o.rate || 1, f: o.f || [.5, .5, 1], logo: o.logo });
 const SHOTS = [
-  { t0: 0, t1: 3.6, dir: 's01', n: 98, kind: 'aiP', from: [.5, .5, 1.0], to: [.5, .5, 1.08] },     // the empty plot
-  { t0: 3.6, t1: 8.3, dir: 's02', n: 117, kind: 'aiP', from: [.5, .45, 1.0], to: [.5, .45, 1.05] }, // plans on the plot
-  { t0: 8.3, t1: 12.3, dir: 'fteam', n: 118, fps: 30, kind: 'aiP', from: [.5, .45, 1.0], to: [.5, .45, 1.04] }, // architect, engineer, consultant
-  { t0: 12.3, t1: 15.7, dir: 'fcheck', n: 102, fps: 30, kind: 'aiP', from: [.5, .45, 1.0], to: [.5, .45, 1.04] },
-  { t0: 15.7, t1: 17.5, dir: 's05', n: 55, kind: 'aiP', from: [.5, .4, 1.0], to: [.5, .4, 1.04] },  // he raises the phone...
-  { t0: 17.5, t1: 19.3, dir: 's06', n: 44, kind: 'real', from: [.5, .5, 1.0], to: [.5, .5, 1.03] }, // ...match cut: the real Shlomi on the phone
-  { t0: 19.3, t1: 20.9, dir: 's07', n: 41, kind: 'real', from: [.5, .5, 1.0], to: [.5, .5, 1.04] }, // earthworks
-  { t0: 20.9, t1: 22.3, dir: 's08', n: 34, kind: 'real', from: [.5, .5, 1.0], to: [.5, .5, 1.04] }, // basement walls
-  { t0: 22.3, t1: 25.9, dir: 's09', n: 90, kind: 'real', from: [.5, .5, 1.0], to: [.5, .5, 1.05] }, // the skeleton
-  { t0: 25.9, t1: 30.1, dir: 's10', n: 105, kind: 'aiP', from: [.5, .5, 1.0], to: [.5, .48, 1.05] }, // rebar checked before the pour
-  { t0: 30.1, t1: 32.7, dir: 's11', n: 65, kind: 'ai', from: [.5, .45, 1.0], to: [.5, .45, 1.04] }, // pipes photographed
-  { t0: 32.7, t1: 34.6, dir: 's12', n: 49, kind: 'ai', from: [.5, .5, 1.0], to: [.5, .5, 1.03] },   // windows
-  { t0: 34.6, t1: 36.4, dir: 's13', n: 45, kind: 'ai', from: [.5, .5, 1.0], to: [.5, .5, 1.03] },   // finish
-  { t0: 36.4, t1: 41.5, dir: 's14', n: 128, kind: 'ai', from: [.5, .55, 1.0], to: [.5, .5, 1.06] }, // pool and garden
-  { t0: 41.5, t1: 44.8, dir: 'fready', n: 99, fps: 30, kind: 'aiP', from: [.5, .45, 1.0], to: [.5, .45, 1.04] }, // quality control
-  { t0: 44.8, t1: 50.1, dir: 'fvilla', n: 160, fps: 30, kind: 'ai', from: [.5, .44, 1.08], to: [.5, .42, 1.18] }, // ready for handover
-  { t0: 50.1, t1: 52.4, dir: 's17', n: 59, kind: 'real', from: [.5, .5, 1.0], to: [.5, .5, 1.04] }, // every professional, on site
-  { t0: 52.4, t1: 55.4, dir: 's18', n: 70, kind: 'ai', from: [.5, .5, 1.0], to: [.5, .48, 1.06] },  // from planning to the key
+  S(0, 3.16, 'n01', 81, 'aiP', { f: [.5, .5, 1] }),                                      // בניית וילה... the empty plot
+  S(3.16, 8.26, 'n02', 128, 'aiP', { f: [.5, .45, 1] }),             // זהו תהליך שמתחיל בתכנון נכון...
+  S(8.26, 12.38, 'fteam', 118, 'aiP', { fps: 30, f: [.5, .45, 1] }), // לאורך הדרך מעורבים אדריכלים, מהנדסים, יועצים
+  S(12.38, 16.44, 'fcheck', 102, 'aiP', { fps: 30, rate: .84, f: [.5, .45, 1] }), // קבלני ביצוע... בתיאום מלא
+  S(16.44, 18.5, 's05', 55, 'aiP', { f: [.5, .4, 1] }),              // משם עוברים להיתרי בנייה
+  S(18.5, 19.62, 's07', 45, 'real'),                                 // עבודות עפר
+  S(19.62, 21.02, 's08', 43, 'real'),                                // יסודות, מרתף
+  S(21.02, 24.72, 's09', 88, 'real'),                                // והקמת השלד. בכל שלב נדרשים תכנון מדויק
+  S(24.72, 25.9, 's17', 41, 'real'),                                 // ניהול מקצועי
+  S(25.9, 30.2, 's10', 105, 'aiP'),                                  // ופיקוח צמוד...
+  S(30.2, 33.02, 's11', 65, 'ai', { rate: .92, f: [.5, .45, 1] }),   // בהמשך מגיעים המערכות, האיטום
+  S(33.02, 34.76, 's12', 49, 'ai'),                                  // החלונות ועבודות הגמר
+  S(34.76, 38.14, 's14', 128, 'ai', { f: [.5, .52, 1] }),            // במקביל... הבריכה ופיתוח החצר
+  S(38.14, 39.9, 's13', 45, 'ai'),                                   // עד שכל חלקי הפרויקט
+  S(39.9, 41.64, 's18', 70, 'ai'),                                   // מתחברים לבית אחד שלם
+  S(41.64, 46.3, 'fready', 99, 'aiP', { fps: 30, rate: .7, f: [.5, .45, 1], logo: true }), // ובסוף, אחרי בדיקות, בקרת איכות
+  S(46.3, 51.18, 'fvilla', 160, 'ai', { fps: 30, f: [.5, .45, 1] }), // הבית מוכן למסירה. בקבוצת קורקוס...
+  S(51.18, 53.4, 's19', 55, 'real'),                                 // ומלווים את הפרויקט לכל אורכו
+  S(53.4, 55.46, 'n03', 88, 'ai'),                                   // מהתכנון ועד המפתח: the keys
 ];
-const END_AT = 55.4;
+const END_AT = 55.46;
 const TITLES = [
-  [0.45, 3.45, 'מהרעיון ועד המפתח'],
-  [3.85, 8.15, 'תכנון | תקציב | היתרים'],
-  [8.45, 15.55, 'תיאום מלא בין אנשי המקצוע'],
-  [17.6, 22.2, 'עבודות עפר ויסודות'],
-  [22.45, 29.95, 'שלד | פיקוח ובקרה'],
-  [30.25, 36.25, 'מערכות | גמר | איכות'],
-  [36.55, 41.35, 'בריכה | פיתוח | עיצוב'],
-  [41.65, 49.95, 'בקרת איכות | מסירה'],
-  [50.25, 55.15, 'מהתכנון ועד המפתח'],
+  [0.45, 3.1, 'מהרעיון ועד המפתח'],
+  [3.4, 8.2, 'תכנון | תקציב | היתרים'],
+  [8.5, 16.35, 'תיאום מלא בין אנשי המקצוע'],
+  [18.6, 20.95, 'עבודות עפר ויסודות'],
+  [21.15, 30.1, 'שלד | פיקוח ובקרה'],
+  [30.3, 34.7, 'מערכות | גמר | איכות'],
+  [34.86, 41.55, 'בריכה | פיתוח | עיצוב'],
+  [41.74, 51.1, 'בקרת איכות | מסירה'],
+  [51.28, 55.3, 'מהתכנון ועד המפתח'],
 ];
 
 const plateCv = document.createElement('canvas'); plateCv.width = W; plateCv.height = H; document.body.appendChild(plateCv);
@@ -55,24 +59,33 @@ const frames = new Map();
 const frame = src => { if (!frames.has(src)) { frames.set(src, loadImg(src)); if (frames.size > 8) frames.delete(frames.keys().next().value); } return frames.get(src); };
 const LOGO = await loadImg('/media/logo_white.png');
 
-async function drawPlate(t, s, k0) {
-  const fps = s.fps || 25;
-  const img = await frame(`/plates/${s.dir}/${String(clamp(Math.round((t - s.t0) * fps), 0, s.n - 1) + 1).padStart(4, '0')}.jpg`);
-  const sw = img.width, sh = img.height, k = k0 ?? eio(clamp((t - s.t0) / (s.t1 - s.t0)));
-  const [cx, cy, z] = s.from.map((v, i) => lerp(v, s.to[i], k));
+async function drawPlate(t, s) {
+  const img = await frame(`/plates/${s.dir}/${String(clamp(Math.floor((t - s.t0) * s.fps * s.rate), 0, s.n - 1) + 1).padStart(4, '0')}.jpg`);
+  const sw = img.width, sh = img.height, [cx, cy, z] = s.f;
   let cw, ch; if (sw / sh > W / H) { ch = sh; cw = sh * W / H; } else { cw = sw; ch = sw * H / W; }
   cw /= z; ch /= z;
   const x = clamp(cx * sw - cw / 2, 0, sw - cw), y = clamp(cy * sh - ch / 2, 0, sh - ch);
   PL.save(); PL.imageSmoothingQuality = 'high';
   PL.filter = s.kind === 'real' ? 'saturate(1.08) contrast(1.07) brightness(1.02)' : 'saturate(1.03) contrast(1.03)';
   PL.drawImage(img, x, y, cw, ch, 0, 0, W, H); PL.filter = 'none';
-  // a navy breath at the top (titles) and bottom (captions), the brand's colour in every frame
+  // the Kurkoos logo printed in white on the blue binder's cover (plate coordinates, the binder lies still from plate frame 70)
+  if (s.logo && LOGO) {
+    const fi = (t - s.t0) * s.fps * s.rate, v = clamp((fi - 68) / 8);
+    if (v > 0) {
+      const k = W / cw;
+      PL.save(); PL.globalAlpha = .93 * v;
+      PL.translate((LX - x) * k, (LY - y) * k); PL.transform(1, 0, LSK, LSY, 0, 0); PL.rotate(LROT);
+      const lw = LW * k, lh = lw * LOGO.height / LOGO.width;
+      PL.drawImage(LOGO, -lw / 2, -lh / 2, lw, lh); PL.restore();
+    }
+  }
   let g = PL.createLinearGradient(0, 0, 0, 520); g.addColorStop(0, 'rgba(7,41,58,.62)'); g.addColorStop(1, 'rgba(7,41,58,0)');
   PL.fillStyle = g; PL.fillRect(0, 0, W, 520);
   g = PL.createLinearGradient(0, H - 760, 0, H); g.addColorStop(0, 'rgba(7,41,58,0)'); g.addColorStop(1, 'rgba(7,41,58,.7)');
   PL.fillStyle = g; PL.fillRect(0, H - 760, W, 760);
   PL.restore();
 }
+const LX = 700, LY = 1388, LW = 235, LSK = 0.3, LSY = 0.5, LROT = 0.035;
 
 function rr(x, y, w, h, r) { C.beginPath(); C.moveTo(x + r, y); C.arcTo(x + w, y, x + w, y + h, r); C.arcTo(x + w, y + h, x, y + h, r); C.arcTo(x, y + h, x, y, r); C.arcTo(x, y, x + w, y, r); C.closePath(); }
 
@@ -114,7 +127,8 @@ function captions(t) {
   let size = 66; C.font = `700 ${size}px Almoni`;
   const sp = () => size * .32, width = () => ws.reduce((a, w) => a + C.measureText(w).width, 0) + sp() * (ws.length - 1);
   while (width() > 900) { size -= 3; C.font = `700 ${size}px Almoni`; }
-  const tot = width(), v = eout(P(t, p.s, .18)) * (1 - P(t, p.e - .12, .12)), y = 1480;
+  const sh = SHOTS.find(s => t >= s.t0 && t < s.t1);
+  const tot = width(), v = eout(P(t, p.s, .18)) * (1 - P(t, p.e - .12, .12)), y = sh && sh.logo ? 1760 : 1480;
   C.save(); C.globalAlpha = v;
   rr(W / 2 - tot / 2 - 34, y - size * .95, tot + 68, size * 1.45, 22); C.fillStyle = 'rgba(7,41,58,.82)'; C.fill();
   C.direction = 'rtl'; C.textAlign = 'center';
@@ -149,7 +163,7 @@ function endcard(t) {
 // ---------- the cover (renderAt(-1)): the founder and the family before the finished villa ----------
 async function cover() {
   const s = SHOTS.find(s => s.dir === 'fvilla');
-  await drawPlate(s.t0 + 3.0, { ...s, from: [.5, .42, 1.12], to: [.5, .42, 1.12] }, 0);
+  await drawPlate(s.t0 + 3.0, { ...s, f: [.5, .42, 1.12] });
   let g = C.createLinearGradient(0, 1000, 0, H); g.addColorStop(0, 'rgba(7,41,58,0)'); g.addColorStop(.35, 'rgba(7,41,58,.88)'); g.addColorStop(1, NAVY);
   C.fillStyle = g; C.fillRect(0, 1000, W, H - 1000);
   C.save(); C.direction = 'rtl'; C.textAlign = 'center'; C.fillStyle = '#fff';

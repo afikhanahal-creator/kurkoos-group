@@ -167,6 +167,28 @@ def norm01(x):
     lo, hi = np.percentile(x, 8), np.percentile(x, 92)
     return np.clip((x - lo) / (hi - lo + 1e-9), 0, 1)
 
+def jaw_drop(img, lm, d):
+    """Open the mouth wider by d pixels: the inner mouth stretches, lower lip and chin move down
+    as one piece, the neck below takes up the stretch. Pixels are moved, never redrawn."""
+    if d < .5: return img
+    h, w = img.shape[:2]
+    face_h = np.linalg.norm(lm[8] - lm[27]); u = (lm[8] - lm[27]) / face_h; p = np.array([-u[1], u[0]])
+    top = lm[62]; s_low = max(np.dot(lm[66] - top, u), .04 * face_h); s_chin = np.dot(lm[8] - top, u)
+    half = np.linalg.norm(lm[12] - lm[4]) / 2; mc = (lm[48] + lm[54]) / 2
+    x0, x1 = int(max(0, mc[0] - 2 * face_h)), int(min(w, mc[0] + 2 * face_h))
+    y0, y1 = int(max(0, top[1] - .2 * face_h)), int(min(h, lm[8][1] + 1.2 * face_h))
+    if x1 <= x0 or y1 <= y0: return img
+    X, Y = np.meshgrid(np.arange(x0, x1, dtype=np.float32), np.arange(y0, y1, dtype=np.float32))
+    S = (X - top[0]) * u[0] + (Y - top[1]) * u[1]; Q = np.abs((X - mc[0]) * p[0] + (Y - mc[1]) * p[1])
+    ss = lambda t: np.clip(t, 0, 1) ** 2 * (3 - 2 * np.clip(t, 0, 1))
+    ws = np.where(S < s_chin, ss(S / s_low), 1 - ss((S - s_chin) / (.9 * face_h)))
+    ws[S <= 0] = 0
+    wq = 1 - ss((Q - half * .8) / (.35 * face_h))
+    D = d * ws * wq
+    out = img.copy()
+    out[y0:y1, x0:x1] = cv2.remap(img, (X - D * u[0]).astype(np.float32), (Y - D * u[1]).astype(np.float32), cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
+    return out
+
 def retime(a):
     files = sorted(glob.glob(os.path.join(a.frames, '*.jpg')) + glob.glob(os.path.join(a.frames, '*.png')))
     frames = [cv2.imread(f) for f in files]; ns = len(frames)
@@ -177,7 +199,7 @@ def retime(a):
         print('no face found: plain speed', file=sys.stderr); path = [min(ns - 1, int(j * a.src_fps / a.fps)) for j in range(n)]
     else:
         mo = norm01(np.array([mouth_open(l) for l in lms]))
-        ld = norm01(np.log(loudness(a.audio, a.start + a.lead / a.fps, n, a.fps) + 1e-4))
+        ld = norm01(np.log(loudness(a.audio, a.start + a.lead / a.fps, n, a.fps) + 1e-4)) ** a.open
         # dynamic programming: source index never goes back, steps 0..3 source frames per output frame;
         # cost = mouth mismatch + a price for leaving natural speed + a price for long holds
         nat = a.src_fps / a.fps; steps = [0, 1, 2, 3]
@@ -192,8 +214,17 @@ def retime(a):
         i = int(np.argmin(D[-1])); path = [i]
         for j in range(n - 1, 0, -1): i -= B[j][i]; path.append(i)
         path = path[::-1]
+        talk = ld > .25
+        print(f'mouth opening while speaking: {np.mean([mouth_open(lms[i]) for i, t in zip(path, talk) if t]):.3f} (source mean {np.mean([mouth_open(l) for l in lms]):.3f})')
         print(f'retimed {ns} source frames into {n}: mouth/voice mismatch {np.mean(np.abs(mo[path] - ld)):.2f} (plain speed {np.mean(np.abs(mo[np.minimum(ns - 1, (np.arange(n) * nat).astype(int))] - ld)):.2f})')
-    for j, i in enumerate(path): cv2.imwrite(os.path.join(a.out, f'{j + 1:04d}.jpg'), frames[i], [cv2.IMWRITE_JPEG_QUALITY, 95])
+    if boxes is not None and a.jaw > 0:   # pixar push: drop the jaw with the voice, never on a closed mouth
+        mo_raw = np.array([mouth_open(l) for l in lms]); ref = np.percentile(mo_raw, 70) + 1e-6
+        dd = smooth([a.jaw * np.linalg.norm(lms[i][8] - lms[i][27]) * ld[j] * min(1, mo_raw[i] / ref) for j, i in enumerate(path)], 1)
+        out = [jaw_drop(frames[i], lms[i], float(dd[j])) for j, i in enumerate(path)]
+        print(f'jaw drop: up to {max(dd):.1f}px, mean while speaking {np.mean(dd[talk]):.1f}px')
+    else:
+        out = [frames[i] for i in path]
+    for j, f in enumerate(out): cv2.imwrite(os.path.join(a.out, f'{j + 1:04d}.jpg'), f, [cv2.IMWRITE_JPEG_QUALITY, 95])
 
 def sheet(a):
     files = sorted(glob.glob(os.path.join(a.frames, '*.jpg')))[::a.step][:40]
@@ -211,5 +242,7 @@ if __name__ == '__main__':
     p.add_argument('--dur', type=float, help='retime: seconds of output'); p.add_argument('--src-fps', type=float, default=24)
     p.add_argument('--speed', type=float, default=.08, help='retime: price for leaving natural speed')
     p.add_argument('--start-cost', type=float, default=.5, help='retime: price for starting late in the source')
+    p.add_argument('--open', type=float, default=1, help='retime: < 1 opens the mouth wider while speaking (0.5 = wide)')
+    p.add_argument('--jaw', type=float, default=0, help='retime: drop the jaw with the voice, as a share of face height (0.08 = wide Pixar mouth)')
     p.add_argument('--lead', type=float, default=1, help='retime: mouth opens this many frames before the sound')
     a = p.parse_args(); {'run': run, 'retime': retime, 'score': score, 'sheet': sheet}[a.cmd](a)

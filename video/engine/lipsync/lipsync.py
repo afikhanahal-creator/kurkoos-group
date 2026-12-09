@@ -1,0 +1,214 @@
+#!/usr/bin/env python3
+"""Lip sync in the edit: make a character's mouth follow a voice track.
+
+  python3 lipsync.py run   --frames DIR --audio VO.wav --start 14.24 --fps 30 --out DIR [--face 0.5,0.4]
+  python3 lipsync.py score --frames DIR --audio VO.wav --start 14.24 --fps 30
+  python3 lipsync.py sheet --frames DIR --out sheet.jpg
+
+run    writes DIR/%04d.jpg: every input frame, the lower face redrawn by Wav2Lip (GAN, 96 px) for the audio
+       that plays while that frame is on screen (audio time = start + frame / fps), pasted back only inside a
+       feathered mask around the mouth (68 landmarks), so eyes, brows, scarf and background keep the original pixels.
+score  prints how well the mouth opening follows the voice: correlation of mouth opening (landmarks) with the
+       voice loudness, per frame, at the best lag; > 0.5 reads as in sync, < 0.2 as not.
+sheet  contact sheet of the mouth region, for a quick look.
+
+Models (onnx, CPU): wav2lip_gan_96, yoloface_8n, 2dfan4 in $LIPSYNC_MODELS (default /home/user/models/lipsync);
+fetch them with fetch_models.sh. Wav2Lip's licence is research / non-commercial: see SKILL.md before using it on a
+commercial (Kurkoos) video.
+"""
+import argparse, glob, os, sys
+import numpy as np, cv2, librosa, onnxruntime as ort
+
+MODELS = os.environ.get('LIPSYNC_MODELS', '/home/user/models/lipsync')
+_S = {}
+def sess(name):
+    if name not in _S:
+        o = ort.SessionOptions(); o.intra_op_num_threads = os.cpu_count() or 4
+        _S[name] = ort.InferenceSession(os.path.join(MODELS, name), o, providers=['CPUExecutionProvider'])
+    return _S[name]
+
+# ---------- audio: Wav2Lip's mel spectrogram (16 kHz, hop 200 = 80 mel frames per second) ----------
+def mel_of(path, start, dur):
+    y, _ = librosa.load(path, sr=16000, mono=True, offset=max(0, start), duration=dur + .5)
+    if start < 0: y = np.concatenate([np.zeros(int(-start * 16000)), y])
+    y = np.append(y[0], y[1:] - .97 * y[:-1])
+    S = np.abs(librosa.stft(y, n_fft=800, hop_length=200, win_length=800))
+    M = np.dot(librosa.filters.mel(sr=16000, n_fft=800, n_mels=80, fmin=55, fmax=7600), S)
+    M = 20 * np.log10(np.maximum(1e-5, M)) - 20
+    return np.clip(8 * ((M + 100) / 100) - 4, -4, 4)
+
+def mel_chunks(mel, n, fps):
+    out = []
+    for i in range(n):
+        s = int(80 * i / fps)
+        c = mel[:, s:s + 16]
+        if c.shape[1] < 16: c = np.pad(c, ((0, 0), (0, 16 - c.shape[1])), mode='edge')
+        out.append(c)
+    return np.array(out, np.float32)[:, None]
+
+def loudness(path, start, n, fps):
+    y, sr = librosa.load(path, sr=16000, mono=True, offset=max(0, start), duration=n / fps + .2)
+    hop = int(sr / fps)
+    return np.array([np.sqrt(np.mean(y[i * hop:(i + 1) * hop] ** 2) + 1e-12) for i in range(n)])
+
+# ---------- face: yoloface box, then 68 landmarks ----------
+def detect(img, hint=None):
+    h, w = img.shape[:2]; k = 640 / max(h, w)
+    pad = np.zeros((640, 640, 3), np.uint8); r = cv2.resize(img, (int(w * k), int(h * k))); pad[:r.shape[0], :r.shape[1]] = r
+    x = (pad[:, :, ::-1].astype(np.float32) / 255).transpose(2, 0, 1)[None]
+    o = sess('yoloface_8n.onnx').run(None, {'input': x})[0][0]
+    sc = o[4]; keep = np.where(sc > .3)[0]
+    if not len(keep): return None
+    boxes = []
+    for i in keep:
+        cx, cy, bw, bh = o[:4, i] / k
+        boxes.append((sc[i], cx - bw / 2, cy - bh / 2, cx + bw / 2, cy + bh / 2))
+    if hint is not None:   # the face nearest the hint (fractions of the frame), weighted by size
+        hx, hy = hint[0] * w, hint[1] * h
+        boxes.sort(key=lambda b: -(b[0] * (b[3] - b[1]) / (1 + np.hypot((b[1] + b[3]) / 2 - hx, (b[2] + b[4]) / 2 - hy) / w * 4)))
+    else:
+        boxes.sort(key=lambda b: -(b[0] * (b[3] - b[1]) * (b[4] - b[2])))
+    return np.array(boxes[0][1:])
+
+def landmarks(img, box):
+    x0, y0, x1, y1 = box; s = max(x1 - x0, y1 - y0) * 1.2; cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+    M = np.array([[256 / s, 0, 128 - cx * 256 / s], [0, 256 / s, 128 - cy * 256 / s]], np.float32)
+    c = cv2.warpAffine(img, M, (256, 256), borderMode=cv2.BORDER_REPLICATE)
+    x = (c[:, :, ::-1].astype(np.float32) / 255).transpose(2, 0, 1)[None]
+    lm = sess('2dfan4.onnx').run(None, {'input': x})[0][0][:, :2] / 64 * 256
+    return (lm - M[:, 2]) / (256 / s)
+
+def smooth(a, r=3):
+    a = np.array(a, float); out = a.copy()
+    for i in range(len(a)): out[i] = a[max(0, i - r):i + r + 1].mean(0)
+    return out
+
+def track(frames, hint):
+    boxes, last = [], None
+    for f in frames:
+        b = detect(f, hint)
+        if b is None: b = last
+        boxes.append(b); last = b
+    if boxes[0] is None:
+        nxt = next((b for b in boxes if b is not None), None)
+        if nxt is None: return None, None
+        boxes = [nxt if b is None else b for b in boxes]
+    boxes = smooth(boxes, 2)
+    lms = smooth([landmarks(f, b) for f, b in zip(frames, boxes)], 1)
+    return boxes, lms
+
+def mouth_open(lm):
+    face_h = np.linalg.norm(lm[8] - lm[27]) + 1e-6
+    return (np.linalg.norm(lm[62] - lm[66]) + np.linalg.norm(lm[61] - lm[67]) + np.linalg.norm(lm[63] - lm[65])) / 3 / face_h
+
+# ---------- run ----------
+def run(a):
+    files = sorted(glob.glob(os.path.join(a.frames, '*.jpg')) + glob.glob(os.path.join(a.frames, '*.png')))
+    frames = [cv2.imread(f) for f in files]; n = len(frames)
+    hint = tuple(map(float, a.face.split(','))) if a.face else None
+    boxes, lms = track(frames, hint)
+    os.makedirs(a.out, exist_ok=True)
+    if boxes is None:
+        print('no face found: frames copied unchanged', file=sys.stderr)
+        for i, f in enumerate(frames): cv2.imwrite(os.path.join(a.out, f'{i + 1:04d}.jpg'), f, [cv2.IMWRITE_JPEG_QUALITY, 95])
+        return
+    mels = mel_chunks(mel_of(a.audio, a.start, n / a.fps), n, a.fps)
+    crops, Ms = [], []
+    for f, lm in zip(frames, lms):
+        # square crop on the lower two thirds of the face, as Wav2Lip was trained (face box, chin included)
+        x0, y0 = lm[:, 0].min(), lm[:, 1].min(); x1, y1 = lm[:, 0].max(), lm[:, 1].max()
+        top = min(lm[19, 1], lm[24, 1]) - (y1 - y0) * .15
+        s = max(x1 - x0, y1 - top) * 1.08; cx, cy = (x0 + x1) / 2, (top + y1) / 2 + s * .03
+        M = np.array([[96 / s, 0, 48 - cx * 96 / s], [0, 96 / s, 48 - cy * 96 / s]], np.float32)
+        crops.append(cv2.warpAffine(f, M, (96, 96), flags=cv2.INTER_AREA, borderMode=cv2.BORDER_REPLICATE)); Ms.append(M)
+    crops = np.array(crops, np.float32) / 255
+    masked = crops.copy(); masked[:, 48:] = 0
+    tgt = np.concatenate([masked, crops], 3).transpose(0, 3, 1, 2)
+    model = 'wav2lip_96.onnx' if a.plain else 'wav2lip_gan_96.onnx'
+    preds = []
+    for i in range(0, n, 32):
+        preds.append(sess(model).run(None, {'source': mels[i:i + 32], 'target': tgt[i:i + 32]})[0])
+    preds = np.clip(np.concatenate(preds).transpose(0, 2, 3, 1) * 255, 0, 255).astype(np.uint8)
+    for i, (f, p, M, lm) in enumerate(zip(frames, preds, Ms, lms)):
+        h, w = f.shape[:2]
+        Mi = cv2.invertAffineTransform(M)
+        up = cv2.warpAffine(cv2.resize(p, (384, 384), interpolation=cv2.INTER_CUBIC), np.hstack([Mi[:, :2] * .25, Mi[:, 2:]]),
+                            (w, h), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
+        up = cv2.addWeighted(up, 1.6, cv2.GaussianBlur(up, (0, 0), 2.2), -.6, 0)   # give the 96 px mouth back some edge
+        # mask: an ellipse over mouth and jaw (landmarks 48-67 and the chin), feathered
+        m = np.zeros((h, w), np.float32)
+        mouth = lm[48:68]; cxm, cym = mouth.mean(0)
+        mw = (mouth[:, 0].max() - mouth[:, 0].min()) * .5 * a.mask_w; mh = (lm[8, 1] - lm[33, 1]) * .62 * a.mask_h
+        cv2.ellipse(m, (int(cxm), int(cym + mh * .12)), (int(max(mw, 4)), int(max(mh, 4))), 0, 0, 360, 1, -1)
+        fe = max(3, int(mw * .35)) | 1
+        m = cv2.GaussianBlur(m, (0, 0), fe / 2)[..., None]
+        out = (f * (1 - m) + up * m).astype(np.uint8)
+        cv2.imwrite(os.path.join(a.out, f'{i + 1:04d}.jpg'), out, [cv2.IMWRITE_JPEG_QUALITY, 95])
+    print(f'{n} frames → {a.out}')
+
+def score(a):
+    files = sorted(glob.glob(os.path.join(a.frames, '*.jpg')) + glob.glob(os.path.join(a.frames, '*.png')))
+    frames = [cv2.imread(f) for f in files]; n = len(frames)
+    hint = tuple(map(float, a.face.split(','))) if a.face else None
+    boxes, lms = track(frames, hint)
+    if boxes is None: print('no face'); return
+    mo = np.array([mouth_open(l) for l in lms]); ld = loudness(a.audio, a.start, n, a.fps)
+    ld = np.log(ld + 1e-4)
+    best = (-2, 0)
+    for lag in range(-4, 5):
+        x = mo[max(0, lag):n + min(0, lag)]; y = ld[max(0, -lag):n - max(0, lag)]
+        if len(x) > 5 and x.std() > 0 and y.std() > 0: best = max(best, (float(np.corrcoef(x, y)[0, 1]), lag))
+    print(f'sync {best[0]:.2f} at lag {best[1]} frames  (mouth range {mo.min():.3f}-{mo.max():.3f})')
+    return best[0]
+
+# ---------- retime: keep the generated frames, choose which one plays when, so the mouth opens on the voice ----------
+def norm01(x):
+    lo, hi = np.percentile(x, 8), np.percentile(x, 92)
+    return np.clip((x - lo) / (hi - lo + 1e-9), 0, 1)
+
+def retime(a):
+    files = sorted(glob.glob(os.path.join(a.frames, '*.jpg')) + glob.glob(os.path.join(a.frames, '*.png')))
+    frames = [cv2.imread(f) for f in files]; ns = len(frames)
+    hint = tuple(map(float, a.face.split(','))) if a.face else None
+    boxes, lms = track(frames, hint)
+    n = int(round(a.dur * a.fps)); os.makedirs(a.out, exist_ok=True)
+    if boxes is None:
+        print('no face found: plain speed', file=sys.stderr); path = [min(ns - 1, int(j * a.src_fps / a.fps)) for j in range(n)]
+    else:
+        mo = norm01(np.array([mouth_open(l) for l in lms]))
+        ld = norm01(np.log(loudness(a.audio, a.start + a.lead / a.fps, n, a.fps) + 1e-4))
+        # dynamic programming: source index never goes back, steps 0..3 source frames per output frame;
+        # cost = mouth mismatch + a price for leaving natural speed + a price for long holds
+        nat = a.src_fps / a.fps; steps = [0, 1, 2, 3]
+        INF = 1e18; D = np.full((n, ns), INF); B = np.zeros((n, ns), int)
+        D[0] = np.abs(mo - ld[0]) + a.start_cost * np.arange(ns) / ns
+        for j in range(1, n):
+            for st in steps:
+                pen = a.speed * abs(st - nat) ** 2
+                prev = np.full(ns, INF); prev[st:] = D[j - 1][:ns - st] + pen
+                better = prev < D[j]; D[j][better] = prev[better]; B[j][better] = st
+            D[j] += np.abs(mo - ld[j])
+        i = int(np.argmin(D[-1])); path = [i]
+        for j in range(n - 1, 0, -1): i -= B[j][i]; path.append(i)
+        path = path[::-1]
+        print(f'retimed {ns} source frames into {n}: mouth/voice mismatch {np.mean(np.abs(mo[path] - ld)):.2f} (plain speed {np.mean(np.abs(mo[np.minimum(ns - 1, (np.arange(n) * nat).astype(int))] - ld)):.2f})')
+    for j, i in enumerate(path): cv2.imwrite(os.path.join(a.out, f'{j + 1:04d}.jpg'), frames[i], [cv2.IMWRITE_JPEG_QUALITY, 95])
+
+def sheet(a):
+    files = sorted(glob.glob(os.path.join(a.frames, '*.jpg')))[::a.step][:40]
+    ims = [cv2.resize(cv2.imread(f), (0, 0), fx=.25, fy=.25) for f in files]
+    rows = [np.hstack(ims[i:i + 8] + [np.zeros_like(ims[0])] * (8 - len(ims[i:i + 8]))) for i in range(0, len(ims), 8)]
+    cv2.imwrite(a.out, np.vstack(rows))
+
+if __name__ == '__main__':
+    p = argparse.ArgumentParser(); p.add_argument('cmd', choices=['run', 'retime', 'score', 'sheet'])
+    p.add_argument('--frames'); p.add_argument('--audio'); p.add_argument('--start', type=float, default=0)
+    p.add_argument('--fps', type=float, default=30); p.add_argument('--out'); p.add_argument('--face')
+    p.add_argument('--plain', action='store_true', help='wav2lip_96 instead of the GAN model (softer, steadier)')
+    p.add_argument('--mask-w', type=float, default=1.35); p.add_argument('--mask-h', type=float, default=1.0)
+    p.add_argument('--step', type=int, default=4)
+    p.add_argument('--dur', type=float, help='retime: seconds of output'); p.add_argument('--src-fps', type=float, default=24)
+    p.add_argument('--speed', type=float, default=.08, help='retime: price for leaving natural speed')
+    p.add_argument('--start-cost', type=float, default=.5, help='retime: price for starting late in the source')
+    p.add_argument('--lead', type=float, default=1, help='retime: mouth opens this many frames before the sound')
+    a = p.parse_args(); {'run': run, 'retime': retime, 'score': score, 'sheet': sheet}[a.cmd](a)

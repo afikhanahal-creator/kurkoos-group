@@ -70,6 +70,12 @@ motion with `.claude/skills/animation-12-principles/SKILL.md` (owner, 2026-12-07
 its acceptance checklist (section 5.3) on the render before delivery. It serves the brief: it never adds an effect, gesture or
 movement the owner did not ask for, and the rules below still win.
 
+## Videos: lips move with the voice
+
+When a character speaks on a voice recorded apart from the picture (ElevenLabs, a client recording, an AI clip whose sound
+we replace), sync the mouth before delivery with `.claude/skills/lip-sync/SKILL.md` (owner, 2026-12-09): re-time the
+speaking shots with `video/engine/lipsync/lipsync.py retime`, and report each shot's `score` (≥ 0.85 to deliver).
+
 ## Videos: no white noise, ever
 
 The owner asked for this more than once (last on 2026-11-21): no white noise, static, hiss, TV noise or harsh sound between

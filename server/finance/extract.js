@@ -26,7 +26,22 @@ const str = (description) => ({ type: 'string', description })
 
 /* the deeper reading: what the document is for, its lines, a contractor's claim, what it refers to, what is missing.
    Every value only as printed; null / empty when not printed. Checked by src/pages/finance/understand.js. */
-const numN = (description) => ({ type: ['number', 'null'], description })
+/* The API allows at most 16 nullable (union-typed) parameters in one schema, and the top level already has 7. So inside
+   the understanding a printed number comes back as a string ('' = not printed) and asNumbers() turns it into a number /
+   null before anything else reads it. Never add a ['number', 'null'] field here again. */
+const numN = (description) => ({ type: 'string', description: `${description}. Digits only, a dot for decimals, a minus for a negative; empty if not printed` })
+const pageN = { type: 'string', description: 'the page it is printed on, from 1; empty if unknown' }
+const toNum = (v) => { if (v === null || v === undefined) return null; if (typeof v === 'number') return Number.isFinite(v) ? v : null; const t = String(v).replace(/[,\s₪$€]/g, '').trim(); if (!t) return null; const n = Number(t); return Number.isFinite(n) ? n : null }
+const toPage = (v) => { const n = toNum(v); return n !== null && n >= 1 ? Math.round(n) : null }
+export function asNumbers(u) {
+  if (!u || typeof u !== 'object') return u
+  const out = { ...u }
+  if (Array.isArray(u.line_items)) out.line_items = u.line_items.map((r) => ({ ...r, quantity: toNum(r?.quantity), unit_price: toNum(r?.unit_price), discount: toNum(r?.discount), total: toNum(r?.total), page: toPage(r?.page) }))
+  if ('discount_total' in u) out.discount_total = toNum(u.discount_total)
+  if (u.contract && typeof u.contract === 'object') out.contract = Object.fromEntries(Object.entries(u.contract).map(([k, v]) => [k, toNum(v)]))
+  if (u.field_pages && typeof u.field_pages === 'object') out.field_pages = Object.fromEntries(Object.entries(u.field_pages).map(([k, v]) => [k, toPage(v)]))
+  return out
+}
 const UNDERSTANDING = {
   type: 'object', additionalProperties: false,
   required: ['kind', 'kind_confidence', 'purpose', 'summary', 'line_items', 'lines_are', 'discount_total', 'contract', 'payment_status', 'payment_evidence', 'payment_terms', 'references', 'project_hint', 'findings', 'missing', 'field_pages'],
@@ -39,7 +54,7 @@ const UNDERSTANDING = {
       type: 'array', description: 'every row of the items table, in order, as printed (up to 60 rows). Empty when there is no items table',
       items: {
         type: 'object', additionalProperties: false, required: ['description', 'quantity', 'unit', 'unit_price', 'discount', 'total', 'page'],
-        properties: { description: str('as printed'), quantity: numN('as printed; null if not printed'), unit: str('יח׳ / מ״ר / מ״ק / טון / שעה …; empty if none'), unit_price: numN('as printed'), discount: numN('a discount on this row, positive; null if none'), total: numN('the row total as printed'), page: { type: ['integer', 'null'], description: 'page number, from 1' } },
+        properties: { description: str('as printed'), quantity: numN('as printed; null if not printed'), unit: str('יח׳ / מ״ר / מ״ק / טון / שעה …; empty if none'), unit_price: numN('as printed'), discount: numN('a discount on this row, positive; null if none'), total: numN('the row total as printed'), page: pageN },
       },
     },
     lines_are: { type: 'string', enum: ['before_vat', 'including_vat', 'unknown'], description: 'whether the row totals are before or including VAT' },
@@ -68,7 +83,7 @@ const UNDERSTANDING = {
     missing: { type: 'array', description: 'what a valid document of this kind should show and this one does not (e.g. "מספר עוסק של הספק", "תאריך"), in Hebrew', items: { type: 'string' } },
     field_pages: {
       type: 'object', additionalProperties: false, required: ['supplier_name', 'doc_number', 'issue_date', 'total_amount', 'vat_amount'],
-      properties: Object.fromEntries(['supplier_name', 'doc_number', 'issue_date', 'total_amount', 'vat_amount'].map((f) => [f, { type: ['integer', 'null'], description: 'the page it is printed on, from 1' }])),
+      properties: Object.fromEntries(['supplier_name', 'doc_number', 'issue_date', 'total_amount', 'vat_amount'].map((f) => [f, pageN])),
     },
   },
 }
@@ -174,6 +189,7 @@ export async function extract({ buf, mime, text, categories, hint }, { model = e
   if (d.stop_reason === 'refusal') throw new Error('Claude declined to read this document')
   if (d.stop_reason === 'max_tokens') throw new Error('Claude answer was cut off')
   const out = JSON.parse(claudeText(d))
+  if (out && out.understanding) out.understanding = asNumbers(out.understanding)
   // usage, kept per document so the cost of reading is visible (tokens, not a price guess)
   Object.defineProperty(out, '_usage', { value: { ...usageOf(d, model), model: d.model || model }, enumerable: false, configurable: true, writable: true })
   return out

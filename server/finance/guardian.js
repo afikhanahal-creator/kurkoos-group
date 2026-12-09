@@ -70,19 +70,31 @@ export function whatToSend(problems, seen, now = Date.now()) {
 const SOLVED = { credit: 'היתרה בחשבון Claude חזרה, והמסמכים שחיכו נקראים עכשיו.', key: 'מפתח Claude תקין שוב, והמסמכים שחיכו נקראים.', stuck: 'המסמכים שנתקעו בקריאה טופלו.', dead: 'המסמכים שלא נקראו טופלו.' }
 const solvedText = (k) => SOLVED[k] || (k.startsWith('mailbox:') ? 'תיבת המייל נסרקת שוב.' : null)
 
-async function recipients() {
-  const [members, senders, auto] = await Promise.all([
+/* who gets the control alerts. fin_settings "guardian_to" { emails: [...], senders: [whatsapp sender ids] } narrows them
+   (owner, 2026-12-09: "only to Yogev, not to Shlomi or Yaakov" — they are technical); without it, every admin / finance
+   manager by email and the morning report's WhatsApp numbers. Only active members and active senders, ever (pure, tested). */
+export function pickRecipients({ members = [], senders = [], reportIds = [], only = null }) {
+  const list = (v) => (Array.isArray(v) ? v.map((x) => String(x).trim().toLowerCase()).filter(Boolean) : null)
+  const emails = list(only?.emails); const ids = list(only?.senders)
+  const ok = (m) => m?.email && (!emails || emails.includes(String(m.email).toLowerCase()))
+  const want = ids ? new Set(ids) : new Set(reportIds.map((x) => String(x).toLowerCase()))
+  return { emails: members.filter(ok).map((m) => m.email), phones: senders.filter((x) => x?.phone && want.has(String(x.id).toLowerCase())).map((x) => x.phone) }
+}
+export async function alertRecipients() {
+  const [members, senders, auto, only] = await Promise.all([
     sb('fin_members?active=eq.true&role=in.(admin,finance_manager)&select=email').catch(() => []),
     sb('fin_whatsapp_senders?active=eq.true&select=id,phone').catch(() => []),
     one('fin_automations?key=eq.morning_report&select=config').catch(() => null),
+    one('fin_settings?key=eq.guardian_to&select=value').catch(() => null),
   ])
-  const ids = new Set((auto?.config?.reports || []).flatMap((r) => (Array.isArray(r.wa) ? r.wa : [])))
-  return { emails: (members || []).map((m) => m.email).filter(Boolean), phones: (senders || []).filter((s) => ids.has(s.id)).map((s) => s.phone) }
+  const to = (() => { const v = only?.value; try { return typeof v === 'string' ? JSON.parse(v) : v || null } catch { return null } })()
+  const reportIds = (auto?.config?.reports || []).flatMap((r) => (Array.isArray(r.wa) ? r.wa : []))
+  return pickRecipients({ members: members || [], senders: senders || [], reportIds, only: to })
 }
 
 async function tell(lines, origin) {
   if (!lines.length) return { email: false, whatsapp: 0 }
-  const to = await recipients()
+  const to = await alertRecipients()
   const link = `${origin || 'https://www.kurkoos-group.co.il'}/admin/finance/today`
   const text = `Kurkoos Finance · בקרה\n\n${lines.map((l) => `• ${l}`).join('\n')}\n\n${link}`
   const html = `<div dir="rtl" style="font-family:Arial,sans-serif;color:#1f2a33;line-height:1.6;text-align:right"><p><b>Kurkoos Finance · בקרה</b></p><ul>${lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul><p><a href="${esc(link)}">למערכת</a></p></div>`

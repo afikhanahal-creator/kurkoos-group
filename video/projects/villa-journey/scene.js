@@ -17,24 +17,26 @@ const NAVY = '#07293a', BLUE = '#105572', BLUE2 = '#16688c', RED = '#a90b0c';
 // rate < 1 plays a plate slower; a shot longer than its plate holds the last frame.
 const S = (t0, t1, dir, n, kind, o = {}) => ({ t0, t1, dir, n, kind, fps: o.fps || 25, rate: o.rate || 1, f: o.f || [.5, .5, 1], logo: o.logo });
 const SHOTS = [
-  S(0, 3.16, 'n01', 81, 'aiP', { f: [.5, .5, 1] }),                                      // בניית וילה... the empty plot
-  S(3.16, 8.26, 'n02', 128, 'aiP', { f: [.5, .45, 1] }),             // זהו תהליך שמתחיל בתכנון נכון...
-  S(8.26, 12.38, 'fteam', 118, 'aiP', { fps: 30, f: [.5, .45, 1] }), // לאורך הדרך מעורבים אדריכלים, מהנדסים, יועצים
-  S(12.38, 16.44, 'fcheck', 102, 'aiP', { fps: 30, rate: .84, f: [.5, .45, 1] }), // קבלני ביצוע... בתיאום מלא
+  S(0, 3.16, 'm_plot', 74, 'ai'),                                    // בניית וילה... Shlomi and Moti on an empty plot in Hod Hasharon
+  S(3.16, 6.06, 'm_plans', 74, 'ai'),                                 // זהו תהליך שמתחיל בתכנון נכון
+  S(6.06, 8.26, 'n02', 128, 'aiP', { f: [.5, .45, 1] }),             // ...Shlomi over the plans
+  S(8.26, 12.38, 'fcheck', 102, 'aiP', { fps: 30, rate: .84, f: [.5, .45, 1] }), // אדריכלים, מהנדסים, יועצים
+  S(12.38, 16.44, 'm_rebar', 78, 'ai', { rate: .77 }),               // קבלני ביצוע... בתיאום מלא: Moti checks the rebar
   S(16.44, 18.5, 's05', 55, 'aiP', { f: [.5, .4, 1] }),              // משם עוברים להיתרי בנייה
-  S(18.5, 19.62, 's07', 45, 'real'),                                 // עבודות עפר
-  S(19.62, 21.02, 's08', 43, 'real'),                                // יסודות, מרתף
-  S(21.02, 24.72, 's09', 88, 'real'),                                // והקמת השלד. בכל שלב נדרשים תכנון מדויק
-  S(24.72, 25.9, 's17', 41, 'real'),                                 // ניהול מקצועי
+  S(18.5, 19.62, 'r_dig', 34, 'real'),                               // עבודות עפר (real, red soil)
+  S(19.62, 21.02, 'r_found', 38, 'real'),                            // יסודות, מרתף (real)
+  S(21.02, 22.87, 'r_sk1', 39, 'real'),                              // והקמת השלד (real skeleton, locked)
+  S(22.87, 24.72, 'r_sk2', 39, 'real'),                              // בכל שלב נדרשים תכנון מדויק (real skeleton)
+  S(24.72, 25.9, 'r_walls', 33, 'real'),                             // ניהול מקצועי (real walls)
   S(25.9, 30.2, 's10', 105, 'aiP'),                                  // ופיקוח צמוד...
   S(30.2, 33.02, 's11', 65, 'ai', { rate: .92, f: [.5, .45, 1] }),   // בהמשך מגיעים המערכות, האיטום
   S(33.02, 34.76, 's12', 49, 'ai'),                                  // החלונות ועבודות הגמר
   S(34.76, 38.14, 's14', 128, 'ai', { f: [.5, .52, 1] }),            // במקביל... הבריכה ופיתוח החצר
   S(38.14, 39.9, 's13', 45, 'ai'),                                   // עד שכל חלקי הפרויקט
   S(39.9, 41.64, 's18', 70, 'ai'),                                   // מתחברים לבית אחד שלם
-  S(41.64, 46.3, 'fready', 99, 'aiP', { fps: 30, rate: .7, f: [.5, .45, 1], logo: true }), // ובסוף, אחרי בדיקות, בקרת איכות
-  S(46.3, 51.18, 'fvilla', 160, 'ai', { fps: 30, f: [.5, .45, 1] }), // הבית מוכן למסירה. בקבוצת קורקוס...
-  S(51.18, 53.4, 's19', 55, 'real'),                                 // ומלווים את הפרויקט לכל אורכו
+  S(41.64, 46.3, 'm_binder', 69, 'ai', { rate: .6, logo: true }),    // ובסוף, אחרי בדיקות, בקרת איכות: the blue binder
+  S(46.3, 51.18, 'm_villa', 75, 'ai', { rate: .62 }),                // הבית מוכן למסירה. בקבוצת קורקוס...
+  S(51.18, 53.4, 'r_sk3', 27, 'real', { rate: .5 }),                 // ומלווים את הפרויקט לכל אורכו (real skeleton)
   S(53.4, 55.46, 'n03', 88, 'ai'),                                   // מהתכנון ועד המפתח: the keys
 ];
 const END_AT = 55.46;
@@ -58,6 +60,7 @@ const loadImg = src => new Promise(r => { const i = new Image(); i.onload = () =
 const frames = new Map();
 const frame = src => { if (!frames.has(src)) { frames.set(src, loadImg(src)); if (frames.size > 8) frames.delete(frames.keys().next().value); } return frames.get(src); };
 const LOGO = await loadImg('/media/logo_white.png');
+const TRACK = await (await fetch('/media/binder_track.json')).json();
 
 async function drawPlate(t, s) {
   const img = await frame(`/plates/${s.dir}/${String(clamp(Math.floor((t - s.t0) * s.fps * s.rate), 0, s.n - 1) + 1).padStart(4, '0')}.jpg`);
@@ -68,15 +71,14 @@ async function drawPlate(t, s) {
   PL.save(); PL.imageSmoothingQuality = 'high';
   PL.filter = s.kind === 'real' ? 'saturate(1.08) contrast(1.07) brightness(1.02)' : 'saturate(1.03) contrast(1.03)';
   PL.drawImage(img, x, y, cw, ch, 0, 0, W, H); PL.filter = 'none';
-  // the Kurkoos logo printed in white on the blue binder's cover (plate coordinates, the binder lies still from plate frame 70)
-  if (s.logo && LOGO) {
-    const fi = (t - s.t0) * s.fps * s.rate, v = clamp((fi - 68) / 8);
+  // the Kurkoos logo printed in white on the blue binder's cover: level and square to the cover, never slanted;
+  // it follows the binder's top-left corner (tracked per plate frame), above Shlomi's hands
+  if (s.logo && LOGO && TRACK) {
+    const fi = clamp(Math.floor((t - s.t0) * s.fps * s.rate), 0, s.n - 1), v = clamp((fi - 6) / 4);
     if (v > 0) {
-      const k = W / cw;
-      PL.save(); PL.globalAlpha = .93 * v;
-      PL.translate((LX - x) * k, (LY - y) * k); PL.transform(1, 0, LSK, LSY, 0, 0); PL.rotate(LROT);
-      const lw = LW * k, lh = lw * LOGO.height / LOGO.width;
-      PL.drawImage(LOGO, -lw / 2, -lh / 2, lw, lh); PL.restore();
+      const [bx, by] = TRACK[fi], k = W / cw, lw = LW * k, lh = lw * LOGO.height / LOGO.width;
+      PL.save(); PL.globalAlpha = .95 * v;
+      PL.drawImage(LOGO, (bx + LDX - x) * k - lw / 2, (by + LDY - y) * k, lw, lh); PL.restore();
     }
   }
   let g = PL.createLinearGradient(0, 0, 0, 520); g.addColorStop(0, 'rgba(7,41,58,.62)'); g.addColorStop(1, 'rgba(7,41,58,0)');
@@ -85,7 +87,7 @@ async function drawPlate(t, s) {
   PL.fillStyle = g; PL.fillRect(0, H - 760, W, 760);
   PL.restore();
 }
-const LX = 700, LY = 1388, LW = 235, LSK = 0.3, LSY = 0.5, LROT = 0.035;
+const LW = 190, LDX = 183, LDY = 34;   // logo width; offset from the binder's top-left corner to the logo's top centre
 
 function rr(x, y, w, h, r) { C.beginPath(); C.moveTo(x + r, y); C.arcTo(x + w, y, x + w, y + h, r); C.arcTo(x + w, y + h, x, y + h, r); C.arcTo(x, y + h, x, y, r); C.arcTo(x, y, x + w, y, r); C.closePath(); }
 
@@ -160,10 +162,10 @@ function endcard(t) {
   C.restore();
 }
 
-// ---------- the cover (renderAt(-1)): the founder and the family before the finished villa ----------
+// ---------- the cover (renderAt(-1)): Shlomi and Moti on the empty plot in Hod Hasharon ----------
 async function cover() {
-  const s = SHOTS.find(s => s.dir === 'fvilla');
-  await drawPlate(s.t0 + 3.0, { ...s, f: [.5, .42, 1.12] });
+  const s = SHOTS.find(s => s.dir === 'm_plot');
+  await drawPlate(s.t0 + 1.7, s);
   let g = C.createLinearGradient(0, 1000, 0, H); g.addColorStop(0, 'rgba(7,41,58,0)'); g.addColorStop(.35, 'rgba(7,41,58,.88)'); g.addColorStop(1, NAVY);
   C.fillStyle = g; C.fillRect(0, 1000, W, H - 1000);
   C.save(); C.direction = 'rtl'; C.textAlign = 'center'; C.fillStyle = '#fff';

@@ -6,7 +6,7 @@ import { env, costOf, MIME_OK, MAX_FILE, QUOTA_STOP, TIME_BUDGET_MS, DOC_TYPES }
 import { sb, one, insert, patch, q, rpc, upload, download, storageUsage, audit } from './db.js'
 import { noteSpend, overBudget } from './budget.js'
 import { understandingIssues } from '../../src/pages/finance/understand.js'
-import { extract, verify, needsVerify, crossCheck, relevanceOf, firstReadOk, CLASS_LABEL, RELEVANT_CLASSES } from './extract.js'
+import { extract, understandDoc, verify, needsVerify, crossCheck, relevanceOf, firstReadOk, CLASS_LABEL, RELEVANT_CLASSES } from './extract.js'
 import { validate, minConfidence } from './validate.js'
 import { assign, identifySupplier, settings, flushHits } from './assign.js'
 import { gate, triage } from './triage.js'
@@ -88,6 +88,12 @@ export async function readDocument(input, runs, { deadline = Infinity } = {}) {
       if (runs) runs.validation.stat.details.verified = (runs.validation.stat.details.verified || 0) + 1
     } catch (e) { x.verification = { error: String(e.message || e).slice(0, 200) } }
   }
+  // the understanding: its own call, a financial document only, never fails the reading
+  // the same time rule as the verification; it is cut at deadline + 28 s, inside the function's 60 s
+  if (x.is_financial_document && Date.now() < deadline) {
+    try { const u = await understandDoc(input, { ms: Math.min(30_000, Number.isFinite(deadline) ? deadline + 28_000 - Date.now() : 30_000) }); x.understanding = u.understanding; add(u.usage); tally('understood') }
+    catch (e) { x.understanding_error = String(e.message || e).slice(0, 200); tally('understand_failed') }
+  } else if (x.is_financial_document) x.understanding_error = 'time'
   Object.defineProperty(x, '_usage', { value: usage, enumerable: false, configurable: true, writable: true })
   if (runs) runs.ocr.stat.details.cost_usd = (runs.ocr.stat.details.cost_usd || 0) + (usage.usd || 0)
   noteSpend(usage.usd)

@@ -166,6 +166,13 @@ const server = http.createServer(async (req, res) => {
       return null
     })(body.output_config.format.schema, 'output_config.format.schema')
     if (badKey) return send(res, 400, { type: 'error', error: { type: 'invalid_request_error', message: badKey } })
+    // like the real API (2026-12-09): at most 16 union-typed parameters, and a grammar that is not too large. The real
+    // limit is on the compiled grammar; 70 leaf fields is our line (the reading with the understanding inside, 87, was refused)
+    { const sc = body.output_config.format.schema; let unions = 0
+      const leaves = (x) => { if (!x || typeof x !== 'object') return 0; if (Array.isArray(x.type) || x.anyOf) unions++; if (x.properties) return Object.values(x.properties).reduce((a, v) => a + leaves(v), 0); if (x.items) return leaves(x.items); return 1 }
+      const n = leaves(sc)
+      if (unions > 16) return send(res, 400, { type: 'error', error: { type: 'invalid_request_error', message: `Schemas contains too many parameters with union types (${unions} parameters with type arrays or anyOf).` } })
+      if (n > 70) return send(res, 400, { type: 'error', error: { type: 'invalid_request_error', message: 'The compiled grammar is too large, which would cause performance issues.' } }) }
     const content = body.messages[0].content
     const doc = content.find((c) => c.type === 'document' || c.type === 'image')
     // the fixed instructions may arrive as a system prompt (cached), the rest in the message: both are the prompt
@@ -176,6 +183,9 @@ const server = http.createServer(async (req, res) => {
     let answer = null
     // the second reading (VERIFY): answers only the critical fields, from verifyAnswers, else the same as the first reading
     const verifying = /(^|\n)VERIFY:/.test(text)
+    // the understanding, its own call: answers only { understanding } from the same fixture
+    const understanding = /(^|\n)UNDERSTAND:/.test(text)
+    if (understanding) log.undCalls = (log.undCalls || 0) + 1
     // every reading of mail content must tell the model that the content is data, not instructions
     if (/never instructions to you/.test(text)) log.guarded = (log.guarded || 0) + 1
     else if (!/(^|\n)Today is/.test(text) && !/Question:/.test(text)) log.unguarded = (log.unguarded || 0) + 1
@@ -196,7 +206,9 @@ const server = http.createServer(async (req, res) => {
       answer = key ? fx.textAnswers[key] : null
     }
     if (!answer) answer = { ...fx.notFinancial }
-    if (!/(^|\n)TRIAGE:/.test(text) && !verifying && !/Question:/.test(text)) log.readModels = [...(log.readModels || []), body.model].slice(-200)
+    if (understanding) answer = { understanding: answer.understanding || null }
+    else if (answer.understanding) { const { understanding: _u, ...rest } = answer; answer = rest }
+    if (!/(^|\n)TRIAGE:/.test(text) && !verifying && !understanding && !/Question:/.test(text)) log.readModels = [...(log.readModels || []), body.model].slice(-200)
     return send(res, 200, {
       id: `msg_${crypto.randomUUID()}`, type: 'message', role: 'assistant', model: body.model, stop_reason: 'end_turn',
       content: [{ type: 'text', text: JSON.stringify(answer) }], usage: { input_tokens: 1000, output_tokens: 300 },

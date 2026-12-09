@@ -92,6 +92,11 @@ ok(nextSteps(doc({})).every((s) => !['delete', 'pay', 'send'].includes(s.key)), 
   const unions = (s) => { let n = 0; const w = (x) => { if (!x || typeof x !== 'object') return; if (Array.isArray(x.type) || x.anyOf || x.oneOf) n++; for (const v of Object.values(x.properties || {})) w(v); if (x.items) w(x.items) }; w(s); return n }
   ok(unions(SCHEMA) <= 16, 'schema: at most 16 union-typed parameters', String(unions(SCHEMA)))
   ok(unions(VERIFY_SCHEMA) <= 16, 'verify schema: at most 16 union-typed parameters')
+  // and then "the compiled grammar is too large": the understanding is its own call, never inside the reading schema
+  const { UND_SCHEMA } = await import('../server/finance/extract.js')
+  const leaves = (x) => { if (!x || typeof x !== 'object') return 0; if (x.properties) return Object.values(x.properties).reduce((a, v) => a + leaves(v), 0); if (x.items) return leaves(x.items); return 1 }
+  ok(!('understanding' in SCHEMA.properties) && !SCHEMA.required.includes('understanding'), 'the reading schema has no understanding inside it')
+  ok(leaves(SCHEMA) <= 70 && leaves(UND_SCHEMA) <= 70 && unions(UND_SCHEMA) <= 16, 'each schema stays small', `${leaves(SCHEMA)} / ${leaves(UND_SCHEMA)}`)
   const a = asNumbers({ line_items: [{ description: 'x', quantity: '12', unit_price: '1,200.50', discount: '', total: '-40', page: '2' }], discount_total: '', contract: { balance_due: '414795', retention: '' }, field_pages: { total_amount: '1', doc_number: '' } })
   ok(a.line_items[0].quantity === 12 && a.line_items[0].unit_price === 1200.5 && a.line_items[0].discount === null && a.line_items[0].total === -40 && a.line_items[0].page === 2, 'asNumbers: rows to numbers, empty to null')
   ok(a.discount_total === null && a.contract.balance_due === 414795 && a.contract.retention === null && a.field_pages.total_amount === 1 && a.field_pages.doc_number === null, 'asNumbers: contract and pages')

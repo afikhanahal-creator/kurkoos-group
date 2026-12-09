@@ -8,7 +8,7 @@ rows, a contractor's claim broken down, what it relates to, and what a person ma
 
 | Piece | File |
 |---|---|
-| What the reader writes (`extraction.understanding`, part of the one reading call; no extra call, no DDL) | `server/finance/extract.js` (`UNDERSTANDING` schema + prompt) |
+| What the reader writes (`extraction.understanding`, a call of its own after the reading: `understandDoc()`, financial documents only; a failure never fails the reading, it leaves `extraction.understanding_error`; no DDL) | `server/finance/extract.js` (`UNDERSTANDING` / `UND_SCHEMA` + prompt), called from `readDocument()` in `pipeline.js` |
 | Rules: kinds and their role in the books, the rows checked against the total, the claim arithmetic, relations, next steps, reading-time warnings | `src/pages/finance/understand.js` (pure, shared by server and screens) |
 | Warnings at reading time and on every re-check (`lines_mismatch`, `line_math`, `claim_math`, all warnings, never errors) | `server/finance/pipeline.js` (`analyze`, `revalidate`) |
 | The tab "הבנת המסמך" and the line above the fields | `src/pages/finance/Understanding.jsx`, `DocumentPanel.jsx`, `.fin-und*` in `finance.css` |
@@ -48,3 +48,11 @@ rows, a contractor's claim broken down, what it relates to, and what a person ma
 - Documents read before this change show the fallback summary. "קריאה מחדש" adds the deeper reading (one Claude call per
   document).
 - No dashboard counts for understanding yet. If added, they go through `queues.js` and the CONSIST scenario.
+
+## Why a separate call (2026-12-09)
+
+Inside the reading schema the understanding broke every reading in production: first "too many parameters with union
+types" (the API allows 16 nullable parameters; it had 26), then "the compiled grammar is too large" (87 leaf fields).
+Now the reading schema is the one that worked before (51 fields, 7 nullable), the understanding has its own (36 fields,
+numbers as strings turned back by `asNumbers()`), and both limits are tests (`finance-understand-tests.mjs`) and are
+enforced by the fake Claude of the e2e test (`fakes.mjs`: > 16 unions or > 70 leaf fields → 400).

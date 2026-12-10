@@ -35,6 +35,10 @@ python3 video/engine/lipsync/lipsync.py score  --frames out/plates/ls_ecu --audi
 - `--start` is the recording's time at the shot's first frame (edit time minus any offset such as a cover lead-in).
 - `--face 0.5,0.4` picks the face nearest that point (fractions of the frame) when there are several people.
 - `--lead 1` (default) opens the mouth one frame before the sound, as animators do.
+- `--jaw 0.09` drops the jaw with the voice (a wider Pixar mouth); `--close 0.9` lifts the lower lip when the voice
+  dips (pauses, ב מ פ), so a mouth the source left open shuts between syllables. Use both on screamed or fast lines.
+- A source range must not contain a cut or a fast camera push: the re-timed shot would jump. Find them by frame
+  difference before choosing `-ss`/`-to`.
 - One script per project lists every speaking shot (template: `video/engine/lipsync/shots_example.sh`): source range,
   edit range, face hint. Re-run it whenever a cut moves.
 - Shots where nobody on screen speaks (exteriors, inserts, the narrator off screen) stay as they are.
@@ -54,7 +58,8 @@ offset added in the mix or the cover. Then watch it: a retimed shot must not stu
 If it does, raise `--speed` (default .08) for smoother playback at the cost of sync.
 
 Measured on the "המשביר לצרחן" reel (Pixar close-ups, screamed lines): plain speed −0.35 to 0.66, retimed 0.88–0.97;
-on the delivered file 0.76–0.95.
+on the delivered file 0.76–0.95 (v4); with `--close 0.9` (v5) 0.75–0.97, the continuous line "הזמנתי תה אנגלי" from
+0.82 to 0.89. A line spoken in one breath on a source that only screams (an O-shaped mouth) stays near 0.75.
 
 ## 4. Second method: `run` (Wav2Lip redraws the mouth) — limited
 
@@ -62,6 +67,10 @@ on the delivered file 0.76–0.95.
 It makes new mouth shapes for every syllable, but on a large stylised face the 96 px mouth is visibly blurry and smeared
 (tested 2026-12-09: rejected on Pixar close-ups). Use it only for small, realistic faces (a wide shot, a talking head
 under ~250 px) and always compare against `retime`.
+
+`lips --frames DIR --ai VIDEO --out DIR` pastes only the lips, teeth and tongue of an AI result (MuseTalk, LatentSync)
+back on the original frames, keeping stubble and skin. Tested 2026-12-10 with MuseTalk 1.5 on the same Pixar scream:
+rejected. MuseTalk draws a small, soft, realistic mouth that cannot fill a Pixar scream, and the patch shows.
 
 **Licence:** Wav2Lip's weights are for research and non-commercial use. Never use `run` on a Kurkoos (commercial)
 video. `retime` uses only the face detector and landmark models and keeps the generated frames.

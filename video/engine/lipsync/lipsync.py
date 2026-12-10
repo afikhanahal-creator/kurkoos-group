@@ -4,6 +4,7 @@
   python3 lipsync.py run   --frames DIR --audio VO.wav --start 14.24 --fps 30 --out DIR [--face 0.5,0.4]
   python3 lipsync.py score --frames DIR --audio VO.wav --start 14.24 --fps 30
   python3 lipsync.py sheet --frames DIR --out sheet.jpg
+  python3 lipsync.py lips  --frames DIR --ai MUSETALK.mp4 --out DIR
 
 run    writes DIR/%04d.jpg: every input frame, the lower face redrawn by Wav2Lip (GAN, 96 px) for the audio
        that plays while that frame is on screen (audio time = start + frame / fps), pasted back only inside a
@@ -162,6 +163,46 @@ def score(a):
     print(f'sync {best[0]:.2f} at lag {best[1]} frames  (mouth range {mo.min():.3f}-{mo.max():.3f})')
     return best[0]
 
+# ---------- lips: an AI lip-sync result (MuseTalk, LatentSync...) pasted back on the lips only ----------
+def lips(a):
+    """The AI model redraws the whole lower face in its own smooth style (stubble and skin texture go). Keep only
+    its lips, teeth and tongue: the union of both lip contours (original and AI), a little wider, feathered and
+    colour-matched, on the original frame. Chin, cheeks, stubble and moustache stay the character's own."""
+    files = sorted(glob.glob(os.path.join(a.frames, '*.jpg')) + glob.glob(os.path.join(a.frames, '*.png')))
+    frames = [cv2.imread(f) for f in files]
+    cap = cv2.VideoCapture(a.ai); ai = []
+    while True:
+        ok, f = cap.read()
+        if not ok: break
+        ai.append(f)
+    n = min(len(frames), len(ai)); frames, ai = frames[:n], ai[:n]
+    ai = [x if x.shape == f.shape else cv2.resize(x, (f.shape[1], f.shape[0])) for x, f in zip(ai, frames)]
+    hint = tuple(map(float, a.face.split(','))) if a.face else None
+    _, lo = track(frames, hint); _, la = track(ai, hint)
+    os.makedirs(a.out, exist_ok=True)
+    for i in range(n):
+        f, g = frames[i], ai[i]; h, w = f.shape[:2]
+        if lo is None or la is None: out = f
+        else:
+            mw = np.linalg.norm(lo[i][54] - lo[i][48])
+            m = np.zeros((h, w), np.uint8)
+            for L in (lo[i], la[i]):
+                cv2.fillPoly(m, [np.round(L[48:60]).astype(np.int32)], 255)
+            m = cv2.dilate(m, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (int(mw * a.grow) | 1,) * 2))
+            fe = max(2.0, mw * .08)
+            mf = cv2.GaussianBlur(m.astype(np.float32) / 255, (0, 0), fe)
+            mf = np.clip((mf - .15) / .85, 0, 1)[..., None] * np.clip(m.astype(np.float32)[..., None] / 255 * 4, 0, 1)
+            mf = cv2.GaussianBlur(mf[..., 0], (0, 0), fe * .6)[..., None]
+            ring = (mf[..., 0] > .02) & (mf[..., 0] < .5)
+            gg = g.astype(np.float32)
+            if ring.sum() > 30:   # match light and colour to the original around the lips
+                A = cv2.cvtColor(f, cv2.COLOR_BGR2Lab).astype(np.float32); B = cv2.cvtColor(g, cv2.COLOR_BGR2Lab).astype(np.float32)
+                B += A[ring].mean(0) - B[ring].mean(0)
+                gg = cv2.cvtColor(np.clip(B, 0, 255).astype(np.uint8), cv2.COLOR_Lab2BGR).astype(np.float32)
+            out = np.clip(f * (1 - mf) + gg * mf, 0, 255).astype(np.uint8)
+        cv2.imwrite(os.path.join(a.out, f'{i + 1:04d}.jpg'), out, [cv2.IMWRITE_JPEG_QUALITY, 95])
+    print(f'{n} frames → {a.out}')
+
 # ---------- retime: keep the generated frames, choose which one plays when, so the mouth opens on the voice ----------
 def norm01(x):
     lo, hi = np.percentile(x, 8), np.percentile(x, 92)
@@ -169,8 +210,9 @@ def norm01(x):
 
 def jaw_drop(img, lm, d):
     """Open the mouth wider by d pixels: the inner mouth stretches, lower lip and chin move down
-    as one piece, the neck below takes up the stretch. Pixels are moved, never redrawn."""
-    if d < .5: return img
+    as one piece, the neck below takes up the stretch. A negative d lifts the lower lip and closes the mouth
+    (the inner mouth is squeezed, never folded). Pixels are moved, never redrawn."""
+    if abs(d) < .5: return img
     h, w = img.shape[:2]
     face_h = np.linalg.norm(lm[8] - lm[27]); u = (lm[8] - lm[27]) / face_h; p = np.array([-u[1], u[0]])
     top = lm[62]; s_low = max(np.dot(lm[66] - top, u), .04 * face_h); s_chin = np.dot(lm[8] - top, u)
@@ -217,11 +259,21 @@ def retime(a):
         talk = ld > .25
         print(f'mouth opening while speaking: {np.mean([mouth_open(lms[i]) for i, t in zip(path, talk) if t]):.3f} (source mean {np.mean([mouth_open(l) for l in lms]):.3f})')
         print(f'retimed {ns} source frames into {n}: mouth/voice mismatch {np.mean(np.abs(mo[path] - ld)):.2f} (plain speed {np.mean(np.abs(mo[np.minimum(ns - 1, (np.arange(n) * nat).astype(int))] - ld)):.2f})')
-    if boxes is not None and a.jaw > 0:   # pixar push: drop the jaw with the voice, never on a closed mouth
+    if boxes is not None and (a.jaw > 0 or a.close > 0):
+        # pixar push: drop the jaw with the voice, never on a closed mouth; on a pause or a closure (ב, מ, פ)
+        # the voice dips: lift the lower lip so a mouth the source left open shuts
         mo_raw = np.array([mouth_open(l) for l in lms]); ref = np.percentile(mo_raw, 70) + 1e-6
-        dd = smooth([a.jaw * np.linalg.norm(lms[i][8] - lms[i][27]) * ld[j] * min(1, mo_raw[i] / ref) for j, i in enumerate(path)], 1)
+        def gap(l):
+            u = (l[8] - l[27]) / (np.linalg.norm(l[8] - l[27]) + 1e-6)
+            return max(0.0, float(np.mean([np.dot(l[66] - l[62], u), np.dot(l[67] - l[61], u), np.dot(l[65] - l[63], u)])))
+        dd = []
+        for j, i in enumerate(path):
+            d = a.jaw * np.linalg.norm(lms[i][8] - lms[i][27]) * ld[j] * min(1, mo_raw[i] / ref)
+            if ld[j] < a.close_below: d -= a.close * gap(lms[i]) * min(1, (a.close_below - ld[j]) / (a.close_below * .6))
+            dd.append(d)
+        dd = smooth(dd, 1)
         out = [jaw_drop(frames[i], lms[i], float(dd[j])) for j, i in enumerate(path)]
-        print(f'jaw drop: up to {max(dd):.1f}px, mean while speaking {np.mean(dd[talk]):.1f}px')
+        print(f'jaw drop: up to {max(dd):.1f}px, mean while speaking {np.mean(dd[talk]):.1f}px; closes {int(np.sum(dd < -.5))} frames by up to {-min(dd):.1f}px')
     else:
         out = [frames[i] for i in path]
     for j, f in enumerate(out): cv2.imwrite(os.path.join(a.out, f'{j + 1:04d}.jpg'), f, [cv2.IMWRITE_JPEG_QUALITY, 95])
@@ -233,16 +285,19 @@ def sheet(a):
     cv2.imwrite(a.out, np.vstack(rows))
 
 if __name__ == '__main__':
-    p = argparse.ArgumentParser(); p.add_argument('cmd', choices=['run', 'retime', 'score', 'sheet'])
+    p = argparse.ArgumentParser(); p.add_argument('cmd', choices=['run', 'retime', 'score', 'sheet', 'lips'])
     p.add_argument('--frames'); p.add_argument('--audio'); p.add_argument('--start', type=float, default=0)
     p.add_argument('--fps', type=float, default=30); p.add_argument('--out'); p.add_argument('--face')
     p.add_argument('--plain', action='store_true', help='wav2lip_96 instead of the GAN model (softer, steadier)')
     p.add_argument('--mask-w', type=float, default=1.35); p.add_argument('--mask-h', type=float, default=1.0)
     p.add_argument('--step', type=int, default=4)
+    p.add_argument('--ai', help='lips: the AI lip-sync video'); p.add_argument('--grow', type=float, default=.18, help='lips: widen the lip mask by this share of the mouth width')
     p.add_argument('--dur', type=float, help='retime: seconds of output'); p.add_argument('--src-fps', type=float, default=24)
     p.add_argument('--speed', type=float, default=.08, help='retime: price for leaving natural speed')
     p.add_argument('--start-cost', type=float, default=.5, help='retime: price for starting late in the source')
     p.add_argument('--open', type=float, default=1, help='retime: < 1 opens the mouth wider while speaking (0.5 = wide)')
     p.add_argument('--jaw', type=float, default=0, help='retime: drop the jaw with the voice, as a share of face height (0.08 = wide Pixar mouth)')
+    p.add_argument('--close', type=float, default=0, help='retime: on a voice dip, lift the lower lip by this share of the lip gap (0.9 = almost shut)')
+    p.add_argument('--close-below', type=float, default=.3, help='retime: voice level (0-1) under which the mouth closes')
     p.add_argument('--lead', type=float, default=1, help='retime: mouth opens this many frames before the sound')
-    a = p.parse_args(); {'run': run, 'retime': retime, 'score': score, 'sheet': sheet}[a.cmd](a)
+    a = p.parse_args(); {'run': run, 'retime': retime, 'score': score, 'sheet': sheet, 'lips': lips}[a.cmd](a)

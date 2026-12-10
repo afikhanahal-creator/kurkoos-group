@@ -334,6 +334,12 @@ export default function MasterData({ kind }) {
           ))}
         </nav>
       )}
+      {isSup && base.length > 6 && (
+        <Select className="fin-select fin-abc-sel" value={letter} onChange={(e) => setLetter(e.target.value)} aria-label="סינון לפי אות">
+          <option value="">אות: כל האותיות</option>
+          {[...HEB_LETTERS, LATIN, '#'].filter((l) => letters[l]).map((l) => <option key={l} value={l}>{l === LATIN ? 'באנגלית' : `אות ${l}`} ({letters[l]})</option>)}
+        </Select>
+      )}
       {isSup && (letter || base.length !== list.length) && rows.length > 0 && <p className="fin-muted fin-sup-count" role="status">{rows.length === 1 ? 'ספק אחד' : `${rows.length} ספקים`}{letter ? ` ${letter === LATIN ? 'בשם באנגלית' : `באות ${letter}`}` : ''} · {money(rows.reduce((a, r) => a + (r.total || 0), 0))}{letter && <> · <button type="button" className="fin-link" onClick={() => setLetter('')}>כל האותיות</button></>}</p>}
       {toast && <p className="fin-note" role="status">{toast}</p>}
       {tip.el}

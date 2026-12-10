@@ -5406,7 +5406,8 @@ button.fin-trend2__col:focus-visible { outline: 2px solid var(--ocean); outline-
 .fin-suptop__legend .fin-link { display: inline-flex; align-items: center; gap: 6px; color: var(--text); max-width: 22ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fin-suptop__legend i { flex: none; width: 9px; height: 9px; border-radius: 3px; }
 .fin-suptop__legend b { color: var(--ink); font-variant-numeric: tabular-nums; }
-.fin-abc { display: flex; gap: 4px; overflow-x: auto; padding: 2px 0 6px; scrollbar-width: thin; }
+.fin-abc { display: flex; flex-wrap: wrap; gap: 4px; padding: 2px 0; }
+.fin-abc-sel { display: none; }
 .fin-abc button { flex: none; min-width: 34px; min-height: 34px; padding: 0 8px; border: 1px solid var(--line); border-radius: var(--r-m); background: var(--sheet); color: var(--ink); font: inherit; font-size: var(--t-sm); font-weight: 600; cursor: pointer; }
 .fin-abc button:hover:not(:disabled) { border-color: var(--ocean); }
 .fin-abc button.is-on { background: var(--ink); border-color: var(--ink); color: var(--sheet); }
@@ -5422,8 +5423,8 @@ button.fin-trend2__col:focus-visible { outline: 2px solid var(--ocean); outline-
   .fin-suptop__legend { display: grid; gap: 2px; }
   .fin-suptop__legend li { justify-content: space-between; min-height: 40px; }
   .fin-suptop__legend .fin-link { max-width: none; min-height: 40px; }
-  .fin-abc { margin-inline: calc(var(--s-4) * -1); padding-inline: var(--s-4); }
-  .fin-abc button { min-width: 44px; min-height: 44px; }
+  .fin-abc { display: none; }
+  .fin-abc-sel { display: flex; width: 100%; }
   .fin-sup-sortsel { min-width: 0; flex: 1 1 100%; }
   .fin-supbar { min-width: 0; width: 100%; }
 }

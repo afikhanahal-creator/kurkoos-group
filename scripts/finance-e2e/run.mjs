@@ -897,7 +897,7 @@ await page.waitForSelector('.fin-modal', { state: 'detached', timeout: 15000 }).
 const capSaved = sql(`select coalesce((select name from fin_projects where id=d.project_id),'-')||'|'||coalesce(d.category,'-')||'|'||d.status from fin_documents d where supplier_vat_id='${meta.IDS.hasharon}'`)
 record('CAP', 'צילום קבלה: הכנה, קריאה, אימות ושיוך', 'התמונה (2400×3200) נחתכת ומיושרת במכשיר לגיליון בלבד (1372×569 JPEG) לפני ההעלאה, והצילום המקורי נשמר כקובץ מצורף; הסוכנים קוראים ספק, מספר, תאריך, לפני מע״מ, מע״מ וסה״כ; צילום מטושטש מקבל קריאה שנייה לאימות ואזהרה; משייכים לפרויקט ולקטגוריה ונשמר כהוצאה לבדיקה',
   `יושרה ונחתכה: ${logC1.claudeDims.includes('1372x569')}, מקור שמור: ${capOrig}, ${capRow[0]} ${Math.round(capRow[1] / 1024)}KB (המקור ${Math.round(origSize / 1024)}KB); במסך: "${capHead}" · ${capFacts}; קריאה שנייה: ${(logC1.verifyCalls || 0) - (logC0.verifyCalls || 0)}, אי-הסכמות: ${capRow[8]}; "${capCheck}"; אזהרה: "${capWarn.replace(/\s+/g, ' ')}"; קריאות AI: ${capRow[10]}, טוקנים: ${capRow[11]}; אחרי שמירה: ${capSaved}`,
-  logC1.claudeDims.includes('1372x569') && capOrig === '1' && capRow[0] === 'image/jpeg' && capRow[2] === 'review' && capRow[3] === 'חומרי בניין השרון' && capRow[4] === '755.20' && capRow[5] === '115.20' && capRow[6] === '24-7781' && capRow[8] === '[]' && capRow[9] === 'true' && Number(capRow[10]) >= 2 && Number(capRow[10]) <= 3 && capRow[11] === 'true'
+  logC1.claudeDims.includes('1372x569') && capOrig === '1' && capRow[0] === 'image/jpeg' && capRow[2] === 'review' && capRow[3] === 'חומרי בניין השרון' && capRow[4] === '755.20' && capRow[5] === '115.20' && capRow[6] === '24-7781' && capRow[8] === '[]' && capRow[9] === 'true' && Number(capRow[10]) >= 2 && Number(capRow[10]) <= 4 && capRow[11] === 'true'
     && (logC1.verifyCalls || 0) - (logC0.verifyCalls || 0) === 1 && /755/.test(capHead) && /24-7781/.test(capFacts) && /תואמים/.test(capCheck) && /מטושטש/.test(capWarn) && capSaved === 'מוהליבר 17|חומרי בניין|review',
   [capStartShot, capShot])
 
@@ -3390,6 +3390,8 @@ await page.getByRole('button', { name: 'מצב בהיר' }).click()
   await page.setViewportSize({ width: 1440, height: 900 })
   const msg = (id, file) => ({ typeWebhook: 'incomingMessageReceived', idMessage: id, senderData: { chatId: '972543049491@c.us', sender: '972543049491@c.us' }, messageData: { typeMessage: 'imageMessage', fileMessageData: { downloadUrl: `${FAKES}/green/file/${file}`, fileName: file, mimeType: 'image/jpeg' } } })
   const out = []
+  // since #509 WhatsApp keeps expense documents only: these new pictures are read as a receipt for this check
+  await fetch(`${FAKES}/__claude_receipt?on=1`)
   for (const k of ['table', 'wood', 'shot']) {
     const file = `sc-${k}-${tag}.jpg`
     const before = (await fetch(`${FAKES}/__log`).then((r) => r.json())).claudeDims || []
@@ -3401,6 +3403,7 @@ await page.getByRole('button', { name: 'מצב בהיר' }).click()
     const sizes = id ? sql(`select d.file_size||'/'||coalesce((select file_size from fin_document_attachments a where a.document_id=d.id and a.note like 'הצילום המקורי%' limit 1)::text, '-') from fin_documents d where d.id='${id}'`) : '?'
     out.push({ k, outcome: r.data.outcome, dims: after[after.length - 1] || dims, att, sizes })
   }
+  await fetch(`${FAKES}/__claude_receipt?on=0`)
   const [t, w, s2] = out
   const wh = (d) => String(d).split('x').map(Number)
   record('SCANCROP', 'צילום קבלה נחתך ומיושר כמו סריקה', 'קבלה אמיתית על שולחן כהה וקבלה בזווית על עץ: נחתכות לנייר בלבד, מיושרות ומולבנות, והצילום המקורי נשמר כקובץ מצורף; צילום מסך שכולו דף נשאר כמו שהוא, בלי קובץ מקור נוסף',

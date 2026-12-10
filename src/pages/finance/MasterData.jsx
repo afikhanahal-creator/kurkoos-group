@@ -11,6 +11,8 @@ import { saveBlob } from './zip.js'
 import { Empty, Icon, Modal, PageHead, Pill, Toggle } from './ui.jsx'
 import Select from './Select.jsx'
 import CategoryTidy from './CategoryTidy.jsx'
+import SupplierTidy from './SupplierTidy.jsx'
+import { HEB_LETTERS, LATIN, SORTS, letterOf, sortSuppliers } from './supplierTidy.js'
 import { TipRows, categoryColor, useTip } from './execKit.jsx'
 
 /* One input for a master-data field. Exported for the overview page's edit form. */
@@ -174,20 +176,47 @@ export default function MasterData({ kind }) {
   const [showArchived, setShowArchived] = useState(false)
   const [edit, setEdit] = useState(null)
   const [importing, setImporting] = useState(false)
-  const [sort, setSort] = useState({ key: 'total', dir: -1 })
+  const [sort, setSortRaw] = useState({ key: 'total', dir: -1 })
+  // suppliers: the order is one of SORTS (kept on this device), and a letter of the alphabet narrows the list
+  const isSup = kind === 'suppliers'
+  const [supSort, setSupSortRaw] = useState(() => { try { const v = localStorage.getItem('fin-sup-sort'); return SORTS[v] ? v : 'total-desc' } catch { return 'total-desc' } })
+  const setSupSort = (v) => { setSupSortRaw(v); try { localStorage.setItem('fin-sup-sort', v) } catch { /* a preference only */ } }
+  const [letter, setLetter] = useState('')
+  const setSort = (fn) => { if (!isSup) return setSortRaw(fn); const cur = { key: supSort.split('-')[0], dir: supSort.endsWith('asc') ? 1 : -1 }; const next = typeof fn === 'function' ? fn(cur) : fn; setSupSort(`${next.key}-${next.dir === 1 ? 'asc' : 'desc'}`) }
+  const sortNow = isSup ? { key: supSort.split('-')[0], dir: supSort.endsWith('asc') ? 1 : -1 } : sort
   const colsRef = useResizableColumns(`entities-${kind}`)
   const [toast, setToast] = useState('')
   const canWrite = can(def.write)
 
   const stats = useMemo(() => entityStats(kind, list, documents, allocations, categories), [kind, list, documents, allocations, categories])
-  const rows = useMemo(() => {
+  const base = useMemo(() => {
     const needle = q.trim().toLowerCase()
     return list.filter((r) => (showArchived || !def.archived(r))
       && Object.entries(filters).every(([k, v]) => !v || (k === '_missing' ? (v === 'id' ? !r.vat_id : !r.email && !r.phone) : String(r[k]) === v))
       && (!needle || [r.name, r.trading_name, r.commercial_name, r.name_en, r.vat_id, r.reg_number, r.code, r.location, r.email, r.accounting_code, r.contact_person].some((x) => String(x || '').toLowerCase().includes(needle))))
       .map((r) => ({ ...r, ...stats[r.id], ...(kind === 'businesses' ? { projects: projects.filter((p) => p.business_id === r.id).length } : {}) }))
-      .sort((a, b) => { const x = a[sort.key] ?? ''; const y = b[sort.key] ?? ''; return (x > y ? 1 : x < y ? -1 : 0) * sort.dir })
-  }, [list, filters, q, showArchived, stats, sort, def, kind, projects])
+  }, [list, filters, q, showArchived, stats, def, kind, projects])
+  const rows = useMemo(() => {
+    if (isSup) return sortSuppliers(letter ? base.filter((r) => letterOf(r.name) === letter) : base, supSort)
+    return [...base].sort((a, b) => { const x = a[sort.key] ?? ''; const y = b[sort.key] ?? ''; return (x > y ? 1 : x < y ? -1 : 0) * sort.dir })
+  }, [base, isSup, letter, supSort, sort])
+  // suppliers: how many in each letter (of the list before the letter filter), the figures above the list, the ids per supplier
+  const letters = useMemo(() => { if (!isSup) return {}; const m = {}; for (const r of base) { const l = letterOf(r.name); m[l] = (m[l] || 0) + 1 } return m }, [base, isSup])
+  const supStats = useMemo(() => {
+    if (!isSup) return {}
+    const ids = {}
+    for (const d of documents) if (d.supplier_id && d.status !== 'archived') (ids[d.supplier_id] ||= []).push(d.id)
+    return Object.fromEntries(list.map((s) => [s.id, { ...stats[s.id], ids: ids[s.id] || [] }]))
+  }, [isSup, documents, list, stats])
+  const supSum = useMemo(() => {
+    if (!isSup) return null
+    const live = list.filter((s) => s.status !== 'archived')
+    const spend = live.map((s) => ({ s, t: Math.max(0, stats[s.id]?.total || 0) })).sort((a, b) => b.t - a.t)
+    const all = spend.reduce((a, x) => a + x.t, 0)
+    const top5 = spend.slice(0, 5).reduce((a, x) => a + x.t, 0)
+    return { live: live.length, active: live.filter((s) => s.status === 'active').length, pending: live.filter((s) => s.status === 'pending').length, noId: live.filter((s) => !s.vat_id).length, all, top5, top: spend.filter((x) => x.t > 0).slice(0, 8), withDocs: live.filter((s) => (stats[s.id]?.docs || 0) > 0).length }
+  }, [isSup, list, stats])
+  const supMax = isSup ? Math.max(1, ...rows.map((r) => Math.abs(r.total || 0))) : 1
   const pending = kind === 'suppliers' ? list.filter((s) => s.status === 'pending').length : 0
   // categories: the figures above the list (the share of each category is main's "עמודות" view)
   const catSum = useMemo(() => {
@@ -225,8 +254,8 @@ export default function MasterData({ kind }) {
     saveBlob(new Blob([toCsv(head, body)], { type: 'text/csv;charset=utf-8' }), `${def.title}.csv`)
   }
   const Th = ({ k, children, num }) => (
-    <th className={num ? 'fin-num' : ''} aria-sort={sort.key === k ? (sort.dir === 1 ? 'ascending' : 'descending') : 'none'}>
-      <button type="button" className="fin-th-sort" onClick={() => setSort((s) => ({ key: k, dir: s.key === k ? -s.dir : -1 }))}>{children}{sort.key === k && <span aria-hidden="true">{sort.dir === 1 ? '▲' : '▼'}</span>}</button>
+    <th className={num ? 'fin-num' : ''} aria-sort={sortNow.key === k ? (sortNow.dir === 1 ? 'ascending' : 'descending') : 'none'}>
+      <button type="button" className="fin-th-sort" onClick={() => setSort((s) => ({ key: k, dir: s.key === k ? -s.dir : k === 'name' ? 1 : -1 }))}>{children}{sortNow.key === k && <span aria-hidden="true">{sortNow.dir === 1 ? '▲' : '▼'}</span>}</button>
     </th>
   )
   const status = (r) => {
@@ -243,11 +272,29 @@ export default function MasterData({ kind }) {
         {canWrite && <button type="button" className="fin-btn fin-btn--primary" onClick={() => setEdit({})}><Icon name="plus" size={17} /> {def.add}</button>}
       </PageHead>
 
-      {pending > 0 && (
+      {pending > 0 && !isSup && (
         <button type="button" className="fin-attention" onClick={() => setFilters({ status: 'pending' })}>
           <span className="fin-attention__dot" aria-hidden="true" /> <strong>{pending} ספקים חדשים</strong> זוהו מחשבוניות וממתינים לאישור
         </button>
       )}
+
+      {supSum && (
+        <section className="fin-supsum" aria-label="תמונת הספקים">
+          <dl className="fin-catsum">
+            <div><dt>ספקים</dt><dd>{supSum.live.toLocaleString('he-IL')}</dd><small>{supSum.active} מאושרים · {supSum.withDocs} עם מסמכים</small></div>
+            <div><dt>סך ההוצאות אצלם</dt><dd>{money(supSum.all)}</dd><small>כל התקופות, בשקלים</small></div>
+            <div {...tip.on(() => <TipRows title="5 הספקים הגדולים" rows={supSum.top.slice(0, 5).map((x) => [x.s.name, money(x.t)])} note="חלקם מכלל ההוצאות אצל ספקים" />)}><dt>5 הגדולים</dt><dd>{supSum.all ? `${Math.round((supSum.top5 / supSum.all) * 100)}%` : '—'}</dd><small>מההוצאות · {money(supSum.top5)}</small></div>
+            <div className={supSum.pending ? 'is-warn' : ''}><dt>ממתינים לאישור</dt><dd>{supSum.pending ? <button type="button" className="fin-catsum__link" onClick={() => setFilters({ status: 'pending' })}>{supSum.pending}</button> : '0'}</dd><small>{supSum.noId ? `${supSum.noId} בלי ח.פ` : 'לכולם יש ח.פ'}</small></div>
+          </dl>
+          {supSum.top.length > 1 && (
+            <div className="fin-suptop">
+              <div className="fin-split__bar" role="img" aria-label="החלוקה בין הספקים הגדולים">{supSum.top.map((x, i) => <span key={x.s.id} style={{ flexGrow: Math.max(x.t, supSum.all * 0.015), background: seriesColor(i) }} title={`${x.s.name}: ${money(x.t)}`} />)}{supSum.all > supSum.top.reduce((a, x) => a + x.t, 0) && <span style={{ flexGrow: supSum.all - supSum.top.reduce((a, x) => a + x.t, 0), background: 'var(--line-2)' }} title="כל השאר" />}</div>
+              <ol className="fin-suptop__legend">{supSum.top.slice(0, 5).map((x, i) => <li key={x.s.id}><button type="button" className="fin-link" onClick={() => go(`${def.path}/${x.s.id}`)}><i style={{ background: seriesColor(i) }} aria-hidden="true" />{x.s.name}</button> <b>{Math.round((x.t / (supSum.all || 1)) * 100)}%</b></li>)}</ol>
+            </div>
+          )}
+        </section>
+      )}
+      {isSup && <SupplierTidy stats={supStats} onDone={(text) => setToast(text)} />}
 
       {catSum && (() => {
         const pct = (a, b) => (b ? `${Math.round((a / b) * 100)}%` : '—')
@@ -271,6 +318,7 @@ export default function MasterData({ kind }) {
           </Select>
         ))}
         <label className="fin-check"><input type="checkbox" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} /> כולל ארכיון</label>
+        {isSup && <Select className="fin-select fin-sup-sortsel" value={supSort} onChange={(e) => setSupSort(e.target.value)} aria-label="מיון הספקים">{Object.entries(SORTS).map(([k, v]) => <option key={k} value={k}>מיון: {v.label}</option>)}</Select>}
         {kind === 'categories' && <Select className="fin-select" value={act} onChange={(e) => setAct(e.target.value)} aria-label="היקף הפעילות"><option value="">פעילות: הכול</option>{Object.entries(LEVELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select>}
         {kind === 'categories' && (
           <div className="fin-seg fin-catview" role="group" aria-label="תצוגת הקטגוריות">
@@ -278,6 +326,15 @@ export default function MasterData({ kind }) {
           </div>
         )}
       </div>
+      {isSup && base.length > 6 && (
+        <nav className="fin-abc" aria-label="סינון לפי אות">
+          <button type="button" className={!letter ? 'is-on' : ''} aria-pressed={!letter} onClick={() => setLetter('')}>הכול</button>
+          {[...HEB_LETTERS, LATIN, '#'].filter((l) => l !== '#' || letters['#']).map((l) => (
+            <button key={l} type="button" className={letter === l ? 'is-on' : ''} aria-pressed={letter === l} disabled={!letters[l]} title={letters[l] ? `${letters[l]} ספקים` : 'אין ספקים באות הזו'} aria-label={l === LATIN ? `ספקים באנגלית${letters[l] ? `, ${letters[l]}` : ''}` : `האות ${l}${letters[l] ? `, ${letters[l]} ספקים` : ''}`} onClick={() => setLetter(letter === l ? '' : l)}>{l}</button>
+          ))}
+        </nav>
+      )}
+      {isSup && (letter || base.length !== list.length) && rows.length > 0 && <p className="fin-muted fin-sup-count" role="status">{rows.length === 1 ? 'ספק אחד' : `${rows.length} ספקים`}{letter ? ` ${letter === LATIN ? 'בשם באנגלית' : `באות ${letter}`}` : ''} · {money(rows.reduce((a, r) => a + (r.total || 0), 0))}{letter && <> · <button type="button" className="fin-link" onClick={() => setLetter('')}>כל האותיות</button></>}</p>}
       {toast && <p className="fin-note" role="status">{toast}</p>}
       {tip.el}
 
@@ -324,7 +381,7 @@ export default function MasterData({ kind }) {
               {viewRows.map((r) => (
                 <tr key={r.id} onClick={() => go(`${def.path}/${r.id}`)}>
                   <td className="fin-td-main">
-                    <button type="button" className="fin-cell-btn fin-cell-main" onClick={(e) => { e.stopPropagation(); go(`${def.path}/${r.id}`) }}>{kind === 'categories' && <i className="fin-catdot" style={{ background: categoryColor(r.name) }} aria-hidden="true" />}{r.name}</button>
+                    <button type="button" className="fin-cell-btn fin-cell-main" onClick={(e) => { e.stopPropagation(); go(`${def.path}/${r.id}`) }}>{kind === 'categories' && <i className="fin-catdot" style={{ background: categoryColor(r.name) }} aria-hidden="true" />}{isSup && <i className="fin-supav" style={{ '--c': categoryColor(r.name) }} aria-hidden="true">{letterOf(r.name) === LATIN ? String(r.name).trim()[0].toUpperCase() : letterOf(r.name)}</i>}{r.name}</button>
                     <small className="fin-cell-sub">{kind === 'categories' ? [r.name_en, LEVELS[levelOf(r, rankTotal)]].filter(Boolean).join(' · ') : r.trading_name || r.commercial_name || r.name_en || r.location || r.description || ''}</small>
                   </td>
                   {kind === 'suppliers' && <><td className="fin-col-md fin-ltr" data-label="ח.פ">{r.vat_id || <span className="fin-attn-text">חסר</span>}</td><td className="fin-col-lg" data-label="סוג">{r.supplier_type || '—'}</td><td className="fin-col-lg" data-label="קטגוריה">{r.default_category || '—'}</td></>}
@@ -332,7 +389,7 @@ export default function MasterData({ kind }) {
                   {kind === 'projects' && <><td className="fin-col-md fin-ltr" data-label="קוד">{r.code || '—'}</td><td className="fin-col-md" data-label="חברה">{nameOf(businesses, r.business_id) || <span className="fin-attn-text">לא משויך</span>}</td><td className="fin-col-lg" data-label="סוג">{r.project_type || '—'}</td></>}
                   {kind === 'businesses' && <><td className="fin-col-md fin-ltr" data-label="עוסק">{r.vat_id || '—'}</td><td className="fin-col-lg" data-label="רו״ח">{r.accountant_name || r.accountant_email || '—'}</td><td className="fin-num fin-ent-stat" data-label="פרויקטים">{r.projects || 0}</td></>}
                   <td className={`fin-num fin-ent-stat ${kind === 'suppliers' || kind === 'projects' ? 'fin-ent-stat--wide' : ''}`} data-label="מסמכים"><span className="fin-ent-stat__n">{r.docs || 0}</span>{r.pendingDocs ? <small className="fin-warn-text fin-ent-stat__wait"> ({r.pendingDocs} ממתינים)</small> : null}</td>
-                  <td className="fin-num fin-td-total" data-label="הוצאות" {...(kind === 'categories' ? tip.on(() => <TipRows title={r.name} rows={[['סך ההוצאות', money(r.total || 0)], ['מסמכים', r.docs || 0], ['ממוצע למסמך', r.docs ? money((r.total || 0) / r.docs) : '—'], ['חלק מההוצאות ברשימה', `${((Math.abs(r.total || 0) / rankTotal) * 100).toFixed(1)}%`], r.pendingDocs ? ['ממתינים לבדיקה', r.pendingDocs] : null, ['מסמך אחרון', date(r.last) || '—']]} note="כל התקופות, מהמסמכים שנספרים" />) : {})}><strong>{money(r.total || 0)}</strong>{kind === 'categories' && <span className="fin-catbar" aria-hidden="true"><i style={{ width: `${r.total ? Math.max(3, (Math.abs(r.total) / rankMax) * 100) : 0}%`, background: categoryColor(r.name) }} /></span>}</td>
+                  <td className="fin-num fin-td-total" data-label="הוצאות" {...(kind === 'categories' ? tip.on(() => <TipRows title={r.name} rows={[['סך ההוצאות', money(r.total || 0)], ['מסמכים', r.docs || 0], ['ממוצע למסמך', r.docs ? money((r.total || 0) / r.docs) : '—'], ['חלק מההוצאות ברשימה', `${((Math.abs(r.total || 0) / rankTotal) * 100).toFixed(1)}%`], r.pendingDocs ? ['ממתינים לבדיקה', r.pendingDocs] : null, ['מסמך אחרון', date(r.last) || '—']]} note="כל התקופות, מהמסמכים שנספרים" />) : {})}><strong>{money(r.total || 0)}</strong>{isSup && r.total > 0 && <span className="fin-catbar fin-supbar" aria-hidden="true"><i style={{ width: `${Math.max(3, (Math.abs(r.total) / supMax) * 100)}%` }} /></span>}{kind === 'categories' && <span className="fin-catbar" aria-hidden="true"><i style={{ width: `${r.total ? Math.max(3, (Math.abs(r.total) / rankMax) * 100) : 0}%`, background: categoryColor(r.name) }} /></span>}</td>
                   {kind === 'projects' && <td className="fin-col-md" data-label="תקציב">{r.budget ? <span className="fin-budget"><span style={{ width: `${Math.min(100, ((r.total || 0) / r.budget) * 100)}%` }} className={(r.total || 0) > r.budget ? 'is-over' : ''} />{Math.round(((r.total || 0) / r.budget) * 100)}%</span> : '—'}</td>}
                   <td className="fin-ent-last fin-td-date" data-label="אחרון">{date(r.last) || '—'}</td>
                   <td className="fin-td-status">{status(r)}</td>

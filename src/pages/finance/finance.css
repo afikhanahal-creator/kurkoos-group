@@ -5420,9 +5420,10 @@ button.fin-trend2__col:focus-visible { outline: 2px solid var(--ocean); outline-
 .fin-sup-sortsel { min-width: 200px; }
 @media (max-width: 700px) {
   .fin-suptop { padding: var(--s-3); }
-  .fin-suptop__legend { display: grid; gap: 2px; }
-  .fin-suptop__legend li { justify-content: space-between; min-height: 40px; }
-  .fin-suptop__legend .fin-link { max-width: none; min-height: 40px; }
+  .fin-suptop__legend { display: grid; gap: 0; }
+  .fin-suptop__legend li { justify-content: space-between; min-height: 44px; }
+  .fin-suptop__legend li:nth-child(n + 4) { display: none; }
+  .fin-suptop__legend .fin-link { max-width: none; min-height: 44px; }
   .fin-abc { display: none; }
   .fin-abc-sel { display: flex; width: 100%; }
   .fin-sup-sortsel { min-width: 0; flex: 1 1 100%; }

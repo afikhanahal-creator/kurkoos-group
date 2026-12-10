@@ -205,6 +205,7 @@ const server = http.createServer(async (req, res) => {
       const key = Object.keys(fx.textAnswers || {}).find((k) => text.includes(k))
       answer = key ? fx.textAnswers[key] : null
     }
+    if (!answer && doc && log.claudeReceipt && fx.scanReceipt) answer = { ...fx.scanReceipt }
     if (!answer) answer = { ...fx.notFinancial }
     if (understanding) answer = { understanding: answer.understanding || null }
     else if (answer.understanding) { const { understanding: _u, ...rest } = answer; answer = rest }
@@ -420,6 +421,8 @@ const server = http.createServer(async (req, res) => {
     return send(res, fail ? 500 : 200, { ok: !fail })
   }
   if (p === '/__log') return send(res, 200, log)
+  // a picture with no answer of its own is read as a receipt while this is on (SCANCROP: WhatsApp keeps expense documents only)
+  if (p === '/__claude_receipt') { log.claudeReceipt = url.searchParams.get('on') === '1'; return send(res, 200, { on: log.claudeReceipt }) }
   if (p === '/__reset') { driveChanges.length = 0; driveSnap = new Map(); for (const k of Object.keys(failed)) delete failed[k]; nextAccount = null; log.emails = []; log.smtp = []; log.claudeCalls = 0; log.gmailCalls = 0; log.drive = []; log.dropbox = []; log.wa = []; log.gmailQueries = []; log.hooks = []; log.waFiles = []; log.verifyCalls = 0; log.claudeDims = []; for (const k of Object.keys(hookFails)) delete hookFails[k]; driveItems.length = 0; driveFail.upload503 = 0; driveFail.lose = 0; driveFail.rate403 = 0; driveFail.nomd5 = 0; driveSeq = 0; return send(res, 200, { ok: true }) }
   if (p === '/__next_account') { nextAccount = url.searchParams.get('email'); return send(res, 200, { nextAccount }) }
   send(res, 404, { error: 'fake: no route' })

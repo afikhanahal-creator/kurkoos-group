@@ -127,6 +127,8 @@ const fixtures = {
     'Question: כמה מסמכים עדיין לא שויכו': { intent: 'unassigned', period: 'all', from: '', to: '', company: '', project: '', category: '', supplier: '', limit: 5 },
     'פז חברת נפט': answer({ doc_type: 'invoice_receipt', supplier_name: 'פז חברת נפט', supplier_vat_id: IDS.paz, doc_number: '7731-22', issue_date: D.paz, amount_before_vat: 349.41, vat_amount: 62.89, total_amount: 412.3, description: 'דלק 95', category: 'רכב ודלק', payment_method: 'אשראי' }),
   },
+  // SCANCROP's photographed receipts (a new picture every run, so no hash): read as a receipt while /__claude_receipt is on
+  scanReceipt: answer({ doc_type: 'invoice_receipt', document_class: 'invoice_receipt', supplier_name: 'קפה הבדיקה', doc_number: '4471', amount_before_vat: 61.02, vat_amount: 10.98, total_amount: 72, description: 'קפה', category: 'כיבוד' }),
   notFinancial: answer({ is_financial_document: false, document_class: 'marketing', relevance_confidence: 0.96, doc_type: 'other', customer_name: '', customer_vat_id: '', category: 'אחר', vat_rate: null }),
   claudeFail: { [H.electra]: 3, [H.flaky]: 3 },   // three overloads in a row: the document fails once, the retry recovers it
   mailboxes: {

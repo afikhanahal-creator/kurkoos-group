@@ -897,7 +897,7 @@ await page.waitForSelector('.fin-modal', { state: 'detached', timeout: 15000 }).
 const capSaved = sql(`select coalesce((select name from fin_projects where id=d.project_id),'-')||'|'||coalesce(d.category,'-')||'|'||d.status from fin_documents d where supplier_vat_id='${meta.IDS.hasharon}'`)
 record('CAP', 'צילום קבלה: הכנה, קריאה, אימות ושיוך', 'התמונה (2400×3200) נחתכת ומיושרת במכשיר לגיליון בלבד (1372×569 JPEG) לפני ההעלאה, והצילום המקורי נשמר כקובץ מצורף; הסוכנים קוראים ספק, מספר, תאריך, לפני מע״מ, מע״מ וסה״כ; צילום מטושטש מקבל קריאה שנייה לאימות ואזהרה; משייכים לפרויקט ולקטגוריה ונשמר כהוצאה לבדיקה',
   `יושרה ונחתכה: ${logC1.claudeDims.includes('1372x569')}, מקור שמור: ${capOrig}, ${capRow[0]} ${Math.round(capRow[1] / 1024)}KB (המקור ${Math.round(origSize / 1024)}KB); במסך: "${capHead}" · ${capFacts}; קריאה שנייה: ${(logC1.verifyCalls || 0) - (logC0.verifyCalls || 0)}, אי-הסכמות: ${capRow[8]}; "${capCheck}"; אזהרה: "${capWarn.replace(/\s+/g, ' ')}"; קריאות AI: ${capRow[10]}, טוקנים: ${capRow[11]}; אחרי שמירה: ${capSaved}`,
-  logC1.claudeDims.includes('1372x569') && capOrig === '1' && capRow[0] === 'image/jpeg' && capRow[2] === 'review' && capRow[3] === 'חומרי בניין השרון' && capRow[4] === '755.20' && capRow[5] === '115.20' && capRow[6] === '24-7781' && capRow[8] === '[]' && capRow[9] === 'true' && Number(capRow[10]) >= 2 && Number(capRow[10]) <= 3 && capRow[11] === 'true'
+  logC1.claudeDims.includes('1372x569') && capOrig === '1' && capRow[0] === 'image/jpeg' && capRow[2] === 'review' && capRow[3] === 'חומרי בניין השרון' && capRow[4] === '755.20' && capRow[5] === '115.20' && capRow[6] === '24-7781' && capRow[8] === '[]' && capRow[9] === 'true' && Number(capRow[10]) >= 2 && Number(capRow[10]) <= 4 && capRow[11] === 'true'
     && (logC1.verifyCalls || 0) - (logC0.verifyCalls || 0) === 1 && /755/.test(capHead) && /24-7781/.test(capFacts) && /תואמים/.test(capCheck) && /מטושטש/.test(capWarn) && capSaved === 'מוהליבר 17|חומרי בניין|review',
   [capStartShot, capShot])
 
@@ -3390,6 +3390,8 @@ await page.getByRole('button', { name: 'מצב בהיר' }).click()
   await page.setViewportSize({ width: 1440, height: 900 })
   const msg = (id, file) => ({ typeWebhook: 'incomingMessageReceived', idMessage: id, senderData: { chatId: '972543049491@c.us', sender: '972543049491@c.us' }, messageData: { typeMessage: 'imageMessage', fileMessageData: { downloadUrl: `${FAKES}/green/file/${file}`, fileName: file, mimeType: 'image/jpeg' } } })
   const out = []
+  // since #509 WhatsApp keeps expense documents only: these new pictures are read as a receipt for this check
+  await fetch(`${FAKES}/__claude_receipt?on=1`)
   for (const k of ['table', 'wood', 'shot']) {
     const file = `sc-${k}-${tag}.jpg`
     const before = (await fetch(`${FAKES}/__log`).then((r) => r.json())).claudeDims || []
@@ -3401,6 +3403,7 @@ await page.getByRole('button', { name: 'מצב בהיר' }).click()
     const sizes = id ? sql(`select d.file_size||'/'||coalesce((select file_size from fin_document_attachments a where a.document_id=d.id and a.note like 'הצילום המקורי%' limit 1)::text, '-') from fin_documents d where d.id='${id}'`) : '?'
     out.push({ k, outcome: r.data.outcome, dims: after[after.length - 1] || dims, att, sizes })
   }
+  await fetch(`${FAKES}/__claude_receipt?on=0`)
   const [t, w, s2] = out
   const wh = (d) => String(d).split('x').map(Number)
   record('SCANCROP', 'צילום קבלה נחתך ומיושר כמו סריקה', 'קבלה אמיתית על שולחן כהה וקבלה בזווית על עץ: נחתכות לנייר בלבד, מיושרות ומולבנות, והצילום המקורי נשמר כקובץ מצורף; צילום מסך שכולו דף נשאר כמו שהוא, בלי קובץ מקור נוסף',
@@ -3518,13 +3521,13 @@ await page.getByRole('button', { name: 'מצב בהיר' }).click()
   const empTok = await login('worker@kurkoos.test', 'W0rker!xx').catch(() => null)
   const empSave = empTok ? (await api(empTok, { action: 'ai-budget-save', day_usd: 99, month_usd: 99 })).status : 'אין עובד'
   fs.writeFileSync(`${FIX}/fixtures.json`, saved)
-  record('ECON', 'קריאה חסכונית: מודל קטן קודם, הגדול רק כשצריך, ותקציב', 'חשבונית נקייה נקראת רק במודל הקטן (קריאה אחת); כשסכומי הקריאה הקטנה לא מסתדרים המודל הגדול קורא מחדש והסכום שלו נשמר; מעל התקציב היומי מסמך מהמייל נשמר בלי קריאה ומחכה ללילה, ו"קריאה מחדש" של אדם קוראת אותו; מסך הסוכנים מראה עלות ותקציב; רק מנהל משנה תקציב; הבדיקות של הקריאה הקטנה',
+  record('ECON', 'קריאה חסכונית: מודל קטן קודם, הגדול רק כשצריך, ותקציב', 'חשבונית נקייה נקראת רק במודל הקטן (קריאה אחת, ועוד קריאת ההבנה); כשסכומי הקריאה הקטנה לא מסתדרים המודל הגדול קורא מחדש והסכום שלו נשמר; מעל התקציב היומי מסמך מהמייל נשמר בלי קריאה ומחכה ללילה, ו"קריאה מחדש" של אדם קוראת אותו; מסך הסוכנים מראה עלות ותקציב; רק מנהל משנה תקציב; הבדיקות של הקריאה הקטנה',
     `בדיקות: ${checks}; נקייה: ${r1.join(',')}; לא מסתדרת: ${r2.join(',')}; מעל התקציב: ${r3.slice(1).join(',')}; אחרי קריאה ידנית: ${r3b}; עלות: ${JSON.stringify(cost.data).slice(0, 160)}; במסך: "${card.replace(/\s+/g, ' ').slice(0, 120)}"; שמירה: ${saveCap.status}, עובד: ${empSave}`,
     checks === 'true | sum_off | true | vat_id_invalid | true | unsure_total_amount | date_out_of_range | no_number | vat_rate_odd | true'
-      && r1[0] === 'small' && r1[2] === '1' && r1[3] === '1180.00'
-      && r2[0] === 'escalated' && /sum_off/.test(r2[1]) && r2[2] === '2' && r2[3] === '2360.00'
+      && r1[0] === 'small' && r1[2] === '2' && r1[3] === '1180.00'
+      && r2[0] === 'escalated' && /sum_off/.test(r2[1]) && r2[2] === '3' && r2[3] === '2360.00'
       && r3[1] === 'failed' && r3[2] === '0' && r3[3] === 'true' && r3[4] === 'true'
-      && /^review\|[12]\|590\.00$/.test(r3b) && cost.status === 200 && cost.data.caps.day_usd === 0 && cost.data.waiting >= 1 && /עלות הקריאה/.test(card) && /ממתינים לתקציב/.test(card)
+      && /^review\|[1-3]\|590\.00$/.test(r3b) && cost.status === 200 && cost.data.caps.day_usd === 0 && cost.data.waiting >= 1 && /עלות הקריאה/.test(card) && /ממתינים לתקציב/.test(card)
       && saveCap.status === 200 && empSave === 403, [costShot])
 }
 
@@ -3556,6 +3559,8 @@ await page.getByRole('button', { name: 'מצב בהיר' }).click()
   // private ids of this run only: the links a person makes are kept in fin_settings, which the reset keeps
   const lidA = `1${String(Date.now()).slice(-10)}1`; const lidB = `1${String(Date.now()).slice(-10)}2`
   // (1a) a private id with the phone in another field of the sender
+  // since #509 WhatsApp keeps expense documents only: these new pictures are read as a receipt for this check
+  await fetch(`${FAKES}/__claude_receipt?on=1`)
   const la = await hook(msg(`wl-a-${tag}`, { chatId: `${lidA}@lid`, sender: `${lidA}@lid`, senderName: 'יוגב', senderPhoneNumber: `${reg}@c.us` }, 'wa-lid-a.png'))
   // (1b) a private id and no phone anywhere
   const lb = await hook(msg(`wl-b-${tag}`, { chatId: `${lidB}@lid`, sender: `${lidB}@lid`, senderName: 'שלומי בדיקה' }, 'wa-lid-b.png'))
@@ -3582,6 +3587,7 @@ await page.getByRole('button', { name: 'מצב בהיר' }).click()
   await pic('wa-lid-c.png', `קבלה ${tag} ה׳`)
   const lc = await hook(msg(`wl-c-${tag}`, { chatId: `${lidB}@lid`, sender: `${lidB}@lid`, senderName: 'שלומי בדיקה' }, 'wa-lid-c.png'))
   await fetch(`${FAKES}/__green_journal`, { method: 'POST', body: '[]' })
+  await fetch(`${FAKES}/__claude_receipt?on=0`)
   record('WAJOURNAL', 'WhatsApp: שום קובץ מטלפון רשום לא הולך לאיבוד', 'שולח עם מזהה פרטי (@lid) והמספר בשדה אחר נקלט; בלי מספר בכלל נרשם "WhatsApp הסתיר את המספר" עם שם השולח, ושיוך לטלפון רשום קולט את הקובץ מהיומן ומכאן כל הודעה ממנו; קובץ שרק ביומן של הספק נקלט פעם אחת; קובץ של זר לא משאיר שורה',
     `@lid עם מספר: ${la.data.outcome}; בלי מספר: ${lb.data.outcome}, שורה ${hiddenRow[1]} "${hiddenRow[2]}"; השלמה: ${JSON.stringify(c1.data)} ואז ${JSON.stringify(c2.data)}; מהיומן: ${journalDoc}; זר: ${strangerRows}; במסך: "${hiddenUi.replace(/\s+/g, ' ').slice(0, 80)}"; שיוך: ${JSON.stringify(link.data).slice(0, 80)}, מסמך ${linkedDoc}, מפה ${mapped}; הודעה הבאה: ${lc.data.outcome}`,
     la.data.outcome === 'imported' && lb.data.outcome === 'hidden_number' && hiddenRow[1] === 'hidden_number' && hiddenRow[2] === 'שלומי בדיקה'

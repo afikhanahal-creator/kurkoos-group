@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { api, type Health, type Project, type Report, type Word } from '../api'
 
 type Props = { project: Project; health: Health | null; report: Report | null; frame: number
-  onSeek: (f: number) => void; reload: () => void; notify: (m: string, err?: boolean) => void; startJob: (p: Promise<any>) => void }
+  onSeek: (f: number) => void; reload: () => void; notify: (m: string, err?: boolean) => void; startJob: (p: Promise<any>) => void; job?: any }
 
 const SETTINGS: [string, string, number, number, number, string][] = [
   ['lead_frames', 'Mouth leads the sound (frames)', 0, 4, 1, 'Animators open the mouth 1–2 frames before the sound'],
@@ -91,6 +91,20 @@ export default function SidePanel(p: Props) {
           <div className="small muted">{e.note}</div>
           {!e.available && e.reason && <div className="small">Not available: {e.reason}</div>}
         </div>)}
+        {p.health?.engines.find(e => e.id === 'musetalk')?.available && <>
+          <h4>MuseTalk</h4>
+          <p className="small muted">Redraws the lower face from the voice, then checks the result against the original.
+            Slow on a CPU. The viseme result is not changed.</p>
+          <button disabled={p.job?.state === 'running'} onClick={() => p.startJob(api.musetalk(p.project.id))}>Run MuseTalk on this clip</button>
+          {p.job?.kind === 'musetalk' && p.job.state === 'done' && (() => { const r = p.job.result; return <div className={'check ' + (r.usable ? 'ok' : 'warn')}>
+            <div><b>{r.usable ? '✓' : '!'}</b> {r.recommendation}</div>
+            <div className="small muted">face found {(r.face_found * 100).toFixed(0)}% · upper-face drift {r.upper_face_drift?.toFixed(3)} ·
+              outside PSNR {r.outside_psnr_db?.toFixed(1)} dB</div>
+            {r.problems.map((x: string) => <div key={x} className="small">• {x}</div>)}
+            <video src={r.url} controls style={{ width: '100%', marginTop: 6 }} />
+            <a className="button" href={r.url} download>Download the MuseTalk video</a>
+          </div> })()}
+        </>}
         <h4>Check an AI result</h4>
         <p className="small muted">Ran MuseTalk, LatentSync or Wav2Lip elsewhere? Upload its video: it is checked against the
           original (face found, upper face unchanged, frame outside the mouth unchanged).</p>

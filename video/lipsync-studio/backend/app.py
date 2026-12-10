@@ -101,7 +101,7 @@ def frame(pid: str, f: int, mode: str = 'proc', split: float = .5, w: int = 720,
 @app.get('/api/projects/{pid}/media/{name}')
 def media_file(pid: str, name: str):
     p = P(pid)
-    allowed = {'proxy.mp4', 'preview.mp4', p.data['video'], p.data.get('audio')}
+    allowed = {'proxy.mp4', 'preview.mp4', 'musetalk.mp4', p.data['video'], p.data.get('audio')}
     if name not in allowed or not (p.dir / name).exists(): raise HTTPException(404)
     return FileResponse(p.dir / name)
 
@@ -279,9 +279,10 @@ def musetalk(pid: str):
 
     def run(job):
         job.step('MuseTalk running locally', .1)
-        out = engines.run_musetalk(p.video, p.voice, p.dir / 'musetalk')
+        out = engines.run_musetalk(p.video, p.voice, p.dir / 'musetalk', p.data['meta']['fps'])
+        shutil.copy(out, p.dir / 'musetalk.mp4')
         job.step('checking the result against the original', .9)
-        return {'file': str(out), **engines.evaluate(p.video, out, p.entries())}
+        return {'url': f'/api/projects/{pid}/media/musetalk.mp4', **engines.evaluate(p.video, out, p.entries())}
     return _job(pid, 'musetalk', run)
 
 

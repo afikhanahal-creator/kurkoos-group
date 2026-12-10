@@ -73,12 +73,29 @@ reason it was kept); audio and video length match; no visible flicker (jumps in 
 in the original, ignoring shape changes); and the **measured sync**: the mouth opening re-detected on the
 output, correlated with the loudness of the voice.
 
-### Optional AI engine
+### Optional AI engine: MuseTalk 1.5
 
-*Engines* lists what this machine can run. MuseTalk is offered only with PyTorch, a CUDA/Apple GPU and a
-local MuseTalk checkout (`MUSETALK_DIR`). Its output, or any AI-made video you upload there, is checked
-against the original: face found, upper face unchanged, pixels outside the mouth unchanged. If it fails, the
-studio recommends the viseme workflow. Wav2Lip is not included (its licence forbids commercial use).
+`install/install_musetalk.sh` (macOS/Linux) puts [MuseTalk](https://github.com/TMElyralab/MuseTalk) in
+`models/musetalk` with its own Python 3.11 environment (PyTorch 2.1, MMLab) and about 4.5 GB of weights.
+`MUSETALK_DIR` and `MUSETALK_PYTHON` point elsewhere if you installed it yourself. A CUDA GPU is fast; the
+CPU works but takes about 3 minutes per second of video. On Windows follow the MuseTalk README and set
+`MUSETALK_PYTHON`.
+
+In *Engines → Run MuseTalk on this clip* the studio runs it on the project's video and voice, then checks
+the result against the original: face still found, upper face not moved, frame outside the mouth
+unchanged, and **fine detail of the lower face kept** (stubble, skin texture). The viseme result is not
+touched; you choose. A video made by any other AI tool can be uploaded there for the same check.
+
+Measured on a 3-second Pixar-style close-up (bearded character, Hebrew shouting):
+
+| | measured sync | lower-face detail kept | verdict |
+| --- | --- | --- | --- |
+| original | 0.07 | 100% | |
+| MuseTalk 1.5 (CPU, 9 min) | 0.56 | 10% | stubble and texture gone, softer face |
+| viseme compositing | 0.63 | 62% | character kept |
+
+MuseTalk is trained on real faces; on stylised characters it redraws the lower face in its own, smoother
+style. Wav2Lip is not included (its licence forbids commercial use).
 
 ## Layout
 
@@ -107,4 +124,4 @@ Tests (no model weights needed): `python backend/tests/test_core.py`.
 | 2dfan4.onnx (face-alignment, FAN) | BSD-3 |
 | React, Vite, TypeScript | MIT / MIT / Apache-2.0 |
 | FFmpeg | LGPL/GPL, installed separately |
-| MuseTalk (optional, not bundled) | MIT code; check the licences of its weights |
+| MuseTalk (optional, installed separately) | MIT code; weights: sd-vae-ft-mse (MIT), whisper-tiny (MIT), DWPose (Apache-2.0), face-parsing BiSeNet (MIT) |

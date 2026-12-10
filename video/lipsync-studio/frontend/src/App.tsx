@@ -168,7 +168,7 @@ export default function App() {
               visemes={health?.visemes ?? []} onSeek={setFrame} onSelectKey={setSelKey} selectedKey={selKey} />}
           </section>
           <SidePanel project={project} health={health} report={report} frame={frame} onSeek={setFrame}
-            reload={() => load()} notify={notify} startJob={startJob} />
+            reload={() => load()} notify={notify} startJob={startJob} job={job} />
         </main>}
       {toast && <div className={'toast' + (toast.err ? ' err' : '')}>{toast.m}</div>}
     </div>

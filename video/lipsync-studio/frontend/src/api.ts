@@ -65,6 +65,7 @@ export const api = {
   preview: (id: string) => call<Job>('POST', `${p(id)}/preview`),
   exportVideo: (id: string, measureSync: boolean) => call<Job>('POST', `${p(id)}/export?measure_sync=${measureSync}`),
   report: (id: string) => call<Report>('GET', `${p(id)}/report`),
+  musetalk: (id: string) => call<Job>('POST', `${p(id)}/engines/musetalk`),
   evaluate: (id: string, file: File) => { const fd = new FormData(); fd.append('file', file); return call<any>('POST', `${p(id)}/engines/evaluate`, fd) },
   frameUrl: (id: string, f: number, mode: string, w: number, overlay: boolean, split: number, bust: number) =>
     `${p(id)}/frame/${f}?mode=${mode}&w=${w}&overlay=${overlay ? 1 : 0}&split=${split}&t=${bust}`,

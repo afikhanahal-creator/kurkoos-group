@@ -1,0 +1,14 @@
+# private footage, faces and results stay on this machine
+projects/*
+outputs/*
+assets/profiles/*
+models/*.onnx
+models/*/
+!projects/.gitkeep
+!outputs/.gitkeep
+!assets/profiles/.gitkeep
+frontend/node_modules
+frontend/dist
+__pycache__/
+.venv/
+frontend/*.tsbuildinfo

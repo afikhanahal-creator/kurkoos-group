@@ -31131,6 +31131,25 @@ if(typeof peUploadInto==='function')peUploadInto=(f=>async function(file){if(!fi
 window.__v206={SL,TB,replaceSlot,replaceLayer,paintSel,slotAt,slotIndex};
 })();
 /*V206:END*/
+/*V244:START*/
+// ================= V244 · an image always goes into a design that draws one. Posts made outside the editor (the news agent,
+// scripts/studio-batch.mjs) carry a photo layout but no image slot in fx, so every pick and upload found "no slot" and nothing
+// changed (owner, 12.12.2026: "העליתי וזה לא מתחלף"). Before a pick, a layout that draws a photo gets its main slot. =================
+(()=>{
+if(window.__v244)return;window.__v244=1;
+function ensureSlot(p){try{if(!p||!p.layout||typeof peSlots!=='function')return false;if(peSlots(p).length)return false;
+  const draws=typeof window.__layHasPhoto==='function'?window.__layHasPhoto(p.layout):/^x_t_/.test(p.layout);if(!draws)return false;
+  p.fx=p.fx||{};p.fx.shot={k:'',r:[0,0,1,1]};p.fx.shots=[{k:'',r:[0,0,1,1]}];PE.slot=0;return true}catch(e){return false}}
+window.__v244ensure=ensureSlot;window.__v244pick=k=>pePick(k);window.__v244slots=p=>peSlots(p);window.__v244PE=()=>PE;
+function boot(){if(typeof pePick!=='function')return setTimeout(boot,300);
+  pePick=(f=>function(k){const made=ensureSlot(PE.p);try{return f.apply(this,arguments)}finally{
+    // a slot made here and left empty (the pick did not land) is taken out again, so nothing draws an empty frame key
+    if(made&&PE.p&&PE.p.fx&&PE.p.fx.shot&&!PE.p.fx.shot.k){delete PE.p.fx.shot;delete PE.p.fx.shots}
+    else if(made&&PE.p&&PE.p.fx){if(PE.p.fx.shots&&PE.p.fx.shots[0]&&!PE.p.fx.shots[0].k)PE.p.fx.shots[0].k=PE.p.fx.shot.k;try{peSyncKeys(PE.p)}catch(e){}}}})(pePick)}
+boot();
+})();
+/*V244:END*/
+
 
 /*V207:START*/
 // ================= V207 · the posts gallery as a creative workspace: large previews, a clear status on every card (draft, approved,

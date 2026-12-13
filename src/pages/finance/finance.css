@@ -5451,11 +5451,16 @@ button.fin-trend2__col:focus-visible { outline: 2px solid var(--ocean); outline-
 .fin-rep__chip.is-on em { color: inherit; opacity: 0.8; }
 .fin-rep__chip:focus-visible { outline: 2px solid var(--ocean); outline-offset: 2px; }
 @media (max-width: 760px) {
-  .fin-rep .fin-rep__row { grid-template-columns: auto auto minmax(0, 1fr) auto; }
-  .fin-rep .fin-rep__row .fin-rep__tag { grid-column: 3 / -1; justify-self: start; }
-  .fin-rep .fin-rep__row .fin-rep__sum { grid-column: 4; grid-row: 1; }
-  .fin-rep .fin-rep__row .fin-rep__date { grid-row: 1 / span 3; }
+  .fin-rep .fin-rep__row { grid-template-columns: auto 50px minmax(0, 1fr) auto; gap: 6px 10px; padding: 10px; }
+  .fin-rep .fin-rep__row > input { grid-column: 1; grid-row: 1 / span 4; }
+  .fin-rep .fin-rep__row > .fin-rep__date { grid-column: 2; grid-row: 1 / span 4; align-self: start; }
+  .fin-rep .fin-rep__row > .fin-rep__who { grid-column: 3 / -1; grid-row: 1; min-width: 0; }
+  .fin-rep .fin-rep__row > .fin-rep__who .fin-docpic, .fin-rep .fin-rep__row > .fin-rep__who > :first-child:not(.fin-who__text) { display: none; }
+  .fin-rep .fin-rep__row > .fin-rep__sum { grid-column: 3 / -1; grid-row: 2; justify-self: start; white-space: nowrap; }
+  .fin-rep .fin-rep__row > .fin-rep__tag:nth-child(4) { grid-column: 3 / -1; grid-row: 3; justify-self: start; }
+  .fin-rep .fin-rep__row > .fin-rep__tag:nth-child(6) { grid-column: 3 / -1; grid-row: 4; justify-self: start; max-width: 100%; white-space: normal; }
   .fin-rep__date { width: 50px; }
+  .fin-rep .fin-who__text strong, .fin-rep .fin-who__text small { white-space: normal; overflow-wrap: anywhere; }
   .fin-rep__order { min-width: 0; flex: 1 1 100%; }
   .fin-rep__chips { gap: 8px; }
   .fin-rep__chip { min-height: 44px; max-width: 100%; }

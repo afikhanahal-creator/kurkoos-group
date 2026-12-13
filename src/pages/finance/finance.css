@@ -5457,8 +5457,7 @@ button.fin-trend2__col:focus-visible { outline: 2px solid var(--ocean); outline-
   .fin-rep .fin-rep__row .fin-rep__date { grid-row: 1 / span 3; }
   .fin-rep__date { width: 50px; }
   .fin-rep__order { min-width: 0; flex: 1 1 100%; }
-  .fin-rep__chips { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
-  .fin-rep__chips::-webkit-scrollbar { display: none; }
-  .fin-rep__chip { flex: none; min-height: 44px; }
-  .fin-rep__chips-label { flex: none; }
+  .fin-rep__chips { gap: 8px; }
+  .fin-rep__chip { min-height: 44px; max-width: 100%; }
+  .fin-rep__chips-label { flex-basis: 100%; }
 }

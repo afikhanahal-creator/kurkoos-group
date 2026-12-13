@@ -1150,10 +1150,10 @@ const readyNowCount = Number(sql(`select count(*) from fin_documents where statu
 await nav('דוח ושליחה לרו״ח'); await page.reload(); await page.waitForSelector('.fin-rep__when'); await page.waitForTimeout(800)
 await page.locator('.fin-rep__period', { hasText: 'כל התקופות' }).click()
 await page.locator('.fin-rep__chip', { hasText: 'טרם הועבר לרו״ח' }).click(); await page.waitForTimeout(500)
-const listed = await page.locator('.fin-rep__list > li').count()
+const listed = await page.locator('.fin-rep__list > li:not(.fin-rep__month)').count()
 const badge = await page.locator('.fin__nav-item', { hasText: 'דוח ושליחה לרו״ח' }).locator('.fin__badge').innerText().catch(() => '0')
 const sendCenterShot = await shot('76-send-center')
-if (listed > 1) await page.locator('.fin-rep__list > li input[type=checkbox]').last().uncheck()
+if (listed > 1) await page.locator('.fin-rep__list > li:not(.fin-rep__month) input[type=checkbox]').last().uncheck()
 const barNow = (await page.locator('.fin-rep__bar').innerText()).replace(/\s+/g, ' ')
 await page.locator('.fin-rep__bar').getByRole('button', { name: /שליחה במייל/ }).click(); await page.waitForSelector('.fin-modal'); await page.waitForTimeout(300)
 const markOn = await page.locator('.fin-modal .fin-check', { hasText: 'נשלח לרו״ח' }).locator('input').isChecked().catch(() => false)
@@ -1450,11 +1450,11 @@ await page.locator('.fin-rep__chip', { hasText: 'טרם הועבר לרו״ח' }
 // the fixtures are dated a few days back: in the first days of a month they all belong to the month before, so the
 // test moves on to the reporting period, then the previous one, until the documents are there (it used to fail every 1st)
 for (const label of ['תקופת הדיווח', 'התקופה הקודמת']) {
-  if (await page.locator('.fin-rep__list > li').count()) break
+  if (await page.locator('.fin-rep__list > li:not(.fin-rep__month)').count()) break
   await page.locator('.fin-rep__period', { hasText: label }).first().click(); await page.waitForTimeout(500)
   await page.locator('.fin-rep__ready').getByText('לכלול אותם בכל זאת').click().catch(() => {}); await page.waitForTimeout(300)
 }
-const mRows = await page.locator('.fin-rep__list > li').count()
+const mRows = await page.locator('.fin-rep__list > li:not(.fin-rep__month)').count()
 const mPrev = await page.locator('.fin-rep__summary').innerText().catch(() => '')
 const expectMonth = String(mRows)
 const monthShot = await shot('83-monthly-report')
@@ -2260,7 +2260,7 @@ record('MOBILE11', 'טלפון: סקירה וסרגל ניווט תחתון', '�
   const calShot = await shot('139b-report-calendar')
   await page.getByRole('button', { name: 'החל', exact: true }).click(); await page.waitForTimeout(400)
   await page.fill('.fin-rep__search input', 'ZZ-R2'); await page.waitForTimeout(500)
-  const before = await page.locator('.fin-rep__list > li').count()
+  const before = await page.locator('.fin-rep__list > li:not(.fin-rep__month)').count()
   const split = await page.locator('.fin-rep__split').count()
   // the pencil: the document opens over the report, approved there, it joins the list
   await page.locator('.fin-rep__ready').getByRole('button', { name: /לבדיקה ואישור/ }).click(); await page.waitForSelector('.fin-panel', { timeout: 10000 })
@@ -2270,7 +2270,7 @@ record('MOBILE11', 'טלפון: סקירה וסרגל ניווט תחתון', '�
   await page.evaluate(() => window.dispatchEvent(new CustomEvent('fin:docs-changed', { detail: {} })))
   await page.reload(); await page.waitForSelector('.fin-rep__when')
   await page.locator('.fin-rep__period', { hasText: 'כל התקופות' }).click(); await page.fill('.fin-rep__search input', 'ZZ-R2'); await page.waitForTimeout(600)
-  const after = await page.locator('.fin-rep__list > li').count()
+  const after = await page.locator('.fin-rep__list > li:not(.fin-rep__month)').count()
   const pencils = await page.locator('.fin-rep__edit').count()
   const repShot = await shot('139c-report-merged')
   const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /הפקת דוח/ }).click()])
@@ -3205,11 +3205,11 @@ await page.getByRole('button', { name: 'מצב בהיר' }).click()
     await page.fill('.fin-rep__search input', 'ZZ-REP'); await page.waitForTimeout(500)
   }
   await openReport()
-  const approvedOnly = await page.locator('.fin-rep__list > li').count()
+  const approvedOnly = await page.locator('.fin-rep__list > li:not(.fin-rep__month)').count()
   const waitingNote = (await page.locator('.fin-rep__ready').innerText().catch(() => '')).replace(/\s+/g, ' ')
   await page.locator('.fin-rep__ready').getByText('לכלול אותם בכל זאת').click(); await page.waitForTimeout(400)
   const emptyBar = approvedOnly === 3 && /מסמך אחד בתקופה עוד לא אושר/.test(waitingNote) ? 1 : 0
-  const shownRows = await page.locator('.fin-rep__list > li').count()
+  const shownRows = await page.locator('.fin-rep__list > li:not(.fin-rep__month)').count()
   const bar = `${(await page.locator('.fin-rep__bar').innerText()).replace(/[‎‏]/g, '').replace(/\s+/g, ' ')} ${(await page.locator('.fin-rep__summary').innerText()).replace(/[‎‏]/g, '').replace(/\s+/g, ' ')}`
   const repShot = await shot('139-accountant-report')
   const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /הפקת דוח לרואה החשבון/ }).click()])

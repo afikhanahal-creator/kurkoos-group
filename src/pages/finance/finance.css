@@ -5429,3 +5429,36 @@ button.fin-trend2__col:focus-visible { outline: 2px solid var(--ocean); outline-
   .fin-sup-sortsel { min-width: 0; flex: 1 1 100%; }
   .fin-supbar { min-width: 0; width: 100%; }
 }
+
+/* ---------- the accountant report (2026-12-13): a clear date, months, filters as chips ---------- */
+.fin-rep .fin-rep__row { grid-template-columns: auto auto minmax(0, 1fr) auto auto auto; }
+.fin-rep__date { display: grid; place-items: center; align-content: center; width: 58px; min-height: 52px; padding: 4px 2px; border-radius: 10px; background: var(--wash); border: 1px solid var(--line); color: var(--ink); text-align: center; line-height: 1.05; font-variant-numeric: lining-nums tabular-nums; }
+.fin-rep__date b { font-size: 1.35rem; font-weight: 700; }
+.fin-rep__date small { font-size: 11px; color: var(--text-2); white-space: nowrap; }
+.fin-rep__date.is-none small { white-space: normal; color: var(--warn); font-weight: 600; }
+.fin-rep__list > li.is-on .fin-rep__date { background: var(--sheet); border-color: color-mix(in srgb, var(--ocean) 35%, var(--line)); }
+.fin-rep__list > li.fin-rep__month { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; border: 0; background: transparent; padding: 14px 4px 2px; position: sticky; top: 0; z-index: 1; background: var(--sheet); }
+.fin-rep__list > li.fin-rep__month:first-child { padding-top: 2px; }
+.fin-rep__month h4 { margin: 0; font-size: var(--t-md); color: var(--ink); }
+.fin-rep__month span { font-size: var(--t-sm); color: var(--text-2); font-variant-numeric: tabular-nums; }
+.fin-rep__order { min-width: 210px; }
+.fin-rep__chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.fin-rep__chips-label { min-width: 34px; font-size: var(--t-sm); color: var(--text-2); font-weight: 600; }
+.fin-rep__chip { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--sheet); color: var(--ink); font: inherit; font-size: var(--t-sm); font-weight: 600; cursor: pointer; }
+.fin-rep__chip em { font-style: normal; font-weight: 700; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.fin-rep__chip:hover { border-color: var(--ocean); }
+.fin-rep__chip.is-on { background: var(--ink); border-color: var(--ink); color: var(--sheet); }
+.fin-rep__chip.is-on em { color: inherit; opacity: 0.8; }
+.fin-rep__chip:focus-visible { outline: 2px solid var(--ocean); outline-offset: 2px; }
+@media (max-width: 760px) {
+  .fin-rep .fin-rep__row { grid-template-columns: auto auto minmax(0, 1fr) auto; }
+  .fin-rep .fin-rep__row .fin-rep__tag { grid-column: 3 / -1; justify-self: start; }
+  .fin-rep .fin-rep__row .fin-rep__sum { grid-column: 4; grid-row: 1; }
+  .fin-rep .fin-rep__row .fin-rep__date { grid-row: 1 / span 3; }
+  .fin-rep__date { width: 50px; }
+  .fin-rep__order { min-width: 0; flex: 1 1 100%; }
+  .fin-rep__chips { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+  .fin-rep__chips::-webkit-scrollbar { display: none; }
+  .fin-rep__chip { flex: none; min-height: 44px; }
+  .fin-rep__chips-label { flex: none; }
+}

@@ -1149,7 +1149,7 @@ const readyNowCount = Number(sql(`select count(*) from fin_documents where statu
 // the report and its sending are one screen: all periods, only what was not sent yet
 await nav('דוח ושליחה לרו״ח'); await page.reload(); await page.waitForSelector('.fin-rep__when'); await page.waitForTimeout(800)
 await page.locator('.fin-rep__period', { hasText: 'כל התקופות' }).click()
-await page.getByRole('button', { name: /סינון נוסף/ }).click(); await page.getByText('רק מה שטרם הועבר לרואה החשבון').click(); await page.waitForTimeout(500)
+await page.locator('.fin-rep__chip', { hasText: 'טרם הועבר לרו״ח' }).click(); await page.waitForTimeout(500)
 const listed = await page.locator('.fin-rep__list > li').count()
 const badge = await page.locator('.fin__nav-item', { hasText: 'דוח ושליחה לרו״ח' }).locator('.fin__badge').innerText().catch(() => '0')
 const sendCenterShot = await shot('76-send-center')
@@ -1446,7 +1446,7 @@ const thisMonthKey = new Date().toISOString().slice(0, 7)
 // the old address opens the merged screen; "החודש" in one tap, the documents still waiting let in, only what was not sent
 await page.locator('.fin-rep__period', { hasText: /^החודש/ }).filter({ hasNotText: 'שעבר' }).click(); await page.waitForTimeout(300)
 await page.locator('.fin-rep__ready').getByText('לכלול אותם בכל זאת').click().catch(() => {})
-await page.getByRole('button', { name: /סינון נוסף/ }).click(); await page.getByText('רק מה שטרם הועבר לרואה החשבון').click(); await page.waitForTimeout(500)
+await page.locator('.fin-rep__chip', { hasText: 'טרם הועבר לרו״ח' }).click(); await page.waitForTimeout(500)
 // the fixtures are dated a few days back: in the first days of a month they all belong to the month before, so the
 // test moves on to the reporting period, then the previous one, until the documents are there (it used to fail every 1st)
 for (const label of ['תקופת הדיווח', 'התקופה הקודמת']) {

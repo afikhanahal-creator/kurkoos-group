@@ -14,6 +14,7 @@ import DateRange, { sayRange } from './DateRange.jsx'
 import DocumentPanel from './DocumentPanel.jsx'
 import SendToAccountant from './SendToAccountant.jsx'
 import Select from './Select.jsx'
+import { ORDERS, countBy, dateParts, monthGroups, orderLines } from './reportView.js'
 import { Empty, Icon, PageHead, Pill, useAsync } from './ui.jsx'
 
 /* The accountant's report and its sending, one screen (it used to be two: "דוח לרואה החשבון" and "שליחה לרו״ח").
@@ -66,7 +67,6 @@ export default function AccountantReport() {
   const [company, setCompany] = useState('')
   const [withWaiting, setWithWaiting] = useState(handed.length > 0)
   const [f, setF] = useState({ q: '', supplier: '', type: '', category: '', status: '', unsent: false })
-  const [moreOpen, setMoreOpen] = useState(false)
   const set = (k) => (e) => setF((v) => ({ ...v, [k]: e?.target ? (e.target.type === 'checkbox' ? e.target.checked : e.target.value) : e }))
 
   const inPeriod = (l) => { const day = l.date || (l.period ? `${l.period}-01` : ''); return (!period.from || (day && day >= period.from)) && (!period.to || (day && day <= period.to)) }
@@ -76,12 +76,22 @@ export default function AccountantReport() {
     for (const l of periodLines) { const k = l.doc.business_id || 'none'; m.set(k, (m.get(k) || 0) + 1) }
     return m
   }, [periodLines])
-  const base = useMemo(() => periodLines.filter((l) => {
+  // one rule for every filter; a chip's count is over the documents that pass every other filter
+  const passes = (l, except = '') => {
     const q = f.q.trim().toLowerCase()
     return (!company || (company === 'none' ? !l.doc.business_id : l.doc.business_id === company))
-      && (!q || `${l.supplier} ${l.number} ${l.description} ${l.vatId}`.toLowerCase().includes(q)) && (!f.supplier || l.supplier === f.supplier)
-      && (!f.type || l.typeKey === f.type) && (!f.category || l.category === f.category) && (!f.status || l.statusKey === f.status) && (!f.unsent || NOT_SENT(l.doc))
-  }), [periodLines, company, f])
+      && (!q || `${l.supplier} ${l.number} ${l.description} ${l.vatId}`.toLowerCase().includes(q)) && (except === 'supplier' || !f.supplier || l.supplier === f.supplier)
+      && (except === 'type' || !f.type || l.typeKey === f.type) && (except === 'category' || !f.category || l.category === f.category)
+      && (except === 'status' || !f.status || l.statusKey === f.status) && (except === 'unsent' || !f.unsent || NOT_SENT(l.doc))
+  }
+  const base = useMemo(() => periodLines.filter((l) => passes(l)), [periodLines, company, f]) // eslint-disable-line react-hooks/exhaustive-deps
+  const counts = useMemo(() => ({
+    type: countBy(periodLines.filter((l) => passes(l, 'type')), 'typeKey'),
+    status: countBy(periodLines.filter((l) => passes(l, 'status')), 'statusKey'),
+    unsent: periodLines.filter((l) => passes(l, 'unsent') && NOT_SENT(l.doc)).length,
+  }), [periodLines, company, f]) // eslint-disable-line react-hooks/exhaustive-deps
+  const [order, setOrderRaw] = useState(() => { try { const v = localStorage.getItem('fin-rep-order'); return ORDERS[v] ? v : 'date-desc' } catch { return 'date-desc' } })
+  const setOrder = (v) => { setOrderRaw(v); try { localStorage.setItem('fin-rep-order', v) } catch { /* a preference only */ } }
   const waiting = useMemo(() => base.filter((l) => !READY(l.doc)), [base])
   const shown = useMemo(() => (withWaiting ? base : base.filter((l) => READY(l.doc))), [base, withWaiting])
   const opts = useMemo(() => ({
@@ -126,6 +136,9 @@ export default function AccountantReport() {
     } catch (e) { setMsg(['bad', e.message || 'הפקת הדוח נכשלה']) } finally { setBusy('') }
   }
   const moreActive = ['supplier', 'type', 'category', 'status'].filter((k) => f[k]).length + (f.unsent ? 1 : 0)
+  const ordered = useMemo(() => orderLines(shown, order), [shown, order])
+  const groups = useMemo(() => (order.startsWith('date') ? monthGroups(ordered.slice(0, limit)) : [{ key: 'all', label: '', lines: ordered.slice(0, limit) }]), [ordered, order, limit])
+  const pick = (k, v) => { setF((x) => ({ ...x, [k]: x[k] === v ? '' : v })); reset() }
   const editDoc = editing ? documents.find((d) => d.id === editing) : null
 
   return (
@@ -175,18 +188,24 @@ export default function AccountantReport() {
         )}
         <div className="fin-rep__tools">
           <label className="fin-rep__search"><Icon name="search" size={16} /><input type="search" value={f.q} onChange={(e) => { set('q')(e); reset() }} placeholder="חיפוש ספק, מספר מסמך או תיאור" aria-label="חיפוש" /></label>
-          <button type="button" className={`fin-btn ${moreActive ? 'is-on' : ''}`} aria-expanded={moreOpen} onClick={() => setMoreOpen((v) => !v)}><Icon name="filter" size={16} /> סינון נוסף{moreActive ? ` (${moreActive})` : ''}</button>
+          <Select className="fin-select fin-rep__order" value={order} onChange={(e) => setOrder(e.target.value)} aria-label="סדר הרשימה">{Object.entries(ORDERS).map(([k, v]) => <option key={k} value={k}>מיון: {v}</option>)}</Select>
         </div>
-        {moreOpen && (
-          <div className="fin-rep__filters">
-            <Select className="fin-select" value={f.supplier} onChange={(e) => { set('supplier')(e); reset() }} aria-label="ספק"><option value="">כל הספקים</option>{opts.suppliers.map((s) => <option key={s} value={s}>{s}</option>)}</Select>
-            <Select className="fin-select" value={f.type} onChange={(e) => { set('type')(e); reset() }} aria-label="סוג מסמך"><option value="">כל סוגי המסמכים</option>{opts.types.map((t) => <option key={t} value={t}>{DOC_TYPE[t] || 'לא ידוע'}</option>)}</Select>
-            <Select className="fin-select" value={f.category} onChange={(e) => { set('category')(e); reset() }} aria-label="קטגוריית הוצאה"><option value="">כל הקטגוריות</option>{opts.categories.map((c) => <option key={c} value={c}>{c}</option>)}</Select>
-            <Select className="fin-select" value={f.status} onChange={(e) => { set('status')(e); reset() }} aria-label="סטטוס חשבונאי"><option value="">כל הסטטוסים</option>{opts.statuses.map((s) => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}</Select>
-            <label className="fin-rep__check"><input type="checkbox" checked={f.unsent} onChange={(e) => { set('unsent')(e); reset() }} /> <span>רק מה שטרם הועבר לרואה החשבון</span></label>
-            {moreActive > 0 && <button type="button" className="fin-link" onClick={() => { setF((v) => ({ ...v, supplier: '', type: '', category: '', status: '', unsent: false })); reset() }}>ניקוי הסינון</button>}
-          </div>
-        )}
+        <div className="fin-rep__chips" role="group" aria-label="סוג מסמך">
+          <span className="fin-rep__chips-label" aria-hidden="true">סוג</span>
+          <button type="button" className={`fin-rep__chip ${!f.type ? 'is-on' : ''}`} aria-pressed={!f.type} onClick={() => { setF((x) => ({ ...x, type: '' })); reset() }}>הכול</button>
+          {opts.types.filter((t) => counts.type.get(t) || f.type === t).map((t) => <button key={t} type="button" className={`fin-rep__chip is-${TYPE_TAG[t] || 'grey'} ${f.type === t ? 'is-on' : ''}`} aria-pressed={f.type === t} onClick={() => pick('type', t)}>{DOC_TYPE[t] || 'לא ידוע'} <em>{n(counts.type.get(t) || 0)}</em></button>)}
+        </div>
+        <div className="fin-rep__chips" role="group" aria-label="מצב חשבונאי">
+          <span className="fin-rep__chips-label" aria-hidden="true">מצב</span>
+          <button type="button" className={`fin-rep__chip ${!f.status && !f.unsent ? 'is-on' : ''}`} aria-pressed={!f.status && !f.unsent} onClick={() => { setF((x) => ({ ...x, status: '', unsent: false })); reset() }}>הכול</button>
+          {opts.statuses.filter((k) => counts.status.get(k) || f.status === k).map((k) => <button key={k} type="button" className={`fin-rep__chip is-${STATUS_TAG[k] || 'grey'} ${f.status === k ? 'is-on' : ''}`} aria-pressed={f.status === k} onClick={() => pick('status', k)}>{STATUS_LABEL[k]} <em>{n(counts.status.get(k) || 0)}</em></button>)}
+          {(counts.unsent > 0 || f.unsent) && <button type="button" className={`fin-rep__chip ${f.unsent ? 'is-on' : ''}`} aria-pressed={f.unsent} onClick={() => { setF((x) => ({ ...x, unsent: !x.unsent })); reset() }}>טרם הועבר לרו״ח <em>{n(counts.unsent)}</em></button>}
+        </div>
+        <div className="fin-rep__filters">
+          <Select className="fin-select" value={f.supplier} onChange={(e) => { set('supplier')(e); reset() }} aria-label="ספק" searchable><option value="">כל הספקים ({n(opts.suppliers.length)})</option>{opts.suppliers.map((s) => <option key={s} value={s}>{s}</option>)}</Select>
+          <Select className="fin-select" value={f.category} onChange={(e) => { set('category')(e); reset() }} aria-label="קטגוריית הוצאה"><option value="">כל הקטגוריות</option>{opts.categories.map((c) => <option key={c} value={c}>{c}</option>)}</Select>
+          {moreActive > 0 && <button type="button" className="fin-btn fin-btn--ghost fin-btn--sm" onClick={() => { setF((v) => ({ ...v, supplier: '', type: '', category: '', status: '', unsent: false })); reset() }}><Icon name="close" size={15} /> ניקוי {moreActive === 1 ? 'הסינון' : `${moreActive} הסינונים`}</button>}
+        </div>
       </section>
 
       {/* 2. is everything approved? the goal is a report with nothing left to check */}
@@ -244,18 +263,22 @@ export default function AccountantReport() {
           </Empty>
         ) : (
           <ul className="fin-rep__list">
-            {shown.slice(0, limit).map((l) => (
+            {groups.map((g) => [
+              g.label ? <li key={`m-${g.key}`} className="fin-rep__month"><h4>{g.label}</h4><span>{g.count === 1 ? 'מסמך אחד' : `${n(g.count)} מסמכים`} · {money(g.total)}</span></li> : null,
+              ...g.lines.map((l) => { const dp = dateParts(l.date); return (
               <li key={l.id} className={`${isOn(l.id) ? 'is-on' : ''} ${READY(l.doc) ? '' : 'is-waiting'}`}>
                 <label className="fin-rep__row">
-                  <input type="checkbox" checked={isOn(l.id)} onChange={() => toggle(l.id)} aria-label={`בחירת ${l.supplier}${l.number ? ` מספר ${l.number}` : ''}`} />
-                  <span className="fin-rep__who has-pic"><DocPic doc={l.doc} /><span className="fin-who__text"><strong><bdi>{l.supplier}</bdi></strong><small>{[l.number && `מס׳ ${l.number}`, l.date ? date(l.date) : 'בלי תאריך', l.category, l.company].filter(Boolean).join(' · ')}</small></span></span>
+                  <input type="checkbox" checked={isOn(l.id)} onChange={() => toggle(l.id)} aria-label={`בחירת ${l.supplier}${l.number ? ` מספר ${l.number}` : ''}${dp ? `, ${dp.full}` : ''}`} />
+                  <span className={`fin-rep__date ${dp ? '' : 'is-none'}`} title={dp ? dp.full : 'אין תאריך במסמך'}>{dp ? <><b>{dp.day}</b><small>{dp.short} {dp.year}</small></> : <small>בלי<br />תאריך</small>}</span>
+                  <span className="fin-rep__who has-pic"><DocPic doc={l.doc} /><span className="fin-who__text"><strong><bdi>{l.supplier}</bdi></strong><small>{[l.number && `מס׳ ${l.number}`, l.category, l.company].filter(Boolean).join(' · ')}</small></span></span>
                   <span className={`fin-rep__tag is-${TYPE_TAG[l.typeKey] || 'red'}`}>{l.type}</span>
                   <span className="fin-rep__sum"><b>{l.total === null ? '—' : money(l.total, l.cur)}</b>{!l.counted && <small>לא נספר: אישור תשלום</small>}</span>
                   <span className={`fin-rep__tag is-${READY(l.doc) ? STATUS_TAG[l.statusKey] || 'grey' : 'yellow'}`}>{READY(l.doc) ? l.status : 'לא אושר עדיין'}</span>
                 </label>
                 {can('edit') && <button type="button" className="fin-icon-btn fin-rep__edit" onClick={() => setEditing(l.id)} aria-label={`עריכת ${l.supplier}${l.number ? ` ${l.number}` : ''} לפני הדוח`} title="עריכה לפני הדוח"><Icon name="edit" size={17} /></button>}
               </li>
-            ))}
+            ) }),
+            ])}
           </ul>
         )}
         {shown.length > limit && <p className="fin-vat__more"><button type="button" className="fin-btn" onClick={() => setLimit((v) => v + 60)}>הצגת עוד {n(Math.min(60, shown.length - limit))}</button></p>}

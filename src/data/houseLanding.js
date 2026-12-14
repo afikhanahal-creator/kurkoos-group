@@ -395,6 +395,12 @@ const LAND_FAQS = [
 ]
 
 /* ---------- עמודי ערים ---------- */
+/* פיקוח בנייה בעיר, לשאילתות "פיקוח בנייה <עיר>" ו"מפקח בנייה <עיר>". העובדות מ-divisions.js (supervision.answer ו-faqs) */
+const supervisionFaq = (inCity) => ({
+  q: `אפשר לקבל פיקוח בנייה ${inCity} כשקבלן אחר בונה?`,
+  a: `כן. שכינתא, זרוע פיקוח הבנייה של קורקוס גרופ, מפקחת מטעם בעל הבית ${inCity} גם כשקבלן אחר בונה את הבית. הפיקוח כולל בדיקות בשלבים שאחר כך מתכסים, כמו ברזל לפני יציקה ואיטום לפני כיסוי, בדיקה של כל חשבון קבלן לפני שהוא משולם, מעקב אחרי התקציב ולוח הזמנים, וליווי המסירה עם פרוטוקול מסירה.`,
+})
+
 function cityPage({ slug, city, inCity, heroImage, faqs, intro2, home = false, committee = '', localChecks = [], localFaqs = [], cityLine = '', projectsLead = '' }) {
   const path = `/bniyat-bayit-prati/${slug}`
   return {
@@ -426,7 +432,7 @@ function cityPage({ slug, city, inCity, heroImage, faqs, intro2, home = false, c
       items: [...checkLocal(inCity), ...localChecks],
     },
     faqTitle: `שאלות על בניית בית פרטי ${inCity}`,
-    faqs: [cityYes(city, inCity, home, cityLine), ...(committee ? [permitFaq(inCity, committee)] : []), ...localFaqs, ...faqs],
+    faqs: [cityYes(city, inCity, home, cityLine), ...(committee ? [permitFaq(inCity, committee)] : []), ...localFaqs, ...faqs, supervisionFaq(inCity)],
     crumbs: [{ label: 'בניית וילה בשרון', to: '/bniyat-vila-sharon' }, { label: `בניית בית פרטי ${inCity}` }],
   }
 }

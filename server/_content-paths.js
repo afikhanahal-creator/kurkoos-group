@@ -21,6 +21,11 @@ export default [
     "date": "2026-06-28"
   },
   {
+    "path": "/construction-supervision/contractor-works-insurance-certificate",
+    "lastmod": "2026-12-13",
+    "date": "2026-12-13"
+  },
+  {
     "path": "/construction-supervision/defective-concrete-structure-inspection",
     "lastmod": "2026-11-22",
     "date": "2026-11-22"
@@ -147,7 +152,7 @@ export default [
   },
   {
     "path": "/constructions/heter-bniya-bayit-prati",
-    "lastmod": "2026-10-18",
+    "lastmod": "2026-12-07",
     "date": "2026-10-18"
   },
   {
@@ -162,7 +167,7 @@ export default [
   },
   {
     "path": "/constructions/industrialized-construction-schedule",
-    "lastmod": "2026-07-12",
+    "lastmod": "2026-12-07",
     "date": "2026-07-12"
   },
   {
@@ -174,6 +179,11 @@ export default [
     "path": "/constructions/kablan-mafteach-o-nihul-atzmi",
     "lastmod": "2026-10-19",
     "date": "2026-09-25"
+  },
+  {
+    "path": "/constructions/kablan-shelad-bayit-prati",
+    "lastmod": "2026-12-07",
+    "date": "2026-12-07"
   },
   {
     "path": "/constructions/kama-ole-livnot-bayit-prati",
@@ -202,7 +212,7 @@ export default [
   },
   {
     "path": "/constructions/martef-bayit-prati",
-    "lastmod": "2026-10-18",
+    "lastmod": "2026-12-07",
     "date": "2026-10-18"
   },
   {
@@ -224,6 +234,11 @@ export default [
     "path": "/constructions/service-after-handover",
     "lastmod": "2026-11-22",
     "date": "2026-11-22"
+  },
+  {
+    "path": "/constructions/shelad-bayit-prati-cost",
+    "lastmod": "2026-12-13",
+    "date": "2026-12-13"
   },
   {
     "path": "/constructions/sherut-achrei-mesira",
@@ -286,6 +301,11 @@ export default [
     "date": "2026-06-29"
   },
   {
+    "path": "/madrich-yazamim/heitel-hashbacha-yazam",
+    "lastmod": "2026-12-06",
+    "date": "2026-12-06"
+  },
+  {
     "path": "/madrich-yazamim/iskat-kombinatsia",
     "lastmod": "2026-10-04",
     "date": "2026-10-04"
@@ -339,6 +359,11 @@ export default [
     "path": "/madrich-yazamim/zikaron-dvarim",
     "lastmod": "2026-11-15",
     "date": "2026-11-15"
+  },
+  {
+    "path": "/real-estate-guide/apartment-handover-protocol",
+    "lastmod": "2026-12-06",
+    "date": "2026-12-06"
   },
   {
     "path": "/real-estate-guide/bdikot-lifnei-kniyat-migrash",
@@ -416,6 +441,11 @@ export default [
     "date": "2026-08-23"
   },
   {
+    "path": "/real-estate-guide/sell-before-buy",
+    "lastmod": "2026-12-13",
+    "date": "2026-12-13"
+  },
+  {
     "path": "/real-estate-guide/timchur-dira-lemchira-hamechir-harishon",
     "lastmod": "2026-10-19",
     "date": "2026-08-30"
@@ -444,6 +474,11 @@ export default [
     "path": "/yazamut-nadlan/betterment-levy-silent-brake",
     "lastmod": "2026-07-12",
     "date": "2026-07-12"
+  },
+  {
+    "path": "/yazamut-nadlan/construction-labor-shortage-developers",
+    "lastmod": "2026-12-13",
+    "date": "2026-12-13"
   },
   {
     "path": "/yazamut-nadlan/deferred-demand-subsidized-lottery",
@@ -524,5 +559,10 @@ export default [
     "path": "/yazamut-nadlan/third-apartment-tax-developer-angle",
     "lastmod": "2026-10-04",
     "date": "2026-10-04"
+  },
+  {
+    "path": "/yazamut-nadlan/transit-infrastructure-land-value",
+    "lastmod": "2026-12-06",
+    "date": "2026-12-06"
   }
 ]

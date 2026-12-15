@@ -7,10 +7,12 @@ LS=../../engine/lipsync/lipsync.py
 one() {
   n=$1; c=$2; a=$3; b=$4; t0=$5; t1=$6; shift 6
   s=out/src/$n; mkdir -p $s; rm -f $s/*
-  ffmpeg -v error -ss $a -to $b -i media/ai/$c.mp4 -vf "scale=-2:1920:flags=lanczos,unsharp=5:5:0.4" -q:v 2 $s/%04d.jpg
+  # v2 (owner, 2026-12-15: "המון תקיעות"): the source is motion-interpolated to 60 fps and retimed with --smooth,
+  # so the picture never holds or jumps; the speed only ramps gently to bring the mouth onto the voice
+  ffmpeg -v error -ss $a -to $b -i media/ai/$c.mp4 -vf "minterpolate=fps=60:mi_mode=mci:mc_mode=aobmc:vsbmc=1,scale=-2:1920:flags=lanczos,unsharp=5:5:0.4" -q:v 2 $s/%04d.jpg
   d=$(python3 -c "print(round($t1-$t0,3))")
   rm -rf out/plates/$n
-  python3 $LS retime --frames $s --src-fps 24 --audio vo/vo_fast.wav --start $t0 --dur $d --out out/plates/$n "$@" | tail -1 | sed "s/^/$n /"
+  python3 $LS retime --frames $s --src-fps 60 --smooth --ramp .05 --jaw .04 --close .6 --audio vo/vo_fast.wav --start $t0 --dur $d --out out/plates/$n "$@" | tail -2 | sed "s/^/$n /"
   python3 $LS score --frames out/plates/$n --audio vo/vo_fast.wav --start $t0 | sed "s/^/$n /"
 }
 [ -n "$ONLY" ] && { grep "^one $ONLY " $0 | while read -r l; do eval "$l"; done; exit; }

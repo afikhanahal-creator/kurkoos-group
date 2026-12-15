@@ -245,17 +245,38 @@ def retime(a):
         # dynamic programming: source index never goes back, steps 0..3 source frames per output frame;
         # cost = mouth mismatch + a price for leaving natural speed + a price for long holds
         nat = a.src_fps / a.fps; steps = [0, 1, 2, 3]
-        INF = 1e18; D = np.full((n, ns), INF); B = np.zeros((n, ns), int)
-        D[0] = np.abs(mo - ld[0]) + a.start_cost * np.arange(ns) / ns
-        for j in range(1, n):
-            for st in steps:
-                pen = a.speed * abs(st - nat) ** 2
-                prev = np.full(ns, INF); prev[st:] = D[j - 1][:ns - st] + pen
-                better = prev < D[j]; D[j][better] = prev[better]; B[j][better] = st
-            D[j] += np.abs(mo - ld[j])
-        i = int(np.argmin(D[-1])); path = [i]
-        for j in range(n - 1, 0, -1): i -= B[j][i]; path.append(i)
-        path = path[::-1]
+        INF = 1e18
+        if a.smooth:
+            # smooth: the picture never holds and never jumps. Feed a motion-interpolated source (--src-fps 60);
+            # each output frame moves 1..4 source frames ahead, and the speed may only ramp gently
+            # (a price on every change of step), so the body moves like a speed ramp, not stop motion.
+            steps = [s for s in range(1, int(np.ceil(nat * 2)) + 1)]; K = len(steps)
+            D = np.full((n, K, ns), INF); B = np.zeros((n, K, ns), int)
+            for k, st in enumerate(steps): D[0][k] = np.abs(mo - ld[0]) + a.start_cost * np.arange(ns) / ns
+            for j in range(1, n):
+                for k, st in enumerate(steps):
+                    best = np.full(ns, INF); arg = np.zeros(ns, int)
+                    for q, sq in enumerate(steps):
+                        pen = a.speed * (st - nat) ** 2 + a.ramp * (st - sq) ** 2
+                        prev = np.full(ns, INF); prev[st:] = D[j - 1][q][:ns - st] + pen
+                        better = prev < best; best[better] = prev[better]; arg[better] = q
+                    D[j][k] = best + np.abs(mo - ld[j]); B[j][k] = arg
+            k, i = np.unravel_index(int(np.argmin(D[-1])), D[-1].shape); path = [int(i)]
+            for j in range(n - 1, 0, -1): q = B[j][k][i]; i -= steps[k]; k = q; path.append(int(i))
+            path = path[::-1]
+        else:
+            D = np.full((n, ns), INF); B = np.zeros((n, ns), int)
+            D[0] = np.abs(mo - ld[0]) + a.start_cost * np.arange(ns) / ns
+            for j in range(1, n):
+                for st in steps:
+                    pen = a.speed * abs(st - nat) ** 2
+                    prev = np.full(ns, INF); prev[st:] = D[j - 1][:ns - st] + pen
+                    better = prev < D[j]; D[j][better] = prev[better]; B[j][better] = st
+                D[j] += np.abs(mo - ld[j])
+            i = int(np.argmin(D[-1])); path = [i]
+            for j in range(n - 1, 0, -1): i -= B[j][i]; path.append(i)
+            path = path[::-1]
+        st_used = np.diff(path); print(f'steps: holds {int(np.sum(st_used == 0))}, min {st_used.min()}, max {st_used.max()}, mean {st_used.mean():.2f} (natural {nat:.2f})')
         talk = ld > .25
         print(f'mouth opening while speaking: {np.mean([mouth_open(lms[i]) for i, t in zip(path, talk) if t]):.3f} (source mean {np.mean([mouth_open(l) for l in lms]):.3f})')
         print(f'retimed {ns} source frames into {n}: mouth/voice mismatch {np.mean(np.abs(mo[path] - ld)):.2f} (plain speed {np.mean(np.abs(mo[np.minimum(ns - 1, (np.arange(n) * nat).astype(int))] - ld)):.2f})')
@@ -294,6 +315,8 @@ if __name__ == '__main__':
     p.add_argument('--ai', help='lips: the AI lip-sync video'); p.add_argument('--grow', type=float, default=.18, help='lips: widen the lip mask by this share of the mouth width')
     p.add_argument('--dur', type=float, help='retime: seconds of output'); p.add_argument('--src-fps', type=float, default=24)
     p.add_argument('--speed', type=float, default=.08, help='retime: price for leaving natural speed')
+    p.add_argument('--smooth', action='store_true', help='retime: never hold or jump; speed ramps gently (use a 60 fps motion-interpolated source)')
+    p.add_argument('--ramp', type=float, default=.15, help='retime --smooth: price for every change of speed')
     p.add_argument('--start-cost', type=float, default=.5, help='retime: price for starting late in the source')
     p.add_argument('--open', type=float, default=1, help='retime: < 1 opens the mouth wider while speaking (0.5 = wide)')
     p.add_argument('--jaw', type=float, default=0, help='retime: drop the jaw with the voice, as a share of face height (0.08 = wide Pixar mouth)')

@@ -52,7 +52,7 @@ function rr(c, x, y, w, h, r) { c.beginPath(); c.roundRect(x, y, w, h, r); }
 
 // the plate → screen mapping of the current shot, so tracked props can be drawn in screen space
 let MAP = null;
-async function drawShot(t, s) {
+async function drawShot(t, s, wo) {   // wo: {dx, blur} forces the whip offset (the outgoing shot during a whip)
   const fi = clamp(Math.floor((t - s.t0) * 30), 0, NF[s.dir] - 1);
   const img = await frame(`/plates/${s.dir}/${String(fi + 1).padStart(4, '0')}.jpg`);
   const sw = img.width, sh = img.height;
@@ -65,7 +65,8 @@ async function drawShot(t, s) {
   const k = W / cw;
   let dx = 0;
   PL.save(); PL.imageSmoothingQuality = 'high';
-  if (s.whip) { const q = P(t, s.t0, .16); if (q < 1) { dx = s.whip * W * .42 * (1 - eout(q)); PL.filter = `blur(${(18 * (1 - q)).toFixed(1)}px) saturate(1.04) contrast(1.04)`; } }
+  if (wo) { dx = wo.dx; PL.filter = `blur(${wo.blur.toFixed(1)}px) saturate(1.04) contrast(1.04)`; }
+  else if (s.whip) { const q = P(t, s.t0, .16); if (q < 1) { dx = s.whip * W * .42 * (1 - eout(q)); PL.filter = `blur(${(18 * (1 - q)).toFixed(1)}px) saturate(1.04) contrast(1.04)`; } }
   if (!PL.filter || PL.filter === 'none') PL.filter = 'saturate(1.04) contrast(1.04)';
   PL.drawImage(img, x, y, cw, ch, dx, 0, W, H); PL.filter = 'none';
   MAP = { fi, x, y, k, dx, dir: s.dir };
@@ -393,6 +394,12 @@ async function renderAt(t) {
   C.clearRect(0, 0, W, H); PL.clearRect(0, 0, W, H);
   if (t < 0) return cover();
   const shot = SHOTS.find(s => t >= s.t0 && t < s.t1) || SHOTS[SHOTS.length - 1];
+  // whip: the outgoing shot slides out with the incoming one, so the frame is always full (no empty strip)
+  const prev = SHOTS[SHOTS.indexOf(shot) - 1];
+  if (shot.whip && prev) { const q = P(t, shot.t0, .16); if (q < 1) {
+    const dxIn = shot.whip * W * .42 * (1 - eout(q));
+    await drawShot(shot.t0 - .001, prev, { dx: dxIn - shot.whip * W, blur: 18 * (1 - q) });
+  } }
   await drawShot(t, shot);
   if (t < END_AT) {
     gProfit(t); gStampTax(t); gPriceTag(t); gCalc(t); g30(t); g60(t); gTimeline(t); gExempt(t); gConditions(t); gMistake(t);

@@ -203,6 +203,52 @@ def lips(a):
         cv2.imwrite(os.path.join(a.out, f'{i + 1:04d}.jpg'), out, [cv2.IMWRITE_JPEG_QUALITY, 95])
     print(f'{n} frames → {a.out}')
 
+def swap(a):
+    """Smooth body, synced mouth. --frames: the plate whose motion plays (smooth, never holds); --ai: a folder of
+    frames of the same shot whose mouth is on the voice (a frame-picking retime). Each mouth frame is aligned to
+    the body frame on the upper face (eyes, nose, brow line: a similarity fit), then only the lips, teeth and the
+    skin just around them are laid in, feathered and colour-matched. Frames where the two heads do not fit
+    (turned too far apart) keep the body frame as it is."""
+    A = [cv2.imread(f) for f in sorted(glob.glob(os.path.join(a.frames, '*.jpg')))]
+    B = [cv2.imread(f) for f in sorted(glob.glob(os.path.join(a.ai, '*.jpg')))]
+    n = min(len(A), len(B)); A, B = A[:n], B[:n]
+    hint = tuple(map(float, a.face.split(','))) if a.face else None
+    _, la = track(A, hint); _, lb = track(B, hint)
+    os.makedirs(a.out, exist_ok=True)
+    if la is None or lb is None:
+        for i, f in enumerate(A): cv2.imwrite(os.path.join(a.out, f'{i + 1:04d}.jpg'), f, [cv2.IMWRITE_JPEG_QUALITY, 95])
+        print('no face: body frames copied'); return
+    idx = list(range(17, 27)) + list(range(27, 36)) + list(range(36, 48)) + [0, 1, 15, 16]
+    Ms, ok = [], []
+    for i in range(n):
+        M, _ = cv2.estimateAffinePartial2D(lb[i][idx].astype(np.float32), la[i][idx].astype(np.float32))
+        fh = np.linalg.norm(la[i][8] - la[i][27])
+        if M is None: Ms.append(np.eye(2, 3)); ok.append(False); continue
+        res = np.mean(np.linalg.norm((lb[i][idx] @ M[:, :2].T + M[:, 2]) - la[i][idx], axis=1)) / fh
+        Ms.append(M); ok.append(res < a.fit)
+    Ms = smooth(Ms, 1)
+    used = 0
+    for i in range(n):
+        f = A[i]; h, w = f.shape[:2]
+        if not ok[i]: cv2.imwrite(os.path.join(a.out, f'{i + 1:04d}.jpg'), f, [cv2.IMWRITE_JPEG_QUALITY, 95]); continue
+        M = Ms[i]; g = cv2.warpAffine(B[i], M, (w, h), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
+        lg = lb[i] @ M[:, :2].T + M[:, 2]; lo = la[i]
+        mw = np.linalg.norm(lo[54] - lo[48])
+        m = np.zeros((h, w), np.uint8)
+        for L in (lo, lg): cv2.fillPoly(m, [np.round(L[48:60]).astype(np.int32)], 255)
+        m = cv2.dilate(m, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (int(mw * a.grow) | 1,) * 2))
+        fe = max(2.0, mw * .12)
+        mf = cv2.GaussianBlur(m.astype(np.float32) / 255, (0, 0), fe)[..., None]
+        ring = (mf[..., 0] > .05) & (mf[..., 0] < .6)
+        gg = g.astype(np.float32)
+        if ring.sum() > 30:
+            Al = cv2.cvtColor(f, cv2.COLOR_BGR2Lab).astype(np.float32); Bl = cv2.cvtColor(g, cv2.COLOR_BGR2Lab).astype(np.float32)
+            Bl += Al[ring].mean(0) - Bl[ring].mean(0)
+            gg = cv2.cvtColor(np.clip(Bl, 0, 255).astype(np.uint8), cv2.COLOR_Lab2BGR).astype(np.float32)
+        out = np.clip(f * (1 - mf) + gg * mf, 0, 255).astype(np.uint8); used += 1
+        cv2.imwrite(os.path.join(a.out, f'{i + 1:04d}.jpg'), out, [cv2.IMWRITE_JPEG_QUALITY, 95])
+    print(f'mouth laid in on {used}/{n} frames')
+
 # ---------- retime: keep the generated frames, choose which one plays when, so the mouth opens on the voice ----------
 def norm01(x):
     lo, hi = np.percentile(x, 8), np.percentile(x, 92)
@@ -306,13 +352,14 @@ def sheet(a):
     cv2.imwrite(a.out, np.vstack(rows))
 
 if __name__ == '__main__':
-    p = argparse.ArgumentParser(); p.add_argument('cmd', choices=['run', 'retime', 'score', 'sheet', 'lips'])
+    p = argparse.ArgumentParser(); p.add_argument('cmd', choices=['run', 'retime', 'score', 'sheet', 'lips', 'swap'])
     p.add_argument('--frames'); p.add_argument('--audio'); p.add_argument('--start', type=float, default=0)
     p.add_argument('--fps', type=float, default=30); p.add_argument('--out'); p.add_argument('--face')
     p.add_argument('--plain', action='store_true', help='wav2lip_96 instead of the GAN model (softer, steadier)')
     p.add_argument('--mask-w', type=float, default=1.35); p.add_argument('--mask-h', type=float, default=1.0)
     p.add_argument('--step', type=int, default=4)
     p.add_argument('--ai', help='lips: the AI lip-sync video'); p.add_argument('--grow', type=float, default=.18, help='lips: widen the lip mask by this share of the mouth width')
+    p.add_argument('--fit', type=float, default=.04, help='swap: largest upper-face misfit (share of face height) to lay the mouth in')
     p.add_argument('--dur', type=float, help='retime: seconds of output'); p.add_argument('--src-fps', type=float, default=24)
     p.add_argument('--speed', type=float, default=.08, help='retime: price for leaving natural speed')
     p.add_argument('--smooth', action='store_true', help='retime: never hold or jump; speed ramps gently (use a 60 fps motion-interpolated source)')
@@ -323,4 +370,4 @@ if __name__ == '__main__':
     p.add_argument('--close', type=float, default=0, help='retime: on a voice dip, lift the lower lip by this share of the lip gap (0.9 = almost shut)')
     p.add_argument('--close-below', type=float, default=.3, help='retime: voice level (0-1) under which the mouth closes')
     p.add_argument('--lead', type=float, default=1, help='retime: mouth opens this many frames before the sound')
-    a = p.parse_args(); {'run': run, 'retime': retime, 'score': score, 'sheet': sheet, 'lips': lips}[a.cmd](a)
+    a = p.parse_args(); {'run': run, 'retime': retime, 'score': score, 'sheet': sheet, 'lips': lips, 'swap': swap}[a.cmd](a)

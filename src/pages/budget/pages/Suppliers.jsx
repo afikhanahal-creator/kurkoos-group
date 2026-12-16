@@ -223,9 +223,11 @@ export default function Suppliers() {
         <MergeDialog
           table="bud_suppliers"
           from={merging}
-          uses={uses(merging)}
           start={merging.start}
-          onDone={() => merging.fin_supplier_id && note([merging.fin_supplier_id])}
+          onDone={(id) => {
+            const gone = db.bud_suppliers.find((s) => s.id === id)
+            if (gone?.fin_supplier_id) note([gone.fin_supplier_id])
+          }}
           options={options.suppliers}
           onClose={() => setMerging(null)}
         />

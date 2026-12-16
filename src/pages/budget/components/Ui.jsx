@@ -103,7 +103,12 @@ export function Picker({ label, value, options, onPick, onCreate, placeholder = 
     const p = pop.current
     if (p.showPopover && !p.matches(':popover-open')) p.showPopover()
     const put = () => {
-      if (innerWidth <= 820) return setPlace({ sheet: true })
+      if (innerWidth <= 820) {
+        // the keyboard of a phone covers the bottom of the page: the sheet stands above it
+        const v = window.visualViewport,
+          under = v ? Math.max(0, Math.round(innerHeight - v.height - v.offsetTop)) : 0
+        return setPlace({ sheet: true, style: under > 60 ? { bottom: under, maxHeight: Math.round(v.height - 12) } : undefined })
+      }
       const r = btn.current.getBoundingClientRect(),
         below = innerHeight - r.bottom - 14,
         above = r.top - 14,
@@ -112,7 +117,8 @@ export function Picker({ label, value, options, onPick, onCreate, placeholder = 
       setPlace({ width, left: Math.min(Math.max(12, r.right - width), innerWidth - width - 12), maxHeight: Math.min(400, up ? above : below), ...(up ? { bottom: innerHeight - r.top + 6 } : { top: r.bottom + 6 }) })
     }
     put()
-    ;(p.querySelector('input') ?? list.current)?.focus({ preventScroll: true })
+    // on a touch screen the list comes first; the keyboard opens only when the search is pressed
+    ;((!matchMedia('(pointer: coarse)').matches && p.querySelector('input')) || list.current)?.focus({ preventScroll: true })
     const out = (e) => {
       if (!box.current?.contains(e.target)) shut()
     }
@@ -120,10 +126,14 @@ export function Picker({ label, value, options, onPick, onCreate, placeholder = 
     document.addEventListener('pointerdown', out)
     addEventListener('resize', put)
     addEventListener('scroll', moved, true)
+    window.visualViewport?.addEventListener('resize', put)
+    window.visualViewport?.addEventListener('scroll', put)
     return () => {
       document.removeEventListener('pointerdown', out)
       removeEventListener('resize', put)
       removeEventListener('scroll', moved, true)
+      window.visualViewport?.removeEventListener('resize', put)
+      window.visualViewport?.removeEventListener('scroll', put)
     }
   }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
@@ -191,7 +201,7 @@ export function Picker({ label, value, options, onPick, onCreate, placeholder = 
         <ChevronDown size={18} aria-hidden />
       </button>
       {open && (
-        <div ref={pop} popover="manual" className={`picker__pop${place?.sheet ? ' picker__pop--sheet' : ''}`} style={place && !place.sheet ? place : undefined}>
+        <div ref={pop} popover="manual" className={`picker__pop${place?.sheet ? ' picker__pop--sheet' : ''}`} style={place?.sheet ? place.style : (place ?? undefined)}>
           <div className="picker__head">
             <b>{label}</b>
             <button type="button" className="icon" aria-label="סגירה" onClick={close}>
@@ -219,7 +229,7 @@ export function Picker({ label, value, options, onPick, onCreate, placeholder = 
           )}
           <div className="picker__list" role="listbox" id={id} ref={list} aria-label={label} tabIndex={-1} aria-activedescendant={!search && total ? `${id}-${at}` : undefined} onKeyDown={search ? undefined : keys}>
             {none > 0 && (
-              <div id={`${id}-0`} role="option" aria-selected={false} data-at={at === 0 || undefined} className="picker__o muted" onPointerMove={() => setAt(0)} onClick={() => void pick(0)}>
+              <div id={`${id}-0`} role="option" aria-selected={false} data-at={at === 0 || undefined} className="picker__o muted" onPointerMove={(e) => e.pointerType === 'mouse' && setAt(0)} onClick={() => void pick(0)}>
                 {clearText}
               </div>
             )}
@@ -229,7 +239,7 @@ export function Picker({ label, value, options, onPick, onCreate, placeholder = 
               return (
                 <div key={o.id}>
                   {head && <div className="picker__g">{head}</div>}
-                  <div id={`${id}-${i}`} role="option" aria-selected={o.id === value} data-at={i === at || undefined} className="picker__o" onPointerMove={() => setAt(i)} onClick={() => void pick(i)}>
+                  <div id={`${id}-${i}`} role="option" aria-selected={o.id === value} data-at={i === at || undefined} className="picker__o" onPointerMove={(e) => e.pointerType === 'mouse' && setAt(i)} onClick={() => void pick(i)}>
                     <span className="picker__name">{o.name}</span>
                     {o.note && <span className="muted small num">{o.note}</span>}
                     {o.id === value && <Check size={18} aria-hidden />}
@@ -238,7 +248,7 @@ export function Picker({ label, value, options, onPick, onCreate, placeholder = 
               )
             })}
             {canCreate && (
-              <div id={`${id}-${total - 1}`} role="option" aria-selected={false} data-at={at === total - 1 || undefined} className="picker__o picker__o--new" onPointerMove={() => setAt(total - 1)} onClick={() => void pick(total - 1)}>
+              <div id={`${id}-${total - 1}`} role="option" aria-selected={false} data-at={at === total - 1 || undefined} className="picker__o picker__o--new" onPointerMove={(e) => e.pointerType === 'mouse' && setAt(total - 1)} onClick={() => void pick(total - 1)}>
                 <span>
                   <Plus size={16} aria-hidden /> הוספת ״{text}״
                 </span>

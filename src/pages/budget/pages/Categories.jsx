@@ -84,7 +84,7 @@ export default function Categories() {
         ))}
       </div>
       {form && <CategoryForm category={form === 'new' ? undefined : form} onClose={() => setForm(null)} />}
-      {merging && <MergeDialog table="bud_categories" from={merging} uses={uses.get(merging.id) ?? 0} options={options.categories} onClose={() => setMerging(null)} />}
+      {merging && <MergeDialog table="bud_categories" from={merging} options={options.categories} onClose={() => setMerging(null)} />}
     </>
   )
 }

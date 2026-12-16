@@ -3,9 +3,9 @@ import { useStore } from '../lib/store.jsx'
 import { Dialog, Picker } from './Ui.jsx'
 
 /* moves everything from one category or supplier to another, and removes the first */
-export function MergeDialog({ table, from, uses, options, onClose }) {
+export function MergeDialog({ table, from, uses, options, start = null, onDone, onClose }) {
   const { merge } = useStore(),
-    [into, setInto] = useState(null),
+    [into, setInto] = useState(start),
     [busy, setBusy] = useState(false),
     target = options.find((o) => o.id === into)
   const go = async () => {
@@ -13,7 +13,10 @@ export function MergeDialog({ table, from, uses, options, onClose }) {
     setBusy(true)
     const ok = await merge(table, from.id, target.id, `״${from.name}״ אוחד לתוך ״${target.name}״`)
     setBusy(false)
-    if (ok) onClose()
+    if (ok) {
+      onDone?.()
+      onClose()
+    }
   }
   return (
     <Dialog title={`איחוד של ״${from.name}״`} onClose={onClose}>

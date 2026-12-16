@@ -1,5 +1,5 @@
 import { Merge, Pencil, Phone, Plus, RefreshCw, Trash2 } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useOptions } from '../components/ExpenseForm.jsx'
 import { Inline, useQuick } from '../components/Inline.jsx'
 import { SupplierForm } from '../components/ListForms.jsx'
@@ -7,18 +7,41 @@ import { MergeDialog } from '../components/MergeDialog.jsx'
 import { Empty } from '../components/Ui.jsx'
 import { Link } from '../lib/nav.jsx'
 import { SupplierSync } from '../components/SupplierSync.jsx'
+import { financeSuppliers } from '../lib/backend.js'
 import { isLive, isOpen, sum } from '../lib/calc.js'
 import { money } from '../lib/format.js'
+import { remember, remembered } from '../lib/remember.js'
 import { useStore } from '../lib/store.jsx'
+import { doubles, pairKey, planSync, supplierKey } from '../lib/suppliers.js'
 
 export default function Suppliers() {
-  const { db, del, confirm } = useStore(),
+  const { db, del, confirm, toast } = useStore(),
     quick = useQuick(),
     options = useOptions(),
     [q, setQ] = useState(''),
     [form, setForm] = useState(null),
     [merging, setMerging] = useState(null),
-    [syncing, setSyncing] = useState(false)
+    [syncing, setSyncing] = useState(false),
+    [books, setBooks] = useState([]),
+    [answers, setAnswers] = useState(remembered)
+  /* who was added to the finance system since the last import. Without access to it there is simply nothing to say */
+  useEffect(() => {
+    financeSuppliers().then(setBooks, () => {})
+  }, [])
+  const waiting = useMemo(() => {
+    const p = planSync(books, db.bud_suppliers, { skip: answers })
+    return p.fresh.filter((f) => !answers.has(f.id)).length + p.ask.length
+  }, [books, db.bud_suppliers, answers])
+  const pairs = useMemo(() => doubles(db.bud_suppliers, answers), [db.bud_suppliers, answers])
+  const note = (ids) => {
+    remember(ids)
+    setAnswers(remembered())
+  }
+  const rename = (s, name) => {
+    const twin = db.bud_suppliers.find((x) => x.id !== s.id && supplierKey(x.name) === supplierKey(name))
+    if (twin) toast(`הספק ״${twin.name}״ כבר ברשימה. אפשר לאחד ביניהם.`, { bad: true })
+    else void quick('bud_suppliers', s, { name }, 'השם עודכן')
+  }
   const rows = useMemo(
     () =>
       db.bud_suppliers
@@ -40,11 +63,12 @@ export default function Suppliers() {
         .sort((a, b) => b.net - a.net || a.s.name.localeCompare(b.s.name, 'he')),
     [db],
   )
+  const uses = (s) => rows.filter((r) => r.s.id === s.id).reduce((n, r) => n + r.count + r.lines, 0)
   const t = q.trim(),
     shown = rows.filter(({ s }) => !t || [s.name, s.phone, s.vat_id, s.notes, s.trade].some((x) => x?.includes(t)))
   const erase = async (s, n) => {
     if (!n || (await confirm({ title: `מחיקת ${s.name}`, body: `הספק מופיע ב-${n} רשומות. הן יישארו, בלי שם ספק.`, action: 'מחיקה' })))
-      void del('bud_suppliers', [s.id], 'הספק נמחק')
+      if ((await del('bud_suppliers', [s.id], 'הספק נמחק')) && s.fin_supplier_id) note([s.fin_supplier_id]) // it stays in the finance system, and is not offered again
   }
   return (
     <>
@@ -64,6 +88,37 @@ export default function Suppliers() {
           </button>
         </div>
       </header>
+      {waiting > 0 && (
+        <div className="notice row row--between">
+          <span>{waiting === 1 ? 'ספק אחד בהנהלת החשבונות עוד לא נמצא כאן.' : `${waiting} ספקים בהנהלת החשבונות עוד לא נמצאים כאן.`}</span>
+          <button className="btn btn--s" onClick={() => setSyncing(true)}>
+            בדיקה והוספה
+          </button>
+        </div>
+      )}
+      {pairs.length > 0 && (
+        <details className="sheet doubles">
+          <summary>{pairs.length === 1 ? 'זוג ספקים אחד שאולי כפול' : `${pairs.length} זוגות ספקים שאולי כפולים`}</summary>
+          <ul className="pickrows">
+            {pairs.map(([a, b]) => {
+              const [keep, drop] = [a, b].sort((x, y) => uses(y) - uses(x))
+              return (
+                <li key={pairKey(a, b)}>
+                  <span className="grow">
+                    <b>{a.name}</b> ו<b>{b.name}</b>
+                  </span>
+                  <button className="btn btn--s" onClick={() => setMerging({ ...drop, start: keep.id })}>
+                    איחוד
+                  </button>
+                  <button className="btn btn--s" onClick={() => note([pairKey(a, b)])}>
+                    לא אותו ספק
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        </details>
+      )}
       <section className="sheet">
         <div className="sheet__head filters">
           <input type="search" className="input" aria-label="חיפוש ספק" placeholder="חיפוש ספק" value={q} onChange={(e) => setQ(e.target.value)} />
@@ -93,7 +148,7 @@ export default function Suppliers() {
                 {shown.map(({ s, count, lines, net, vat, gross, pending }) => (
                   <tr key={s.id}>
                     <td>
-                      <Inline kind="text" required className="strong" label="שם הספק" value={s.name} onSave={(name) => void quick('bud_suppliers', s, { name }, 'השם עודכן')} />
+                      <Inline kind="text" required className="strong" label="שם הספק" value={s.name} onSave={(name) => rename(s, name)} />
                       {s.trade && <div className="muted small">{s.trade}</div>}
                       {s.notes && (
                         <div>
@@ -156,12 +211,21 @@ export default function Suppliers() {
         )}
       </section>
       {form && <SupplierForm supplier={form === 'new' ? undefined : form} onClose={() => setForm(null)} />}
-      {syncing && <SupplierSync onClose={() => setSyncing(false)} />}
+      {syncing && (
+        <SupplierSync
+          onClose={() => {
+            setSyncing(false)
+            setAnswers(remembered())
+          }}
+        />
+      )}
       {merging && (
         <MergeDialog
           table="bud_suppliers"
           from={merging}
-          uses={rows.filter((r) => r.s.id === merging.id).reduce((n, r) => n + r.count + r.lines, 0)}
+          uses={uses(merging)}
+          start={merging.start}
+          onDone={() => merging.fin_supplier_id && note([merging.fin_supplier_id])}
           options={options.suppliers}
           onClose={() => setMerging(null)}
         />

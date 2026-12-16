@@ -140,5 +140,18 @@ export async function financeDocs() {
   }
 }
 export async function financeSuppliers() {
-  return ok(await supabase.from('fin_suppliers').select('id,name,vat_id,vat_number,phone,email').neq('status', 'archived').order('name'))
+  const all = []
+  for (let from = 0; ; from += 1000) {
+    const page = ok(
+      await supabase
+        .from('fin_suppliers')
+        .select('id,name,vat_id,vat_number,phone,email')
+        .or('status.is.null,status.neq.archived')
+        .order('name')
+        .order('id')
+        .range(from, from + 999),
+    )
+    all.push(...page)
+    if (page.length < 1000) return all
+  }
 }

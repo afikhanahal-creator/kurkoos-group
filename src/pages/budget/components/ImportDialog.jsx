@@ -2,9 +2,9 @@ import { useState } from 'react'
 import { insert, remove } from '../lib/backend.js'
 import { OTHER_GROUP } from '../lib/categories.js'
 import { sum } from '../lib/calc.js'
-import { downloadTemplate, sheetRows } from '../lib/excel.js'
+import { downloadTemplate, fileRows } from '../lib/excel.js'
 import { money } from '../lib/format.js'
-import { parseCsv, readItems } from '../lib/import.js'
+import { readItems } from '../lib/import.js'
 import { newId, stamp, useStore } from '../lib/store.jsx'
 import { useOptions } from './ExpenseForm.jsx'
 import { Dialog, Field, FilePick, Segments } from './Ui.jsx'
@@ -25,7 +25,7 @@ export function ImportDialog({ project, onClose }) {
     setItems(null)
     if (!f) return
     try {
-      const { items: got, skipped: left } = readItems(/\.csv$/i.test(f.name) ? parseCsv(await f.text()) : await sheetRows(await f.arrayBuffer()))
+      const { items: got, skipped: left } = readItems(await fileRows(f))
       setSkipped(left)
       if (got.length) setItems(got)
       else setProblem('לא נמצאו בקובץ קטגוריות עם סכומים. צריך עמודה של קטגוריה ועמודה של סכום בגיליון הראשון.')

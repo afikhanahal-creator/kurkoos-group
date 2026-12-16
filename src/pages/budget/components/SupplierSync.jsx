@@ -1,52 +1,108 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { explain, financeSuppliers, insert, patch, remove } from '../lib/backend.js'
-import { missingDetails, planSync } from '../lib/suppliers.js'
+import { downloadSupplierTemplate, fileRows } from '../lib/excel.js'
+import { remember, remembered } from '../lib/remember.js'
+import { applySync, planSync, readSuppliers } from '../lib/suppliers.js'
 import { newId, stamp, useStore } from '../lib/store.jsx'
-import { Dialog, Select } from './Ui.jsx'
+import { Dialog, FilePick, Segments, Select } from './Ui.jsx'
 
-/* "ייבוא ספקים": every run adds only who is missing here. Same company number or same name = the same supplier; a similar name is asked about */
+/* "ייבוא ספקים", from the finance system or from a file of the accounting program: every run adds only who is missing here.
+   Same company number or same name = the same supplier; a similar name is asked about */
 export function SupplierSync({ onClose }) {
-  const { db, work } = useStore(),
-    [plan, setPlan] = useState(null),
-    [problem, setProblem] = useState(''),
-    [off, setOff] = useState(new Set()),
+  const { db, work, toast } = useStore(),
+    [source, setSource] = useState('finance'),
+    [file, setFile] = useState(null),
+    [lists, setLists] = useState({}),
+    [problems, setProblems] = useState({}),
+    [off, setOff] = useState(remembered),
     [answer, setAnswer] = useState({}),
     [busy, setBusy] = useState(false)
+  const isFile = source === 'file',
+    list = lists[source],
+    problem = problems[source]
+  const plan = useMemo(() => list && { ...planSync(list, db.bud_suppliers, { skip: remembered(), file: isFile }), total: list.length }, [list, db.bud_suppliers, isFile])
   useEffect(() => {
-    financeSuppliers().then((list) => setPlan({ ...planSync(list, db.bud_suppliers), total: list.length }), (e) => setProblem(explain(e)))
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
-  const fresh = plan ? [...plan.fresh.filter((f) => !off.has(f.id)), ...plan.ask.filter((a) => answer[a.from.id] === 'new').map((a) => a.from)] : [],
-    joins = plan ? [...plan.link, ...plan.ask.filter((a) => answer[a.from.id] && answer[a.from.id] !== 'new').map((a) => ({ from: a.from, into: a.near.find((n) => n.id === answer[a.from.id]) }))] : [],
-    taken = joins.map((j) => j.into.id),
-    twice = taken.length !== new Set(taken).size
+    financeSuppliers().then((l) => setLists((o) => ({ ...o, finance: l })), (e) => setProblems((o) => ({ ...o, finance: explain(e) })))
+  }, [])
+  const fresh0 = (o) => Object.fromEntries(Object.entries(o).filter(([k]) => !k.startsWith('file:'))) // the rows of the last file have the same ids
+  const read = async (f) => {
+    setFile(f)
+    setLists((o) => ({ ...o, file: undefined }))
+    setProblems((o) => ({ ...o, file: '' }))
+    setAnswer(fresh0)
+    setOff((o) => new Set([...o].filter((k) => !k.startsWith('file:'))))
+    if (!f) return
+    try {
+      const rows = readSuppliers(await fileRows(f))
+      if (rows.length) setLists((o) => ({ ...o, file: rows }))
+      else setProblems((o) => ({ ...o, file: 'לא נמצאו ספקים בקובץ. צריך שורת כותרות עם עמודה בשם ״שם ספק״ או ״שם חשבון״ בגיליון הראשון.' }))
+    } catch (e) {
+      setProblems((o) => ({ ...o, file: e.message === 'old xls' ? 'זה קובץ אקסל מסוג ישן. פתחו אותו באקסל, שמרו בשם כ-xlsx ונסו שוב.' : 'הקובץ לא נפתח. שמרו אותו כ-xlsx או csv ונסו שוב.' }))
+    }
+  }
+  const todo = plan && applySync(plan, db.bud_suppliers, { off, answer, make: () => ({ id: newId(), created_at: stamp() }) }),
+    adds = todo?.rows.length ?? 0,
+    fills = todo?.changes.length ?? 0,
+    was = remembered(),
+    choice = !isFile && !!plan?.fresh.some((f) => off.has(f.id) !== was.has(f.id)),
+    aliases = !isFile && !!todo?.skip.some((id) => !was.has(id))
   const go = async () => {
+    const keep = () => !isFile && remember(todo.skip, plan.fresh.filter((f) => !off.has(f.id)).map((f) => f.id))
+    if (!adds && !fills) {
+      keep()
+      toast('הבחירה נשמרה')
+      onClose()
+      return
+    }
     setBusy(true)
-    const rows = fresh.map((f) => ({ id: newId(), name: f.name, phone: f.phone, email: f.email, vat_id: f.vat_id, notes: '', trade: '', fin_supplier_id: f.id, created_at: stamp() })),
-      changes = joins.map((j) => [j.into, missingDetails(j.from, j.into)])
     const ok = await work(
       async () => {
-        if (rows.length) await insert('bud_suppliers', rows)
-        for (const [s, c] of changes) await patch('bud_suppliers', [s.id], c)
+        if (adds) await insert('bud_suppliers', todo.rows)
+        for (const { s, c } of todo.changes) await patch('bud_suppliers', [s.id], c)
       },
-      [rows.length && `נוספו ${rows.length} ספקים`, changes.length && `${changes.length} ספקים קיימים חוברו להנהלת החשבונות`].filter(Boolean).join(', '),
+      [adds && (adds === 1 ? 'נוסף ספק אחד' : `נוספו ${adds} ספקים`), fills && (fills === 1 ? 'ספק קיים אחד עודכן' : `${fills} ספקים קיימים עודכנו`)].filter(Boolean).join(', '),
       async () => {
-        if (rows.length) await remove('bud_suppliers', rows.map((r) => r.id))
-        for (const [s, c] of changes) await patch('bud_suppliers', [s.id], Object.fromEntries(Object.keys(c).map((k) => [k, s[k] ?? null])))
+        if (adds) await remove('bud_suppliers', todo.rows.map((r) => r.id))
+        for (const { s, c } of todo.changes) await patch('bud_suppliers', [s.id], Object.fromEntries(Object.keys(c).map((k) => [k, s[k] ?? null])))
       },
     )
     setBusy(false)
-    if (ok) onClose()
+    if (ok) {
+      keep()
+      onClose()
+    }
   }
+  const none = !!plan && plan.fresh.every((f) => off.has(f.id))
   const details = (f) => [f.vat_id && `ח״פ ${f.vat_id}`, f.phone].filter(Boolean).join(', ')
   return (
-    <Dialog title="ייבוא ספקים מהנהלת החשבונות" wide onClose={onClose}>
+    <Dialog title="ייבוא ספקים" wide onClose={onClose}>
       <div className="dialog__body">
+        <Segments
+          label="מאיפה לייבא"
+          value={source}
+          onChange={setSource}
+          options={[
+            ['finance', 'מהנהלת החשבונות'],
+            ['file', 'מקובץ אקסל'],
+          ]}
+        />
+        {isFile && (
+          <>
+            <p className="muted small">
+              רשימת ספקים שהורדתם מתוכנת הנהלת החשבונות, xlsx או csv. מי שכבר כאן לא ייכנס שוב. אין קובץ?{' '}
+              <button className="linkish" style={{ textDecoration: 'underline', display: 'inline' }} onClick={() => void downloadSupplierTemplate().catch(() => toast('התבנית לא נוצרה. נסו שוב.', { bad: true }))}>
+                הורדת תבנית
+              </button>
+            </p>
+            <FilePick label="קובץ ספקים" accept=".xlsx,.xls,.csv,.txt" file={file} onPick={(f) => void read(f)} />
+          </>
+        )}
         {problem ? (
           <p className="red" role="alert">
             {problem}
           </p>
         ) : !plan ? (
-          <p role="status">סורק את הספקים…</p>
+          (!isFile || file) && <p role="status">סורק את הספקים…</p>
         ) : !plan.total ? (
           <p>לא נמצאו ספקים בהנהלת החשבונות, או שלחשבון שלכם אין גישה אליה.</p>
         ) : (
@@ -62,13 +118,18 @@ export function SupplierSync({ onClose }) {
                 <b className="num">{plan.fresh.length}</b> חדשים
               </span>
               <span>
-                <b className="num">{plan.ask.length}</b> דומים לקיימים
+                <b className="num">{plan.ask.length}</b> לבדיקה
               </span>
+              {plan.twice > 0 && (
+                <span>
+                  <b className="num">{plan.twice}</b> כפולים ברשימה, ייכנסו פעם אחת
+                </span>
+              )}
             </div>
             {plan.ask.length > 0 && (
               <section className="stack stack--s">
                 <h3>האם זה אותו ספק?</h3>
-                <p className="muted small">השם דומה, אבל לא זהה. מי שלא תענו עליו לא ייכנס, ותישאלו שוב בייבוא הבא.</p>
+                <p className="muted small">השם דומה, אבל לא זהה. מי שלא תענו עליו לא ייכנס, ותישאלו שוב בפעם הבאה.</p>
                 <ul className="askrows">
                   {plan.ask.map(({ from: f, near }) => (
                     <li key={f.id}>
@@ -76,7 +137,7 @@ export function SupplierSync({ onClose }) {
                         <b>{f.name}</b>
                         <div className="muted small">{details(f)}</div>
                       </div>
-                      <Select label={f.name} placeholder="בחירה" value={answer[f.id] ?? null} onChange={(x) => setAnswer((o) => ({ ...o, [f.id]: x }))} options={[...near.map((n) => ({ id: n.id, name: `זה ${n.name}` })), { id: 'new', name: 'ספק אחר, להוסיף' }]} />
+                      <Select label={f.name} placeholder="בחירה" value={answer[f.id] ?? null} onChange={(x) => setAnswer((o) => ({ ...o, [f.id]: x }))} options={[...near.map((n) => ({ id: n.id, name: `זה ${n.name}${n.id.startsWith('new:') ? ' (מהרשימה הזו)' : ''}` })), { id: 'new', name: 'ספק אחר, להוסיף' }]} />
                     </li>
                   ))}
                 </ul>
@@ -86,8 +147,8 @@ export function SupplierSync({ onClose }) {
               <section className="stack stack--s">
                 <div className="row row--between">
                   <h3>ספקים חדשים</h3>
-                  <button className="btn btn--s" onClick={() => setOff(off.size ? new Set() : new Set(plan.fresh.map((f) => f.id)))}>
-                    {off.size ? 'סימון הכל' : 'ניקוי הסימון'}
+                  <button className="btn btn--s" onClick={() => setOff((o) => (none ? new Set([...o].filter((x) => !plan.fresh.some((f) => f.id === x))) : new Set([...o, ...plan.fresh.map((f) => f.id)])))}>
+                    {none ? 'סימון הכל' : 'ניקוי הסימון'}
                   </button>
                 </div>
                 <ul className="pickgrid">
@@ -117,22 +178,18 @@ export function SupplierSync({ onClose }) {
                 </ul>
               </section>
             )}
-            {!plan.fresh.length && !plan.ask.length && <p>כל הספקים של הנהלת החשבונות כבר נמצאים כאן.{plan.link.length > 0 && ` ${plan.link.length} מהם יחוברו, וח״פ, טלפון ומייל שחסרים יושלמו.`}</p>}
-            {twice && (
-              <p className="red" role="alert">
-                בחרתם אותו ספק לשתי חברות. אפשר לחבר רק אחת.
-              </p>
-            )}
+            {!plan.fresh.length && !plan.ask.length && <p>כל הספקים שברשימה כבר נמצאים כאן.</p>}
+            {fills > 0 && <p className="muted small">{fills === 1 ? 'לספק קיים אחד' : `ל-${fills} ספקים קיימים`} יושלמו פרטים שחסרים, כמו ח״פ וטלפון. מה שכבר כתוב לא ישתנה.</p>}
           </>
         )}
       </div>
       <div className="dialog__foot">
         <button className="btn" onClick={onClose}>
-          {fresh.length || joins.length ? 'ביטול' : 'סגירה'}
+          {adds || fills || choice || aliases ? 'ביטול' : 'סגירה'}
         </button>
-        {(fresh.length > 0 || joins.length > 0) && (
-          <button className="btn btn--main" disabled={busy || twice} onClick={() => void go()}>
-            {busy ? 'מייבא…' : fresh.length ? `ייבוא ${fresh.length} ספקים` : `חיבור ${joins.length} ספקים`}
+        {(adds > 0 || fills > 0 || choice || aliases) && (
+          <button className="btn btn--main" disabled={busy} onClick={() => void go()}>
+            {busy ? 'מייבא…' : adds ? (adds === 1 ? 'הוספת ספק אחד' : `הוספת ${adds} ספקים`) : fills ? (fills === 1 ? 'עדכון ספק אחד' : `עדכון ${fills} ספקים`) : 'שמירת הבחירה'}
           </button>
         )}
       </div>

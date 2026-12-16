@@ -1,6 +1,7 @@
 import { buildStyledXlsx, colName } from '../../finance/xlsxPro.js'
 import { XLSX_MIME } from '../../finance/xlsx.js'
 import { isWaiting, lineTotal, projectStats } from './calc.js'
+import { parseCsv } from './import.js'
 import { readXlsx } from './readXlsx.js'
 
 const NAVY = '#07293A',
@@ -226,6 +227,9 @@ export async function downloadReport(title, report) {
   })
   save(sheets, `${title}.xlsx`)
 }
+export async function downloadSupplierTemplate() {
+  save([table('ספקים', [['שם ספק', 34], ['ח.פ', 16], ['טלפון', 18], ['מייל', 30], ['תחום', 20], ['הערות', 40]].map(([h, w]) => ({ h, w })), [], [])], 'תבנית רשימת ספקים.xlsx')
+}
 export async function downloadTemplate(categories) {
   const cols = [
     { h: 'קטגוריה', w: 36 },
@@ -244,5 +248,21 @@ export async function downloadTemplate(categories) {
     'תבנית פילוח תקציב.xlsx',
   )
 }
-/* the first sheet of a workbook as plain rows */
-export const sheetRows = readXlsx
+/* any table file as plain rows: xlsx, text in UTF-8, UTF-16 or the Hebrew Windows encoding, and the web page that many
+   accounting programs save under the name .xls */
+export async function fileRows(file) {
+  const buffer = await file.arrayBuffer(),
+    b = new Uint8Array(buffer)
+  if (b[0] === 0x50 && b[1] === 0x4b) return readXlsx(buffer)
+  if (b[0] === 0xd0 && b[1] === 0xcf) throw new Error('old xls')
+  let src
+  if ((b[0] === 0xff && b[1] === 0xfe) || (b[0] === 0xfe && b[1] === 0xff)) src = new TextDecoder(b[0] === 0xff ? 'utf-16le' : 'utf-16be').decode(buffer)
+  else
+    try {
+      src = new TextDecoder('utf-8', { fatal: true }).decode(buffer)
+    } catch {
+      src = new TextDecoder('windows-1255').decode(buffer)
+    }
+  if (!/<table[\s>]/i.test(src)) return parseCsv(src)
+  return [...new DOMParser().parseFromString(src, 'text/html').querySelectorAll('tr')].map((r) => [...r.cells].map((c) => c.textContent.trim()))
+}

@@ -5,7 +5,8 @@ import { basis, sum } from '../src/pages/budget/lib/calc.js'
 import { buildReport, REPORTS } from '../src/pages/budget/lib/reports.js'
 import { lifeline } from '../src/pages/budget/lib/evm.js'
 import { byRisk, cashflow, cashTogether, insightsOf, track } from '../src/pages/budget/lib/pulse.js'
-import { planSync, sameSupplier } from '../src/pages/budget/lib/suppliers.js'
+import { parseCsv } from '../src/pages/budget/lib/import.js'
+import { applySync, doubles, planSync, readSuppliers, sameSupplier } from '../src/pages/budget/lib/suppliers.js'
 import { emptyDB } from '../src/pages/budget/lib/types.js'
 
 const TODAY = '2026-12-16'
@@ -173,10 +174,46 @@ assert.equal(STAGES.reduce((s, [, w]) => s + w, 0), 100)
   assert.deepEqual(p.fresh.map((f) => f.id), ['f4'])
   assert.deepEqual(p.link.map((l) => [l.from.id, l.into.id]), [['f1', '1'], ['f3', '3']])
   assert.deepEqual(p.ask.map((a) => [a.from.id, a.near.map((x) => x.id)]), [['f2', ['2']]])
-  // a second run finds nothing to do
+  // a second run only completes the company number of the first
   const after = [...ours.map((s, i) => ({ ...s, fin_supplier_id: ['f1', 'f2', 'f3'][i] })), { id: '4', name: 'מאוליד בע"מ', vat_id: '', fin_supplier_id: 'f4' }]
   const q = planSync(theirs, after)
-  assert.deepEqual([q.fresh.length, q.link.length, q.ask.length, q.here], [0, 0, 0, 5])
+  assert.deepEqual([q.fresh.length, q.link.length, q.ask.length, q.here], [0, 1, 0, 5])
   assert.ok(!sameSupplier({ name: 'א', vat_id: '' }, { name: 'ב', vat_id: '' }))
+}
+/* running it again and again never doubles anyone, from the finance system or from a file */
+{
+  let k = 0
+  const make = () => ({ id: `n${++k}`, created_at: '' })
+  const run = (list, ours, o = {}) => {
+    const plan = planSync(list, ours, o),
+      r = applySync(plan, ours, { ...o, make })
+    return { plan, r, ours: [...ours.map((s) => ({ ...s, ...r.changes.find((c) => c.s.id === s.id)?.c })), ...r.rows] }
+  }
+  const books = [{ id: 'f1', name: 'אלפא צבעים בע"מ', vat_id: '511111118' }, { id: 'f2', name: 'בטא זכוכית', phone: '050-1234567' }, { id: 'f3', name: 'זכוכית השרון', phone: '+972501234567' }, { id: 'f4', name: 'משה כהן', vat_id: '11111111' }, { id: 'f5', name: 'משה כהן', vat_id: '22222222' }]
+  const one = run(books, [{ id: '1', name: 'אלפא צבעים', vat_id: '', phone: '', email: '' }], { answer: { f3: 'new:f2', f5: 'new' } })
+  assert.deepEqual(one.plan.fresh.map((f) => f.id), ['f2', 'f4'])
+  assert.deepEqual(one.plan.ask.map((a) => a.from.id), ['f3', 'f5'])
+  assert.deepEqual(one.ours.map((s) => s.name), ['אלפא צבעים', 'בטא זכוכית', 'משה כהן', 'משה כהן (22222222)']) // a name is kept once
+  assert.deepEqual([one.ours[0].fin_supplier_id, one.ours[0].vat_id, one.r.skip], ['f1', '511111118', ['f3']])
+  const two = run(books, one.ours, { skip: new Set(one.r.skip) })
+  assert.deepEqual([two.plan.fresh.length, two.plan.ask.length, two.r.rows.length, two.r.changes.length], [0, 0, 0, 0])
+  // the finance system got a phone number later; it arrives, and what is written here stays
+  const later = run([{ ...books[0], phone: '03-5555555', name: 'שם חדש' }, ...books.slice(1)], one.ours, { skip: new Set(['f3']) })
+  assert.deepEqual(later.r.changes.map((c) => c.c), [{ phone: '03-5555555' }])
+  // the record we were connected to was merged there into another one
+  const moved = run([{ id: 'f9', name: 'אלפא צבעים וגבס' }], [{ id: '1', name: 'אלפא צבעים', vat_id: '', fin_supplier_id: 'f1' }], { answer: { f9: '1' } })
+  assert.deepEqual([moved.plan.fresh.length, moved.ours[0].fin_supplier_id, moved.r.skip], [0, 'f9', []])
+  // a file of the accounting program: a title above the headers, a lost zero, a total, the same company twice
+  const file = readSuppliers(parseCsv('דוח ספקים,,,\nמפתח,שם חשבון,ח.פ. / עוסק מורשה,טלפון נייד,דוא"ל\n10,"אלפא צבעים בע""מ",511111118,501112222,a@b.co\n11,גמא חשמל,57799793,,\n12,גמא חשמל בעמ,,031234567,\n,סה"כ,,,\n'))
+  assert.deepEqual(file.map((f) => [f.name, f.vat_id, f.phone, f.email]), [['אלפא צבעים בע"מ', '511111118', '0501112222', 'a@b.co'], ['גמא חשמל', '057799793', '', ''], ['גמא חשמל בעמ', '', '031234567', '']])
+  const up = run(file, one.ours, { file: true })
+  assert.deepEqual([up.r.rows.map((r) => [r.name, r.phone, r.fin_supplier_id]), up.r.changes.map((c) => c.c), up.plan.twice], [[['גמא חשמל', '031234567', null]], [{ phone: '0501112222', email: 'a@b.co' }], 1])
+  const again = run(file, up.ours, { file: true })
+  assert.deepEqual([again.r.rows.length, again.r.changes.length, again.plan.ask.length], [0, 0, 0])
+  // and when it shows up in the finance system too, it is connected and not added
+  const both = run([...books, { id: 'f7', name: 'גמא חשמל', vat_id: '57799793' }], up.ours, { skip: new Set(['f3']) })
+  assert.deepEqual([both.r.rows.length, both.r.changes.map((c) => c.c.fin_supplier_id)], [0, ['f7']])
+  assert.deepEqual(readSuppliers([['קטגוריה', 'סכום'], ['ברזל', 5]]), [])
+  assert.equal(doubles([{ id: 'a', name: 'דנה אינסטלציה' }, { id: 'b', name: 'דנה עבודות אינסטלציה' }, { id: 'c', name: 'רמי אינסטלציה' }]).length, 1)
 }
 console.log('budget control: all passed')

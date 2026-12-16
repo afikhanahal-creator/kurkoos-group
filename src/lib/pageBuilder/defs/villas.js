@@ -8,6 +8,7 @@ export default {
     ['header', 'כותרת העמוד', 'hero'],
     ['brief', 'בקצרה', 'check'],
     ['intro', 'מי בונה לכם את הבית', 'text'],
+    ['paths', 'לקנות או לבנות וילה', 'cards'],
     ['projects', 'הפרויקטים והמפרט', 'building'],
     ['gallery', 'תמונות מהשטח', 'images'],
     ['traits', 'איך אנחנו בונים', 'cards'],

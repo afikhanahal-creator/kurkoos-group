@@ -432,8 +432,9 @@ for (const [dirName, col] of Object.entries(COLUMNS)) {
 
   const { BUYER_FAQS } = await import(pathToFileURL(join(root, 'src/data/buyerFaqs.js')).href)
   const { PRIVATE_HOUSE_GUIDES } = await import(pathToFileURL(join(root, 'src/data/villasPage.js')).href)
-  const { VILLAS_FAQS } = await import(pathToFileURL(join(root, 'src/data/villasPage.js')).href)
+  const { VILLAS_FAQS, VILLA_PATHS, VILLA_PATH_FAQS } = await import(pathToFileURL(join(root, 'src/data/villasPage.js')).href)
   const villaFaqs = [
+    ...VILLA_PATH_FAQS.map((f) => [f.q, f.a]),
     ...VILLAS_FAQS.map((f) => [f.q, f.a]),
     ...BUYER_FAQS.map((f) => [f.q, f.a]),
   ]
@@ -444,6 +445,8 @@ for (const [dirName, col] of Object.entries(COLUMNS)) {
     bodyHtml:
       `<h1>בניית וילות ובתים פרטיים בהוד השרון</h1>` +
       `<p>קורקוס גרופ היא קבוצת נדל"ן מהוד השרון הבונה וילות ובתים פרטיים באזור השרון. הקבוצה מקימה כיום את יורדי הים 3 בשכונת גרינברג, את הנרייטה סאלד 22-24 במערב הוד השרון ואת חנקין 41 במגדיאל. הביצוע נעשה על ידי ראיתה, זרוע הביצוע של הקבוצה, והפיקוח על ידי שכינתא.</p>` +
+      `<h2>לקנות או לבנות וילה בהוד השרון?</h2>` +
+      VILLA_PATHS.map((x) => `<h3>${esc(x.title)}</h3><p>${esc(x.desc)} <a href="${esc(x.to)}">${esc(x.cta)}</a></p>`).join('') +
       `<h2>יורדי הים 3, שכונת גרינברג</h2>` +
       `<p>שתי וילות פרטיות על מגרשים של למעלה מחצי דונם לכל יחידה. כל בית כ-300 מ"ר בנוי בשלושה מפלסים, עם קומת מרתף הכוללת שתי סוויטות פרטיות, חדר גג, וגינה פרטית רחבה עם בריכת שחייה מאושרת 4x9 מטר. אדריכל: רמי שחר. סטטוס: בתכנון.</p>` +
       `<h2>הנרייטה סאלד 22-24, מערב הוד השרון</h2>` +

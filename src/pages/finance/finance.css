@@ -5569,3 +5569,17 @@ button.fin-trend2__col:focus-visible { outline: 2px solid var(--ocean); outline-
 }
 .fin-focus__chev { display: inline-flex; transition: transform 0.18s ease; }
 @media (prefers-reduced-motion: reduce) { .fin-focus__chev { transition: none; } }
+
+/* pinch: the pages scale on screen while the fingers move; the real size is drawn when they lift */
+.fin-viewer__scroll[data-pinch] .fin-viewer__frame { transition: none; }
+.fin-viewer__scroll[data-pinch] > * { transform: scale(var(--pinch, 1)); transform-origin: 50% 0; }
+.fin-viewer__scroll, .fin-preview__frame { touch-action: pan-x pan-y; }
+/* in the full-screen view the zoom bar is one row above the document, never over it */
+.fin-focus .fin-viewer__bar, .fin-focus .fin-htmlprev .fin-viewer__bar { position: static; transform: none; align-self: center; flex: none; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; max-width: calc(100% - var(--s-4)); margin: var(--s-2) auto 0; justify-content: flex-start; border-radius: 99px; inset: auto; width: auto; }
+.fin-focus .fin-viewer__bar::-webkit-scrollbar { display: none; }
+.fin-focus .fin-viewer__bar > * { flex: none; }
+.fin-focus .fin-viewer__scroll { padding-top: var(--s-3); }
+.fin-focus__doc { position: relative; }
+.fin-focus__hint { position: absolute; bottom: var(--s-4); inset-inline: 0; margin: 0 auto; width: max-content; max-width: calc(100% - var(--s-6)); padding: var(--s-2) var(--s-4); border-radius: 999px; background: rgba(7, 41, 58, 0.86); color: #fff; font-size: var(--t-sm); pointer-events: none; animation: fin-hint 3.5s ease forwards; }
+@keyframes fin-hint { 0% { opacity: 0; transform: translateY(6px); } 10%, 82% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .fin-focus__hint { animation: none; } }

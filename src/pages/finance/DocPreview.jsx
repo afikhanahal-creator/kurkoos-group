@@ -41,6 +41,34 @@ export function HtmlPreview({ html }) {
     window.addEventListener('keydown', key)
     return () => { window.removeEventListener('keydown', key); document.body.style.overflow = prev }
   }, [max])
+  // two fingers or a double tap on the email itself (the frame runs no scripts; these listeners are this page's)
+  const gestures = useCallback(() => {
+    const d = frame.current?.contentDocument
+    if (!d || d.__finGestures) return
+    d.__finGestures = true
+    d.documentElement.style.touchAction = 'pan-x pan-y'
+    let pinch = null; let lastTap = null
+    const dist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY)
+    const near = (v) => ZOOMS.reduce((a, b) => (Math.abs(b - v) < Math.abs(a - v) ? b : a), ZOOMS[0])
+    d.addEventListener('touchstart', (e) => { if (e.touches.length === 2) { pinch = { d: dist(e.touches), z: zRef.current, k: 1 }; lastTap = null } }, { passive: true })
+    d.addEventListener('touchmove', (e) => {
+      if (!pinch || e.touches.length !== 2) return
+      e.preventDefault()
+      pinch.k = dist(e.touches) / pinch.d
+      d.documentElement.style.zoom = String(Math.max(ZOOMS[0], Math.min(ZOOMS[ZOOMS.length - 1], pinch.z * pinch.k)))
+    }, { passive: false })
+    const end = (e) => {
+      if (pinch && e.touches.length < 2) { const p = pinch; pinch = null; setScale(near(p.z * p.k)); return }
+      if (e.changedTouches.length !== 1 || e.touches.length) return
+      const t = e.changedTouches[0]; const now = Date.now()
+      if (lastTap && now - lastTap.at < 320 && Math.hypot(t.clientX - lastTap.x, t.clientY - lastTap.y) < 30) {
+        e.preventDefault(); lastTap = null
+        setScale((cur) => (cur !== null && cur > fitRef.current * 1.4 ? null : near(Math.min(2.5, fitRef.current * 2))))
+      } else lastTap = { at: now, x: t.clientX, y: t.clientY }
+    }
+    d.addEventListener('touchend', end, { passive: false }); d.addEventListener('touchcancel', end, { passive: false })
+  }, [])
+  const fitRef = useRef(fit); fitRef.current = fit
   const step = (d) => {
     const cur = z
     const next = d > 0 ? ZOOMS.find((x) => x > cur + 0.001) : [...ZOOMS].reverse().find((x) => x < cur - 0.001)
@@ -57,7 +85,7 @@ export function HtmlPreview({ html }) {
         <button type="button" className={`fin-icon-btn ${max ? 'is-on' : ''}`} onClick={() => setMax((v) => !v)} aria-pressed={max} aria-label={max ? 'יציאה ממסך מלא' : 'מסך מלא'} title={max ? 'יציאה ממסך מלא' : 'מסך מלא'}><Icon name={max ? 'shrink' : 'expand'} size={17} /></button>
         <button type="button" className="fin-icon-btn fin-viewer__print" onClick={() => printHtml(html)} aria-label="הדפסה" title="הדפסה"><Icon name="print" size={17} /></button>
       </div>
-      <iframe ref={frame} className="fin-preview__frame" title="המייל המקורי" sandbox="allow-same-origin" srcDoc={html} onLoad={measure} />
+      <iframe ref={frame} className="fin-preview__frame" title="המייל המקורי" sandbox="allow-same-origin" srcDoc={html} onLoad={() => { measure(); gestures() }} />
       {!max && <button type="button" className="fin-btn fin-htmlprev__open" onClick={() => setMax(true)}><Icon name="expand" size={16} /> פתיחה במסך מלא</button>}
       {max && <button type="button" className="fin-btn fin-viewer__close" onClick={() => setMax(false)}><Icon name="shrink" size={17} /> סגירת המסך המלא</button>}
     </div>

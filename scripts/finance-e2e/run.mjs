@@ -3910,6 +3910,19 @@ await page.getByRole('button', { name: 'מצב בהיר' }).click()
   const box = await f.locator('[data-testid=doc-focus] .fin-focus__doc').boundingBox()
   const pct = f.locator('[data-testid=doc-focus] .fin-viewer__pct').first()
   const z0 = await pct.innerText(); await f.locator('[data-testid=doc-focus] [aria-label="הגדלה"]').first().tap(); await f.waitForTimeout(300); const z1 = await pct.innerText()
+  // a double tap on the page: 200%, and back; two fingers apart: bigger
+  const sc = f.locator('[data-testid=doc-focus] .fin-viewer__scroll'); const sb = await sc.boundingBox()
+  const cx = Math.round(sb.x + sb.width / 2); const cy = Math.round(sb.y + sb.height / 3)
+  await f.touchscreen.tap(cx, cy); await f.waitForTimeout(80); await f.touchscreen.tap(cx, cy); await f.waitForTimeout(500)
+  const zDbl = await pct.innerText()
+  await f.touchscreen.tap(cx, cy); await f.waitForTimeout(80); await f.touchscreen.tap(cx, cy); await f.waitForTimeout(500)
+  const zBack = await pct.innerText()
+  const cdp = await fctx.newCDPSession(f)
+  const touch = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y], i) => ({ x, y, id: i })) })
+  await touch('touchStart', [[cx - 40, cy], [cx + 40, cy]])
+  for (let i = 1; i <= 6; i++) { await touch('touchMove', [[cx - 40 - i * 15, cy], [cx + 40 + i * 15, cy]]); await f.waitForTimeout(30) }
+  await touch('touchEnd', []); await f.waitForTimeout(600)
+  const zPinch = await pct.innerText()
   const peekShot = await shot('140-focus-phone', f)
   await f.locator('[data-testid=doc-focus-sheet]').tap(); await f.waitForTimeout(400)
   const fields = await f.locator('[data-testid=doc-focus] .fin-field').count()
@@ -3925,9 +3938,9 @@ await page.getByRole('button', { name: 'מצב בהיר' }).click()
   const z2 = await f.locator('[data-testid=doc-focus] .fin-viewer__pct').first().innerText()
   sql(`update fin_documents set doc_number='${before.replace(/'/g, "''")}' where id='${fd}'`)
   await fctx.close()
-  record('FOCUS', 'המסמך על כל המסך בטלפון, עם הפרטים לעריכה', 'לחיצה על המסמך פותחת אותו על כל המסך; הגדלה נשמרת לפתיחה הבאה; הפרטים החשובים נערכים ונשמרים מתחת למסמך; "חזרה" של הטלפון סוגרת ומשאירה את המסמך פתוח; שום דבר לא גולש הצידה',
-    `גובה המסמך: ${Math.round(box?.height || 0)}px; גודל: ${z0} → ${z1}, בפתיחה הבאה ${z2}; שדות: ${fields}; נשמר: ${saved}; אחרי חזרה: ${closed} חלונות, הפאנל ${panel}; גלישה: ${sideways}`,
-    (box?.height || 0) > 500 && z1 !== z0 && z2 === z1 && fields >= 7 && saved === `${before}-F` && closed === 0 && panel === 1 && sideways <= 0, [peekShot, openShot])
+  record('FOCUS', 'המסמך על כל המסך בטלפון, עם הפרטים לעריכה', 'לחיצה על המסמך פותחת אותו על כל המסך; הקשה כפולה עוברת ל-200% וחזרה; צביטה מגדילה; הגדלה נשמרת לפתיחה הבאה; הפרטים החשובים נערכים ונשמרים מתחת למסמך; "חזרה" של הטלפון סוגרת ומשאירה את המסמך פתוח; שום דבר לא גולש הצידה',
+    `גובה המסמך: ${Math.round(box?.height || 0)}px; גודל: ${z0} → ${z1}, בפתיחה הבאה ${z2}; הקשה כפולה: ${zDbl}, שוב: ${zBack}; צביטה: ${zPinch}; שדות: ${fields}; נשמר: ${saved}; אחרי חזרה: ${closed} חלונות, הפאנל ${panel}; גלישה: ${sideways}`,
+    (box?.height || 0) > 500 && z1 !== z0 && zDbl === '200%' && zBack === '100%' && parseInt(zPinch, 10) > parseInt(zBack, 10) && z2 === zPinch && fields >= 7 && saved === `${before}-F` && closed === 0 && panel === 1 && sideways <= 0, [peekShot, openShot])
 }
 
 record('UI', 'אין שגיאות JavaScript בדפדפן', '0 שגיאות', consoleErrors.length ? consoleErrors.slice(0, 5).join(' || ') : '0', consoleErrors.length === 0)

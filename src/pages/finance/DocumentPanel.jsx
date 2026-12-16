@@ -188,6 +188,14 @@ export default function DocumentPanel({ doc, onClose, onSaved, onDeleted, onPrev
      zoom, remember the size, and edit the important details easily"). The phone's back gesture closes it. */
   const [focus, setFocus] = useState(false)
   const [sheet, setSheet] = useState('peek')
+  // the first few times on a phone: how to zoom, for a few seconds
+  const [focusHint, setFocusHint] = useState(false)
+  useEffect(() => {
+    if (!focus) return undefined
+    let n = 0; try { n = Number(localStorage.getItem('fin.focus.hint')) || 0; localStorage.setItem('fin.focus.hint', String(n + 1)) } catch { /* private mode */ }
+    if (n >= 3) return undefined
+    setFocusHint(true); const t = setTimeout(() => setFocusHint(false), 3500); return () => clearTimeout(t)
+  }, [focus])
   const focusPushed = useRef(false)
   const openFocus = () => { setSheet(phone ? 'peek' : 'open'); setFocus(true); try { window.history.pushState({ ...(window.history.state || {}), finFocus: 1 }, ''); focusPushed.current = true } catch { /* no history */ } }
   const closeFocus = () => { if (focusPushed.current) { focusPushed.current = false; window.history.back() } setFocus(false) }
@@ -674,7 +682,7 @@ export default function DocumentPanel({ doc, onClose, onSaved, onDeleted, onPrev
             <button type="button" className="fin-btn fin-btn--ghost fin-focus__close" onClick={closeFocus} data-testid="doc-focus-close"><Icon name="close" size={18} /> סגירה</button>
             <span className="fin-focus__title"><strong>{doc.supplier_name || doc.file_name || 'מסמך'}</strong><small>{DOC_TYPE[doc.doc_type] || ''}{doc.doc_number ? ` ${doc.doc_number}` : ''}</small></span>
           </div>
-          <div className="fin-focus__doc"><Preview doc={doc} onSaved={onSaved} canEdit={false} /></div>
+          <div className="fin-focus__doc"><Preview doc={doc} onSaved={onSaved} canEdit={false} />{phone && focusHint && <p className="fin-focus__hint" aria-hidden="true">צביטה בשתי אצבעות או הקשה כפולה להגדלה</p>}</div>
           <section className="fin-focus__sheet" aria-label="הפרטים החשובים">
             <button type="button" className="fin-focus__handle" onClick={() => phone && setSheet((v) => (v === 'open' ? 'peek' : 'open'))} aria-expanded={sheet === 'open'} data-testid="doc-focus-sheet">
               <span className="fin-focus__grip" aria-hidden="true" />

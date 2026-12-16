@@ -1,7 +1,7 @@
 import { Camera, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { docLink, explain, uploadDoc } from '../lib/backend.js'
-import { GAP, STAGES, stagePlan } from '../lib/control.js'
+import { STAGES, stagePlan } from '../lib/control.js'
 import { money, pct, showDate } from '../lib/format.js'
 import { changed, newId, stamp, useStore } from '../lib/store.jsx'
 import { useQuick } from './Inline.jsx'
@@ -98,12 +98,16 @@ export function ProgressTab({ project: p, c }) {
   )
 }
 
+/* construction and money are compared in shekels: what the work is worth, and what was paid for it */
 export function MoneyVsWork({ c }) {
+  const x = c.evm
+  if (x.ev === null) return null
   const bars = [
-    ['הבנייה בפועל', c.physical, 'work'],
-    ...(c.physicalPlan !== null ? [['הבנייה לפי לוח הזמנים', c.physicalPlan, 'plan']] : []),
-    ['הכסף ששולם', c.paidPct, 'money'],
-  ]
+      ['ערך העבודה שבוצעה', x.ev, 'work'],
+      ...(x.pv !== null ? [['לפי התוכנית עד היום', x.pv, 'plan']] : []),
+      ['שולם על הבנייה', x.ac, 'money'],
+    ],
+    full = Math.max(x.bac, x.ac, 1)
   return (
     <div className="stack stack--s">
       <ul className="versus">
@@ -111,21 +115,22 @@ export function MoneyVsWork({ c }) {
           <li key={t}>
             <span>{t}</span>
             <span className="versus__track">
-              <i className={`versus__${k}`} style={{ width: `${Math.min(100, Math.max(0, n))}%` }} />
+              <i className={`versus__${k}`} style={{ width: `${(Math.max(0, n) / full) * 100}%` }} />
             </span>
-            <b className="num">{pct(n)}</b>
+            <b className="num">{money(n)}</b>
           </li>
         ))}
       </ul>
-      {c.gap !== null && (
-        <p className={Math.abs(c.gap) > GAP ? 'notice' : 'muted'}>
-          {c.gap > GAP
-            ? `שולמו ${Math.round(c.gap)} נקודות אחוז יותר ממה שנבנה. זו נקודה לבדיקה ולא בהכרח חריגה: ייתכן ששולם מראש על חומרים או קרקע.`
-            : c.gap < -GAP
-              ? `הבנייה מקדימה את התשלומים ב-${Math.round(-c.gap)} נקודות אחוז. כדאי לוודא שכל החשבוניות נרשמו.`
-              : 'הכסף והבנייה מתקדמים בקצב דומה.'}
-        </p>
-      )}
+      <p className={x.cpi !== null && x.cpi < 0.9 ? 'notice' : 'muted'}>
+        {x.cpi === null
+          ? 'עוד לא שולם כלום על הבנייה.'
+          : x.cpi < 0.9
+            ? `שולמו ${money(-x.cv)} יותר מערך העבודה. זו נקודה לבדיקה ולא בהכרח בעיה: ייתכן ששולמו מקדמות או חומרים מראש.`
+            : x.cpi > 1.15
+              ? `העבודה שבוצעה שווה ${money(x.cv)} יותר ממה ששולם. כדאי לוודא שכל החשבוניות נרשמו.`
+              : 'הכסף והעבודה מתקדמים יחד.'}{' '}
+        הערך מחושב מתוך תקציב בנייה של {money(x.bac)}{x.side.length > 0 && `, בלי ${x.side.join(', ')}`}.
+      </p>
     </div>
   )
 }

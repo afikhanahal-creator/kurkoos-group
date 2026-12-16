@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { AlertList, useAlerts } from '../components/Alerts.jsx'
+import { useAlerts } from '../components/Alerts.jsx'
+import { Insight } from '../components/Pulse.jsx'
 import { Inline, useQuick } from '../components/Inline.jsx'
 import { Empty, Select } from '../components/Ui.jsx'
 import { useStore } from '../lib/store.jsx'
@@ -17,6 +18,7 @@ export default function Alerts() {
     ['bad', 'דחוף'],
     ['warn', 'לבדיקה'],
     ['info', 'לידיעה'],
+    ['good', 'הזדמנויות'],
   ].map(([k, t]) => [t, list.filter((a) => a.level === k)])
   return (
     <>
@@ -34,12 +36,16 @@ export default function Alerts() {
         {parts.map(
           ([t, a]) =>
             a.length > 0 && (
-              <section key={t} className="sheet">
-                <div className="sheet__head">
+              <section key={t} className="block">
+                <div className="block__head block__head--start">
                   <h2>{t}</h2>
                   <span className="badge">{a.length}</span>
                 </div>
-                <AlertList list={a} showProject={!project} />
+                <ul className="insg">
+                  {a.map((x) => (
+                    <Insight key={x.id} a={x} showProject={!project && active.length > 1} />
+                  ))}
+                </ul>
               </section>
             ),
         )}

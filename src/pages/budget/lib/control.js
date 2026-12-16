@@ -1,7 +1,8 @@
 import { cents, groupBy, isLive, isOpen, isWaiting, lineTotal, months, projectStats, round2, sum } from './calc.js'
+import { clamp, evm, hasDates, planLine, stagePlan, weighted } from './evm.js'
 import { addDays, addMonths, daysBetween, money, monthName, pct } from './format.js'
 
-export const GAP = 15 // points between the money and the construction that are worth a look
+export { stagePlan }
 
 /* what a fresh project starts from; the weights are a rule of thumb the manager can change */
 export const STAGES = [
@@ -17,20 +18,6 @@ export const STAGES = [
   ['פיתוח חוץ', 6],
   ['מסירה', 2],
 ]
-
-const clamp = (n, a = 0, b = 100) => Math.min(b, Math.max(a, n))
-/* how much of a stage should be done by now: what the manager wrote, or the part of its dates that has passed */
-export const stagePlan = (g, today) => {
-  if (g.planned_pct !== null && g.planned_pct !== undefined) return g.planned_pct
-  if (!g.planned_end) return null
-  if (today >= g.planned_end) return 100
-  if (!g.planned_start || today < g.planned_start) return 0
-  return clamp((daysBetween(g.planned_start, today) / Math.max(1, daysBetween(g.planned_start, g.planned_end))) * 100)
-}
-const weighted = (list, f) => {
-  const all = list.reduce((s, g) => s + g.weight, 0)
-  return all ? list.reduce((s, g) => s + g.weight * f(g), 0) / all : null
-}
 
 export const baselinesOf = (db, p) => db.bud_baselines.filter((b) => b.project_id === p.id).sort((a, b) => b.version - a.version)
 
@@ -82,7 +69,7 @@ export function projectControl(db, p, today) {
     paidPct = part(s.paid),
     deviation = round2(forecast - original)
   const near = p.near_pct ?? db.bud_settings[0]?.near_pct ?? 85
-  return {
+  const c = {
     ...s, rows, base, versions, original, registered, remaining, forecast, manual, auto, spare, deviation,
     devPct: part(deviation),
     paidPct, openPct: part(s.pending), waitingPct: part(s.waiting), usedPct: part(s.used),
@@ -91,10 +78,10 @@ export function projectControl(db, p, today) {
     over: rows.filter((r) => r.health === 'over'), near: rows.filter((r) => r.health === 'near'), unplanned: rows.filter((r) => r.health === 'unplanned'),
     scenarios: { low: scenario(-low), mid: forecast, high: scenario(high), lowPct: low, highPct: high },
     stages, physical, physicalPlan, physicalDated,
-    gap: physical === null || !original ? null : paidPct - physical,
     /* green, orange, red: where the money stands against the locked budget */
     level: original <= 0 ? 'idle' : s.used > original + 0.005 ? 'over' : deviation > 0.5 || part(s.used) >= near ? 'near' : 'ok',
   }
+  return { ...c, evm: evm(c, p, today) }
 }
 
 const cache = new WeakMap()
@@ -117,25 +104,15 @@ export function portfolio(list) {
 export function curve(c, p, value, today) {
   const now = today.slice(0, 7),
     start = p.start_date,
-    end = p.end_date && p.start_date && p.end_date > p.start_date ? p.end_date : null
+    end = hasDates(p) ? p.end_date : null
   const spent = months(c.expenses.filter((e) => e.status === 'paid'), value)
   const first = [spent[0]?.month, start?.slice(0, 7), now].filter(Boolean).sort()[0]
   const ahead = c.remaining + c.pending + c.waiting > 0 && end && end.slice(0, 7) > now ? end.slice(0, 7) : null
   const last = [spent.at(-1)?.month, end?.slice(0, 7), now].filter(Boolean).sort().at(-1),
     keys = []
   for (let m = first; m <= last && keys.length < 180; m = addMonths(`${m}-01`, 1).slice(0, 7)) keys.push(m)
-  /* planned: lines with a date fall on it, the rest of the budget is spread evenly over the schedule */
-  const dated = c.lines.filter((l) => l.planned_date),
-    units = new Map(c.units.map((u) => [u.id, u])),
-    scale = c.allocated > 0 && c.original > 0 ? Math.min(1, c.original / c.allocated) : 1,
-    fixed = round2(sum(dated, (l) => lineTotal(l, units)) * scale),
-    rest = Math.max(0, c.original - fixed)
-  const plan = (m) => {
-    if (!end) return null
-    const at = addDays(addMonths(`${m}-01`, 1), -1),
-      done = clamp(daysBetween(start, at) / daysBetween(start, end), 0, 1)
-    return round2(sum(dated.filter((l) => l.planned_date <= at), (l) => lineTotal(l, units)) * scale + rest * done)
-  }
+  const planned = planLine(p, c),
+    plan = (m) => planned(addDays(addMonths(`${m}-01`, 1), -1))
   const run = new Map(spent.map((m) => [m.month, m.running]))
   let acc = 0
   const toGo = ahead ? keys.filter((m) => m > now).length : 0,
@@ -177,7 +154,8 @@ export function alertsOf(db, p, c, today, value) {
   if (undated.length) say('info', 'undated', `${undated.length === 1 ? 'התחייבות אחת' : `${undated.length} התחייבויות`} בלי מועד תשלום`, `בסך ${money(sum(undated, (e) => e.gross))} כולל מע״מ. בלי מועד אין תזכורת.`, 'expenses&status=pending')
   if (c.physicalPlan !== null && c.physicalPlan - c.physicalDated > 10)
     say('warn', 'slow', `הבנייה מאחור ב-${Math.round(c.physicalPlan - c.physicalDated)} נקודות`, `בוצעו ${pct(c.physicalDated)}, ולפי לוח הזמנים היו אמורים להיות ${pct(c.physicalPlan)}.`, 'progress')
-  if (c.gap !== null && c.gap > GAP) say('warn', 'gap', 'הכסף מתקדם מהר מהבנייה', `שולמו ${pct(c.paidPct)} מהתקציב והבנייה עומדת על ${pct(c.physical)}. זה לא בהכרח חריגה, אבל כדאי לבדוק.`, 'progress')
+  const x = c.evm
+  if (x.cpi !== null && x.cpi < 0.9 && -x.cv > x.bac * 0.02) say('warn', 'cpi', `שולמו ${money(-x.cv)} יותר מערך העבודה שבוצעה`, `העבודה שבוצעה שווה ${money(x.ev)} לפי התקציב, ושולמו עליה ${money(x.ac)}.`, 'progress', { n: -x.cv })
   const jump = monthJump(c, value, today)
   if (jump) say('warn', 'jump', `קפיצה בהוצאות ב${monthName(jump.month, true)}`, `${money(jump.total)} שולמו, מול ממוצע של ${money(jump.avg)} בשלושת החודשים שלפניו.`, `expenses&month=${jump.month}`)
   if (!c.base && c.original > 0) say('info', 'base', 'עוד לא ננעל תקציב בסיס', 'בלי תקציב נעול, כל שינוי בתקציב משנה גם את נקודת ההשוואה.', '', { lock: true })

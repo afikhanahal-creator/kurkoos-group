@@ -1,24 +1,25 @@
 import { Archive, Copy, FileSpreadsheet, FileText, Lock, MoreHorizontal, Pencil, Plus, Printer, ReceiptText, Share2, Trash2 } from 'lucide-react'
 import { Link } from '../lib/nav.jsx'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { BudgetTab } from '../components/BudgetTab.jsx'
-import { FixButton, LockDialog } from '../components/Actions.jsx'
-import { AlertList, useAlerts } from '../components/Alerts.jsx'
-import { BudgetBar, BudgetLegend, LEVEL, WorkBar } from '../components/Bars.jsx'
+import { LockDialog } from '../components/Actions.jsx'
+import { useAlerts } from '../components/Alerts.jsx'
+import { Balance, Cash, Health, Insights, OnTrack, Performance } from '../components/Pulse.jsx'
 import { ForecastTab } from '../components/Forecast.jsx'
 import { ProgressTab } from '../components/Progress.jsx'
 import { HistoryTab, SuppliersTab } from '../components/ProjectLists.jsx'
 import { ExpenseTable } from '../components/ExpenseTable.jsx'
 import { FinanceDialog } from '../components/FinanceDialog.jsx'
-import { Inline, PlanAmount, useQuick } from '../components/Inline.jsx'
+import { Inline, useQuick } from '../components/Inline.jsx'
 import { ProjectForm } from '../components/ProjectForm.jsx'
 import { ShareDialog } from '../components/ShareDialog.jsx'
 import { useAddExpense } from '../components/Shell.jsx'
-import { Empty, HealthTag, Money } from '../components/Ui.jsx'
+import { Empty, Money } from '../components/Ui.jsx'
 import { UnitsTab } from '../components/UnitsTab.jsx'
 import { Upcoming } from '../components/Upcoming.jsx'
 import { control } from '../lib/control.js'
+import { cashflow } from '../lib/pulse.js'
 import { downloadProjects } from '../lib/excel.js'
 import { money, pct, showDate } from '../lib/format.js'
 import { newId, stamp, useStore } from '../lib/store.jsx'
@@ -206,12 +207,14 @@ function View({ p }) {
 }
 
 function Overview({ p, s, expenses, go, onEdit }) {
-  const quick = useQuick(),
+  const { today } = useStore(),
+    navigate = useNavigate(),
+    quick = useQuick(),
     [lock, setLock] = useState(false),
     alerts = useAlerts([p]),
     where = p.budget_vat === 'incl' ? 'כולל מע״מ' : 'לפני מע״מ',
     covered = s.contingency - s.beyondPlan,
-    top = [...s.rows].filter((r) => r.planned || r.used || r.original).sort((a, b) => b.used - a.used || b.planned - a.planned).slice(0, 10)
+    flowOf = useCallback((ahead) => cashflow(s, p, today, ahead), [s, p, today])
   if (!s.budget && !expenses.length)
     return (
       <section className="sheet">
@@ -230,189 +233,72 @@ function Overview({ p, s, expenses, go, onEdit }) {
     )
   const off = s.deviation > 0.5
   return (
-    <div className="stack">
-      <section className="hero">
-        <div className="row row--between hero__top">
-          <p className="hero__line">
-            <span className={`lvl lvl--${s.level}`}>{LEVEL[s.level]}</span>{' '}
-            {s.used > s.original + 0.005 ? (
-              <>
-                ההוצאות עברו את התקציב ב-<Money n={s.used - s.original} />.
-              </>
-            ) : off ? (
-              <>
-                לפי התחזית, הפרויקט יסתיים ב-<Money n={s.deviation} /> מעל התקציב ({s.devPct.toFixed(1)}%).
-              </>
-            ) : (
-              <>התחזית היא לסיים בתוך התקציב.</>
-            )}
-          </p>
-          {s.base ? (
-            <button className="btn btn--s noprint" onClick={() => setLock(true)}>
-              <Lock size={16} aria-hidden />
-              בסיס, גרסה {s.base.version}
-            </button>
-          ) : (
+    <div className="stack pulse">
+      <div className="cols cols--top">
+        <Balance
+          p={p}
+          c={s}
+          actions={
             s.budget > 0 && (
               <button className="btn btn--s noprint" onClick={() => setLock(true)}>
                 <Lock size={16} aria-hidden />
-                נעילת תקציב הבסיס
+                {s.base ? `תקציב נעול, גרסה ${s.base.version}` : 'נעילת התקציב'}
               </button>
             )
-          )}
-        </div>
-        <dl className="kpis kpis--big">
-          <div>
-            <dt>{s.base ? 'תקציב מקורי' : 'תקציב'}</dt>
-            <dd>{s.base ? <Money n={s.original} /> : <Inline kind="amount" min={0} className="num" label="תקציב הפרויקט" value={p.budget} show={money(s.budget)} onSave={(budget) => void quick('bud_projects', p, { budget }, 'התקציב עודכן')} />}</dd>
-            <small>
-              {where}
-              {s.base && Math.abs(s.budget - s.original) > 0.5 && `, היום ${money(s.budget)}`}
-            </small>
-          </div>
-          <div>
-            <dt>שולם בפועל</dt>
-            <dd>
-              <Money n={s.paid} />
-            </dd>
-            <small>{pct(s.paidPct)} מהתקציב</small>
-          </div>
-          <div>
-            <dt>יתרה</dt>
-            <dd>
-              <Money n={s.unspent} sign />
-            </dd>
-            <small>
-              מהם {money(s.pending)} מחויבים, ו-{money(s.free)} פנויים
-            </small>
-          </div>
-          <div>
-            <dt>תחזית סופית</dt>
-            <dd className={off ? 'red' : ''}>
-              <button className="linkish" onClick={() => go('forecast')}>
-                <Money n={s.forecast} />
-              </button>
-            </dd>
-            <small className={off ? 'red' : ''}>{off ? `${money(s.deviation)} מעל, ${s.devPct.toFixed(1)}%` : s.deviation < -0.5 ? `${money(-s.deviation)} מתחת לתקציב` : 'בדיוק בתקציב'}</small>
-          </div>
-        </dl>
-        <div className="prog">
-          <h3>הכסף</h3>
-          <BudgetBar c={s} />
-          <span />
-          <BudgetLegend c={s} />
-          <h3>הבנייה</h3>
-          {s.physical === null ? (
-            <p>
-              <button className="btn btn--s" onClick={() => go('progress')}>
-                הגדרת שלבי בנייה
-              </button>{' '}
-              <span className="muted small">אחוז הביצוע בשטח נמדד בנפרד מהכסף.</span>
-            </p>
-          ) : (
-            <button className="prog__work" onClick={() => go('progress')} aria-label={`התקדמות הבנייה ${pct(s.physical)}, לפירוט`}>
-              <WorkBar c={s} />
-              <b className="num">{pct(s.physical)}</b>
-              {s.physicalPlan !== null && <span className="muted small">לפי לוח הזמנים: {pct(s.physicalPlan)}</span>}
-            </button>
-          )}
-        </div>
-        <dl className="facts">
-          <div>
-            <dt>הוצאות כולל מע״מ</dt>
-            <dd>
-              <Money n={s.gross} />
-              <small>מהן {money(s.vat)} מע״מ</small>
-            </dd>
-          </div>
-          <div>
-            <dt>
-              בצ״מ{' '}
-              <Inline
-                kind="amount"
-                min={0}
-                max={100}
-                className="num"
-                label="אחוז הבצ״מ"
-                value={p.contingency_pct}
-                show={`${p.contingency_pct}%`}
-                onSave={(n) => void quick('bud_projects', p, { contingency_pct: n }, 'הבצ״מ עודכן')}
-              />
-            </dt>
-            <dd>
-              {s.contingency ? (
-                <>
-                  <Money n={covered} sign />
-                  <small>{s.beyondPlan ? `נשאר מתוך ${money(s.contingency)}` : 'עוד לא נגעתם בו'}</small>
-                </>
-              ) : (
-                <span className="muted small">לא הוגדר</span>
-              )}
-            </dd>
-          </div>
-          <div>
-            <dt>קצב חודשי</dt>
-            <dd>
-              <Money n={s.pace} />
-              <small>{s.pace ? 'ממוצע שלושת החודשים האחרונים' : 'אין תשלומים בשלושת החודשים האחרונים'}</small>
-            </dd>
-          </div>
-          <div>
-            <dt>לוח זמנים</dt>
-            <dd>
-              {p.end_date ? showDate(p.end_date) : <span className="muted small">לא הוגדר</span>}
-              <small>{s.timePct !== null ? `עברו ${pct(s.timePct)} מהזמן` : <button className="linkish small" onClick={onEdit}>הוספת תאריכים</button>}</small>
-            </dd>
-          </div>
-        </dl>
-      </section>
+          }
+        />
+        <OnTrack p={p} c={s} />
+      </div>
 
-      {alerts.length > 0 && (
-        <section className="sheet">
-          <div className="sheet__head">
-            <h2>דורש תשומת לב</h2>
-            {alerts.length > 4 && <Link href={`/alerts?project=${p.id}`}>כל {alerts.length} ההתראות</Link>}
-          </div>
-          <AlertList list={alerts.slice(0, 4)} />
-        </section>
-      )}
+      <dl className="tiles">
+        <div>
+          <dt>{s.base ? 'תקציב מקורי' : 'תקציב'}</dt>
+          <dd>{s.base ? <Money n={s.original} /> : <Inline kind="amount" min={0} className="num" label="תקציב הפרויקט" value={p.budget} show={money(s.budget)} onSave={(budget) => void quick('bud_projects', p, { budget }, 'התקציב עודכן')} />}</dd>
+          <small>
+            {where}
+            {s.base && Math.abs(s.budget - s.original) > 0.5 && `, היום ${money(s.budget)}`}
+          </small>
+        </div>
+        <div>
+          <dt>שולם בפועל</dt>
+          <dd>
+            <Money n={s.paid} />
+          </dd>
+          <small>{pct(s.paidPct)} מהתקציב</small>
+        </div>
+        <div>
+          <dt>התחייבויות פתוחות</dt>
+          <dd>
+            <Money n={s.pending} />
+          </dd>
+          <small>אושרו, עוד לא שולמו</small>
+        </div>
+        <div>
+          <dt>תחזית סופית</dt>
+          <dd className={off ? 'red' : ''}>
+            <button className="linkish" onClick={() => go('forecast')}>
+              <Money n={s.forecast} />
+            </button>
+          </dd>
+          <small className={off ? 'red' : 'green'}>{off ? `${money(s.deviation)} מעל, ${s.devPct.toFixed(1)}%` : s.deviation < -0.5 ? `${money(-s.deviation)} מתחת לתקציב` : 'בדיוק בתקציב'}</small>
+        </div>
+        <div>
+          <dt>הבנייה</dt>
+          <dd>
+            <button className="linkish" onClick={() => go('progress')}>
+              {s.physical === null ? 'הגדרה' : pct(s.physical)}
+            </button>
+          </dd>
+          <small>{s.physical === null ? 'עוד אין שלבי בנייה' : s.evm.planPct !== null ? `לפי התוכנית ${pct(s.evm.planPct)}` : 'לפי משקלי השלבים'}</small>
+        </div>
+      </dl>
+
+      <Insights list={alerts} />
+      <Performance p={p} c={s} onEdit={onEdit} />
+      <Health p={p} c={s} go={go} />
 
       <div className="cols">
-        <section className="sheet">
-          <div className="sheet__head">
-            <h2>לאן הולך הכסף</h2>
-            <button className="btn btn--s" onClick={() => go('budget')}>
-              כל הקטגוריות
-            </button>
-          </div>
-          {top.length ? (
-            top.map((r) => (
-              <div key={r.id} className="catbar">
-                <div className="row row--between">
-                  <Link href={`/projects/${p.id}?tab=expenses&cat=${r.id}`} className="strong plain">
-                    {r.name}
-                  </Link>
-                  <span className="small">
-                    <span className="num strong">{money(r.used)}</span>
-                    <span className="muted">
-                      {r.planned > 0 && ' מתוך '} <PlanAmount project={p} r={r} onMany={() => go('budget')} />
-                    </span>
-                  </span>
-                </div>
-                {r.planned > 0 ? (
-                  <BudgetBar small c={{ original: r.planned, used: r.used, paid: r.paid, pending: r.pending, free: r.left, forecast: r.forecast, level: r.health === 'unplanned' ? 'near' : r.health }} />
-                ) : (
-                  <div className="row">
-                    <HealthTag h={r.health} />
-                    {r.health === 'unplanned' && <FixButton project={p} row={r} />}
-                  </div>
-                )}
-              </div>
-            ))
-          ) : (
-            <p className="sheet__body muted">התקציב עוד לא חולק לקטגוריות.</p>
-          )}
-        </section>
+        <Cash flowOf={flowOf} onEdit={onEdit} href={(m) => navigate(`/projects/${p.id}?tab=expenses&month=${m}`)} />
         <section className="sheet">
           <div className="sheet__head">
             <h2>תשלומים קרובים</h2>
@@ -420,6 +306,59 @@ function Overview({ p, s, expenses, go, onEdit }) {
           <Upcoming expenses={expenses} />
         </section>
       </div>
+
+      <section className="sheet">
+        <div className="sheet__body" style={{ paddingTop: 8 }}>
+          <dl className="facts">
+            <div>
+              <dt>הוצאות כולל מע״מ</dt>
+              <dd>
+                <Money n={s.gross} />
+                <small>מהן {money(s.vat)} מע״מ</small>
+              </dd>
+            </div>
+            <div>
+              <dt>
+                בצ״מ{' '}
+                <Inline
+                  kind="amount"
+                  min={0}
+                  max={100}
+                  className="num"
+                  label="אחוז הבצ״מ"
+                  value={p.contingency_pct}
+                  show={`${p.contingency_pct}%`}
+                  onSave={(n) => void quick('bud_projects', p, { contingency_pct: n }, 'הבצ״מ עודכן')}
+                />
+              </dt>
+              <dd>
+                {s.contingency ? (
+                  <>
+                    <Money n={covered} sign />
+                    <small>{s.beyondPlan ? `נשאר מתוך ${money(s.contingency)}` : 'עוד לא נגעתם בו'}</small>
+                  </>
+                ) : (
+                  <span className="muted small">לא הוגדר</span>
+                )}
+              </dd>
+            </div>
+            <div>
+              <dt>קצב חודשי</dt>
+              <dd>
+                <Money n={s.pace} />
+                <small>{s.pace ? 'ממוצע שלושת החודשים האחרונים' : 'אין תשלומים בשלושת החודשים האחרונים'}</small>
+              </dd>
+            </div>
+            <div>
+              <dt>לוח זמנים</dt>
+              <dd>
+                {p.end_date ? showDate(p.end_date) : <span className="muted small">לא הוגדר</span>}
+                <small>{s.timePct !== null ? `עברו ${pct(s.timePct)} מהזמן` : <button className="linkish small" onClick={onEdit}>הוספת תאריכים</button>}</small>
+              </dd>
+            </div>
+          </dl>
+        </div>
+      </section>
       {p.notes && (
         <section className="sheet">
           <div className="sheet__head">

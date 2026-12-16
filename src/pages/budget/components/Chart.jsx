@@ -122,7 +122,7 @@ const LINES = [
   ['forecast', 'תחזית', '#b5560b', '8 5'],
 ]
 /* what was paid, what was planned for the same day, and where it is going. One measure, one axis */
-export function CurveChart({ rows, original }) {
+export function CurveChart({ rows, original, lines = LINES, name = (r, long) => monthName(r.month, long), today, area, label = 'הוצאות מצטברות לאורך זמן' }) {
   const box = useRef(null),
     [w, setW] = useState(640),
     [at, setAt] = useState(null)
@@ -136,12 +136,13 @@ export function CurveChart({ rows, original }) {
     bottom = 28,
     side = 46,
     step = (w - side) / rows.length,
-    max = nice(Math.max(original || 0, 1, ...rows.flatMap((r) => [r.actual, r.plan, r.forecast].filter((x) => x !== null)))),
+    max = nice(Math.max(original || 0, 1, ...rows.flatMap((r) => lines.map(([k]) => r[k]).filter((x) => x !== null)))),
     x = (i) => w - step * (i + 0.5),
     y = (n) => top + (H - top - bottom) * (1 - Math.max(0, n) / max),
-    every = Math.ceil(54 / step),
+    every = Math.ceil(58 / step),
     d = at === null ? null : rows[at],
-    used = LINES.filter(([k]) => rows.some((r) => r[k] !== null))
+    now = today ? rows.findIndex((r) => r.at === today) : -1,
+    used = lines.filter(([k]) => rows.some((r) => r[k] !== null))
   return (
     <div className="chart" ref={box} onPointerLeave={() => setAt(null)}>
       <div className="legend small" style={{ marginBottom: 8 }}>
@@ -157,7 +158,7 @@ export function CurveChart({ rows, original }) {
       <svg
         viewBox={`0 0 ${w} ${H}`}
         role="img"
-        aria-label={`הוצאות מצטברות לאורך זמן: ${rows.filter((r) => r.actual !== null).map((r) => `${monthName(r.month)} ${money(r.actual)}`).join(', ')}`}
+        aria-label={`${label}: ${used.map(([k, text]) => `${text} ${money(rows.findLast((r) => r[k] !== null)[k])}`).join(', ')}`}
         onPointerMove={(e) => {
           const r = e.currentTarget.getBoundingClientRect(),
             i = Math.floor((w - ((e.clientX - r.left) / r.width) * w) / step)
@@ -172,30 +173,143 @@ export function CurveChart({ rows, original }) {
             </text>
           </g>
         ))}
+        {area && rows.some((r) => r[area] !== null) && (
+          <path className="chart__area" d={`M${x(0)},${y(0)}${rows.map((r, i) => (r[area] === null ? '' : `L${x(i)},${y(r[area])}`)).join('')}L${x(rows.findLastIndex((r) => r[area] !== null))},${y(0)}Z`} fill={lines.find(([k]) => k === area)[2]} opacity=".12" />
+        )}
+        {now >= 0 && now < rows.length - 1 && (
+          <>
+            <line x1={x(now)} x2={x(now)} y1={top - 6} y2={y(0)} stroke="var(--line-2)" strokeDasharray="3 3" />
+            <text x={x(now)} y={top - 8} textAnchor="middle">
+              היום
+            </text>
+          </>
+        )}
         {used.map(([k, , c, dash]) => {
           const pts = rows.map((r, i) => (r[k] === null ? null : `${x(i)},${y(r[k])}`)).filter(Boolean)
           return pts.length === 1 ? (
             <circle key={k} cx={pts[0].split(',')[0]} cy={pts[0].split(',')[1]} r="4" fill={c} />
           ) : (
-            <polyline key={k} points={pts.join(' ')} fill="none" stroke={c} strokeWidth="2.5" strokeDasharray={dash} strokeLinejoin="round" />
+            <polyline key={k} points={pts.join(' ')} fill="none" stroke={c} strokeWidth={dash ? 2.5 : 3} strokeDasharray={dash} strokeLinejoin="round" strokeLinecap="round" />
           )
         })}
         {d && <line x1={x(at)} x2={x(at)} y1={top} y2={y(0)} stroke="var(--line-2)" />}
         {d && used.map(([k, , c]) => d[k] !== null && <circle key={k} cx={x(at)} cy={y(d[k])} r="5" fill={c} stroke="#fff" strokeWidth="2" />)}
         {rows.map((r, i) => i % every === 0 && (
-          <text key={r.month} x={x(i)} y={H - 8} textAnchor="middle">
-            {monthName(r.month)}
+          <text key={i} x={x(i)} y={H - 8} textAnchor="middle">
+            {name(r)}
+          </text>
+        ))}
+      </svg>
+      {d && (
+        <div className="tip" style={{ left: Math.min(w - 110, Math.max(110, x(at))) }}>
+          {name(d, true)}
+          {used.map(([k, t]) => d[k] !== null && (
+            <div key={k}>
+              {t} <b className="num" style={{ display: 'inline' }}>{money(d[k])}</b>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+const CASH = [
+  ['paid', 'שולם', '#1a7fb0'],
+  ['open', 'לתשלום', 'var(--navy)'],
+  ['waiting', 'לאישור', '#c9740f'],
+  ['expected', 'צפוי, עוד לא נרשם', '#b9d3df'],
+]
+/* one bar a month, made of what it is made of. A heavy month is marked in words, not only in colour */
+export function CashChart({ rows, onPick }) {
+  const box = useRef(null),
+    [w, setW] = useState(640),
+    [at, setAt] = useState(null)
+  useEffect(() => {
+    const o = new ResizeObserver(([e]) => setW(Math.max(260, e.contentRect.width)))
+    o.observe(box.current)
+    return () => o.disconnect()
+  }, [])
+  const H = 260,
+    top = 26,
+    bottom = 28,
+    side = 46,
+    step = (w - side) / rows.length,
+    max = nice(Math.max(1, ...rows.map((r) => r.total))),
+    x = (i) => w - step * (i + 0.5),
+    y = (n) => top + (H - top - bottom) * (1 - n / max),
+    bar = Math.min(44, step * 0.62),
+    every = Math.ceil(52 / step),
+    here = Math.max(0, rows.findIndex((r) => r.now)),
+    used = CASH.filter(([k]) => rows.some((r) => r[k] > 0)),
+    d = at === null ? null : rows[at]
+  return (
+    <div className="chart" ref={box} onPointerLeave={() => setAt(null)}>
+      <div className="legend small" style={{ marginBottom: 8 }}>
+        {used.map(([k, t, c]) => (
+          <span key={k} className="key" style={{ '--k': c }}>
+            {t}
+          </span>
+        ))}
+      </div>
+      <svg
+        viewBox={`0 0 ${w} ${H}`}
+        role="img"
+        aria-label={`תזרים חודשי: ${rows.map((r) => `${monthName(r.month)} ${money(r.total)}${r.heavy ? ', חודש עמוס' : ''}`).join('. ')}`}
+        onPointerMove={(e) => {
+          const r = e.currentTarget.getBoundingClientRect(),
+            i = Math.floor((w - ((e.clientX - r.left) / r.width) * w) / step)
+          setAt(i >= 0 && i < rows.length ? i : null)
+        }}
+        style={onPick ? { cursor: 'pointer' } : undefined}
+        onClick={() => at !== null && onPick?.(rows[at].month)}
+      >
+        {[0, 0.5, 1].map((k) => (
+          <g key={k}>
+            <line x1={side} x2={w} y1={y(max * k)} y2={y(max * k)} stroke="var(--line)" />
+            <text x={side - 8} y={y(max * k) + 4} textAnchor="end">
+              {short(max * k)}
+            </text>
+          </g>
+        ))}
+        {rows.map((r, i) => {
+          let sum = 0
+          const parts = CASH.filter(([k]) => r[k] > 0)
+          return (
+            <g key={r.month} opacity={at === null || at === i ? 1 : 0.5}>
+              {r.now && <rect x={x(i) - step / 2 + 2} y={top - 22} width={step - 4} height={H - top - bottom + 22} rx="10" fill="var(--mist-2)" opacity=".7" />}
+              {parts.map(([k, , c], j) => {
+                const bottomY = y(sum) - (j ? 2 : 0)
+                sum += r[k]
+                const t = y(sum),
+                  h = Math.max(1, bottomY - t),
+                  q = j === parts.length - 1 ? Math.min(6, h) : 0
+                return <path key={k} fill={c} d={`M${x(i) - bar / 2},${bottomY}V${t + q}q0,${-q} ${q},${-q}h${bar - 2 * q}q${q},0 ${q},${q}V${bottomY}Z`} />
+              })}
+              {r.heavy && (
+                <text x={x(i)} y={y(r.total) - 7} textAnchor="middle" className="chart__heavy">
+                  עמוס
+                </text>
+              )}
+            </g>
+          )
+        })}
+        {/* counted from this month, so its label never sits on a neighbour */}
+        {rows.map((r, i) => (i - here) % every === 0 && (
+          <text key={r.month} x={x(i)} y={H - 8} textAnchor="middle" style={r.now ? { fontWeight: 800, fill: 'var(--navy)' } : undefined}>
+            {r.now ? 'החודש' : monthName(r.month)}
           </text>
         ))}
       </svg>
       {d && (
         <div className="tip" style={{ left: Math.min(w - 110, Math.max(110, x(at))) }}>
           {monthName(d.month, true)}
-          {used.map(([k, t]) => d[k] !== null && (
+          {used.map(([k, t]) => d[k] > 0 && (
             <div key={k}>
               {t} <b className="num" style={{ display: 'inline' }}>{money(d[k])}</b>
             </div>
           ))}
+          {!d.total && <div>אין תשלומים</div>}
         </div>
       )}
     </div>

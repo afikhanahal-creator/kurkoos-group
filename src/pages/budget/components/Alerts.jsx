@@ -1,18 +1,19 @@
-import { AlertOctagon, AlertTriangle, Info } from 'lucide-react'
+import { AlertOctagon, AlertTriangle, Info, Lightbulb } from 'lucide-react'
 import { useState } from 'react'
 import { basis } from '../lib/calc.js'
-import { alertsOf, control } from '../lib/control.js'
+import { control } from '../lib/control.js'
 import { Link } from '../lib/nav.jsx'
+import { insightsOf } from '../lib/pulse.js'
 import { useStore } from '../lib/store.jsx'
 import { FixButton, LockDialog } from './Actions.jsx'
 
-const ICON = { bad: AlertOctagon, warn: AlertTriangle, info: Info },
-  WORD = { bad: 'דחוף', warn: 'לבדיקה', info: 'לידיעה' }
+const ICON = { bad: AlertOctagon, warn: AlertTriangle, info: Info, good: Lightbulb },
+  WORD = { bad: 'דחוף', warn: 'לבדיקה', info: 'לידיעה', good: 'הזדמנות' }
 
 export const useAlerts = (projects) => {
   const { db, today } = useStore()
-  const rank = { bad: 0, warn: 1, info: 2 }
-  return projects.flatMap((p) => alertsOf(db, p, control(db, p, today), today, basis(p))).sort((a, b) => rank[a.level] - rank[b.level] || b.n - a.n)
+  const rank = { bad: 0, warn: 1, info: 2, good: 3 }
+  return projects.flatMap((p) => insightsOf(db, p, control(db, p, today), today, basis(p))).sort((a, b) => rank[a.level] - rank[b.level] || b.n - a.n)
 }
 export function AlertList({ list, showProject }) {
   const { db, today } = useStore(),

@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import { alertsOf, cannotMerge, control, curve, invoiceParts, mergeExpenses, portfolio, STAGES, unmerge } from '../src/pages/budget/lib/control.js'
 import { basis, sum } from '../src/pages/budget/lib/calc.js'
 import { buildReport, REPORTS } from '../src/pages/budget/lib/reports.js'
+import { lifeline } from '../src/pages/budget/lib/evm.js'
+import { byRisk, cashflow, cashTogether, insightsOf, track } from '../src/pages/budget/lib/pulse.js'
 import { planSync, sameSupplier } from '../src/pages/budget/lib/suppliers.js'
 import { emptyDB } from '../src/pages/budget/lib/types.js'
 
@@ -28,7 +30,11 @@ const look = (db) => control(db, db.bud_projects[0], TODAY)
   assert.deepEqual([c.original, c.paid, c.pending, c.remaining, c.forecast, c.deviation, c.unspent, c.free], [5e6, 2e6, 5e5, 2.8e6, 5.3e6, 3e5, 3e6, 2.5e6])
   assert.deepEqual([c.paidPct, c.openPct, c.usedPct, c.physical].map((x) => +x.toFixed(6)), [40, 10, 50, 45])
   assert.equal(+c.devPct.toFixed(6), 6)
-  assert.equal(c.gap, -5)
+  /* earned value of the same scenario: 45% of 5M is worth 2.25M, and it cost 2M */
+  assert.deepEqual([c.evm.bac, c.evm.ev, c.evm.ac, c.evm.cv, c.evm.cpi], [5e6, 2.25e6, 2e6, 2.5e5, 1.125])
+  assert.equal(c.evm.mode, 'dates')
+  assert.equal(c.evm.sv, Math.round((c.evm.ev - c.evm.pv) * 100) / 100)
+  assert.equal(track(c, db.bud_projects[0]).level, 'bad') // 6% over at the end
   assert.equal(c.level, 'near')
   assert.deepEqual([c.scenarios.low, c.scenarios.mid, c.scenarios.high], [5.16e6, 5.3e6, 5.58e6])
   assert.ok(alertsOf(db, db.bud_projects[0], c, TODAY, basis(db.bud_projects[0])).some((a) => a.kind === 'forecast' && a.level === 'bad'))
@@ -49,6 +55,77 @@ const look = (db) => control(db, db.bud_projects[0], TODAY)
   assert.equal(line.rows.at(-1).forecast, 5.3e6)
   assert.equal(line.rows.at(-1).plan, 5e6)
   assert.equal(line.rows.filter((r) => r.actual !== null).at(-1).actual, 2e6)
+}
+/* earned value: land is out, the stages' dates make the plan, and the three lines end today on the same numbers as the cards */
+{
+  const day = (o) => ({ planned_pct: null, planned_start: null, planned_end: null, actual_start: null, actual_end: null, ...o })
+  const db = make({
+    bud_categories: [{ id: 'a', name: 'ברזל', group_name: 'שלד', sort: 1 }, { id: 'b', name: 'ריצוף', group_name: 'גמר', sort: 2 }, { id: 'l', name: 'רכישת קרקע', group_name: 'קרקע, אגרות ומימון', sort: 0 }],
+    bud_expenses: [exp(1e6, { category_id: 'l', paid_date: '2026-01-05' }), exp(1.2e6, { paid_date: '2026-06-10' }), exp(6e5, { paid_date: '2026-11-10' }), exp(1e5, { status: 'pending', paid_date: null, due_date: '2026-12-01' })],
+    bud_stages: [day({ id: 's1', project_id: 'p', name: 'שלד', sort: 1, weight: 50, progress: 80, planned_start: '2026-01-01', planned_end: '2026-12-01', actual_start: '2026-02-01' }), day({ id: 's2', project_id: 'p', name: 'גמר', sort: 2, weight: 50, progress: 0, planned_start: '2027-01-01', planned_end: '2027-12-31' })],
+  })
+  db.bud_lines = [{ ...db.bud_lines[0], amount: 2e6 }, db.bud_lines[1], { ...db.bud_lines[0], id: 'l3', category_id: 'l', amount: 1e6 }]
+  const p = db.bud_projects[0],
+    c = look(db),
+    x = c.evm
+  assert.deepEqual([x.mode, x.bac, x.ac, x.open, x.ev, x.pv, x.cv, x.sv], ['stages', 4e6, 1.8e6, 1e5, 1.6e6, 2e6, -2e5, -4e5])
+  assert.deepEqual([x.spi, +x.cpi.toFixed(4)], [0.8, 0.8889])
+  assert.equal(x.eacByPace, 5.5e6) // land 1M + 4M / 0.8889
+  for (const unit of ['month', 'week']) {
+    const rows = lifeline(c, p, basis(p), TODAY, { unit }),
+      now = rows.find((r) => r.at === TODAY)
+    assert.deepEqual([now.pv, now.ac, now.ev], [x.pv, x.ac, x.ev])
+    assert.equal(rows.at(-1).pv, x.bac)
+    assert.ok(rows.every((r, i) => !i || (r.at > rows[i - 1].at && r.pv >= rows[i - 1].pv && (r.ev === null || r.ev >= rows[i - 1].ev) && (r.ac === null || r.ac >= rows[i - 1].ac))))
+    assert.ok(rows.every((r) => r.at <= TODAY || (r.ac === null && r.ev === null)))
+  }
+  const part = lifeline(c, p, basis(p), TODAY, { from: '2026-10-01', to: '2026-11-30' })
+  assert.deepEqual(part.map((r) => [r.at, r.ac]), [['2026-10-31', 1.2e6], ['2026-11-30', 1.8e6]])
+  const t = track(c, p)
+  // the pace sentence says the same as the chart: paid against planned, without land
+  const gap = Math.round((c.evm.ac / c.evm.pv - 1) * 100),
+    pace = t.dims.find((d) => d.key === 'pace').text
+  assert.ok(Math.abs(gap) < 5 ? pace.includes('כמו בתוכנית') : pace.includes(`${Math.abs(gap)}% ${gap > 0 ? 'יותר' : 'פחות'}`), pace)
+  assert.deepEqual(t.dims.map((d) => d.level), ['ok', 'warn', 'bad', 'ok'])
+  // nothing measured is said to be unknown, never fine
+  const bare = make()
+  bare.bud_projects[0].start_date = bare.bud_projects[0].end_date = null
+  assert.deepEqual(track(look(bare), bare.bud_projects[0]).dims.map((d) => d.level), ['ok', 'idle', 'idle', 'ok'])
+  // every insight carries its number, its meaning, what to check, how sure it is and a link
+  const found = insightsOf(db, p, c, TODAY, basis(p))
+  for (const kind of ['cpi', 'late']) assert.ok(found.some((a) => a.kind === kind), kind)
+  for (const a of found) assert.ok(a.title && a.why && a.means && a.check && ['high', 'mid', 'low'].includes(a.sure) && a.href.startsWith('/projects/p'), a.kind)
+}
+/* cash: every shekel stands on one month, nothing is lost and nothing is counted twice */
+{
+  const db = make({ bud_expenses: [exp(1e6), exp(1e5, { status: 'pending', paid_date: null, due_date: '2026-11-01' }), exp(2e5, { status: 'pending', paid_date: null, due_date: '2027-02-01' }), exp(5e4, { status: 'pending', paid_date: null, approval: 'waiting', due_date: '2027-03-01' }), exp(1e4, { status: 'pending', paid_date: null })] })
+  db.bud_lines[1].planned_date = '2027-04-15'
+  const p = db.bud_projects[0],
+    c = look(db),
+    f = cashflow(c, p, TODAY, 12, 3)
+  const at = (m) => f.rows.find((r) => r.month === m)
+  assert.deepEqual([at('2026-11').paid, at('2026-12').open, at('2027-02').open, at('2027-03').waiting, f.undated], [1.18e6, 1.18e5, 2.36e5, 5.9e4, 11800])
+  assert.ok(at('2027-04').expected > 2.36e6 && at('2027-04').heavy)
+  const all = [...f.all.values()]
+  assert.equal(Math.round(sum(all, (r) => r.paid + r.open + r.waiting + r.expected) + f.undated), Math.round(c.forecast * 1.18))
+  assert.equal(cashTogether([f, f]).need, f.need * 2)
+  db.bud_projects[0].end_date = '2026-06-01'
+  assert.deepEqual([cashflow(look({ ...db }), p, TODAY).spread, cashflow(look({ ...db }), p, TODAY).why], [false, 'past'])
+}
+/* insights about suppliers and money that may be left; the riskiest category comes first */
+{
+  const db = make({ bud_suppliers: [{ id: 's', name: 'ספק' }], bud_expenses: [1e4, 1e4, 1e4, 2e4, 2e4].map((v, i) => exp(v, { supplier_id: 's', category_id: 'b', date: `2026-0${i + 1}-01`, paid_date: `2026-0${i + 1}-01` })) })
+  db.bud_lines[1].supplier_id = 's'
+  db.bud_lines[1].amount = 6e4
+  db.bud_controls = [{ id: 'c', project_id: 'p', category_id: 'a', final_cost: 2.5e6, near_pct: null }]
+  const c = look(db),
+    kinds = insightsOf(db, db.bud_projects[0], c, TODAY, basis(db.bud_projects[0])).map((a) => a.kind)
+  for (const k of ['dearer', 'room', 'over']) assert.ok(kinds.includes(k), k)
+  assert.ok(!kinds.includes('supplier')) // the overrun of its category already says it
+  db.bud_lines.push({ ...db.bud_lines[1], id: 'l9', supplier_id: null, amount: 1e5 })
+  const more = look({ ...db })
+  assert.ok(insightsOf(db, db.bud_projects[0], more, TODAY, basis(db.bud_projects[0])).some((a) => a.kind === 'supplier'))
+  assert.equal(byRisk(c)[0].id, 'b')
 }
 /* without an estimate: what is left of each category, and an overrun is not swallowed by another category */
 {

@@ -11,7 +11,7 @@ import SmartImage from '../components/ui/SmartImage.jsx'
 import { listProjectCards, cmsRowToCard, getProjectBySlug, useSettings } from '../lib/cms.js'
 import { srcOfResponsive, optimizeSrc } from '../lib/responsiveImage.js'
 import { BUYER_FAQS } from '../data/buyerFaqs.js'
-import { VILLAS_PROJECTS, VILLAS_FAQS as BASE_FAQS, parseVillasSettings, orderedVillasProjects, matchVillaCard as matchCard } from '../data/villasPage.js'
+import { VILLAS_PROJECTS, VILLAS_FAQS as BASE_FAQS, VILLA_PATHS, VILLA_PATH_FAQS, parseVillasSettings, orderedVillasProjects, matchVillaCard as matchCard } from '../data/villasPage.js'
 import { HOUSE_PAGES } from '../data/houseLanding.js'
 import site from '../data/site.js'
 import DEF from '../lib/pageBuilder/defs/villas.js'
@@ -55,7 +55,7 @@ const TRAITS = [
 
 
 /* השאלות על הפרויקטים, ואחריהן שאלות הרוכשים מניתוח ביקורות המתחרים */
-const FAQS = [...BASE_FAQS, ...BUYER_FAQS]
+const FAQS = [...VILLA_PATH_FAQS, ...BASE_FAQS, ...BUYER_FAQS]
 
 /* הסקשנים של העמוד, לפי הסדר. הנתונים מחושבים פעם אחת בעמוד ומגיעים ב-ctx */
 const LOCAL = {
@@ -66,8 +66,8 @@ const LOCAL = {
       title="בניית וילות ובתים פרטיים בהוד השרון"
       lead="קורקוס גרופ מקימה וילות ובתים פרטיים בהוד השרון: בתים בשלושה מפלסים על כ-300 מ&quot;ר בנוי, עם בריכת שחייה פרטית ומגרש בבעלות פרטית, בביצוע ובפיקוח של זרועות הקבוצה עצמה."
       crumbs={[{ label: 'וילות בהוד השרון' }]}
-      seoTitle="בניית וילה בהוד השרון: וילות ובתים פרטיים"
-      seoDescription="בניית וילה בהוד השרון עם קבוצת קורקוס: שתי וילות עם בריכה ביורדי הים 3 בגרינברג, וארבע יחידות דו משפחתיות בהנרייטה סאלד 22-24 במערב העיר."
+      seoTitle="וילות בהוד השרון: לקנות או לבנות וילה"
+      seoDescription="וילות בהוד השרון עם קבוצת קורקוס: לקנות יחידה עם בריכה ומגרש בטאבו בהנרייטה סאלד 22-24, או לבנות וילה על המגרש שלכם, בביצוע ובפיקוח של הקבוצה."
       image={heroImage}
       imageAlt="בית פרטי של קורקוס גרופ בהוד השרון"
       imagePos="center 68%"
@@ -225,6 +225,24 @@ const LOCAL = {
     />
   ),
   /* מה מאפיין את הבנייה */
+  /* לקנות או לבנות: שתי הדרכים לווילה בהוד השרון, ועוד אחת למי שאין לו מגרש */
+  paths: () => (
+    <section className="section lhub-services" aria-labelledby="vsh-paths-title">
+      <div className="container">
+        <Reveal className="lhub-head">
+          <span className="eyebrow">וילות בהוד השרון</span>
+          <h2 className="section-title" id="vsh-paths-title">לקנות או לבנות וילה בהוד השרון?</h2>
+        </Reveal>
+        <div className="lhub-services__grid">
+          {VILLA_PATHS.map((s, i) => (
+            <Reveal key={s.title} delay={i * 0.07}>
+              <FeatureCard icon={s.icon} title={s.title} desc={s.desc} to={s.to} cta={s.cta} />
+            </Reveal>
+          ))}
+        </div>
+      </div>
+    </section>
+  ),
   traits: () => (
     <section className="section lhub-services">
       <div className="container">
@@ -404,8 +422,8 @@ export default function VillasSharon() {
   return (
     <>
       <Seo
-        title="בניית וילה בהוד השרון: וילות ובתים פרטיים"
-        description='בניית וילה בהוד השרון עם קבוצת קורקוס: שתי וילות עם בריכה ביורדי הים 3 בגרינברג, וארבע יחידות דו משפחתיות בהנרייטה סאלד 22-24 במערב העיר.'
+        title="וילות בהוד השרון: לקנות או לבנות וילה"
+        description='וילות בהוד השרון עם קבוצת קורקוס: לקנות יחידה עם בריכה ומגרש בטאבו בהנרייטה סאלד 22-24, או לבנות וילה על המגרש שלכם, בביצוע ובפיקוח של הקבוצה.'
         jsonLd={jsonLd}
       />
       <PageSections def={DEF} local={LOCAL} ctx={{ heroImage, PROJECTS, open, setOpen, media, villas, gallery, phoneDigits }} />

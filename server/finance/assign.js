@@ -9,6 +9,7 @@
 //             supplier works on one project) › approved history (only if one project) › project keywords (suggestion only)
 // Conflicts between strong signals are flagged for review, never resolved silently.
 import { sb, one, insert, patch, q, rpc } from './db.js'
+import { aliasMap, matchRecipient } from './recipient.js'
 
 // the database's fin_norm() is the one normalizer, so a lookup here matches the unique index there
 const norm = async (t) => (await rpc('fin_norm', { t: String(t || '') }).catch(() => null)) || ''
@@ -89,17 +90,14 @@ export async function assign({ fields, x, mailbox, fromEmail, text, supplier, cf
     else issues.push({ level: 'warn', code: 'unknown_recipient', field: 'business_id', message: `ח.פ הנמען ${custVat} לא שייך לאף חברה בקבוצה` })
   }
 
-  // the recipient's name and address as printed: a name match is likely, not certain (two companies can share words)
-  // words, not regex \b (it does not see Hebrew letters): drop punctuation, legal suffixes and generic words
-  const STOP = new Set(['בע', 'מ', 'בעמ', 'בעם', 'ltd', 'limited', 'inc', 'co', 'חברה', 'לבניין', 'החברה', 'ח', 'פ'])
-  const nameKey = (t) => String(t || '').replace(/["'״׳`]/g, '').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w && !STOP.has(w)).join(' ')
-  const custName = nameKey(x.customer_name)
-  if (custName && custName.length > 1) {
-    const exact = companies.filter((c) => c.active !== false && [c.name, c.commercial_name, c.name_en].some((n) => n && nameKey(n) === custName))
-    const part = companies.filter((c) => c.active !== false && [c.name, c.commercial_name, c.name_en].some((n) => { const k = nameKey(n); return k && k.length > 2 && (custName.includes(k) || k.includes(custName)) }))
-    if (exact.length === 1) consider('business_id', exact[0].id, 0.9, 'name', `שם הנמען במסמך: "${x.customer_name}"`)
-    else if (part.length === 1) consider('business_id', part[0].id, 0.75, 'name', `שם הנמען דומה ל"${part[0].name}"`)
+  // the recipient's name as printed (owner, 2026-12-16: "the company is printed on every receipt, fill it in, we only approve"):
+  // the company's own words in any spelling, or a printed name people already assigned to one company. recipient.js, tested.
+  if (x.customer_name) {
+    const seen = (await sb('fin_documents?select=business_id,cust:extraction->>customer_name&business_id=not.is.null&or=(status.in.(approved,sent),business_source.eq.manual)&order=updated_at.desc&limit=800').catch(() => [])) || []
+    const m = matchRecipient(x.customer_name, companies.filter((c) => c.active !== false), aliasMap(seen))
+    if (m) consider('business_id', m.id, m.confidence, m.source, m.reason)
   }
+  const nameKey = (t) => String(t || '').replace(/["'״׳`]/g, '').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean).join(' ')
   const custAddr = nameKey(x.customer_address)
   if (custAddr && custAddr.length > 5) {
     const hit = companies.filter((c) => c.active !== false && c.address && nameKey(c.address).length > 5 && (custAddr.includes(nameKey(c.address)) || nameKey(c.address).includes(custAddr)))

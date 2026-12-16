@@ -1619,7 +1619,8 @@ record('CO', 'ניהול חברות: הוספה ועריכה בלי קוד', 'מ
   `נוספו: ${[raita?.name, ronir?.name, afik?.name].join(', ')}; שם חדש: ${renamed.data?.[0]?.name}; עובד: ${empCo.status}`,
   !!raita?.id && !!ronir?.id && renamed.data?.[0]?.name === 'אפיק הנחל בע״מ' && /ראיתה חברה לבניין/.test(coList) && /רוניר/.test(coList) && /אפיק הנחל בע״מ/.test(coList) && empCo.status >= 400, [coShot])
 
-// the engine: the printed company ID is certain, the printed name is likely (assigned and flagged), anything else waits
+// the engine: the printed company ID or the company's own name printed on the paper is certain (owner, 2026-12-16: "the company is
+// printed on the receipt, fill it in"), anything else waits
 await go('/documents')
 await page.getByRole('button', { name: 'הוספת מסמכים' }).click()
 await page.locator('[data-testid=upload-input]').setInputFiles([`${FIX}/ronir-inv.pdf`, `${FIX}/raita-inv.pdf`, `${FIX}/cast-1.pdf`])
@@ -1643,9 +1644,9 @@ await page.locator('[data-testid=upload-input]').setInputFiles([`${FIX}/cast-2.p
 await page.waitForFunction(() => /הועלו/.test(document.querySelector('.fin-drop__msg')?.textContent || ''), null, { timeout: 30000 }).catch(() => {})
 await waitProcessed(['cast-2.pdf', 'ronir-receipt.pdf'])
 const learned = sql(`select coalesce(business_id::text,'-')||'|'||coalesce(suggestions->'business_id'->>'value','-')||'|'||coalesce(suggestions->'business_id'->>'confidence','-') from fin_documents where file_name='cast-2.pdf'`)
-record('ASSIGN', 'שיוך חשבוניות לחברות בשלוש רמות', 'ח.פ הנמען: שיוך ודאי; שם הנמען בלבד: שיוך עם סימון לבדיקה; חברה לא מוכרת: "ממתין לשיוך"; תיקון ידני נרשם ומלמד, אבל ספק לבד לא משייך אוטומטית',
+record('ASSIGN', 'שיוך חשבוניות לחברות בשלוש רמות', 'ח.פ הנמען: שיוך ודאי; שם החברה מודפס על המסמך (בכל כתיב): שיוך ודאי, בלי לבחור ידנית; חברה לא מוכרת: "ממתין לשיוך"; תיקון ידני נרשם ומלמד, אבל ספק לבד לא משייך אוטומטית',
   `רוניר (ח.פ): ${aRonir}; ראיתה (שם): ${aRaita}; לא מוכרת: ${aCast}; בלשונית: ${unassignedRows.length} שורות; אחרי תיקון: ${corrected} (ביומן ${auditCorr}); מסמך הבא של הספק: ${learned}`,
-  aRonir === 'רוניר|auto|-' && aRaita === 'ראיתה חברה לבניין|auto_likely|company_check' && /^-\|-\|(no_company|company_suggested)$/.test(aCast) && unassignedRows.some((r) => /יציקות גליל/.test(r)) && corrected.startsWith('רוניר|manual') && Number(auditCorr) >= 1 && learned.startsWith(`-|${ronir.id}|`) && Number(learned.split('|')[2]) <= 0.84,
+  aRonir === 'רוניר|auto|-' && aRaita === 'ראיתה חברה לבניין|auto|-' && /^-\|-\|(no_company|company_suggested)$/.test(aCast) && unassignedRows.some((r) => /יציקות גליל/.test(r)) && corrected.startsWith('רוניר|manual') && Number(auditCorr) >= 1 && learned.startsWith(`-|${ronir.id}|`) && Number(learned.split('|')[2]) <= 0.84,
   [unShot])
 
 // the overview: the receipt that pays the Ronir invoice is not a second expense

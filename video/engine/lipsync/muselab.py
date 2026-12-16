@@ -9,20 +9,25 @@
   python3 muselab.py qa     --base DIR --mt DIR [--audio VO.wav --start T0]
   python3 muselab.py sheet  --dirs DIR [DIR ...] --out sheet.jpg [--at 0.2,0.5,0.8] [--crop .15,.18,.85,.55]
   python3 muselab.py light  --in FINAL.mp4 --out FINAL_light.mp4
+  python3 muselab.py sync   --mt DIR --audio VO.wav --start T0
+  python3 muselab.py shift  --base DIR --mt DIR --frames-shift 2
 
 doctor  checks the MuseTalk install (environment, weights, our inference patch), ffmpeg and memory.
 plate   the base plate of one speaking shot, never a held frame: the clip's scene (FROM-TO, no cut inside) is
         motion-interpolated to 60 fps and fitted to the shot's DUR seconds with `lipsync.py retime --smooth`
         (speed ramps gently, nothing holds or jumps). FROM-TO may be a little longer or shorter than DUR.
 batch   runs every line of a shots file, one shot at a time (MuseTalk takes ~7 GB on the CPU), then fixes and checks
-        each one. Lines: NAME T0 [BASE_DIR] [bbox_shift]   (BASE_DIR defaults to ROOT/plates_base/NAME;
+        each one. Lines: NAME T0 [BASE_DIR]   (BASE_DIR defaults to ROOT/plates_base/NAME;
         the result goes to ROOT/plates_mt/NAME, MuseTalk's work and log to ROOT/musetalk/NAME). Done shots are skipped.
 run     one shot: MuseTalk redraws the lower face of every frame of DIR from the voice slice START..START+len/fps.
 fix     rebuilds the frames where MuseTalk lost the face and left the base mouth (a one-frame flash of another
         mouth: "גליצים") from the nearest good MuseTalk frames on both sides. Originals go to <mt>_raw.
 qa      per shot: edited region, frames MuseTalk lost (fallback), jumps in the mouth, held frames, and the
-        open/close score of lipsync.py (a rough number: MuseTalk's mouth is subtle, see SKILL.md).
+        SyncNet sync (syncscore.py: sync at offset 0, the best offset, and conf), the measure that decides.
 sheet   a strip of the mouth region of several shots, to look at with the eye before delivery.
+sync    SyncNet measure of one shot (syncscore.py): sync at offset 0, best offset (+N: mouth N frames early), conf.
+shift   delays an existing MuseTalk mouth by N frames without a new run (optical flow). Measured: it moves the peak to
+        0 but halves the similarity (warp blur, feathered seam); prefer a new run with --audio-lead.
 light   a copy that plays smoothly on any phone and in WhatsApp: 720p, H.264 Main 3.1, no B-frames, a key frame
         every second, AAC 44.1 kHz, faststart.
 
@@ -38,8 +43,11 @@ MT = Path(os.environ.get('MUSETALK_DIR', REPO / 'video/lipsync-studio/models/mus
 PATCH = REPO / 'video/lipsync-studio/install/musetalk_inference.patch'
 WEIGHTS = ['models/musetalkV15/unet.pth', 'models/musetalkV15/musetalk.json', 'models/sd-vae/diffusion_pytorch_model.bin',
            'models/whisper/pytorch_model.bin', 'models/dwpose/dw-ll_ucoco_384.pth',
-           'models/face-parse-bisent/79999_iter.pth', 'models/face-parse-bisent/resnet18-5c106cde.pth']
+           'models/face-parse-bisent/79999_iter.pth', 'models/face-parse-bisent/resnet18-5c106cde.pth',
+           'models/syncnet/latentsync_syncnet.pt']
 NEED_GB = 7.5
+AUDIO_LEAD = 0.06  # seconds: MuseTalk 1.5 draws the mouth ~60 ms ahead of its voice (SyncNet on 15 shots, 2026-12-16)
+SYNCSCORE = HERE / 'syncscore.py'
 
 
 def sh(cmd, **kw):
@@ -105,7 +113,7 @@ def plate(a):
 
 
 # ---------------------------------------------------------------- run
-def run_one(base, audio, start, out, work, fps=30, bbox_shift=0, extra_margin=10, parsing_mode='jaw', batch_size=4):
+def run_one(base, audio, start, out, work, fps=30, bbox_shift=0, extra_margin=10, parsing_mode='jaw', batch_size=4, audio_lead=None):
     """MuseTalk on one shot. Returns (musetalk_frames, plate_frames)."""
     py = mt_python()
     if not py: sys.exit('MuseTalk is not installed: run `muselab.py doctor`.')
@@ -121,8 +129,11 @@ def run_one(base, audio, start, out, work, fps=30, bbox_shift=0, extra_margin=10
     sh(['ffmpeg', '-v', 'error', '-y', '-framerate', str(fps), '-i', str(base / '%04d.jpg'), '-c:v', 'libx264', '-crf', '12',
         '-pix_fmt', 'yuv420p', str(work / 'in.mp4')])
     # 16 kHz mono; one second of silence after the slice, because MuseTalk stops where its audio ends
-    sh(['ffmpeg', '-v', 'error', '-y', '-ss', f'{start:.3f}', '-t', f'{nf / fps:.3f}', '-i', str(Path(audio).resolve()),
-        '-af', 'apad=pad_dur=1', '-ar', '16000', '-ac', '1', str(work / 'vo.wav')])
+    # the slice starts AUDIO_LEAD earlier: MuseTalk's mouth runs that far ahead of its voice (SyncNet, section 5)
+    s0 = start - (AUDIO_LEAD if audio_lead is None else audio_lead)
+    af = (f'adelay={int(round(-s0 * 1000))}:all=1,' if s0 < 0 else '') + 'apad=pad_dur=1'
+    sh(['ffmpeg', '-v', 'error', '-y', '-ss', f'{max(0, s0):.3f}', '-t', f'{nf / fps + min(0, s0):.3f}', '-i', str(Path(audio).resolve()),
+        '-af', af, '-ar', '16000', '-ac', '1', str(work / 'vo.wav')])
     (work / 'musetalk.yaml').write_text(f'task_0:\n  video_path: "{work / "in.mp4"}"\n  audio_path: "{work / "vo.wav"}"\n'
                                         f'  bbox_shift: {int(bbox_shift)}\n')
     ff = shutil.which('ffmpeg')
@@ -149,7 +160,7 @@ def run_one(base, audio, start, out, work, fps=30, bbox_shift=0, extra_margin=10
 
 def run(a):
     out = Path(a.out); work = Path(a.work or out.parent.parent / 'musetalk' / out.name)
-    k, nf = run_one(a.plate, a.audio, a.start, out, work, a.fps, a.bbox_shift, a.extra_margin, a.parsing_mode, a.batch_size)
+    k, nf = run_one(a.plate, a.audio, a.start, out, work, a.fps, a.bbox_shift, a.extra_margin, a.parsing_mode, a.batch_size, a.audio_lead)
     if not k: sys.exit(1)
     print(f'{out.name}: {k} MuseTalk frames for {nf} plate frames' + ('' if k >= nf else f'  (frames {k + 1}-{nf} keep the base)'))
     fix_one(a.plate, str(out)); qa_one(a.plate, str(out), a.audio, a.start, a.fps)
@@ -246,16 +257,63 @@ def qa_one(base, mt, audio=None, start=None, fps=30):
     line = (f'{name}: frames {count}  lost-face {[i + 1 for i in bad] or "none"}  jumps {jumps[:12] or "none"}  '
             f'held {held}  mouth change {np.median(md):.2f} vs body {np.median(ad):.2f}')
     if audio is not None and start is not None:
-        r = subprocess.run([sys.executable, str(LIPSYNC), 'score', '--frames', mt, '--audio', audio, '--start', str(start),
-                            '--fps', str(fps)], capture_output=True, text=True)
-        s = re.search(r'sync (-?[\d.]+)', r.stdout)
-        line += f'  open/close score {s.group(1) if s else "?"}'
+        if (MT / 'models/syncnet/latentsync_syncnet.pt').exists():   # SyncNet: the real measure (syncscore.py)
+            r = subprocess.run([sys.executable, str(SYNCSCORE), '--frames', mt, '--audio', audio, '--start', str(start),
+                                '--fps', str(fps)], capture_output=True, text=True)
+            s = re.search(r'sync (-?[\d.]+)\s+best offset ([+-]?\d+) \((-?[\d.]+)\)\s+conf (-?[\d.]+)', r.stdout)
+            line += (f'  SyncNet sync {s.group(1)} (best {s.group(3)} at {s.group(2)}, conf {s.group(4)})' if s
+                     else '  SyncNet ?')
+        else:
+            r = subprocess.run([sys.executable, str(LIPSYNC), 'score', '--frames', mt, '--audio', audio, '--start', str(start),
+                                '--fps', str(fps)], capture_output=True, text=True)
+            s = re.search(r'sync (-?[\d.]+)', r.stdout)
+            line += f'  open/close score {s.group(1) if s else "?"} (no SyncNet weights)'
     print(line)
     return not bad and not jumps and len(fm) == len(fa)
 
 
 def fix(a): fix_one(a.base, a.mt)
 def qa(a): sys.exit(0 if qa_one(a.base, a.mt, a.audio, a.start, a.fps) else 1)
+
+
+def shift_one(base, mt, d):
+    """Delay the MuseTalk mouth by d frames (d < 0: advance it) without a new MuseTalk run: frame k gets the mouth of
+    MuseTalk frame k-d, moved onto frame k's head by optical flow, inside a feathered box around the mouth. The body
+    stays exactly the base plate's. Reads <mt>_raw (the untouched MuseTalk output, made on first use)."""
+    import cv2, numpy as np
+    from PIL import Image
+    name = Path(mt).name
+    raw = Path(mt).parent.with_name(Path(mt).parent.name + '_raw') / name
+    if not raw.is_dir(): shutil.copytree(mt, raw)
+    g = _region(base, str(raw))
+    if g is None: print(f'{name}: no edited region found'); return
+    A, M, D, box, fa, fr, k = g
+    _, bad = _fallback(D, box)
+    good = [i for i in range(k) if i not in bad]
+    rd = lambda f: np.asarray(Image.open(f).convert('RGB'))
+    H, W = rd(fa[0]).shape[:2]
+    y0, y1, x0, x1 = box; sy, sx = H / 480, W / 274; py, px = (y1 - y0) * .25, (x1 - x0) * .25
+    mask = np.zeros((H, W), np.float32)
+    mask[max(0, int((y0 - py) * sy)):min(H, int((y1 + py) * sy)), max(0, int((x0 - px) * sx)):min(W, int((x1 + px) * sx))] = 1
+    kk = int(.06 * W) | 1; mask = cv2.GaussianBlur(mask, (kk, kk), 0)[..., None]
+    fit = lambda im: im if im.shape[:2] == (H, W) else cv2.resize(im, (W, H))
+    fm = frames(mt)
+    for i in range(k):
+        j = min(max(i - d, 0), k - 1)
+        if j in bad: j = min(good, key=lambda g_: abs(g_ - j))   # never take a lost-face mouth
+        bi = rd(fa[i])
+        src = fit(rd(fr[j])) if j == i else _warp(fit(rd(fr[j])), rd(fa[j]), bi)
+        out = bi.astype(np.float32) * (1 - mask) + src.astype(np.float32) * mask
+        Image.fromarray(np.clip(out, 0, 255).astype(np.uint8)).save(fm[i], quality=95)
+    print(f'{name}: mouth shifted by {d:+d} frames')
+
+
+def shift(a): shift_one(a.base, a.mt, a.frames_shift)
+
+
+def sync(a):
+    sys.exit(subprocess.run([sys.executable, str(SYNCSCORE), '--frames', a.mt or a.plate, '--audio', a.audio,
+                             '--start', str(a.start), '--fps', str(a.fps)]).returncode)
 
 
 # ---------------------------------------------------------------- batch
@@ -271,7 +329,7 @@ def batch(a):
         out = root / 'plates_mt' / name
         if out.is_dir() and len(frames(out)) == len(frames(base)):
             print(f'{name}: already done'); continue
-        k, nf = run_one(base, a.audio, t0, out, root / 'musetalk' / name, a.fps, bs, a.extra_margin, a.parsing_mode, a.batch_size)
+        k, nf = run_one(base, a.audio, t0, out, root / 'musetalk' / name, a.fps, bs, a.extra_margin, a.parsing_mode, a.batch_size, a.audio_lead)
         if not k: continue
         print(f'{name}: {k} MuseTalk frames for {nf} plate frames' + ('' if k >= nf else f'  (frames {k + 1}-{nf} keep the base)'), flush=True)
         fix_one(base, str(out))
@@ -309,20 +367,23 @@ def light(a):
 
 if __name__ == '__main__':
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument('cmd', choices=['doctor', 'plate', 'run', 'batch', 'fix', 'qa', 'sheet', 'light'])
+    p.add_argument('cmd', choices=['doctor', 'plate', 'run', 'batch', 'fix', 'qa', 'sheet', 'light', 'shift', 'sync'])
     p.add_argument('--clip'); p.add_argument('--from', type=float); p.add_argument('--to', type=float)
     p.add_argument('--audio'); p.add_argument('--start', type=float); p.add_argument('--dur', type=float)
     p.add_argument('--fps', type=float, default=30); p.add_argument('--height', type=int, default=1920)
     p.add_argument('--ramp', type=float, default=.05); p.add_argument('--jaw', type=float, default=.04)
     p.add_argument('--close', type=float, default=.6)
     p.add_argument('--plate'); p.add_argument('--out'); p.add_argument('--work')
-    p.add_argument('--bbox-shift', type=int, default=0, help='MuseTalk: + opens the mouth wider, - narrower (try +4..+8)')
+    p.add_argument('--bbox-shift', type=int, default=0, help='MuseTalk v1 only: v1.5 (our default) forces 0, so this does nothing there')
     p.add_argument('--extra-margin', type=int, default=10, help='MuseTalk: pixels added below the chin in the face crop')
     p.add_argument('--parsing-mode', default='jaw', choices=['jaw', 'raw'], help='MuseTalk: blend mask follows the jaw (default)')
     p.add_argument('--batch-size', type=int, default=4)
+    p.add_argument('--audio-lead', type=float, default=None, help=f'MuseTalk: start the voice slice this many seconds early (default {AUDIO_LEAD})')
+    p.add_argument('--frames-shift', type=int, default=0, help='shift: delay the mouth by this many frames (negative: advance)')
     p.add_argument('--shots'); p.add_argument('--root', default='out')
     p.add_argument('--base'); p.add_argument('--mt')
     p.add_argument('--dirs', nargs='+'); p.add_argument('--at', default='.2,.5,.8'); p.add_argument('--crop', default='.15,.18,.85,.55')
     p.add_argument('--in', dest='inp')
     a = p.parse_args()
-    {'doctor': doctor, 'plate': plate, 'run': run, 'batch': batch, 'fix': fix, 'qa': qa, 'sheet': sheet, 'light': light}[a.cmd](a)
+    {'doctor': doctor, 'plate': plate, 'run': run, 'batch': batch, 'fix': fix, 'qa': qa, 'sheet': sheet, 'light': light,
+     'shift': shift, 'sync': sync}[a.cmd](a)

@@ -1,0 +1,18 @@
+# MUSE LAB shots of the מס שבח reel: NAME  T0 (vo_fast.wav time at the shot's first frame)  BASE_DIR
+# run: python3 ../../engine/lipsync/muselab.py batch --shots muselab_shots.txt --audio vo/vo_fast.wav --root out/v2lead
+a2 0.00  out/plates_smooth/a2
+a3 2.80  out/plates_smooth/a3
+a4 5.50  out/plates_smooth/a4
+b1 6.60  out/plates_smooth/b1
+b2 10.05 out/plates_smooth/b2
+b3 13.16 out/plates_smooth/b3
+b4 16.75 out/plates_smooth/b4
+c1 18.30 out/plates_smooth/c1
+c2 22.90 out/plates_smooth/c2
+c3 25.80 out/plates_smooth/c3
+d1 29.40 out/plates_smooth/d1
+d2 32.10 out/plates_smooth/d2
+c4 34.20 out/plates_smooth/c4
+d3 38.95 out/plates_smooth/d3
+d4 42.40 out/plates_smooth/d4
+d5 44.98 out/plates_v1/d5   # closing shot, standing (a near-static scene: the smooth retime held more here)

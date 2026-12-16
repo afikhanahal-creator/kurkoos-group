@@ -15,13 +15,14 @@ uv pip install -p $P "numpy<2" diffusers==0.30.2 accelerate==0.28.0 transformers
 uv pip install -p $P mmengine "mmcv==2.1.0" -f https://download.openmmlab.com/mmcv/dist/cpu/torch2.1/index.html
 uv pip install -p $P --no-build-isolation chumpy
 uv pip install -p $P "mmdet==3.2.0" "mmpose==1.3.2"
-mkdir -p models/{musetalkV15,dwpose,face-parse-bisent,sd-vae,whisper}
+mkdir -p models/{musetalkV15,dwpose,face-parse-bisent,sd-vae,whisper,syncnet}
 $P - <<'PY'
 from huggingface_hub import hf_hub_download as d
 for repo, files, sub in [('TMElyralab/MuseTalk', ['musetalk/musetalk.json', 'musetalkV15/musetalk.json', 'musetalkV15/unet.pth'], ''),
                          ('stabilityai/sd-vae-ft-mse', ['config.json', 'diffusion_pytorch_model.bin'], 'sd-vae'),
                          ('openai/whisper-tiny', ['config.json', 'pytorch_model.bin', 'preprocessor_config.json'], 'whisper'),
-                         ('yzd-v/DWPose', ['dw-ll_ucoco_384.pth'], 'dwpose')]:
+                         ('yzd-v/DWPose', ['dw-ll_ucoco_384.pth'], 'dwpose'),
+                         ('ByteDance/LatentSync', ['latentsync_syncnet.pt'], 'syncnet')]:   # MUSE LAB's SyncNet measure (1.5 GB)
     for f in files: d(repo, f, local_dir='models/' + sub if sub else 'models')
 PY
 [ -f models/face-parse-bisent/79999_iter.pth ] || .venv/bin/gdown 154JgKpzCPW82qINcVieuPH3fZ2e0P812 -O models/face-parse-bisent/79999_iter.pth

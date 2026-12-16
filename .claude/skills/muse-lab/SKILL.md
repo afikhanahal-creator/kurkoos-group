@@ -52,7 +52,7 @@ mouth. `doctor` checks that the patch is in.
 - **Ask the generator for a character who is talking** (mouth moving, calm) rather than a closed-mouth pose: MuseTalk
   replaces the mouth but keeps the jaw and cheeks of the source.
 - **Hands, binders and props must not cover the mouth** during speech (a card over the mouth on "מס שבח" had to move).
-- Write a **shots file** (`shots.txt`) in the project: one line per speaking shot, `NAME T0 [BASE_DIR] [bbox_shift]`,
+- Write a **shots file** (`shots.txt`) in the project: one line per speaking shot, `NAME T0 [BASE_DIR]`,
   where T0 is the **recording's** time at the shot's first frame (edit time minus any cover lead-in, e.g. 0.6 s).
 
 ## 3. Base plates: smooth, never held
@@ -85,6 +85,10 @@ nohup python3 $M batch --shots shots.txt --audio vo/vo.wav --root out > out/muse
   (MuseTalk stops where its audio ends; without the pad the last frames came back missing), runs MuseTalk v15
   (batch 4, extra_margin 10, parsing_mode jaw), writes `out/plates_mt/NAME` with **exactly** the plate's frame count
   (a frame MuseTalk did not return keeps the base plate, never a held frame), then runs `fix`.
+- **The voice slice starts 60 ms early** (`AUDIO_LEAD = 0.06` in muselab.py, `--audio-lead` to change it). Measured
+  with SyncNet on all 15 speaking shots of "מס שבח": MuseTalk 1.5 draws the mouth 1–2 frames (median ~60 ms) ahead of
+  the voice it is given. Fed 60 ms early, its mouth lands on the sound (in a test, similarity at offset 0 doubled:
+  0.33 → 0.66 and 0.24 → 0.53). Check with `sync` that the best offset reads 0 or ±1 on new material.
 - Paths are absolute before MuseTalk's `cd` (a relative path once wrote results into the wrong folder).
 - Done shots are skipped, so the same command resumes after a stop. To redo one, delete `out/plates_mt/NAME`.
 
@@ -95,6 +99,7 @@ nohup python3 $M batch --shots shots.txt --audio vo/vo.wav --root out > out/muse
 ```bash
 python3 $M fix --base out/plates_base/c2 --mt out/plates_mt/c2
 python3 $M qa  --base out/plates_base/c2 --mt out/plates_mt/c2 --audio vo/vo.wav --start 22.90
+python3 $M sync --mt out/plates_mt/c2 --audio vo/vo.wav --start 22.90      # SyncNet alone (~45 s a shot)
 python3 $M sheet --dirs out/plates_mt/a2 out/plates_mt/c2 --out /tmp/sheet.jpg --at .1,.3,.5,.7,.9
 ```
 
@@ -106,20 +111,36 @@ python3 $M sheet --dirs out/plates_mt/a2 out/plates_mt/c2 --out /tmp/sheet.jpg -
   The originals stay in `out/plates_mt_raw/`, and `fix` reads them, so running it twice is safe.
 - **`qa` must say:** frames ok, lost-face none, jumps none, held 0. A jump is the mouth changing much more than the
   body between two frames.
-- **The open/close score is only a rough number for MuseTalk.** `lipsync.py score` correlates mouth opening with
-  loudness. MuseTalk shapes each syllable rather than opening wider on loud sound, so a correct shot scores about
-  0.15–0.7 ("מס שבח": 11 shots, 0.15–0.68). The frame-picking retime scored 0.85+ on the same reel and the owner called it embarrassing. Report the
-  number, but **the delivery gate for MUSE LAB is a clean `qa` plus your own eye** (section 7), not ≥ 0.85.
+- **SyncNet decides, not the open/close score.** `qa` (and `sync`, `syncscore.py`) run LatentSync's StableSyncNet,
+  the audio-visual network MuseTalk 1.5 was trained against (`models/syncnet/latentsync_syncnet.pt`, 1.5 GB, fetched by
+  the install). For each 16-frame window it compares the lower face with the voice at offsets −6..+6 frames (25 fps):
+  - `sync`: similarity at offset 0. "מס שבח" after the 60 ms lead: about 0.5–0.65 on close-ups. Before: 0.17–0.59.
+  - `best offset`: should be 0 (±1). +N means the mouth is N frames early, −N late.
+  - `conf`: best minus the median over offsets; above ~0.3 the mouth is clearly tied to this voice. Under ~0.15 the
+    measure is unreliable (small face: d5, a wide shot, read 0.13).
+  For comparison on the same shot, the old methods (retime, swap) read sync 0.15, conf 0.11–0.13: the network sees
+  that their mouths do not say the words, which is what the owner saw ("מביך").
+  `lipsync.py score` (opening vs loudness) misleads here: MuseTalk scores 0.15–0.7 on it while correct, and the
+  frame-picking retime scored 0.85+ while embarrassing. Do not gate on it.
+- **Delivery gate for MUSE LAB:** `qa` clean (frames ok, lost-face none, jumps none, held 0), SyncNet best offset 0/±1
+  with conf ≥ 0.3 on every face shot big enough to measure, and your own eye (section 7).
 - **Look at it.** On the sheet and on the rendered video, check: the mouth closes on ב/מ/פ ("מכרתם", "פטור",
   "בכיס"), opens on the vowels, does not move in pauses, teeth are not smeared, no seam at the jaw, glasses and
   moustache intact, the Pixar look kept.
 
 ## 6. When a shot is still weak
 
-Try in this order, one shot at a time, and compare on the sheet:
+Try in this order, one shot at a time, and compare with `sync` and on the sheet:
 
-1. **Mouth too small or too lazy:** `bbox_shift` +4 to +8 on that shot's line in `shots.txt` (positive opens wider,
-   negative narrower), then rerun that shot.
+0. **Mouth early or late** (`sync` best offset not 0): rerun the shot with `--audio-lead` adjusted by the offset
+   (+1 frame at 25 fps = +0.04 s). Do not use `shift` for delivery: moving an existing mouth by optical flow put the
+   peak at 0 but halved the similarity (warp blur and the feathered seam); shifting whole frames keeps the quality but
+   holds the first frames of the shot.
+
+1. **Mouth too small or too lazy:** `bbox_shift` does nothing in MuseTalk 1.5 (its inference forces 0 for v15;
+   tested on d2: +6 gave the same mouth and the same SyncNet, 0.653 vs 0.663). The mouth size comes from the source
+   face: regenerate the shot with the character speaking more openly, or try `--extra-margin 20` (more chin in the
+   crop; untested). Do not exaggerate the mouth after MuseTalk unless `sync` stays as high.
 2. **Face lost on many frames** (fix rebuilt more than a few): the face is too small, too turned, or covered; pick a
    different source range or regenerate the shot as a medium close-up facing the camera.
 3. **Seam or colour edge under the chin:** `--extra-margin 20`, or `--parsing-mode raw` (not tested yet: compare).
@@ -162,3 +183,7 @@ step up when the owner wants more.
 | 12-15 | Viseme compositing (LipSync Studio) | score 0.32, closed jagged mouth on Pixar: not used |
 | 12-16 | MuseTalk 1.5 on smooth plates + patch + pad + fix | follows syllables, no holds, no flashes: **the method** |
 | 12-16 | Renderer `floor((t - t0) * 30)` without an epsilon | 106 repeated/skipped frames on the final: fixed with `+ 1e-4` |
+| 12-16 | SyncNet measure on all shots | MuseTalk's mouth ~60 ms early on every shot: voice slice now starts 60 ms early |
+| 12-16 | `shift` (mouth moved by optical flow, no new run) | peak at 0 but similarity halved: only for previews |
+| 12-16 | `bbox_shift` +6 to open the mouth wider | no effect in MuseTalk 1.5 (forced to 0 for v15) |
+| 12-16 | MuseTalk rerun with the 60 ms lead (d2) | sync at 0: 0.33 → 0.66, best offset +2 → 0, conf 0.56 |

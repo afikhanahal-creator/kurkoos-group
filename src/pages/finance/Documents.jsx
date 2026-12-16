@@ -19,7 +19,7 @@ import Select from './Select.jsx'
 import { Q } from './queues.js'
 import DateRange, { sayRange } from './DateRange.jsx'
 import SendToAccountant from './SendToAccountant.jsx'
-import { moments } from './moments.js'
+import { moments, toast } from './moments.js'
 import { moveImpact, sayDocs } from './categorySuggest.js'
 
 const TABS = [
@@ -186,6 +186,10 @@ export default function Documents({ preset = 'all' }) {
   const tax = useCompliance()
   const taxOf = useMemo(() => new Map(tax.rows.map((x) => [x.doc.id, x.c])), [tax])
   const picked = rows.filter((d) => sel.has(d.id))
+  // what the selected documents share: the bulk selects show it (and mark it in their list), so a choice is never blind
+  const catId = (d) => d.category_id || (d.category ? categories.find((c) => c.name === d.category)?.id : '') || ''
+  const commonCat = picked.length && picked.every((d) => catId(d) && catId(d) === catId(picked[0])) ? catId(picked[0]) : ''
+  const commonBiz = picked.length && picked.every((d) => d.business_id && d.business_id === picked[0].business_id) ? picked[0].business_id : ''
   // a search or filter that hides selected documents drops them from the selection: the bar counts what the actions use
   useEffect(() => { setSel((s) => { const keep = new Set(rows.filter((d) => s.has(d.id)).map((d) => d.id)); return keep.size === s.size ? s : keep }) }, [rows])
 
@@ -215,7 +219,14 @@ export default function Documents({ preset = 'all' }) {
       im.same ? `${sayDocs(im.same)} כבר ב"${to}"` : '',
       im.locked.length ? (im.locked.length === 1 ? 'מסמך אחד שכבר אושר או נשלח לרו״ח לא ישתנה' : `${sayDocs(im.locked.length)} שכבר אושרו או נשלחו לרו״ח לא ישתנו`) : '',
     ].filter(Boolean)
-    if (!im.move.length) { setNote(im.same === picked.length ? `כל המסומנים כבר ב"${to}"` : `אין מה לשנות: ${lines.join(', ')}`); return }
+    if (!im.move.length) {
+      // nothing to change is said where it is seen (a line under the bar was missed: owner, 2026-12-16)
+      const all = im.same === picked.length
+      const title = all ? (picked.length === 1 ? `המסמך כבר בקטגוריה "${to}"` : `כל ${picked.length} המסמכים כבר בקטגוריה "${to}"`) : 'אין מה לשנות'
+      setNote(all ? title : `אין מה לשנות: ${lines.join(', ')}`)
+      toast({ title, sub: all ? 'לא היה צריך לשנות כלום' : lines.join(', '), tone: all ? 'ok' : 'attn' })
+      return
+    }
     setConfirm({ label: 'cat', count: im.move.length, skipped: 0, title: `שיוך ל"${to}"`, lines, run: () => runBulk('cat', { category_id: cid }, im.move, picked.length - im.move.length) })
   }
   // suspected duplicates: a pair is "certain" when the original has the same supplier, number and total; those can be merged
@@ -420,12 +431,12 @@ export default function Documents({ preset = 'all' }) {
           {edit && (
             <div className="fin-bulk__row fin-bulk__assign">
               <span className="fin-bulk__label">שיוך<span className="fin-bulk__long"> לכל המסומנים</span>:</span>
-              <Select className="fin-select" value="" onChange={(e) => e.target.value && bulkCategory(e.target.value)} aria-label="שינוי קטגוריה" disabled={!!busy}>
-                <option value="">קטגוריה</option>{categories.filter((c) => c.active !== false).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+              <Select className="fin-select" value={commonCat} onChange={(e) => e.target.value && bulkCategory(e.target.value)} aria-label="שינוי קטגוריה" disabled={!!busy}>
+                <option value="">{picked.length && !commonCat ? 'קטגוריה (שונות)' : 'קטגוריה'}</option>{categories.filter((c) => c.active !== false).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
               </Select>
               {businesses.length > 0 && (
-                <Select className="fin-select" value="" onChange={(e) => e.target.value && bulk('biz', { business_id: e.target.value })} aria-label="שיוך לחברה" disabled={!!busy}>
-                  <option value="">חברה</option>{businesses.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+                <Select className="fin-select" value={commonBiz} onChange={(e) => e.target.value && bulk('biz', { business_id: e.target.value })} aria-label="שיוך לחברה" disabled={!!busy}>
+                  <option value="">{picked.length && !commonBiz ? 'חברה (שונות)' : 'חברה'}</option>{businesses.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
                 </Select>
               )}
               {projects.length > 0 && (

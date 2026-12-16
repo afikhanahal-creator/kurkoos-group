@@ -228,8 +228,31 @@ export function useAsync(fn, deps) {
 }
 
 /* drop files, pick files, or take a photo on the phone. Each file goes to the reading agents. */
-export function UploadZone({ businessId, projectId, categoryId, assignedTo, onDone, compact }) {
+/* hold: picked and dropped files wait in a list until "העלאה" (the upload window: company and category are chosen first) */
+export function UploadZone({ businessId, projectId, categoryId, assignedTo, onDone, onQueue, compact, hold }) {
   const pick = useRef(null)
+  const [queue, setQueue] = useState([])   // hold mode: [{ file, source }]
+  const take = (files, source = 'upload') => {
+    const list = [...files]
+    if (!list.length) return
+    if (!hold) { send(list, source); return }
+    setMsg(''); setDone(null)
+    setQueue((q) => {
+      const seen = new Set(q.map((x) => `${x.file.name}|${x.file.size}`))
+      return [...q, ...list.filter((f) => !seen.has(`${f.name}|${f.size}`)).map((file) => ({ file, source }))]
+    })
+  }
+  useEffect(() => { onQueue?.(queue.length) }, [queue.length]) // eslint-disable-line react-hooks/exhaustive-deps
+  const drop = (i) => setQueue((q) => q.filter((_, j) => j !== i))
+  const clearQueue = () => setQueue([])
+  const sendQueue = async () => {
+    const q = queue; if (!q.length) return
+    setQueue([])
+    const cams = q.filter((x) => x.source === 'camera').map((x) => x.file)
+    const rest = q.filter((x) => x.source !== 'camera').map((x) => x.file)
+    if (rest.length) await send(rest)
+    if (cams.length) await send(cams, 'camera')
+  }
   const cam = useRef(null)
   const [over, setOver] = useState(false)
   const [busy, setBusy] = useState(0)
@@ -268,19 +291,39 @@ export function UploadZone({ businessId, projectId, categoryId, assignedTo, onDo
       className={`fin-drop ${over ? 'is-over' : ''} ${compact ? 'fin-drop--compact' : ''}`}
       onDragOver={(e) => { e.preventDefault(); setOver(true) }}
       onDragLeave={() => setOver(false)}
-      onDrop={(e) => { e.preventDefault(); setOver(false); send(e.dataTransfer.files) }}
+      onDrop={(e) => { e.preventDefault(); setOver(false); take(e.dataTransfer.files) }}
     >
-      <input ref={pick} type="file" accept="application/pdf,image/*" multiple hidden onChange={(e) => { send(e.target.files); e.target.value = '' }} data-testid="upload-input" />
-      <input ref={cam} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { send(e.target.files, 'camera'); e.target.value = '' }} />
+      <input ref={pick} type="file" accept="application/pdf,image/*" multiple hidden onChange={(e) => { take(e.target.files); e.target.value = '' }} data-testid="upload-input" />
+      <input ref={cam} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { take(e.target.files, 'camera'); e.target.value = '' }} />
       <span className="fin-drop__icon"><Icon name="upload" size={22} /></span>
       <div className="fin-drop__text">
-        <strong>{busy ? `מעלה ${busy} קבצים…` : 'גררו לכאן חשבוניות וקבלות'}</strong>
+        <strong>{busy ? `מעלה ${busy} קבצים…` : queue.length ? 'אפשר להוסיף עוד קבצים' : 'גררו לכאן חשבוניות וקבלות'}</strong>
         {!compact && <span>PDF או תמונה, עד 12MB. הסוכנים יקראו את הספק, הסכומים, המע״מ והתאריך.</span>}
       </div>
       <div className="fin-drop__actions">
         <button type="button" className="fin-btn fin-btn--primary" onClick={() => pick.current?.click()} disabled={!!busy}><Icon name="file" size={18} /> בחירת קבצים</button>
         <button type="button" className="fin-btn" onClick={() => cam.current?.click()} disabled={!!busy}><Icon name="camera" size={18} /> צילום</button>
       </div>
+      {hold && queue.length > 0 && (
+        <div className="fin-drop__queue" role="region" aria-label="קבצים שמחכים להעלאה">
+          <div className="fin-drop__qhead">
+            <strong>{queue.length === 1 ? 'קובץ אחד מוכן להעלאה' : `${queue.length} קבצים מוכנים להעלאה`}</strong>
+            <span>{assignedTo ? <>ישויכו ל: <bdi>{assignedTo}</bdi></> : 'החברה והקטגוריה ייקבעו לפי כל מסמך'}</span>
+          </div>
+          <ul className="fin-drop__qlist">
+            {queue.map((x, i) => (
+              <li key={`${x.file.name}|${x.file.size}`}>
+                <Icon name="file" size={15} /><bdi>{x.file.name}</bdi><small>{x.file.size >= 1048576 ? `${(x.file.size / 1048576).toFixed(1)}MB` : `${Math.max(1, Math.round(x.file.size / 1024))}KB`}</small>
+                <button type="button" className="fin-icon-btn" onClick={() => drop(i)} aria-label={`הסרת ${x.file.name}`}><Icon name="close" size={15} /></button>
+              </li>
+            ))}
+          </ul>
+          <div className="fin-drop__qacts">
+            <button type="button" className="fin-btn fin-btn--primary" onClick={sendQueue} disabled={!!busy} data-testid="upload-go"><Icon name="upload" size={18} /> {queue.length === 1 ? 'העלאת הקובץ' : `העלאת ${queue.length} הקבצים`}</button>
+            <button type="button" className="fin-btn fin-btn--ghost" onClick={clearQueue} disabled={!!busy}>ניקוי הרשימה</button>
+          </div>
+        </div>
+      )}
       {msg && (
         <div className={`fin-drop__msg ${done?.added ? 'is-ok' : done ? 'is-bad' : ''}`} role="status">
           {done?.added > 0 && (

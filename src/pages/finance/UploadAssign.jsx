@@ -10,6 +10,7 @@ import { Icon, UploadZone } from './ui.jsx'
 export default function UploadAssign({ onDone }) {
   const { businesses = [], categories = [], projects = [] } = useFinance()
   const [open, setOpen] = useState(false)
+  const [waiting, setWaiting] = useState(0)   // files picked, not uploaded yet
   const [biz, setBiz] = useState('')
   const [cat, setCat] = useState('')
   const [proj, setProj] = useState('')
@@ -30,7 +31,7 @@ export default function UploadAssign({ onDone }) {
           <span className="fin-upas__icon"><Icon name={label ? 'check' : 'tag'} size={18} /></span>
           <span className="fin-upas__title">
             <strong>{label ? 'כל הקבצים בהעלאה הזו ישויכו ל:' : 'שיוך אחד לכל הקבצים'}</strong>
-            <small>{label ? <bdi>{label}</bdi> : 'לא חובה. מתאים כשמעלים הרבה קבלות של אותה חברה'}</small>
+            <small>{label ? <bdi>{label}</bdi> : waiting ? 'אפשר לבחור עכשיו, לפני ההעלאה. בלי בחירה, כל מסמך ישויך לפי מה שכתוב בו' : 'לא חובה. מתאים כשמעלים הרבה קבלות של אותה חברה'}</small>
           </span>
           {!label && <span className={`fin-upas__chev ${open ? "is-open" : ""}`}><Icon name="chev" size={18} /></span>}
         </button>
@@ -66,7 +67,7 @@ export default function UploadAssign({ onDone }) {
           </div>
         )}
       </section>
-      <UploadZone businessId={biz || undefined} projectId={proj || undefined} categoryId={cat || undefined} assignedTo={label} onDone={onDone} />
+      <UploadZone hold businessId={biz || undefined} projectId={proj || undefined} categoryId={cat || undefined} assignedTo={label} onDone={onDone} onQueue={(n) => { setWaiting(n); if (n) setOpen(true) }} />
     </div>
   )
 }

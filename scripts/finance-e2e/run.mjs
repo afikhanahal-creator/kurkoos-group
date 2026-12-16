@@ -2109,6 +2109,7 @@ record('MOBILE11', 'טלפון: סקירה וסרגל ניווט תחתון', '�
   await go(''); await page.waitForTimeout(800)
   await page.locator('.fin__upload').click(); await page.waitForTimeout(400)
   await page.locator('.fin-modal [data-testid=upload-input]').setInputFiles(pdfOf('a'))
+  await page.locator('.fin-modal [data-testid=upload-go]').click()
   let chips = 0
   for (let i = 0; i < 40 && !chips; i++) { chips = await page.locator('.fin-moment__chip').count(); if (!chips) await page.waitForTimeout(50) }
   const flyShot = await shot('113-moment-upload')
@@ -2126,6 +2127,7 @@ record('MOBILE11', 'טלפון: סקירה וסרגל ניווט תחתון', '�
   await go(''); await page.waitForTimeout(800)
   await page.locator('.fin__upload').click(); await page.waitForTimeout(400)
   await page.locator('.fin-modal [data-testid=upload-input]').setInputFiles(pdfOf('b'))
+  await page.locator('.fin-modal [data-testid=upload-go]').click()
   let calmChips = 0; let calmToast = ''
   for (let i = 0; i < 40 && !/התקבל/.test(calmToast); i++) { calmChips += await page.locator('.fin-moment__chip').count(); calmToast = await page.locator('#fin-toasts').innerText().catch(() => ''); await page.waitForTimeout(50) }
   await page.keyboard.press('Escape'); await page.emulateMedia({ reducedMotion: null })
@@ -3861,12 +3863,21 @@ await page.getByRole('button', { name: 'מצב בהיר' }).click()
   // last, so the two new receipts change no count of an earlier scenario: one company and one category for a whole upload (owner, 2026-12-16): the choice wins, the paper is still checked
   await go(''); await page.waitForTimeout(600)
   await page.locator('.fin__upload').click(); await page.waitForTimeout(400)
-  await page.locator('.fin-upas__head').click(); await page.waitForTimeout(200)
+  // the choice can wait until the files are picked: nothing goes up before "העלאה"
+  await page.locator('.fin-modal [data-testid=upload-input]').setInputFiles([`${FIX}/batch-ads-1.pdf`, `${FIX}/batch-ads-2.pdf`])
+  await page.waitForTimeout(600)
+  const heldRows = await page.locator('.fin-modal .fin-drop__qlist li').count()
+  const heldInDb = sql(`select count(*) from fin_documents where file_name in ('batch-ads-1.pdf','batch-ads-2.pdf')`)
+  const heldGo = await page.locator('.fin-modal [data-testid=upload-go]').innerText().catch(() => '')
+  const heldHead = await page.locator('.fin-modal .fin-drop__qhead').innerText().catch(() => '')
+  // the company and the category are chosen now, with the files already in the list
+  const heldOpen = await page.locator('.fin-upas__body').count()
   await page.getByLabel('חברה לכל הקבצים').selectOption({ label: 'קורקוס גרופ' }); await page.waitForTimeout(200)
   await page.getByLabel('קטגוריה לכל הקבצים').selectOption({ label: 'פרסום ושיווק' }); await page.waitForTimeout(200)
   const upasHead = await page.locator('.fin-upas__head').innerText().catch(() => '')
-  const upasShot = await shot('109b-upload-assign')
-  await page.locator('.fin-modal [data-testid=upload-input]').setInputFiles([`${FIX}/batch-ads-1.pdf`, `${FIX}/batch-ads-2.pdf`])
+  const heldHead2 = await page.locator('.fin-modal .fin-drop__qhead').innerText().catch(() => '')
+  const heldShot = await shot('109c-upload-held')
+  await page.locator('.fin-modal [data-testid=upload-go]').click()
   await page.waitForFunction(() => /הועלו/.test(document.querySelector('.fin-modal .fin-drop__msg')?.textContent || ''), null, { timeout: 30000 }).catch(() => {})
   const upasMsg = await page.locator('.fin-modal .fin-drop__msg').innerText().catch(() => '')
   await waitProcessed(['batch-ads-1.pdf', 'batch-ads-2.pdf'])
@@ -3878,11 +3889,12 @@ await page.getByRole('button', { name: 'מצב בהיר' }).click()
   await page.locator('.fin__upload').click(); await page.waitForTimeout(400)
   const upasFresh = await page.locator('.fin-upas__head').innerText().catch(() => '')
   await page.keyboard.press('Escape')
-  record('UPASSIGN', 'העלאה של הרבה קבלות: חברה וקטגוריה אחת לכולן', 'בחלון ההעלאה בוחרים חברה וקטגוריה; כל הקבצים נשמרים איתן ועם מקור "ידני"; קבלה בלי נמען מקבלת את הבחירה בלי הערות; קבלה שהנמען המודפס עליה הוא חברה אחרת נשארת בחברה שנבחרה עם אזהרה שמציינת את שתיהן; חלון חדש מתחיל בלי בחירה',
-    `כותרת: ${upasHead.replace(/\s+/g, ' ')}; הודעה: ${upasMsg.replace(/\s+/g, ' ').slice(0, 60)}; 1: ${b1}; 2: ${b2}; אזהרה: ${b2msg.slice(0, 90)}; חלון חדש: ${upasFresh.replace(/\s+/g, ' ').slice(0, 40)}`,
-    /קורקוס גרופ/.test(upasHead) && /פרסום ושיווק/.test(upasHead) && /שויכו ל/.test(upasMsg)
+  record('UPASSIGN', 'העלאה של הרבה קבלות: חברה וקטגוריה אחת לכולן', 'קבצים שנבחרו מחכים ברשימה ולא עולים עד "העלאה"; בזמן הזה בוחרים חברה וקטגוריה ורואים לאן ישויכו; כל הקבצים נשמרים איתן ועם מקור "ידני"; קבלה בלי נמען מקבלת את הבחירה בלי הערות; קבלה שהנמען המודפס עליה הוא חברה אחרת נשארת בחברה שנבחרה עם אזהרה שמציינת את שתיהן; חלון חדש מתחיל בלי בחירה',
+    `ממתינים: ${heldRows} במסך, ${heldInDb} במסד, "${heldGo}", "${heldHead.replace(/\s+/g, ' ')}", בחירה פתוחה: ${heldOpen}, אחרי בחירה: "${heldHead2.replace(/\s+/g, ' ')}"; כותרת: ${upasHead.replace(/\s+/g, ' ')}; הודעה: ${upasMsg.replace(/\s+/g, ' ').slice(0, 60)}; 1: ${b1}; 2: ${b2}; אזהרה: ${b2msg.slice(0, 90)}; חלון חדש: ${upasFresh.replace(/\s+/g, ' ').slice(0, 40)}`,
+    heldRows === 2 && heldInDb === '0' && /העלאת 2 הקבצים/.test(heldGo) && /2 קבצים מוכנים להעלאה/.test(heldHead) && heldOpen === 1 && /ישויכו ל: קורקוס גרופ · פרסום ושיווק/.test(heldHead2)
+      && /קורקוס גרופ/.test(upasHead) && /פרסום ושיווק/.test(upasHead) && /שויכו ל/.test(upasMsg)
       && b1 === 'קורקוס גרופ|פרסום ושיווק|manual|-' && /^קורקוס גרופ\|פרסום ושיווק\|manual\|upload_company_mismatch$/.test(b2)
-      && /קורקוס גרופ/.test(b2msg) && /רוניר/.test(b2msg) && /שיוך אחד לכל הקבצים/.test(upasFresh), [upasShot])
+      && /קורקוס גרופ/.test(b2msg) && /רוניר/.test(b2msg) && /שיוך אחד לכל הקבצים/.test(upasFresh), [heldShot])
 
 }
 record('UI', 'אין שגיאות JavaScript בדפדפן', '0 שגיאות', consoleErrors.length ? consoleErrors.slice(0, 5).join(' || ') : '0', consoleErrors.length === 0)

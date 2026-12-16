@@ -5492,3 +5492,19 @@ button.fin-trend2__col:focus-visible { outline: 2px solid var(--ocean); outline-
   .fin-upas__note .fin-link { min-height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) { .fin-upas__chev { transition: none; } }
+
+/* hold mode: the files wait for "העלאה" */
+.fin-drop__queue { grid-column: 1 / -1; display: grid; gap: 10px; margin-top: 4px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r-l); background: var(--wash); }
+.fin-drop__qhead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.fin-drop__qhead strong { font-size: var(--t-md); color: var(--ink); }
+.fin-drop__qhead span { font-size: var(--t-sm); color: var(--text-2); }
+.fin-drop__qlist { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; max-height: 220px; overflow-y: auto; }
+.fin-drop__qlist li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 8px; min-height: 36px; padding: 2px 6px 2px 10px; border-radius: 8px; background: var(--sheet); font-size: var(--t-sm); color: var(--ink); }
+.fin-drop__qlist li bdi { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fin-drop__qlist li small { color: var(--text-2); font-variant-numeric: tabular-nums; }
+.fin-drop__qlist li .fin-icon-btn { width: 32px; height: 32px; }
+.fin-drop__qacts { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 700px) {
+  .fin-drop__qacts .fin-btn--primary { flex: 1 1 100%; min-height: 48px; }
+  .fin-drop__qlist li .fin-icon-btn { width: 44px; height: 44px; }
+}

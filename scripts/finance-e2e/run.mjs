@@ -3857,6 +3857,34 @@ await page.getByRole('button', { name: 'מצב בהיר' }).click()
       && kpis === 5 && /בדיקת הוצאות/.test(cardText) && histRows >= 2 && steps === 5 && week === 7 && /נמען/.test(blocked), [repShot])
 }
 
+{
+  // last, so the two new receipts change no count of an earlier scenario: one company and one category for a whole upload (owner, 2026-12-16): the choice wins, the paper is still checked
+  await go(''); await page.waitForTimeout(600)
+  await page.locator('.fin__upload').click(); await page.waitForTimeout(400)
+  await page.locator('.fin-upas__head').click(); await page.waitForTimeout(200)
+  await page.getByLabel('חברה לכל הקבצים').selectOption({ label: 'קורקוס גרופ' }); await page.waitForTimeout(200)
+  await page.getByLabel('קטגוריה לכל הקבצים').selectOption({ label: 'פרסום ושיווק' }); await page.waitForTimeout(200)
+  const upasHead = await page.locator('.fin-upas__head').innerText().catch(() => '')
+  const upasShot = await shot('109b-upload-assign')
+  await page.locator('.fin-modal [data-testid=upload-input]').setInputFiles([`${FIX}/batch-ads-1.pdf`, `${FIX}/batch-ads-2.pdf`])
+  await page.waitForFunction(() => /הועלו/.test(document.querySelector('.fin-modal .fin-drop__msg')?.textContent || ''), null, { timeout: 30000 }).catch(() => {})
+  const upasMsg = await page.locator('.fin-modal .fin-drop__msg').innerText().catch(() => '')
+  await waitProcessed(['batch-ads-1.pdf', 'batch-ads-2.pdf'])
+  const bat = (f) => sql(`select coalesce(b.name,'-')||'|'||coalesce(d.category,'-')||'|'||coalesce(d.business_source,'-')||'|'||coalesce((select string_agg(i->>'code', ',') from jsonb_array_elements(d.issues) i where i->>'code' in ('upload_company_mismatch','no_company','company_check','company_suggested')),'-') from fin_documents d left join fin_businesses b on b.id=d.business_id where d.file_name='${f}'`)
+  const b1 = bat('batch-ads-1.pdf'); const b2 = bat('batch-ads-2.pdf')
+  const b2msg = sql(`select i->>'message' from fin_documents d, jsonb_array_elements(d.issues) i where d.file_name='batch-ads-2.pdf' and i->>'code'='upload_company_mismatch'`)
+  await page.keyboard.press('Escape')
+  // a second upload in a new window starts without the choice (it never carries over by accident)
+  await page.locator('.fin__upload').click(); await page.waitForTimeout(400)
+  const upasFresh = await page.locator('.fin-upas__head').innerText().catch(() => '')
+  await page.keyboard.press('Escape')
+  record('UPASSIGN', 'העלאה של הרבה קבלות: חברה וקטגוריה אחת לכולן', 'בחלון ההעלאה בוחרים חברה וקטגוריה; כל הקבצים נשמרים איתן ועם מקור "ידני"; קבלה בלי נמען מקבלת את הבחירה בלי הערות; קבלה שהנמען המודפס עליה הוא חברה אחרת נשארת בחברה שנבחרה עם אזהרה שמציינת את שתיהן; חלון חדש מתחיל בלי בחירה',
+    `כותרת: ${upasHead.replace(/\s+/g, ' ')}; הודעה: ${upasMsg.replace(/\s+/g, ' ').slice(0, 60)}; 1: ${b1}; 2: ${b2}; אזהרה: ${b2msg.slice(0, 90)}; חלון חדש: ${upasFresh.replace(/\s+/g, ' ').slice(0, 40)}`,
+    /קורקוס גרופ/.test(upasHead) && /פרסום ושיווק/.test(upasHead) && /שויכו ל/.test(upasMsg)
+      && b1 === 'קורקוס גרופ|פרסום ושיווק|manual|-' && /^קורקוס גרופ\|פרסום ושיווק\|manual\|upload_company_mismatch$/.test(b2)
+      && /קורקוס גרופ/.test(b2msg) && /רוניר/.test(b2msg) && /שיוך אחד לכל הקבצים/.test(upasFresh), [upasShot])
+
+}
 record('UI', 'אין שגיאות JavaScript בדפדפן', '0 שגיאות', consoleErrors.length ? consoleErrors.slice(0, 5).join(' || ') : '0', consoleErrors.length === 0)
 fs.writeFileSync(`${OUT}/results.json`, JSON.stringify({ at: new Date().toISOString(), results, extra: { companiesShot, projectsShot, agentsShot, autoShot, dataShot, settingsShot } }, null, 1))
 console.log(`\n${results.filter((r) => r.pass).length}/${results.length} passed`)

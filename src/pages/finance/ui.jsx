@@ -228,7 +228,7 @@ export function useAsync(fn, deps) {
 }
 
 /* drop files, pick files, or take a photo on the phone. Each file goes to the reading agents. */
-export function UploadZone({ businessId, projectId, onDone, compact }) {
+export function UploadZone({ businessId, projectId, categoryId, assignedTo, onDone, compact }) {
   const pick = useRef(null)
   const cam = useRef(null)
   const [over, setOver] = useState(false)
@@ -247,7 +247,7 @@ export function UploadZone({ businessId, projectId, onDone, compact }) {
     // four files travel at a time (one after another made ten receipts take ten times one)
     const one = async (f) => {
       try {
-        const r = await uploadFile(f, { businessId, projectId, source })
+        const r = await uploadFile(f, { businessId, projectId, categoryId, source })
         if (r.duplicate) notes.push(`${f.name}: כפילות, הקובץ כבר קיים במערכת${r.of?.supplier_name ? ` (${r.of.supplier_name}${r.of.doc_number ? ` ${r.of.doc_number}` : ''})` : ''}`)
         else { added++; names.push(f.name) }
       } catch (e) { notes.push(e.message) }
@@ -256,7 +256,7 @@ export function UploadZone({ businessId, projectId, onDone, compact }) {
     let next = 0
     await Promise.all(Array.from({ length: Math.min(4, list.length) }, async () => { while (next < list.length) await one(list[next++]) }))
     setMsg([added ? `${added} קבצים הועלו וממתינים לקריאה` : '', ...notes].filter(Boolean).join(' · '))
-    setDone({ added, names, notes })
+    setDone({ added, names, notes, assigned: added ? assignedTo || '' : '' })
     if (added) moments.upload({ from: zone.current, count: added, names })
     else if (notes.length) moments.fail({ title: 'לא הועלו קבצים', sub: notes[0] })
     onDone?.()
@@ -287,7 +287,7 @@ export function UploadZone({ businessId, projectId, onDone, compact }) {
             <div className="fin-drop__count">
               <Lottie name="upload" size={56} loop={false} />
               <b>{done.added}</b>
-              <span><strong>{done.added === 1 ? 'מסמך אחד הועלה' : 'מסמכים הועלו'}</strong><small>{done.added === 1 ? 'נקרא עכשיו ויחכה לבדיקה' : 'נקראים עכשיו ויחכו לבדיקה'}</small></span>
+              <span><strong>{done.added === 1 ? 'מסמך אחד הועלה' : 'מסמכים הועלו'}</strong><small>{done.assigned ? `שויכו ל${done.assigned}` : done.added === 1 ? 'נקרא עכשיו ויחכה לבדיקה' : 'נקראים עכשיו ויחכו לבדיקה'}</small></span>
             </div>
           )}
           {done?.names?.length > 0 && <ul className="fin-drop__names">{done.names.slice(0, 4).map((n, i) => <li key={i}><Icon name="check" size={13} /> <bdi>{n}</bdi></li>)}{done.names.length > 4 && <li>ועוד {done.names.length - 4}</li>}</ul>}

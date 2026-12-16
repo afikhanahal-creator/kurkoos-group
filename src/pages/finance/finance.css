@@ -5466,3 +5466,29 @@ button.fin-trend2__col:focus-visible { outline: 2px solid var(--ocean); outline-
   .fin-rep__chip { min-height: 44px; max-width: 100%; }
   .fin-rep__chips-label { flex-basis: 100%; }
 }
+
+/* upload window: one company / category for every file in the upload */
+.fin-upas { display: grid; gap: 12px; }
+.fin-upas__box { border: 1px solid var(--line); border-radius: var(--r-l); background: var(--sheet); }
+.fin-upas__box.is-set { border-color: color-mix(in srgb, var(--ocean) 45%, var(--line)); background: var(--ocean-wash); }
+.fin-upas__head { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 10px 14px; border: 0; background: none; color: var(--ink); font: inherit; text-align: start; cursor: pointer; border-radius: var(--r-l); }
+.fin-upas__head:focus-visible { outline: 2px solid var(--ocean); outline-offset: 2px; }
+.fin-upas__icon { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 10px; background: var(--wash); color: var(--ocean); }
+.fin-upas__box.is-set .fin-upas__icon { background: var(--ocean); color: var(--sheet); }
+.fin-upas__title { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.fin-upas__title strong { font-size: var(--t-sm); font-weight: 700; }
+.fin-upas__title small { font-size: var(--t-sm); color: var(--text-2); overflow-wrap: anywhere; }
+.fin-upas__box.is-set .fin-upas__title small { color: var(--ink); font-weight: 600; }
+.fin-upas__chev { display: grid; color: var(--text-2); transition: transform var(--dur-fast); }
+.fin-upas__chev.is-open { transform: rotate(180deg); }
+.fin-upas__body { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px 12px; padding: 0 14px 14px; }
+.fin-upas__field { display: grid; gap: 4px; min-width: 0; }
+.fin-upas__field > span { font-size: var(--t-xs); font-weight: 600; color: var(--text-2); }
+.fin-upas__note { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0; font-size: var(--t-sm); color: var(--text-2); }
+.fin-upas__note > span { flex: 1 1 220px; }
+.fin-upas__note .fin-link { min-height: 32px; }
+@media (max-width: 700px) {
+  .fin-upas__body { grid-template-columns: minmax(0, 1fr); }
+  .fin-upas__note .fin-link { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) { .fin-upas__chev { transition: none; } }

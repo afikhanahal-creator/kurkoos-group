@@ -4,9 +4,10 @@ import { supabase, hasSupabase } from '../../lib/supabase.js'
 import { useAuth } from '../../lib/useAuth.js'
 import * as api from './api.js'
 import { ROLE, can, reportPeriod, periodKindOf } from './format.js'
-import { ConfirmHost, Icon, Modal, Skeleton, UploadZone } from './ui.jsx'
+import { ConfirmHost, Icon, Modal, Skeleton } from './ui.jsx'
 import { markLedger } from './ledger.js'
 import Onboarding from './Onboarding.jsx'
+import UploadAssign from './UploadAssign.jsx'
 import { prettyPhone } from './phone.js'
 import { ProviderLogo } from './logos.jsx'
 import { InviteWelcome, Login, SecondStep, linkType, useIdleSignOut, deviceId } from './auth.jsx'
@@ -622,7 +623,7 @@ export default function FinanceApp() {
           {nav.find((n) => n.to === '/reports') && <Link to={`${BASE}/reports`} className={active?.to === '/reports' ? 'is-on' : ''}><Icon name="reports" size={21} /><span>דוחות</span></Link>}
         </nav>
         {capture && <Suspense fallback={null}><CaptureReceipt onClose={() => setCapture(false)} /></Suspense>}
-        {uploading && <Modal title="העלאת מסמכים" onClose={() => setUploading(false)} footer={<><button type="button" className="fin-btn" onClick={() => { setUploading(false); navigate(`${BASE}/documents?status=new`) }}>למסמכים החדשים</button><button type="button" className="fin-btn fin-btn--ghost" onClick={() => setUploading(false)}>סגירה</button></>}><UploadZone onDone={data.reload} /><p className="fin-muted fin-small">PDF או תמונה, עד 12MB, אחד או כמה ביחד. המסמכים נקראים ברקע ומחכים לבדיקה ב"חשבוניות חדשות".</p></Modal>}
+        {uploading && <Modal title="העלאת מסמכים" onClose={() => setUploading(false)} footer={<><button type="button" className="fin-btn" onClick={() => { setUploading(false); navigate(`${BASE}/documents?status=new`) }}>למסמכים החדשים</button><button type="button" className="fin-btn fin-btn--ghost" onClick={() => setUploading(false)}>סגירה</button></>}><UploadAssign onDone={data.reload} /><p className="fin-muted fin-small">PDF או תמונה, עד 12MB, אחד או כמה ביחד. המסמכים נקראים ברקע ומחכים לבדיקה ב"חשבוניות חדשות".</p></Modal>}
         <CommandPalette open={cmd} onClose={() => setCmd(false)} nav={nav.filter((n) => n.group !== 'hidden')} />
         <ConfirmHost />
         <PullRefresh onRefresh={data.reload} />

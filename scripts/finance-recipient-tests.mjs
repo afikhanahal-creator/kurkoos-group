@@ -1,5 +1,5 @@
 // The recipient's printed name → the company (server/finance/recipient.js). Names are the ones read from real documents.
-import { aliasMap, matchRecipient, nameKey } from '../server/finance/recipient.js'
+import { aliasMap, matchInText, matchRecipient, markers, nameKey } from '../server/finance/recipient.js'
 let pass = 0; let fail = 0
 const ok = (c, name, got = '') => { if (c) { pass++; console.log('ok', name) } else { fail++; console.log('FAIL', name, got) } }
 const C = [
@@ -16,7 +16,8 @@ const cases = [
   ['ראיתה חברה לבניין בע"מ', 'raita'], ['ראיתה חב\' לבניין והשקעות בע"מ', 'raita'], ['ראיתה חברה לביניין', 'raita'], ['ראיתה חברה לבנין והשקעות בע\'מ', 'raita'],
   ['רוניר קורקוס חברה לבניין', 'ronir'], ['רוניר קורקוס', 'ronir'], ['שלומי קורקוס', 'shlomi'],
   ['חלי קורקוס', null], ['אי.די.אר מיוזיק בע"מ', null], ['עו"ד עידית עם שלם', null], ['אינוויסק פתרונות בע"מ', null], ['', null],
-  ['חברה לבניין בע"מ', null], ['הנריטה סולל 3 בע"מ', null],
+  ['חברה לבניין בע"מ', null], ['הנריטה סולל 3 בע"מ', 'hs'], ['הנרייטה', 'hs'], ['רוניר', 'ronir'], ['ראיתה', 'raita'], ['אפיק', 'afik'], ['אפיק הנהל בע"מ', 'afik'],
+  ['עבור ראיתה', 'raita'], ['להנרייטה סאלד', 'hs'], ['קורקוס', null], ['שלומי', null], ['רוניר וראיתה', null], ['Raita Ltd', 'raita'],
 ]
 for (const [t, want] of cases) ok(m(t) === want, `"${t}" → ${want}`, m(t))
 // what people decided before wins for a name the words cannot place
@@ -30,5 +31,12 @@ const split = aliasMap([{ business_id: 'raita', cust: 'קורקוס' }, { busine
 ok(matchRecipient('קורקוס', C, split) === null, 'decisions that disagree: nothing')
 ok(nameKey('ראיתה חברה לבניין בע"מ') === nameKey('ראיתה חברה לבנין בעמ'), 'one key for both spellings')
 ok(matchRecipient('הנרייטה סאלד 22-24', C).confidence >= 0.95, 'the company\'s own words: certain')
+// the document's own text: a Meta receipt names the ad account, not a recipient
+ok(matchInText('Meta Platforms Ireland\nקבלה\nחשבון מודעות: הנרייטה סאלד 22-24\nסכום ₪120', C, 'Meta Platforms Ireland')?.id === 'hs', 'text: the ad account names the company')
+ok(matchInText('חשבונית מס\nשלומי קורקוס\nסה"כ 500', C)?.id === 'shlomi', 'text: a person by the whole name')
+ok(matchInText('חשבונית לשלומי כהן', C) === null, 'text: a first name alone is not the person')
+ok(matchInText('רוניר קורקוס חברה לבניין\nחשבונית לראיתה', C) === null, 'text: two companies named, nothing assigned')
+ok(matchInText('ראיתה חברה לבנין והשקעות\nלכבוד: מאפיית השכונה', C, 'ראיתה חברה לבנין והשקעות') === null, 'text: our company as the supplier is not the recipient')
+ok(!markers(C).has('קרקס'), 'a shared surname is never a marker')
 console.log(`recipient: ${pass} passed, ${fail} failed`)
 process.exit(fail ? 1 : 0)

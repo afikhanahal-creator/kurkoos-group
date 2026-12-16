@@ -9,7 +9,7 @@
 //             supplier works on one project) › approved history (only if one project) › project keywords (suggestion only)
 // Conflicts between strong signals are flagged for review, never resolved silently.
 import { sb, one, insert, patch, q, rpc } from './db.js'
-import { aliasMap, matchRecipient } from './recipient.js'
+import { aliasMap, matchInText, matchRecipient } from './recipient.js'
 
 // the database's fin_norm() is the one normalizer, so a lookup here matches the unique index there
 const norm = async (t) => (await rpc('fin_norm', { t: String(t || '') }).catch(() => null)) || ''
@@ -96,6 +96,12 @@ export async function assign({ fields, x, mailbox, fromEmail, text, supplier, cf
     const seen = (await sb('fin_documents?select=business_id,cust:extraction->>customer_name&business_id=not.is.null&or=(status.in.(approved,sent),business_source.eq.manual)&order=updated_at.desc&limit=800').catch(() => [])) || []
     const m = matchRecipient(x.customer_name, companies.filter((c) => c.active !== false), aliasMap(seen))
     if (m) consider('business_id', m.id, m.confidence, m.source, m.reason)
+  }
+  // no recipient line (a Meta receipt names the ad account, an email names the project company): the company named in the
+  // document itself, never inside the supplier's own name. Likely: assigned, with a note to look.
+  {
+    const t = matchInText([x.customer_name, x.description, x.project_hint, fields.email_subject, text].filter(Boolean).join('\n'), companies.filter((c) => c.active !== false), [x.supplier_name, supplier?.name, fields.supplier_name].filter(Boolean).join(' '))
+    if (t) consider('business_id', t.id, t.confidence, t.source, t.reason)
   }
   const nameKey = (t) => String(t || '').replace(/["'״׳`]/g, '').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean).join(' ')
   const custAddr = nameKey(x.customer_address)

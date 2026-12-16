@@ -41,6 +41,9 @@ export function matchRecipient(printed, companies = [], aliases = new Map()) {
     const c = byId.get(id)
     if (c && c.active !== false) return { id, confidence: n >= 2 ? 0.96 : 0.9, source: 'name', reason: `השם "${String(printed).trim()}" שויך ${n === 1 ? 'פעם אחת' : `${n} פעמים`} ל${c.name}` }
   }
+  // a printed name that names two of our companies is a question for a person
+  const hit = findCompanies(printed, companies)
+  if (hit.length > 1) return null
   // 2. the company's own words, all of them, in the printed name; exactly one company may fit
   const have = new Set(words(printed))
   const fits = companies.filter((c) => c.active !== false && [c.name, c.commercial_name, c.name_en].some((n) => {
@@ -49,7 +52,58 @@ export function matchRecipient(printed, companies = [], aliases = new Map()) {
     return w.length > 0 && (w.length > 1 || w[0].length >= 4) && w.every((x) => have.has(x))
   }))
   if (fits.length === 1) return { id: fits[0].id, confidence: 0.95, source: 'name', reason: `שם הנמען במסמך: "${String(printed).trim()}"` }
+  // 3. one of the words that only this company has (owner, 2026-12-16: "הנרייטה, רוניר, ראיתה, אפיק, שלומי קורקוס")
+  if (hit.length === 1) return { id: hit[0].c.id, confidence: 0.95, source: 'name', reason: `"${hit[0].word}" בשם הנמען במסמך` }
   return null
+}
+
+const COMPANY_WORD = /בע["'״׳$\d]{0,3}מ|בעמ|חברה|חברת|\bltd\b|limited|company|\binc\b/i
+// a company with no company word in any of its names is a person ("שלומי קורקוס"): only the full name counts
+const isPerson = (c) => ![c.name, c.commercial_name, c.name_en].some((n) => n && COMPANY_WORD.test(n))
+const PREFIX = /^[בכלמהש]/
+/** the words that belong to one company only: "ראיתה", "רוניר", "הנרייטה", "סאלד", "אפיק", "הנחל". Shared ones ("קורקוס") never count. */
+export function markers(companies = []) {
+  const owners = new Map()
+  for (const c of companies) {
+    if (c.active === false || isPerson(c)) continue
+    const mine = new Set([c.name, c.commercial_name, c.name_en].flatMap((n) => own(n)).filter((w) => w.length >= (/[\u05d0-\u05ea]/.test(w) ? 3 : 4)))
+    for (const w of mine) owners.set(w, [...(owners.get(w) || []), c])
+  }
+  // a word of a person's name is not a company marker either ("קורקוס")
+  const personWords = new Set(companies.filter((c) => c.active !== false && isPerson(c)).flatMap((c) => [c.name, c.name_en].flatMap((n) => own(n))))
+  const out = new Map()
+  for (const [w, cs] of owners) if (cs.length === 1 && !personWords.has(w)) out.set(w, cs[0])
+  return out
+}
+/** every company named in a text: by its own marker words (a ב/ל/ה… before the word is fine), or a person by the whole name in a row */
+export function findCompanies(text, companies = [], { skip = '' } = {}) {
+  const ws = words(text)
+  if (!ws.length) return []
+  const skipW = new Set(words(skip))
+  const m = markers(companies)
+  const found = new Map()
+  for (const w of ws) {
+    if (skipW.has(w)) continue
+    const c = m.get(w) || (PREFIX.test(w) && m.get(w.slice(1)))
+    if (c && !found.has(c.id)) found.set(c.id, { c, word: w })
+  }
+  const flat = ` ${ws.join(' ')} `
+  for (const c of companies) {
+    if (c.active === false || !isPerson(c) || found.has(c.id)) continue
+    for (const n of [c.name, c.name_en]) {
+      const k = own(n).join(' ')
+      if (k.includes(' ') && flat.includes(` ${k} `) && !own(n).every((x) => skipW.has(x))) { found.set(c.id, { c, word: String(n).trim() }); break }
+    }
+  }
+  return [...found.values()]
+}
+
+/** the company named in the document's own text (a Meta receipt says "חשבון: הנרייטה סאלד 22-24" without a recipient line):
+    exactly one company, never a word that is part of the supplier's name. Likely (assigned and flagged), not certain. */
+export function matchInText(text, companies = [], supplierName = '') {
+  const hit = findCompanies(String(text || '').slice(0, 20000), companies, { skip: supplierName })
+  if (hit.length !== 1) return null
+  return { id: hit[0].c.id, confidence: 0.9, source: 'text', reason: `"${hit[0].word}" מופיע במסמך` }
 }
 
 /** rows: [{ business_id, cust }] decided by people → Map(nameKey → Map(businessId → count)) */

@@ -53,6 +53,8 @@ function LinkedDoc({ doc, onSaved }) {
   const [info, setInfo] = useState(null)
   const [busy, setBusy] = useState('')
   const [msg, setMsg] = useState(null)
+  // on a phone the actions fold to one line, so the email itself gets the screen (owner, 2026-12-16)
+  const [open, setOpen] = useState(() => !(typeof matchMedia === 'function' && matchMedia('(max-width: 700px)').matches))
   useEffect(() => { let on = true; setInfo(null); setMsg(null); api.callServer('linked-links', { document_id: doc.id }).then((r) => { if (on) setInfo(r || {}) }).catch(() => { if (on) setInfo({}) }); return () => { on = false } }, [doc.id])
   const links = info?.links || []; const mail = info?.mail || null; const files = mail?.files || []
   const run = async (key, fn) => { setBusy(key); setMsg(null); try { await fn() } catch (e) { setMsg({ tone: 'bad', text: e.message }) } finally { setBusy('') } }
@@ -70,10 +72,11 @@ function LinkedDoc({ doc, onSaved }) {
   return (
     <section className="fin-linked" aria-label="המסמך שמאחורי המייל">
       <p className="fin-linked__text">
+        <button type="button" className="fin-linked__toggle" aria-expanded={open} onClick={() => setOpen((v) => !v)}>{open ? 'הסתרת הפעולות' : 'הורדה וקליטה'} <Icon name="chev" size={14} style={open ? { transform: 'rotate(180deg)' } : undefined} /></button>
         <Icon name="mail" size={15} /> <strong>זה המייל, לא המסמך עצמו.</strong>{' '}
         {info === null ? 'בודק את המייל המקורי בתיבה…' : mail?.connected ? <>מחובר לתיבה <bdi>{mail.account}</bdi>{files.length ? `, ובמייל המקורי ${files.length === 1 ? 'קובץ מצורף אחד' : `${files.length} קבצים מצורפים`}` : ', ובמייל המקורי אין קובץ מצורף'}.</> : mail?.reason || 'המסמך נמצא מאחורי קישור או צריך להעלות אותו.'}
       </p>
-      <div className="fin-linked__acts">
+      {open && <div className="fin-linked__acts">
         <span className="fin-linked__group" role="group" aria-label="הורדה">
           <b><Icon name="download" size={14} /> הורדה</b>
           {files.map((f) => <button key={`d${f.i}`} type="button" className="fin-btn fin-btn--sm fin-btn--primary" disabled={!!busy} onClick={() => takeFile(f, false)} title={`הורדת ${f.name} מהמייל המקורי`}>{busy === `f${f.i}d` ? 'מוריד…' : f.name.slice(0, 24)}</button>)}
@@ -86,7 +89,7 @@ function LinkedDoc({ doc, onSaved }) {
           {links.slice(0, 1).map((l) => <button key={l.url} type="button" className="fin-btn fin-btn--sm" disabled={!!busy} onClick={() => fetchLink(l.url)} title={`${l.text} · ${l.host}`}>{busy === l.url ? 'מוריד וקורא…' : 'מהקישור שבמייל'}</button>)}
           <label className={`fin-btn fin-btn--sm ${busy === 'upload' ? 'is-busy' : ''}`}>{busy === 'upload' ? 'מעלה וקורא…' : 'העלאה מהמכשיר'}<input type="file" accept="application/pdf,image/*" hidden disabled={!!busy} onChange={(e) => { give(e.target.files?.[0]); e.target.value = '' }} /></label>
         </span>
-      </div>
+      </div>}
       {msg && <p className={`fin-linked__msg is-${msg.tone}`} role="alert">{msg.text}{msg.open && <> <a className="fin-link" href={msg.open} target="_blank" rel="noreferrer noopener">פתיחת הקישור בלשונית חדשה</a></>}</p>}
     </section>
   )

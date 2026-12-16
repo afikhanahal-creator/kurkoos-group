@@ -18,6 +18,7 @@
 //   POST /api/finance       (מערכת החשבוניות: Gmail, סריקה, קריאת חשבוניות ע"י Claude)
 //   GET  /api/finance-oauth (חזרה מחלון ההרשאה של Google)
 //   *    /api/quotes        (הצעות מחיר: מסמכים, קישורים ללקוח, קריאת כתב יד ע"י Claude)
+//   *    /api/budget        (תקציב פרויקטים: תזכורות וואטסאפ יומיות, הודעת בדיקה, דוח לקישור שיתוף)
 //   GET  /api/sitemap        (וגם /sitemap.xml דרך rewrite)
 //   GET  /api/indexnow       (cron יומי, מודיע ל-Bing על עמודים חדשים)
 //
@@ -46,6 +47,7 @@ const ROUTES = {
   'finance-whatsapp': () => import('../server/finance.js'),
   'finance-drive-hook': () => import('../server/finance.js'),
   quotes: () => import('../server/quotes.js'),
+  budget: () => import('../server/budget.js'),
 }
 
 /* שם המטפל מגיע מהסגמנט הדינמי של הנתיב. יש גיבוי לקריאה מתוך

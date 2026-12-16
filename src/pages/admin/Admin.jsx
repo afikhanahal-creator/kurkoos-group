@@ -110,6 +110,7 @@ const TABS = [
   { id: 'engine', label: 'תוכן האתר ותחרות', sub: 'סוכני הכתיבה, הנושאים הבאים, פוסטים מוכנים מהכתבות, והמתחרים', icon: 'counters', group: 'שיווק' },
   { id: 'fonts', label: 'פונטים וטיפוגרפיה', sub: 'פונטים, גדלים ומשקלים (H1–H5) של כל האתר', icon: 'fonts', group: 'עיצוב' },
   { id: 'quotes', label: 'הצעות מחיר', sub: 'הצעות מחיר וחשבונות עבודה, סריקת כתב יד, PDF ו-Word · נפתח במסך מלא', icon: 'pages', group: 'מערכת', href: '/admin/quotes' },
+  { id: 'budget', label: 'ניהול תקציב', sub: 'תקציב מול ביצוע בכל פרויקט, תשלומים לפי קטגוריה וספק, תזכורות בוואטסאפ · נפתח במסך מלא', icon: 'counters', group: 'מערכת', href: '/admin/budget' },
   { id: 'finance', label: 'הנהלת חשבונות', sub: 'איסוף חשבוניות מהמייל, קריאה אוטומטית, ייצוא לרו״ח · נפתח במסך מלא', icon: 'counters', group: 'מערכת', href: '/admin/finance' },
   { id: 'settings', label: 'הגדרות', sub: 'התראות מייל, יומן פגישות והגדרות מערכת', icon: 'settings', group: 'מערכת' },
 ]

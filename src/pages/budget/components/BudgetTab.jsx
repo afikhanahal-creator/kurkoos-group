@@ -1,0 +1,556 @@
+import { ChevronDown, ChevronLeft, Pencil, Plus, Trash2 } from 'lucide-react'
+import { Fragment, useMemo, useState } from 'react'
+import { insert, patch, remove } from '../lib/backend.js'
+import { groupBy, lineTotal, round2, sum } from '../lib/calc.js'
+import { money, moneyExact, pct, showDate } from '../lib/format.js'
+import { changed, newId, stamp, useStore } from '../lib/store.jsx'
+import { ExpenseForm, useCreate, useOptions } from './ExpenseForm.jsx'
+import { StatusButton } from './ExpenseTable.jsx'
+import { ImportDialog } from './ImportDialog.jsx'
+import { ExpenseAmount, Inline, PlanAmount, useQuick } from './Inline.jsx'
+import { CategoryForm } from './ListForms.jsx'
+import { useAddExpense } from './Shell.jsx'
+import { AmountInput, Dialog, Empty, Field, HealthTag, Money, parseAmount, Picker, Ruler } from './Ui.jsx'
+
+const newLine = (project_id, category_id, amount) => ({
+  id: newId(),
+  project_id,
+  category_id,
+  unit_id: null,
+  supplier_id: null,
+  amount,
+  planned_date: null,
+  notes: '',
+  created_at: stamp(),
+})
+
+export function BudgetTab({ project, stats: s }) {
+  const { db, del } = useStore(),
+    quick = useQuick(),
+    addExpense = useAddExpense()
+  const [q, setQ] = useState(''),
+    [only, setOnly] = useState('all'),
+    [open, setOpen] = useState(new Set())
+  const [category, setCategory] = useState(null),
+    [line, setLine] = useState(null)
+  const [breaking, setBreaking] = useState(false),
+    [importing, setImporting] = useState(false),
+    [expense, setExpense] = useState(null)
+  const units = new Map(s.units.map((u) => [u.id, u])),
+    suppliers = new Map(db.bud_suppliers.map((x) => [x.id, x.name])),
+    incl = project.budget_vat === 'incl'
+  const fits = (r) =>
+    (!q.trim() || r.name.includes(q.trim()) || r.group.includes(q.trim())) &&
+    (only === 'all' || (only === 'bad' ? r.health === 'over' || r.health === 'unplanned' || r.health === 'near' : r.used === 0))
+  const groups = s.groups.map((g) => ({ ...g, rows: g.rows.filter(fits) })).filter((g) => g.rows.length)
+  const toggle = (id) =>
+    setOpen((o) => {
+      const n = new Set(o)
+      if (!n.delete(id)) n.add(id)
+      return n
+    })
+  const opened = (id) => setOpen((o) => new Set(o).add(id))
+  return (
+    <div className="stack">
+      <section className="hero">
+        <div className="row row--between">
+          <div>
+            <h2>
+              {s.unallocated < -0.5 ? (
+                <span className="red">
+                  הפילוח גדול מהתקציב ב-
+                  <Money n={-s.unallocated} />
+                </span>
+              ) : s.unallocated > 0.5 ? (
+                <>
+                  נשאר לחלק <Money n={s.unallocated} />
+                </>
+              ) : (
+                'כל התקציב חולק'
+              )}
+            </h2>
+            <p className="muted">
+              חולקו <Money n={s.allocated} /> מתוך{' '}
+              <Inline
+                kind="amount"
+                min={0}
+                className="num"
+                label="תקציב הפרויקט"
+                value={project.budget}
+                show={money(s.budget)}
+                onSave={(budget) => void quick('bud_projects', project, { budget }, 'התקציב עודכן')}
+              />{' '}
+              {incl ? 'כולל מע״מ' : 'לפני מע״מ'}
+            </p>
+          </div>
+          <div className="row">
+            <button className="btn" onClick={() => setImporting(true)}>
+              ייבוא מאקסל
+            </button>
+            <button className="btn" onClick={() => setLine({})}>
+              סעיף מפורט
+            </button>
+            <button className="btn btn--main" onClick={() => setBreaking(true)}>
+              פילוח לקטגוריות
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section className="sheet">
+        <div className="sheet__head filters">
+          <input type="search" className="input" placeholder="חיפוש קטגוריה" aria-label="חיפוש קטגוריה" value={q} onChange={(e) => setQ(e.target.value)} />
+          <select className="input" aria-label="סינון" value={only} onChange={(e) => setOnly(e.target.value)}>
+            <option value="all">כל הקטגוריות</option>
+            <option value="bad">חריגות וקרובות לתקרה</option>
+            <option value="idle">טרם התחילו</option>
+          </select>
+        </div>
+        {!s.rows.length ? (
+          <Empty title="עוד לא חילקתם את התקציב">
+            <p>קבעו כמה כסף מיועד לכל קטגוריה. כל הקטגוריות כבר מוכנות, נשאר רק למלא סכומים.</p>
+            <button className="btn btn--main" onClick={() => setBreaking(true)}>
+              פילוח לקטגוריות
+            </button>
+          </Empty>
+        ) : !groups.length ? (
+          <Empty title="אין קטגוריות שמתאימות לסינון">
+            <button
+              className="btn"
+              onClick={() => {
+                setQ('')
+                setOnly('all')
+              }}
+            >
+              ניקוי הסינון
+            </button>
+          </Empty>
+        ) : (
+          <div className="scroll">
+            <table className="table cards">
+              <thead>
+                <tr>
+                  <th>קטגוריה</th>
+                  <th className="n">תקציב</th>
+                  <th className="n">שולם</th>
+                  <th className="n">ממתין</th>
+                  <th className="n">נשאר</th>
+                  <th className="n">מע״מ</th>
+                  <th className="n">{incl ? 'לפני מע״מ' : 'כולל מע״מ'}</th>
+                  <th>ניצול</th>
+                  <th>מצב</th>
+                  <th>
+                    <span className="sr">עריכה</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {groups.map((g) => (
+                  <Fragment key={g.name}>
+                    <tr className="group">
+                      <td className="full" colSpan={10}>
+                        <div className="row row--between">
+                          <span>{g.name}</span>
+                          <span className="small num">
+                            {money(sum(g.rows, (r) => r.used))} מתוך {money(sum(g.rows, (r) => r.planned))}
+                          </span>
+                        </div>
+                      </td>
+                    </tr>
+                    {g.rows.map((r) => {
+                      const is = open.has(r.id)
+                      return (
+                        <Fragment key={r.id}>
+                          <tr className={is ? 'open' : ''}>
+                            <td>
+                              <button className="linkish" aria-expanded={is} onClick={() => toggle(r.id)}>
+                                {is ? <ChevronDown size={18} aria-hidden /> : <ChevronLeft size={18} aria-hidden />}
+                                {r.name}
+                              </button>
+                            </td>
+                            <td className="n end" data-l="תקציב">
+                              <PlanAmount project={project} r={r} onMany={() => opened(r.id)} />
+                            </td>
+                            <td className="n num" data-l="שולם">
+                              {money(r.paid)}
+                            </td>
+                            <td className="n num end" data-l="ממתין">
+                              {money(r.pending)}
+                            </td>
+                            <td className="n" data-l="נשאר">
+                              {r.planned ? <Money n={r.left} sign /> : ''}
+                            </td>
+                            <td className="n num end" data-l="מע״מ">
+                              {money(r.vat)}
+                            </td>
+                            <td className="n num strong" data-l={incl ? 'לפני מע״מ' : 'כולל מע״מ'}>
+                              {money(incl ? r.gross - r.vat : r.gross)}
+                            </td>
+                            <td className="bar full" style={{ order: 8 }}>
+                              {r.planned > 0 && (
+                                <div title={pct(r.pct)}>
+                                  <Ruler small budget={r.planned} paid={r.paid} pending={r.pending} />
+                                </div>
+                              )}
+                            </td>
+                            <td className="end">
+                              <HealthTag h={r.health} p={r.pct} />
+                            </td>
+                            <td className="end full" style={{ order: 9 }}>
+                              <button
+                                className="icon"
+                                title="עריכת הקטגוריה"
+                                aria-label={`עריכת הקטגוריה ${r.name}`}
+                                onClick={() => setCategory(db.bud_categories.find((c) => c.id === r.id) ?? null)}
+                              >
+                                <Pencil size={18} />
+                              </button>
+                            </td>
+                          </tr>
+                          {is && (
+                            <tr className="full">
+                              <td colSpan={10} style={{ padding: 0 }}>
+                                <div className="inner">
+                                  {r.lines.length > 0 && (
+                                    <div>
+                                      <h3>ממה מורכב התקציב</h3>
+                                      <ul>
+                                        {r.lines.map((l) => (
+                                          <li key={l.id} className="row row--between" style={{ borderBottom: '1px solid var(--line)', padding: '4px 0' }}>
+                                            <span className="grow">
+                                              {l.unit_id ? `${units.get(l.unit_id)?.name}, ${units.get(l.unit_id)?.quantity} יח׳ × ` : 'כל הפרויקט, '}
+                                              <Inline
+                                                kind="amount"
+                                                min={0}
+                                                className="num"
+                                                label="סכום הסעיף"
+                                                value={l.amount}
+                                                show={money(l.amount)}
+                                                onSave={(amount) => void quick('bud_lines', l, { amount }, 'הסעיף עודכן')}
+                                              />
+                                              {l.supplier_id && `, ${suppliers.get(l.supplier_id)}`}
+                                              {l.planned_date && `, ${showDate(l.planned_date)}`}
+                                              {l.notes && <span className="muted small"> {l.notes}</span>}
+                                            </span>
+                                            <b>
+                                              <Money n={lineTotal(l, units)} />
+                                            </b>
+                                            <span>
+                                              <button className="icon" aria-label="עריכת הסעיף" onClick={() => setLine(l)}>
+                                                <Pencil size={18} />
+                                              </button>
+                                              <button className="icon" aria-label="מחיקת הסעיף" onClick={() => void del('bud_lines', [l.id], 'הסעיף נמחק')}>
+                                                <Trash2 size={18} />
+                                              </button>
+                                            </span>
+                                          </li>
+                                        ))}
+                                      </ul>
+                                    </div>
+                                  )}
+                                  {r.expenses.length > 0 && (
+                                    <div>
+                                      <h3>הוצאות</h3>
+                                      <ul>
+                                        {[...r.expenses]
+                                          .sort((a, b) => (a.date < b.date ? 1 : -1))
+                                          .map((e) => (
+                                            <li key={e.id} className="row row--between" style={{ borderBottom: '1px solid var(--line)', padding: '4px 0' }}>
+                                              <span className="grow">
+                                                <button className="linkish" onClick={() => setExpense(e)}>
+                                                  {suppliers.get(e.supplier_id ?? '') ?? (e.notes || 'בלי ספק')}
+                                                </button>{' '}
+                                                <span className="muted small num">{showDate(e.date)}</span>
+                                              </span>
+                                              <span>
+                                                <ExpenseAmount e={e} of="net" show={moneyExact(e.net)} />{' '}
+                                                <span className="muted small">
+                                                  ועוד <ExpenseAmount e={e} of="vat" show={moneyExact(e.vat)} /> מע״מ
+                                                </span>
+                                              </span>
+                                              <StatusButton e={e} />
+                                              <button className="icon" title="עריכה" aria-label="עריכת ההוצאה" onClick={() => setExpense(e)}>
+                                                <Pencil size={18} />
+                                              </button>
+                                            </li>
+                                          ))}
+                                      </ul>
+                                    </div>
+                                  )}
+                                  <div className="row">
+                                    <button className="btn btn--s" onClick={() => setLine({ category_id: r.id })}>
+                                      <Plus size={16} aria-hidden />
+                                      סעיף תקציב
+                                    </button>
+                                    <button className="btn btn--s" onClick={() => addExpense({ projectId: project.id, categoryId: r.id })}>
+                                      <Plus size={16} aria-hidden />
+                                      הוצאה בקטגוריה
+                                    </button>
+                                  </div>
+                                </div>
+                              </td>
+                            </tr>
+                          )}
+                        </Fragment>
+                      )
+                    })}
+                  </Fragment>
+                ))}
+              </tbody>
+              <tfoot>
+                <tr>
+                  <td className="full">סה״כ</td>
+                  <td className="n num" data-l="תקציב">
+                    {money(s.allocated)}
+                  </td>
+                  <td className="n num" data-l="שולם">
+                    {money(s.paid)}
+                  </td>
+                  <td className="n num" data-l="ממתין">
+                    {money(s.pending)}
+                  </td>
+                  <td className="n" data-l="נשאר">
+                    <Money n={round2(s.allocated - s.used)} sign />
+                  </td>
+                  <td className="n num" data-l="מע״מ">
+                    {money(s.vat)}
+                  </td>
+                  <td className="n num" data-l={incl ? 'לפני מע״מ' : 'כולל מע״מ'}>
+                    {money(incl ? s.gross - s.vat : s.gross)}
+                  </td>
+                  <td className="hide" colSpan={3} />
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        )}
+      </section>
+      {line && <LineForm project={project} line={'id' in line ? line : undefined} categoryId={line.category_id} onClose={() => setLine(null)} />}
+      {breaking && <Breakdown project={project} stats={s} onClose={() => setBreaking(false)} />}
+      {importing && <ImportDialog project={project} onClose={() => setImporting(false)} />}
+      {category && <CategoryForm category={category} onClose={() => setCategory(null)} />}
+      {expense && <ExpenseForm key={expense.id} expense={expense} onClose={() => setExpense(null)} />}
+    </div>
+  )
+}
+
+export function LineForm({ project, line: l, categoryId, unitId, onClose }) {
+  const { db, add, edit } = useStore(),
+    options = useOptions(),
+    create = useCreate(),
+    units = db.bud_units.filter((u) => u.project_id === project.id)
+  const [category, setCategory] = useState(l?.category_id ?? categoryId ?? null),
+    [supplier, setSupplier] = useState(l?.supplier_id ?? null),
+    [unit, setUnit] = useState(l?.unit_id ?? unitId ?? '')
+  const [amount, setAmount] = useState(l ? String(l.amount) : ''),
+    [date, setDate] = useState(l?.planned_date ?? ''),
+    [notes, setNotes] = useState(l?.notes ?? ''),
+    [tried, setTried] = useState(false),
+    [busy, setBusy] = useState(false)
+  const n = parseAmount(amount),
+    bad = n === null || n < 0,
+    many = units.find((u) => u.id === unit)?.quantity ?? 1
+  const submit = async (e) => {
+    e.preventDefault()
+    setTried(true)
+    if (!category || bad || busy) return
+    setBusy(true)
+    const row = { category_id: category, supplier_id: supplier, unit_id: unit || null, amount: n, planned_date: date || null, notes: notes.trim() }
+    const ok = l ? await edit('bud_lines', [l.id], changed(l, row), 'הסעיף עודכן') : await add('bud_lines', [{ ...newLine(project.id, category, n), ...row }], 'הסעיף נוסף')
+    setBusy(false)
+    if (ok) onClose()
+  }
+  return (
+    <Dialog title={l ? 'עריכת סעיף תקציב' : 'סעיף תקציב חדש'} onClose={onClose}>
+      <form onSubmit={submit} noValidate>
+        <div className="dialog__body">
+          <div className="grid2">
+            <div className="field">
+              <span>קטגוריה</span>
+              <Picker label="קטגוריה" value={category} options={options.categories} onPick={setCategory} onCreate={create.category} />
+              {tried && !category && (
+                <small className="err" role="alert">
+                  בחרו קטגוריה
+                </small>
+              )}
+            </div>
+            {units.length > 0 && (
+              <Field label="שייך ל">
+                <select className="input" value={unit} onChange={(e) => setUnit(e.target.value)}>
+                  <option value="">כל הפרויקט</option>
+                  {units.map((u) => (
+                    <option key={u.id} value={u.id}>
+                      {u.name} ({u.quantity} יח׳)
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            )}
+            <Field
+              label={unit ? 'סכום ליחידה אחת' : 'סכום'}
+              error={tried && bad ? 'הקלידו סכום' : ''}
+              hint={unit && n && many !== 1 ? `${many} יחידות, סה״כ ${money(n * many)}` : project.budget_vat === 'incl' ? 'כולל מע״מ' : 'לפני מע״מ'}
+            >
+              <AmountInput value={amount} onChange={setAmount} />
+            </Field>
+            <div className="field">
+              <span>ספק</span>
+              <Picker label="ספק" value={supplier} options={options.suppliers} onPick={setSupplier} onCreate={create.supplier} clearable placeholder="לא חובה" />
+            </div>
+            <Field label="תאריך מתוכנן">
+              <input type="date" className="input" value={date} onChange={(e) => setDate(e.target.value)} />
+            </Field>
+            <Field label="הערות" wide>
+              <textarea className="input" value={notes} onChange={(e) => setNotes(e.target.value)} />
+            </Field>
+          </div>
+        </div>
+        <div className="dialog__foot">
+          <button type="button" className="btn" onClick={onClose}>
+            ביטול
+          </button>
+          <button className="btn btn--main" disabled={busy}>
+            {l ? 'שמירת השינויים' : 'הוספת הסעיף'}
+          </button>
+        </div>
+      </form>
+    </Dialog>
+  )
+}
+
+/* the whole budget on one page: every category, its amount, and what is still left to divide */
+function Breakdown({ project, stats: s, onClose }) {
+  const { db, work } = useStore(),
+    options = useOptions(),
+    create = useCreate()
+  const rows = useMemo(() => new Map(s.rows.map((r) => [r.id, r])), [s.rows])
+  const [v, setV] = useState({}),
+    [name, setName] = useState(''),
+    [busy, setBusy] = useState(false)
+  const locked = (id) => {
+    const r = rows.get(id)
+    return !!r && (r.lines.length > 1 || !!r.lines[0]?.unit_id)
+  }
+  const now = (id) => (id in v ? parseAmount(v[id] || '0') : (rows.get(id)?.planned ?? 0))
+  const bad = Object.keys(v).filter((id) => {
+    const n = now(id)
+    return n === null || n < 0
+  })
+  const total = round2(options.categories.reduce((t, c) => t + (now(c.id) ?? 0), 0)),
+    budget = project.budget || total,
+    left = round2(budget - total)
+  const submit = async (e) => {
+    e.preventDefault()
+    if (bad.length || busy) return
+    const fresh = [],
+      amounts = [],
+      gone = []
+    for (const id of Object.keys(v)) {
+      const n = now(id),
+        l = rows.get(id)?.lines[0]
+      if (n === (rows.get(id)?.planned ?? 0)) continue
+      if (n === 0 && l) gone.push(l)
+      else if (l) amounts.push({ id: l.id, was: l.amount, now: n })
+      else if (n) fresh.push(newLine(project.id, id, n))
+    }
+    if (!fresh.length && !amounts.length && !gone.length) {
+      onClose()
+      return
+    }
+    setBusy(true)
+    const apply = async (add, drop, to) => {
+      if (add.length) await insert('bud_lines', add)
+      for (const a of amounts) await patch('bud_lines', [a.id], { amount: a[to] })
+      if (drop.length)
+        await remove(
+          'bud_lines',
+          drop.map((l) => l.id),
+        )
+    }
+    const ok = await work(
+      () => apply(fresh, gone, 'now'),
+      'הפילוח נשמר',
+      () => apply(gone, fresh, 'was'),
+    )
+    setBusy(false)
+    if (ok) onClose()
+  }
+  return (
+    <Dialog title="פילוח התקציב לקטגוריות" wide onClose={onClose}>
+      <form onSubmit={submit} noValidate>
+        <div style={{ padding: '12px 24px', borderBottom: '1px solid var(--line)' }} aria-live="polite">
+          <div className="row row--between">
+            <b className={left < 0 ? 'red' : ''}>{left < 0 ? `חריגה של ${money(-left)} מהתקציב` : `נשאר לחלק ${money(left)}`}</b>
+            <span className="muted">
+              חולקו {money(total)} מתוך {money(budget)}
+            </span>
+          </div>
+          <Ruler small budget={budget} paid={total} pending={0} />
+        </div>
+        <div className="dialog__body">
+          <div className="breakdown">
+            {[...groupBy(options.categories, (c) => c.group)].map(([g, cs]) => (
+              <fieldset key={g} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
+                <legend>
+                  <h3>{g}</h3>
+                </legend>
+                {cs.map((c) => (
+                  <label key={c.id}>
+                    <span>
+                      {c.name}
+                      {locked(c.id) && <span className="muted small"> מורכב מכמה סעיפים</span>}
+                    </span>
+                    {locked(c.id) ? (
+                      <span className="num">{money(rows.get(c.id).planned)}</span>
+                    ) : (
+                      <AmountInput
+                        small
+                        value={c.id in v ? v[c.id] : rows.get(c.id)?.planned ? rows.get(c.id).planned.toLocaleString('en-US') : ''}
+                        onChange={(x) => setV((o) => ({ ...o, [c.id]: x }))}
+                      />
+                    )}
+                  </label>
+                ))}
+              </fieldset>
+            ))}
+          </div>
+          <div className="row">
+            <input
+              className="input"
+              style={{ maxWidth: 260 }}
+              placeholder="שם של קטגוריה חדשה"
+              aria-label="שם של קטגוריה חדשה"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') e.preventDefault()
+              }}
+            />
+            <button
+              type="button"
+              className="btn"
+              disabled={!name.trim() || db.bud_categories.some((c) => c.name === name.trim())}
+              onClick={() => void create.category(name.trim()).then((id) => id && setName(''))}
+            >
+              <Plus size={18} aria-hidden />
+              הוספה
+            </button>
+          </div>
+        </div>
+        <div className="dialog__foot">
+          {bad.length > 0 && (
+            <span className="red grow" role="alert">
+              סכום לא תקין ב{db.bud_categories.find((c) => c.id === bad[0])?.name}
+            </span>
+          )}
+          <button type="button" className="btn" onClick={onClose}>
+            ביטול
+          </button>
+          <button className="btn btn--main" disabled={busy || !!bad.length}>
+            {busy ? 'שומר…' : 'שמירת הפילוח'}
+          </button>
+        </div>
+      </form>
+    </Dialog>
+  )
+}

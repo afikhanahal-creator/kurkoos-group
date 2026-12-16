@@ -156,4 +156,26 @@ async function send(lead, opts) {
   return { sent: sent.length, numbers: sent, failed: failed.length ? failed : undefined }
 }
 
+/* A plain text message to one number (the budget reminders, server/budget.js). Never throws, and never returns the address
+   it called: the address holds the token. After a timeout the next address is not tried, the message may have gone out. */
+export const whatsAppReady = () => !!(String(process.env.GREENAPI_ID_INSTANCE || '').trim() && String(process.env.GREENAPI_TOKEN || '').trim())
+export async function sendWhatsAppText(to, message) {
+  const idInstance = String(process.env.GREENAPI_ID_INSTANCE || '').trim(), token = String(process.env.GREENAPI_TOKEN || '').trim()
+  const number = normalizeNumber(to)
+  if (!idInstance || !token) return { ok: false, error: 'missing_credentials' }
+  if (number.length < 10 || number.length > 15) return { ok: false, error: 'bad_number' }
+  let error = 'network'
+  for (const base of apiBases(idInstance)) {
+    try {
+      const { ok, status } = await postOnce(`${base}/waInstance${encodeURIComponent(idInstance)}/sendMessage/${encodeURIComponent(token)}`, { chatId: `${number}@c.us`, message })
+      if (ok) return { ok: true }
+      error = `http_${status}`
+    } catch (e) {
+      if (e?.name === 'AbortError') return { ok: false, error: 'timeout' }
+      error = 'network'
+    }
+  }
+  return { ok: false, error }
+}
+
 export default sendLeadWhatsApp

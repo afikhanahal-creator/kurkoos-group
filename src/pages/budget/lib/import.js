@@ -1,0 +1,92 @@
+import { canonical } from './categories.js'
+const text = (v) => (v == null ? '' : String(v)).trim()
+const amount = (v) => {
+  if (typeof v === 'number') return v
+  const s = text(v).replace(/[₪,\s‎‏⁦-⁩]/g, '')
+  return /^\d+(\.\d+)?$/.test(s) ? Number(s) : null
+}
+const NAME = /^(קטגוריה|סעיף|סוג עבודה|תיאור|category|work.?type|item)$/i,
+  TOTAL = /^(סה["״']?כ|סך|total)/i,
+  SUM = /^(סכום|תקציב|amount|budget)/i,
+  COST = /^(עלות|מחיר|cost|price)/i,
+  EACH = /ליחידה|ליח|למ["״]ר|unit/i,
+  NOTE = /^(הערות|הערה|notes?)$/i
+
+/* a table made by people -> category and amount. With headers they are used; without, the first text and the first number of the row. */
+export function readItems(rows) {
+  const head = rows.findIndex((r) => r.some((c) => NAME.test(text(c))) && [TOTAL, SUM, COST].some((re) => r.some((c) => re.test(text(c)))))
+  const at = (re) => (head < 0 ? -1 : rows[head].findIndex((c) => re.test(text(c))))
+  /* the total of the row, never the price of one unit; a price only when nothing else is there */
+  const whole = (re) => (head < 0 ? -1 : rows[head].findIndex((c) => re.test(text(c)) && !EACH.test(text(c))))
+  const n = at(NAME),
+    s = [whole(TOTAL), whole(SUM), whole(COST)].find((i) => i >= 0) ?? -1,
+    o = at(NOTE),
+    sums = new Map(),
+    skipped = []
+  for (const r of rows.slice(head + 1)) {
+    const name = head < 0 ? text(r.find((c) => text(c) && amount(c) === null)) : text(r[n]),
+      value = head < 0 ? (r.map(amount).findLast((x) => x !== null) ?? null) : amount(r[s])
+    if (!name || TOTAL.test(name)) continue
+    if (!value || value < 0) {
+      if (value !== 0 && (head < 0 ? r.length > 1 : text(r[s]))) skipped.push(name)
+      continue
+    }
+    const key = canonical(name),
+      had = sums.get(key),
+      notes = o >= 0 ? text(r[o]) : ''
+    sums.set(key, { name: key, amount: Math.round(((had?.amount ?? 0) + value) * 100) / 100, notes: [had?.notes, notes].filter(Boolean).join(', ') })
+  }
+  return { items: [...sums.values()], skipped }
+}
+
+export function parseCsv(src) {
+  const s = src.replace(/^﻿/, ''),
+    first = s.split(/\r?\n/, 1)[0],
+    sep = first.includes('\t') ? '\t' : first.includes(';') && !first.includes(',') ? ';' : ','
+  const out = [[]]
+  let cell = '',
+    quoted = false
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i]
+    if (quoted) {
+      if (c === '"') {
+        if (s[i + 1] === '"') {
+          cell += '"'
+          i++
+        } else quoted = false
+      } else cell += c
+    } else if (c === '"' && !cell) quoted = true
+    else if (c === sep) {
+      out[out.length - 1].push(cell)
+      cell = ''
+    } else if (c === '\n') {
+      out[out.length - 1].push(cell.replace(/\r$/, ''))
+      cell = ''
+      out.push([])
+    } else cell += c
+  }
+  out[out.length - 1].push(cell)
+  return out.filter((r) => r.some((c) => c.trim()))
+}
+
+/* A backup from another installation (this computer -> the cloud) brings its own ids. Categories and suppliers with a name that
+   already exists here are joined to it, so nothing is doubled and no unique name is broken. */
+export function adopt(backup, here) {
+  const out = { ...backup },
+    map = new Map()
+  const join = (theirs, ours) => {
+    const mine = new Map(ours.map((r) => [r.name, r.id]))
+    return theirs?.filter((r) => {
+      const id = mine.get(r.name)
+      if (!id || id === r.id) return true
+      map.set(r.id, id)
+      return false
+    })
+  }
+  out.bud_categories = join(backup.bud_categories, here.bud_categories)
+  out.bud_suppliers = join(backup.bud_suppliers, here.bud_suppliers)
+  const to = (id) => (id ? (map.get(id) ?? id) : id)
+  out.bud_lines = backup.bud_lines?.map((l) => ({ ...l, category_id: to(l.category_id), supplier_id: to(l.supplier_id) }))
+  out.bud_expenses = backup.bud_expenses?.map((e) => ({ ...e, category_id: to(e.category_id), supplier_id: to(e.supplier_id) }))
+  return out
+}

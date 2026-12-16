@@ -106,7 +106,7 @@ python3 $M sheet --dirs out/plates_mt/a2 out/plates_mt/c2 --out /tmp/sheet.jpg -
   body between two frames.
 - **The open/close score is only a rough number for MuseTalk.** `lipsync.py score` correlates mouth opening with
   loudness. MuseTalk shapes each syllable rather than opening wider on loud sound, so a correct shot scores about
-  0.15–0.4. The frame-picking retime scored 0.85+ on the same reel and the owner called it embarrassing. Report the
+  0.15–0.7 ("מס שבח": 11 shots, 0.15–0.68). The frame-picking retime scored 0.85+ on the same reel and the owner called it embarrassing. Report the
   number, but **the delivery gate for MUSE LAB is a clean `qa` plus your own eye** (section 7), not ≥ 0.85.
 - **Look at it.** On the sheet and on the rendered video, check: the mouth closes on ב/מ/פ ("מכרתם", "פטור",
   "בכיס"), opens on the vowels, does not move in pauses, teeth are not smeared, no seam at the jaw, glasses and

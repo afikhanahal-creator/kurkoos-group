@@ -22,7 +22,7 @@ export default function Viewer({ blobUrl, mime, name, doc, onSaved }) {
   const [pages, setPages] = useState(null)
   const [err, setErr] = useState('')
   // the size people chose is kept for the next document (a view setting only, never document data)
-  const [zoom, setZoom] = useState(() => { const v = Number(readPref('fin.view.zoom')); return Number.isInteger(v) && v >= 0 && v < STEPS.length ? v : 2 })
+  const [zoom, setZoom] = useState(() => { const raw = readPref('fin.view.zoom'); const v = raw === null || raw === '' ? NaN : Number(raw); return Number.isInteger(v) && v >= 0 && v < STEPS.length ? v : 2 })
   const [fitPage, setFitPage] = useState(() => readPref('fin.view.fit') === '1')
   useEffect(() => { writePref('fin.view.zoom', String(zoom)); writePref('fin.view.fit', fitPage ? '1' : '0') }, [zoom, fitPage])
   const [width, setWidth] = useState(0)

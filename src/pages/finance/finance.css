@@ -5567,3 +5567,5 @@ button.fin-trend2__col:focus-visible { outline: 2px solid var(--ocean); outline-
   .fin-focus__handle { cursor: default; }
   .fin-focus__grip, .fin-focus__more { display: none; }
 }
+.fin-focus__chev { display: inline-flex; transition: transform 0.18s ease; }
+@media (prefers-reduced-motion: reduce) { .fin-focus__chev { transition: none; } }

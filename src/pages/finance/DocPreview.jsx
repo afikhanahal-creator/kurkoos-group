@@ -12,7 +12,7 @@ const ZOOMS = [0.4, 0.5, 0.6, 0.75, 0.9, 1, 1.25, 1.5, 2, 2.5]
 export function HtmlPreview({ html }) {
   const frame = useRef(null)
   const [fit, setFit] = useState(1)       // the scale at which the email's width fills the frame
-  const [scale, setScale] = useState(() => { try { const v = Number(localStorage.getItem('fin.mail.zoom')); return ZOOMS.includes(v) ? v : null } catch { return null } }) // null: follow the fit
+  const [scale, setScale] = useState(() => { try { const raw = localStorage.getItem('fin.mail.zoom'); const v = raw ? Number(raw) : NaN; return ZOOMS.includes(v) ? v : null } catch { return null } }) // null: follow the fit
   useEffect(() => { try { if (scale === null) localStorage.removeItem('fin.mail.zoom'); else localStorage.setItem('fin.mail.zoom', String(scale)) } catch { /* private mode */ } }, [scale])
   const scaleRef = useRef(null); scaleRef.current = scale
   const [max, setMax] = useState(false)

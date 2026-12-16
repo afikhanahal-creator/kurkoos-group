@@ -682,7 +682,7 @@ export default function DocumentPanel({ doc, onClose, onSaved, onDeleted, onPrev
                 <strong>{money(form.total_amount === '' || form.total_amount == null ? doc.total_amount : form.total_amount, form.currency || doc.currency)}</strong>
                 <small className={form.business_id ? '' : 'is-warn'}>{form.business_id ? nameOf(businesses, form.business_id) : 'חסר שיוך לחברה'}{form.category_id ? ` · ${categories.find((c) => c.id === form.category_id)?.name || ''}` : ''}</small>
               </span>
-              <span className="fin-focus__more">{sheet === 'open' ? 'הסתרת הפרטים' : editable ? 'עריכת הפרטים' : 'הפרטים'} <Icon name="chev" size={14} style={{ transform: `rotate(${sheet === 'open' ? -90 : 90}deg)` }} /></span>
+              <span className="fin-focus__more">{sheet === 'open' ? 'הסתרת הפרטים' : editable ? 'עריכת הפרטים' : 'הפרטים'} <span className="fin-focus__chev" aria-hidden="true" style={{ transform: `rotate(${sheet === 'open' ? 0 : 180}deg)` }}><Icon name="chev" size={14} /></span></span>
             </button>
             {sheet === 'open' && (
               <div className="fin-focus__body">

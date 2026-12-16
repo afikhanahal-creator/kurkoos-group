@@ -3,6 +3,7 @@
 # mouth from the Hebrew voice, syllable by syllable, on the smooth plate (no held frames). CPU: ~5 min per second.
 #   m NAME T0 [PLATE_DIR]   -> out/plates_mt/NAME (same frame count as the plate)
 # The voice slice gets 1 s of silence after it so MuseTalk covers every frame (it stops at the end of the audio).
+# One shot at a time: MuseTalk takes ~7 GB of memory on the CPU (two at once ran out of memory).
 m() { n=$1; t0=$2; src=${3:-out/plates_smooth/$n}; w=out/musetalk/$n
   [ -d out/plates_mt/$n ] && { echo "$n already done"; return; }
   rm -rf $w && mkdir -p $w

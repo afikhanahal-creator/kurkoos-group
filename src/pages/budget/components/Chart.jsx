@@ -8,7 +8,7 @@ const nice = (n) => {
 }
 
 /* Time runs from right to left, like the text and the ruler. One measure, one axis. */
-export function MonthChart({ data, kind, budget, now }) {
+export function MonthChart({ data, kind, budget, now, onPick }) {
   const box = useRef(null),
     [w, setW] = useState(640),
     [at, setAt] = useState(null)
@@ -42,6 +42,8 @@ export function MonthChart({ data, kind, budget, now }) {
           const i = Math.floor((w - ((e.clientX - r.left) / r.width) * w) / step)
           setAt(i >= 0 && i < data.length ? i : null)
         }}
+        style={onPick ? { cursor: 'pointer' } : undefined}
+        onClick={() => at !== null && onPick?.(data[at].month)}
       >
         {[0, 0.5, 1].map((k) => (
           <g key={k}>
@@ -110,6 +112,137 @@ export function MonthChart({ data, kind, budget, now }) {
           <b className="num">{money(value(d))}</b>
         </div>
       )}
+    </div>
+  )
+}
+
+const LINES = [
+  ['actual', 'שולם בפועל', 'var(--teal-2)', ''],
+  ['plan', 'תקציב מתוכנן', 'var(--navy)', '2 5'],
+  ['forecast', 'תחזית', '#b5560b', '8 5'],
+]
+/* what was paid, what was planned for the same day, and where it is going. One measure, one axis */
+export function CurveChart({ rows, original }) {
+  const box = useRef(null),
+    [w, setW] = useState(640),
+    [at, setAt] = useState(null)
+  useEffect(() => {
+    const o = new ResizeObserver(([e]) => setW(Math.max(260, e.contentRect.width)))
+    o.observe(box.current)
+    return () => o.disconnect()
+  }, [])
+  const H = 280,
+    top = 18,
+    bottom = 28,
+    side = 46,
+    step = (w - side) / rows.length,
+    max = nice(Math.max(original || 0, 1, ...rows.flatMap((r) => [r.actual, r.plan, r.forecast].filter((x) => x !== null)))),
+    x = (i) => w - step * (i + 0.5),
+    y = (n) => top + (H - top - bottom) * (1 - Math.max(0, n) / max),
+    every = Math.ceil(54 / step),
+    d = at === null ? null : rows[at],
+    used = LINES.filter(([k]) => rows.some((r) => r[k] !== null))
+  return (
+    <div className="chart" ref={box} onPointerLeave={() => setAt(null)}>
+      <div className="legend small" style={{ marginBottom: 8 }}>
+        {used.map(([k, t, c, dash]) => (
+          <span key={k} className="lkey">
+            <svg width="26" height="8" aria-hidden>
+              <line x1="0" x2="26" y1="4" y2="4" stroke={c} strokeWidth="2.5" strokeDasharray={dash} />
+            </svg>
+            {t}
+          </span>
+        ))}
+      </div>
+      <svg
+        viewBox={`0 0 ${w} ${H}`}
+        role="img"
+        aria-label={`הוצאות מצטברות לאורך זמן: ${rows.filter((r) => r.actual !== null).map((r) => `${monthName(r.month)} ${money(r.actual)}`).join(', ')}`}
+        onPointerMove={(e) => {
+          const r = e.currentTarget.getBoundingClientRect(),
+            i = Math.floor((w - ((e.clientX - r.left) / r.width) * w) / step)
+          setAt(i >= 0 && i < rows.length ? i : null)
+        }}
+      >
+        {[0, 0.5, 1].map((k) => (
+          <g key={k}>
+            <line x1={side} x2={w} y1={y(max * k)} y2={y(max * k)} stroke="var(--line)" />
+            <text x={side - 8} y={y(max * k) + 4} textAnchor="end">
+              {short(max * k)}
+            </text>
+          </g>
+        ))}
+        {used.map(([k, , c, dash]) => {
+          const pts = rows.map((r, i) => (r[k] === null ? null : `${x(i)},${y(r[k])}`)).filter(Boolean)
+          return pts.length === 1 ? (
+            <circle key={k} cx={pts[0].split(',')[0]} cy={pts[0].split(',')[1]} r="4" fill={c} />
+          ) : (
+            <polyline key={k} points={pts.join(' ')} fill="none" stroke={c} strokeWidth="2.5" strokeDasharray={dash} strokeLinejoin="round" />
+          )
+        })}
+        {d && <line x1={x(at)} x2={x(at)} y1={top} y2={y(0)} stroke="var(--line-2)" />}
+        {d && used.map(([k, , c]) => d[k] !== null && <circle key={k} cx={x(at)} cy={y(d[k])} r="5" fill={c} stroke="#fff" strokeWidth="2" />)}
+        {rows.map((r, i) => i % every === 0 && (
+          <text key={r.month} x={x(i)} y={H - 8} textAnchor="middle">
+            {monthName(r.month)}
+          </text>
+        ))}
+      </svg>
+      {d && (
+        <div className="tip" style={{ left: Math.min(w - 110, Math.max(110, x(at))) }}>
+          {monthName(d.month, true)}
+          {used.map(([k, t]) => d[k] !== null && (
+            <div key={k}>
+              {t} <b className="num" style={{ display: 'inline' }}>{money(d[k])}</b>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+const RING = ['#1a7fb0', '#e08a1e', '#6a55c8', '#1fa37a', '#b5562b', '#3f74d6']
+/* the six biggest categories and the rest together */
+export function Donut({ rows, onPick }) {
+  const [at, setAt] = useState(null),
+    list = rows.filter((r) => r.used > 0).sort((a, b) => b.used - a.used),
+    total = list.reduce((s, r) => s + r.used, 0),
+    rest = list.slice(6).reduce((s, r) => s + r.used, 0)
+  const parts = [...list.slice(0, 6).map((r, i) => ({ ...r, color: RING[i] })), ...(rest ? [{ id: '', name: `עוד ${list.length - 6} קטגוריות`, used: rest, color: '#7d8998' }] : [])],
+    round = 2 * Math.PI * 70
+  let start = 0
+  if (!total) return <p className="muted">עוד אין הוצאות.</p>
+  const on = parts.find((p) => p.id === at)
+  return (
+    <div className="ring">
+      <svg viewBox="0 0 180 180" role="img" aria-label={parts.map((p) => `${p.name} ${Math.round((p.used / total) * 100)}%`).join(', ')}>
+        <g transform="rotate(-90 90 90)">
+          {parts.map((p) => {
+            const len = (p.used / total) * round,
+              off = -start
+            start += len
+            return <circle key={p.id} cx="90" cy="90" r="70" fill="none" stroke={p.color} strokeWidth={at === p.id ? 28 : 22} strokeDasharray={`${Math.max(1, len - (parts.length > 1 ? 2 : 0))} ${round}`} strokeDashoffset={off} onPointerEnter={() => setAt(p.id)} onPointerLeave={() => setAt(null)} />
+          })}
+        </g>
+        <text x="90" y="88" textAnchor="middle" style={{ fontSize: 19, fontWeight: 800, fill: 'var(--navy)' }}>
+          {money(on ? on.used : total)}
+        </text>
+        <text x="90" y="108" textAnchor="middle" style={{ direction: 'rtl' }}>
+          {on ? `${Math.round((on.used / total) * 100)}% מההוצאות` : 'סה״כ'}
+        </text>
+      </svg>
+      <ul>
+        {parts.map((p) => (
+          <li key={p.id} onPointerEnter={() => setAt(p.id)} onPointerLeave={() => setAt(null)}>
+            <button disabled={!p.id} onClick={() => onPick(p)}>
+              <i style={{ background: p.color }} />
+              <span className="grow">{p.name}</span>
+              <span className="num">{Math.round((p.used / total) * 100)}%</span>
+            </button>
+          </li>
+        ))}
+      </ul>
     </div>
   )
 }

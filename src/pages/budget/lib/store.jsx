@@ -29,6 +29,9 @@ function withChildren(db, t, ids) {
     of('bud_expenses')
     of('bud_reminders')
     of('bud_shares')
+    of('bud_controls')
+    of('bud_stages')
+    of('bud_baselines')
   }
   if (t === 'bud_units') {
     out.bud_lines = db.bud_lines.filter((l) => gone.has(l.unit_id ?? ''))
@@ -68,7 +71,7 @@ export function StoreProvider({ children }) {
   }, [toasts, host])
   const toast = useCallback((text, o = {}) => {
     const id = ++n.current
-    setToasts((l) => [...l.slice(-2), { id, text, ...o }])
+    setToasts((l) => [...l.slice(-1), { id, text, ...o }])
     setTimeout(() => setToasts((l) => l.filter((t) => t.id !== id)), o.undo ? 10_000 : o.bad ? 8000 : 3500)
   }, [])
   const reload = useCallback(async () => {

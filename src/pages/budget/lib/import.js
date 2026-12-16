@@ -1,3 +1,4 @@
+import { sameSupplier } from './suppliers.js'
 import { canonical } from './categories.js'
 const text = (v) => (v == null ? '' : String(v)).trim()
 const amount = (v) => {
@@ -74,18 +75,20 @@ export function parseCsv(src) {
 export function adopt(backup, here) {
   const out = { ...backup },
     map = new Map()
-  const join = (theirs, ours) => {
+  const join = (theirs, ours, same) => {
     const mine = new Map(ours.map((r) => [r.name, r.id]))
     return theirs?.filter((r) => {
-      const id = mine.get(r.name)
+      const id = mine.get(r.name) ?? (same && !ours.some((x) => x.id === r.id) ? ours.find((x) => (x.fin_supplier_id && x.fin_supplier_id === r.fin_supplier_id) || same(x, r))?.id : undefined)
       if (!id || id === r.id) return true
       map.set(r.id, id)
       return false
     })
   }
   out.bud_categories = join(backup.bud_categories, here.bud_categories)
-  out.bud_suppliers = join(backup.bud_suppliers, here.bud_suppliers)
+  out.bud_suppliers = join(backup.bud_suppliers, here.bud_suppliers, sameSupplier)
   const to = (id) => (id ? (map.get(id) ?? id) : id)
+  out.bud_controls = backup.bud_controls?.map((c) => ({ ...c, category_id: to(c.category_id) }))
+  out.bud_baselines = backup.bud_baselines?.map((b) => ({ ...b, rows: b.rows.map((r) => ({ ...r, category_id: to(r.category_id) })) }))
   out.bud_lines = backup.bud_lines?.map((l) => ({ ...l, category_id: to(l.category_id), supplier_id: to(l.supplier_id) }))
   out.bud_expenses = backup.bud_expenses?.map((e) => ({ ...e, category_id: to(e.category_id), supplier_id: to(e.supplier_id) }))
   return out

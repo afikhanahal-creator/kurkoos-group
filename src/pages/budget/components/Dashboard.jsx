@@ -1,13 +1,14 @@
 import { ArrowDownWideNarrow, Check, MessageCircle, Search, SlidersHorizontal, X } from 'lucide-react'
 import { Link } from '../lib/nav.jsx'
+import { useSearchParams } from 'react-router-dom'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { projectStats, sum } from '../lib/calc.js'
+import { isLive, projectStats, sum } from '../lib/calc.js'
 import { money, monthName, pct, showDate } from '../lib/format.js'
 import { breakdown, byMonth, matches, monthEnd, noFilter, order, payments, periods } from '../lib/insight.js'
 import { paymentText } from '../lib/notify.js'
 import { useStore } from '../lib/store.jsx'
 import { ExpenseForm } from './ExpenseForm.jsx'
-import { Money, parseAmount, Segments } from './Ui.jsx'
+import { Money, parseAmount, Segments, Select } from './Ui.jsx'
 
 /* checked for colour blindness in this order; a category keeps its colour under every filter. Pure red stays out: it means over budget */
 const COLORS = ['#1a7fb0', '#e08a1e', '#6a55c8', '#1fa37a', '#b5562b', '#3f74d6', '#d0568f'],
@@ -59,7 +60,8 @@ function Roll({ n }) {
 
 export function Dashboard({ actions }) {
   const { db, today } = useStore()
-  const [f, setF] = useState(noFilter),
+  const [search] = useSearchParams()
+  const [f, setF] = useState({ ...noFilter, project: search.get('project'), supplier: search.get('supplier') }),
     [sort, setSort] = useState('big'),
     [withVat, setWithVat] = useState(false),
     [q, setQ] = useState(''),
@@ -81,7 +83,7 @@ export function Dashboard({ actions }) {
   const stats = useMemo(() => new Map(projects.map((p) => [p.id, projectStats(db, p, today)])), [db, projects, today])
   const all = useMemo(() => {
     const live = new Set(projects.map((p) => p.id))
-    return payments(db.bud_expenses.filter((e) => live.has(e.project_id)))
+    return payments(db.bud_expenses.filter((e) => live.has(e.project_id) && isLive(e)))
   }, [db.bud_expenses, projects])
   const color = useMemo(() => {
     const m = new Map(
@@ -173,7 +175,7 @@ export function Dashboard({ actions }) {
     <div className="dash">
       <section className="dash__hero">
         <header className="dash__top">
-          <h1>דשבורד</h1>
+          <h1>ניתוח הוצאות</h1>
           <div className="row">{actions}</div>
         </header>
         <div className="dash__sum">
@@ -471,13 +473,7 @@ export function Dashboard({ actions }) {
                 <label className="row sortby">
                   <ArrowDownWideNarrow size={18} aria-hidden />
                   <span className="sr">סדר</span>
-                  <select className="input input--s" value={sort} onChange={(e) => setSort(e.target.value)}>
-                    {SORTS.map(([v, n]) => (
-                      <option key={v} value={v}>
-                        {n}
-                      </option>
-                    ))}
-                  </select>
+                  <Select small className="picker--fit" label="סדר" value={sort} onChange={setSort} options={SORTS} />
                 </label>
               </div>
               <ul className="feed">

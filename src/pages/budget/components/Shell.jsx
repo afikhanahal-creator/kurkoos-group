@@ -1,9 +1,11 @@
-import { Bell, CalendarDays, LayoutDashboard, ListTree, Menu as MenuIcon, Plus, Settings, Users } from 'lucide-react'
+import { Bell, CalendarDays, ChartPie, FileText, LayoutDashboard, ListTree, Menu as MenuIcon, Plus, Settings, TriangleAlert, Users } from 'lucide-react'
 import { useLocation } from 'react-router-dom'
 import { createContext, useContext, useEffect, useState } from 'react'
 import { supabase } from '../../../lib/supabase.js'
 import { Link } from '../lib/nav.jsx'
-import { projectStats } from '../lib/calc.js'
+import { isOpen } from '../lib/calc.js'
+import { control } from '../lib/control.js'
+import { useAlerts } from './Alerts.jsx'
 import { pct } from '../lib/format.js'
 import { StoreProvider, useStore } from '../lib/store.jsx'
 import { ExpenseForm } from './ExpenseForm.jsx'
@@ -11,7 +13,10 @@ import { Dialog } from './Ui.jsx'
 
 const NAV = [
   ['/', 'דשבורד', LayoutDashboard],
+  ['/alerts', 'התראות', TriangleAlert],
   ['/calendar', 'לוח תשלומים', CalendarDays],
+  ['/spending', 'ניתוח הוצאות', ChartPie],
+  ['/reports', 'דוחות', FileText],
   ['/reminders', 'תזכורות', Bell],
   ['/suppliers', 'ספקים', Users],
   ['/categories', 'קטגוריות', ListTree],
@@ -41,9 +46,10 @@ function Frame({ children }) {
   const projects = db.bud_projects.filter((p) => p.status === 'active'),
     here = path.match(/^\/projects\/([^/]+)/)?.[1]
   const live = new Set(projects.map((p) => p.id))
-  const late = db.bud_expenses.filter((e) => e.status === 'pending' && e.due_date && e.due_date < today && live.has(e.project_id)).length
+  const late = db.bud_expenses.filter((e) => isOpen(e) && e.due_date && e.due_date < today && live.has(e.project_id)).length
+  const urgent = useAlerts(projects).filter((a) => a.level === 'bad').length
   const item = ([href, text, Icon]) => (
-    <Link key={href} href={href} className="nav" aria-current={path === href ? 'page' : undefined}>
+    <Link key={href} href={href} className="nav" aria-current={path === href || (href === '/suppliers' && path.startsWith('/suppliers/')) ? 'page' : undefined}>
       <Icon size={20} aria-hidden />
       {text}
       {href === '/calendar' && late > 0 && (
@@ -52,14 +58,20 @@ function Frame({ children }) {
           <span className="sr"> באיחור</span>
         </span>
       )}
+      {href === '/alerts' && urgent > 0 && (
+        <span className="badge badge--red" title="התראות דחופות">
+          {urgent}
+          <span className="sr"> דחופות</span>
+        </span>
+      )}
     </Link>
   )
   const links = projects.map((p) => {
-    const s = projectStats(db, p, today)
+    const s = control(db, p, today)
     return (
       <Link key={p.id} href={`/projects/${p.id}`} className="nav" aria-current={here === p.id ? 'page' : undefined}>
         <span className="clip">{p.name}</span>
-        <span className={`badge${s.health === 'over' ? ' badge--red' : ''}`}>{pct(s.usedPct)}</span>
+        <span className={`badge${s.level === 'over' ? ' badge--red' : ''}`}>{pct(s.usedPct)}</span>
       </Link>
     )
   })
@@ -115,9 +127,9 @@ function Frame({ children }) {
             <Plus size={24} aria-hidden />
             הוצאה
           </button>
-          <Link href="/reminders" aria-current={path === '/reminders' ? 'page' : undefined}>
-            <Bell size={22} aria-hidden />
-            תזכורות
+          <Link href="/alerts" aria-current={path === '/alerts' ? 'page' : undefined}>
+            <TriangleAlert size={22} aria-hidden />
+            התראות
           </Link>
           <button onClick={() => setMore(true)}>
             <MenuIcon size={22} aria-hidden />

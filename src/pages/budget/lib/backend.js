@@ -15,7 +15,7 @@ export function explain(e) {
   if (code === '23505') return 'השם הזה כבר קיים. בחרו שם אחר.'
   if (code === '23503') return 'אי אפשר למחוק: יש רשומות שמשתמשות בזה.'
   if (code === '42501') return 'לחשבון הזה אין הרשאה לשינוי.'
-  if (code === 'PGRST205' || code === '42P01') return 'טבלאות התקציב עוד לא הותקנו ב-Supabase. מנהל המערכת צריך להריץ את supabase/budget.sql.'
+  if (code === 'PGRST205' || code === '42P01' || code === 'PGRST204' || code === '42703') return 'טבלאות התקציב עוד לא עודכנו ב-Supabase. מנהל המערכת צריך להריץ את supabase/budget.sql.'
   if (code === '23514') return 'אחד הערכים לא תקין. בדקו סכומים ותאריכים.'
   return 'השמירה לא הצליחה. בדקו את החיבור ונסו שוב.'
 }
@@ -46,10 +46,11 @@ export async function load() {
   return db
 }
 export async function insert(table, rows) {
-  ok(await supabase.from(table).insert(rows))
+  ok(await supabase.from(table).insert(rows, { defaultToNull: false })) // a field that is not there gets the default of its column
 }
 export async function upsert(table, rows) {
-  for (let i = 0; i < rows.length; i += 500) ok(await supabase.from(table).upsert(rows.slice(i, i + 500)))
+  const ignoreDuplicates = table === 'bud_baselines' // a locked budget is never written over
+  for (let i = 0; i < rows.length; i += 500) ok(await supabase.from(table).upsert(rows.slice(i, i + 500), { defaultToNull: false, ignoreDuplicates }))
 }
 /* only the changed fields go out, so two people editing different things do not erase each other */
 export async function patch(table, ids, change) {
@@ -106,6 +107,12 @@ export async function uploadDoc(file) {
   ok(await supabase.storage.from('budget-docs').upload(name, body, { contentType: body.type || 'application/pdf', cacheControl: '31536000' }))
   return name
 }
+/* the history of a project, newest first */
+export async function history(project, before) {
+  let q = supabase.from('bud_log').select('id,at,actor,table_name,row_id,action,change').eq('project_id', project).order('id', { ascending: false }).limit(60)
+  if (before) q = q.lt('id', before)
+  return ok(await q)
+}
 export async function docLink(path) {
   return ok(await supabase.storage.from('budget-docs').createSignedUrl(path, 300)).signedUrl
 }
@@ -133,5 +140,5 @@ export async function financeDocs() {
   }
 }
 export async function financeSuppliers() {
-  return ok(await supabase.from('fin_suppliers').select('id,name,vat_id').order('name'))
+  return ok(await supabase.from('fin_suppliers').select('id,name,vat_id,vat_number,phone,email').neq('status', 'archived').order('name'))
 }

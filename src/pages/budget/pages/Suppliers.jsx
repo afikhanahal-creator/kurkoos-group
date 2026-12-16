@@ -1,27 +1,29 @@
-import { Merge, Pencil, Phone, Plus, Trash2 } from 'lucide-react'
+import { Merge, Pencil, Phone, Plus, RefreshCw, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useOptions } from '../components/ExpenseForm.jsx'
 import { Inline, useQuick } from '../components/Inline.jsx'
 import { SupplierForm } from '../components/ListForms.jsx'
 import { MergeDialog } from '../components/MergeDialog.jsx'
 import { Empty } from '../components/Ui.jsx'
-import { explain, financeSuppliers } from '../lib/backend.js'
-import { sum } from '../lib/calc.js'
+import { Link } from '../lib/nav.jsx'
+import { SupplierSync } from '../components/SupplierSync.jsx'
+import { isLive, isOpen, sum } from '../lib/calc.js'
 import { money } from '../lib/format.js'
-import { newId, stamp, useStore } from '../lib/store.jsx'
+import { useStore } from '../lib/store.jsx'
 
 export default function Suppliers() {
-  const { db, add, del, confirm, toast } = useStore(),
+  const { db, del, confirm } = useStore(),
     quick = useQuick(),
     options = useOptions(),
     [q, setQ] = useState(''),
     [form, setForm] = useState(null),
-    [merging, setMerging] = useState(null)
+    [merging, setMerging] = useState(null),
+    [syncing, setSyncing] = useState(false)
   const rows = useMemo(
     () =>
       db.bud_suppliers
         .map((s) => {
-          const es = db.bud_expenses.filter((e) => e.supplier_id === s.id)
+          const es = db.bud_expenses.filter((e) => e.supplier_id === s.id && isLive(e))
           return {
             s,
             count: es.length,
@@ -30,7 +32,7 @@ export default function Suppliers() {
             vat: sum(es, (e) => e.vat),
             gross: sum(es, (e) => e.gross),
             pending: sum(
-              es.filter((e) => e.status === 'pending'),
+              es.filter(isOpen),
               (e) => e.gross,
             ),
           }
@@ -39,29 +41,10 @@ export default function Suppliers() {
     [db],
   )
   const t = q.trim(),
-    shown = rows.filter(({ s }) => !t || [s.name, s.phone, s.vat_id, s.notes].some((x) => x.includes(t)))
+    shown = rows.filter(({ s }) => !t || [s.name, s.phone, s.vat_id, s.notes, s.trade].some((x) => x?.includes(t)))
   const erase = async (s, n) => {
     if (!n || (await confirm({ title: `מחיקת ${s.name}`, body: `הספק מופיע ב-${n} רשומות. הן יישארו, בלי שם ספק.`, action: 'מחיקה' })))
       void del('bud_suppliers', [s.id], 'הספק נמחק')
-  }
-  const pull = async () => {
-    try {
-      const names = new Set(db.bud_suppliers.map((s) => s.name)),
-        seen = new Set()
-      const fresh = (await financeSuppliers()).filter((f) => f.name && !names.has(f.name) && !seen.has(f.name) && seen.add(f.name))
-      if (!fresh.length) {
-        toast('אין ספקים חדשים במערכת הכספים, או שאין לכם גישה אליה.')
-        return
-      }
-      if (await confirm({ title: 'ספקים ממערכת הכספים', body: `יתווספו ${fresh.length} ספקים שעוד לא ברשימה.`, action: 'הוספה' }))
-        void add(
-          'bud_suppliers',
-          fresh.map((f) => ({ id: newId(), name: f.name, phone: '', email: '', vat_id: f.vat_id ?? '', notes: '', fin_supplier_id: f.id, created_at: stamp() })),
-          `נוספו ${fresh.length} ספקים`,
-        )
-    } catch (e) {
-      toast(explain(e), { bad: true })
-    }
   }
   return (
     <>
@@ -71,8 +54,9 @@ export default function Suppliers() {
           <p className="muted">{rows.length} ספקים. הסכומים מכל הפרויקטים. לחיצה על שם, טלפון או הערה פותחת עריכה.</p>
         </div>
         <div className="row">
-          <button className="btn" onClick={() => void pull()}>
-            ייבוא ממערכת הכספים
+          <button className="btn" onClick={() => setSyncing(true)}>
+            <RefreshCw size={18} aria-hidden />
+            ייבוא ספקים
           </button>
           <button className="btn btn--main" onClick={() => setForm('new')}>
             <Plus size={18} aria-hidden />
@@ -99,7 +83,7 @@ export default function Suppliers() {
                   <th className="n">לפני מע״מ</th>
                   <th className="n">מע״מ</th>
                   <th className="n">סה״כ</th>
-                  <th className="n">מזה ממתין</th>
+                  <th className="n">עוד לא שולם</th>
                   <th>
                     <span className="sr">פעולות</span>
                   </th>
@@ -110,6 +94,7 @@ export default function Suppliers() {
                   <tr key={s.id}>
                     <td>
                       <Inline kind="text" required className="strong" label="שם הספק" value={s.name} onSave={(name) => void quick('bud_suppliers', s, { name }, 'השם עודכן')} />
+                      {s.trade && <div className="muted small">{s.trade}</div>}
                       {s.notes && (
                         <div>
                           <Inline kind="text" className="muted small" label="הערות" value={s.notes} onSave={(notes) => void quick('bud_suppliers', s, { notes }, 'ההערה עודכנה')} />
@@ -133,8 +118,10 @@ export default function Suppliers() {
                         )}
                       </div>
                     </td>
-                    <td className="n num" data-l="הוצאות">
-                      {count}
+                    <td className="n" data-l="הוצאות">
+                      <Link href={`/suppliers/${s.id}`} className="num" aria-label={`${count} הוצאות של ${s.name}, לכל הפעילות`}>
+                        {count} לפירוט
+                      </Link>
                     </td>
                     <td className="n num end" data-l="לפני מע״מ">
                       {money(net)}
@@ -145,7 +132,7 @@ export default function Suppliers() {
                     <td className="n num strong end" data-l="סה״כ">
                       {money(gross)}
                     </td>
-                    <td className="n num" data-l="מזה ממתין">
+                    <td className="n num" data-l="עוד לא שולם">
                       {money(pending)}
                     </td>
                     <td className="end">
@@ -169,6 +156,7 @@ export default function Suppliers() {
         )}
       </section>
       {form && <SupplierForm supplier={form === 'new' ? undefined : form} onClose={() => setForm(null)} />}
+      {syncing && <SupplierSync onClose={() => setSyncing(false)} />}
       {merging && (
         <MergeDialog
           table="bud_suppliers"

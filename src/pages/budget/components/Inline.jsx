@@ -4,7 +4,7 @@ import { lineTotal, splitVat, vatRateFor } from '../lib/calc.js'
 import { money } from '../lib/format.js'
 import { REMIND_DAYS } from '../lib/notify.js'
 import { newId, stamp, useStore } from '../lib/store.jsx'
-import { parseAmount } from './Ui.jsx'
+import { parseAmount, Picker } from './Ui.jsx'
 
 /* one small change to one row, with a way back */
 export function useQuick() {
@@ -83,42 +83,24 @@ export function Inline(p) {
       /* the field itself is enough */
     }
   }
-  if (p.kind === 'select') {
-    const groups = [...new Set(p.options.map((o) => o.group ?? ''))],
-      item = (o) => (
-        <option key={o.id} value={o.id}>
-          {o.name}
-        </option>
-      )
+  if (p.kind === 'select')
     return (
-      <select
-        className="input input--s inline"
-        autoFocus
-        aria-label={p.label}
-        value={v}
-        onFocus={pop}
-        onKeyDown={(e) => {
-          if (e.key === 'Escape') keys(e)
-        }}
-        onBlur={() => end(false)}
-        onChange={(e) => {
+      <Picker
+        small
+        autoOpen
+        className="inline"
+        label={p.label}
+        value={p.value ?? null}
+        options={p.options}
+        clearable={!!p.none}
+        clearText={p.none}
+        onPick={(id) => {
           back.current = true
-          end(true, e.target.value)
+          end(true, id ?? '')
         }}
-      >
-        {p.none && <option value="">{p.none}</option>}
-        {groups.map((g) =>
-          g ? (
-            <optgroup key={g} label={g}>
-              {p.options.filter((o) => o.group === g).map(item)}
-            </optgroup>
-          ) : (
-            p.options.filter((o) => !o.group).map(item)
-          ),
-        )}
-      </select>
+        onClosed={() => end(false)}
+      />
     )
-  }
   return (
     <span className="inline__box">
       <input
@@ -197,6 +179,9 @@ export function DueDate({ e, show }) {
   )
 }
 
+/* a total that was typed by hand no longer comes from quantity times price */
+export const lineAmount = (l, amount) => ({ amount, ...(l.unit_price != null ? { unit_price: null } : {}) })
+
 /* a category's budget. One plain line is edited in place; one that is built from several lines opens them */
 export function PlanAmount({ project, r, onMany }) {
   const { db, add, del } = useStore(),
@@ -225,11 +210,11 @@ export function PlanAmount({ project, r, onMany }) {
         if (!l)
           void add(
             'bud_lines',
-            [{ id: newId(), project_id: project.id, category_id: r.id, unit_id: null, supplier_id: null, amount: n, planned_date: null, notes: '', created_at: stamp() }],
+            [{ id: newId(), project_id: project.id, category_id: r.id, unit_id: null, supplier_id: null, amount: n, planned_date: null, notes: '', title: '', created_at: stamp() }],
             `התקציב של ${r.name} נשמר`,
           )
         else if (!n && !l.notes) void del('bud_lines', [l.id], `התקציב של ${r.name} הוסר`)
-        else void quick('bud_lines', l, { amount: n }, `התקציב של ${r.name} עודכן`)
+        else void quick('bud_lines', l, lineAmount(l, n), `התקציב של ${r.name} עודכן`)
       }}
     />
   )

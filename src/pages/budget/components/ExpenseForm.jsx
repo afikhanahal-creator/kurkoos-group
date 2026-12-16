@@ -3,10 +3,11 @@ import { FileText, Paperclip } from 'lucide-react'
 import { docLink, explain, uploadDoc } from '../lib/backend.js'
 import { basis, divideExpense, projectStats, splitVat, vatRateFor } from '../lib/calc.js'
 import { OTHER_GROUP } from '../lib/categories.js'
+import { sameSupplier } from '../lib/suppliers.js'
 import { REMIND_DAYS } from '../lib/notify.js'
 import { addMonths, money, moneyExact } from '../lib/format.js'
 import { changed, newId, stamp, useStore } from '../lib/store.jsx'
-import { AmountInput, Dialog, Field, parseAmount, Picker, Segments } from './Ui.jsx'
+import { AmountInput, Dialog, Field, FilePick, parseAmount, Picker, Segments, Select } from './Ui.jsx'
 
 const MODE_KEY = 'kurkoos-budget-vat'
 const lastMode = () => {
@@ -26,13 +27,18 @@ const DAYS = [
 
 /* new lists, created from inside any picker */
 export function useCreate() {
-  const { add } = useStore()
+  const { db, add, toast } = useStore()
   return {
     category: async (name) => {
       const id = newId()
       return (await add('bud_categories', [{ id, name, group_name: OTHER_GROUP, sort: 9000, created_at: stamp() }], `הקטגוריה ״${name}״ נוספה`)) ? id : null
     },
     supplier: async (name) => {
+      const same = db.bud_suppliers.find((s) => sameSupplier(s, { name }))
+      if (same) {
+        toast(`״${same.name}״ כבר ברשימה, ובחרנו אותו`)
+        return same.id
+      }
       const id = newId()
       return (await add('bud_suppliers', [{ id, name, phone: '', email: '', vat_id: '', notes: '', fin_supplier_id: null, created_at: stamp() }], `הספק ״${name}״ נוסף`))
         ? id
@@ -55,24 +61,28 @@ export function useOptions() {
 }
 const groupOrder = (cs, g) => Math.min(...cs.filter((c) => c.group_name === g).map((c) => c.sort))
 
-export function ExpenseForm({ expense: e, projectId, categoryId, onClose }) {
+export function ExpenseForm({ expense: e, projectId, categoryId, supplierId, dueDate, onClose }) {
   const { db, today, add, edit, toast } = useStore(),
     create = useCreate(),
     options = useOptions()
   const active = db.bud_projects.filter((p) => p.status === 'active' || p.id === (e?.project_id ?? projectId))
   const [project, setProject] = useState(e?.project_id ?? projectId ?? (active.length === 1 ? active[0].id : ''))
   const [category, setCategory] = useState(e?.category_id ?? categoryId ?? null),
-    [supplier, setSupplier] = useState(e?.supplier_id ?? null)
+    [supplier, setSupplier] = useState(e?.supplier_id ?? supplierId ?? null)
   const firstMode = e ? (e.vat_rate === 0 ? 'exempt' : 'excl') : lastMode()
   const [mode, setMode] = useState(firstMode),
     [amount, setAmount] = useState(e ? String(e.net) : '')
   const [date, setDate] = useState(e?.date ?? today),
-    [due, setDue] = useState(e?.due_date ?? ''),
-    [paid, setPaid] = useState(e ? e.status === 'paid' : false),
+    [due, setDue] = useState(e?.due_date ?? dueDate ?? ''),
+    [state, setState] = useState(!e ? 'pending' : e.approval === 'cancelled' ? 'cancelled' : e.status === 'paid' ? 'paid' : e.approval === 'waiting' ? 'waiting' : 'pending'),
+    paid = state === 'paid',
     [paidDate, setPaidDate] = useState(e?.paid_date ?? today)
   const [unit, setUnit] = useState(e?.unit_id ?? ''),
     [parts, setParts] = useState(1),
     [notes, setNotes] = useState(e?.notes ?? ''),
+    [invoice, setInvoice] = useState(e?.invoice_no ?? ''),
+    [method, setMethod] = useState(e?.pay_method ?? ''),
+    [line, setLine] = useState(e?.line_id ?? ''),
     [url, setUrl] = useState(e?.doc_url ?? '')
   const [remind, setRemind] = useState(e?.due_date && e.status === 'pending' ? e.wa_remind : true),
     [days, setDays] = useState(e?.wa_remind ? e.remind_days : REMIND_DAYS)
@@ -93,7 +103,9 @@ export function ExpenseForm({ expense: e, projectId, categoryId, onClose }) {
     days: remind && due && !paid && !days.length ? 'בחרו מתי לשלוח' : '',
   }
   const p = db.bud_projects.find((x) => x.id === project),
-    units = db.bud_units.filter((u) => u.project_id === project)
+    units = db.bud_units.filter((u) => u.project_id === project),
+    lines = db.bud_lines.filter((l) => l.project_id === project && l.category_id === category)
+  const twin = invoice.trim() && supplier && db.bud_expenses.find((x) => x.id !== e?.id && x.supplier_id === supplier && x.invoice_no === invoice.trim() && (!e?.split_group || x.split_group !== e.split_group) && x.approval !== 'cancelled')
   /* what this expense does to the category, before it is saved */
   const effect = useMemo(() => {
     if (!p || !category) return null
@@ -128,7 +140,11 @@ export function ExpenseForm({ expense: e, projectId, categoryId, onClose }) {
       doc_url: url.trim(),
       status: paid ? 'paid' : 'pending',
       paid_date: paid ? paidDate || date : null,
-      wa_remind: !paid && remind && !!due,
+      approval: state === 'waiting' ? 'waiting' : state === 'cancelled' ? 'cancelled' : 'approved',
+      invoice_no: invoice.trim(),
+      pay_method: method,
+      line_id: lines.some((l) => l.id === line) ? line : null,
+      wa_remind: !paid && state !== 'cancelled' && remind && !!due,
       remind_days: days.length ? days : [0],
     }
     let done
@@ -168,21 +184,15 @@ export function ExpenseForm({ expense: e, projectId, categoryId, onClose }) {
           <div className="grid2">
             {(!projectId || e) && (
               <Field label="פרויקט" error={err('project')}>
-                <select
-                  className="input"
+                <Select
+                  label="פרויקט"
                   value={project}
                   onChange={(x) => {
-                    setProject(x.target.value)
+                    setProject(x)
                     setUnit('')
                   }}
-                >
-                  <option value="">בחירה</option>
-                  {active.map((x) => (
-                    <option key={x.id} value={x.id}>
-                      {x.name}
-                    </option>
-                  ))}
-                </select>
+                  options={active.map((x) => ({ id: x.id, name: x.name }))}
+                />
               </Field>
             )}
             <div className="field">
@@ -198,6 +208,14 @@ export function ExpenseForm({ expense: e, projectId, categoryId, onClose }) {
               <span>ספק</span>
               <Picker label="ספק" value={supplier} options={options.suppliers} onPick={setSupplier} onCreate={create.supplier} clearable placeholder="לא חובה" />
             </div>
+            {lines.length > 1 && (
+              <Field label="סעיף בתקציב">
+                <Select label="סעיף בתקציב" value={line} onChange={setLine} options={[{ id: '', name: 'כל הקטגוריה' }, ...lines.map((l) => ({ id: l.id, name: l.title || l.notes || 'סעיף', note: money(l.amount) }))]} />
+              </Field>
+            )}
+            <Field label="מספר חשבונית" hint={twin ? `כבר קיימת חשבונית כזו של הספק, בסך ${money(twin.gross)}` : undefined}>
+              <input className="input" value={invoice} placeholder="לא חובה" onChange={(x) => setInvoice(x.target.value)} />
+            </Field>
           </div>
 
           <div className="grid2">
@@ -234,18 +252,20 @@ export function ExpenseForm({ expense: e, projectId, categoryId, onClose }) {
           </div>
 
           <div className="grid2">
-            <Field label="תאריך ההוצאה" error={err('date')}>
+            <Field label="תאריך החשבונית" error={err('date')}>
               <input type="date" className="input" value={date} onChange={(x) => setDate(x.target.value)} />
             </Field>
             <div className="field">
               <span>מצב</span>
               <Segments
                 label="מצב התשלום"
-                value={paid ? 'paid' : 'pending'}
-                onChange={(x) => setPaid(x === 'paid')}
+                value={state}
+                onChange={setState}
                 options={[
-                  ['pending', 'ממתין לתשלום'],
+                  ['waiting', 'לאישור'],
+                  ['pending', 'לתשלום'],
                   ['paid', 'שולם'],
+                  ...(e ? [['cancelled', 'בוטל']] : []),
                 ]}
               />
             </div>
@@ -260,15 +280,17 @@ export function ExpenseForm({ expense: e, projectId, categoryId, onClose }) {
             )}
             {!e && !paid && (
               <Field label="פריסה לתשלומים" hint={parts > 1 && n ? `${parts} תשלומים חודשיים, בערך ${money(v.gross / parts)} כל אחד` : undefined}>
-                <select className="input" value={parts} onChange={(x) => setParts(Number(x.target.value))}>
-                  {[1, 2, 3, 4, 5, 6, 8, 10, 12, 18, 24, 36].map((x) => (
-                    <option key={x} value={x}>
-                      {x === 1 ? 'תשלום אחד' : `${x} תשלומים`}
-                    </option>
-                  ))}
-                </select>
+                <Select label="פריסה לתשלומים" value={parts} onChange={setParts} options={[1, 2, 3, 4, 5, 6, 8, 10, 12, 18, 24, 36].map((x) => [x, x === 1 ? 'תשלום אחד' : `${x} תשלומים`])} />
               </Field>
             )}
+            {units.length > 0 && (
+              <Field label="יחידה">
+                <Select label="יחידה" value={unit} onChange={setUnit} options={[{ id: '', name: 'כל הפרויקט' }, ...units.map((u) => ({ id: u.id, name: u.name }))]} />
+              </Field>
+            )}
+            <Field label="אמצעי תשלום">
+              <Select label="אמצעי תשלום" value={method} onChange={setMethod} options={['', 'העברה בנקאית', 'צ׳ק', 'כרטיס אשראי', 'הוראת קבע', 'מזומן', 'אחר'].map((m) => [m, m || 'לא צוין'])} />
+            </Field>
           </div>
 
           {!paid && (
@@ -276,7 +298,7 @@ export function ExpenseForm({ expense: e, projectId, categoryId, onClose }) {
               <label className="check">
                 <input type="checkbox" checked={remind} onChange={(x) => setRemind(x.target.checked)} /> תזכורת בוואטסאפ עם הסכום, לפני שהכסף יורד
               </label>
-              {remind && !due && <small className="muted">בחרו למעלה מתי יורד הכסף, והתזכורת תישלח לבד.</small>}
+              {remind && !due && <small className="muted">בחרו למעלה מתי יורד הכסף, והתזכורת תישלח לבד. </small>}
               {remind && due && (
                 <div className="row" role="group" aria-label="מתי לשלוח">
                   {DAYS.map(([d, t]) => (
@@ -296,23 +318,13 @@ export function ExpenseForm({ expense: e, projectId, categoryId, onClose }) {
           )}
 
           <div className="grid2">
-            {units.length > 0 && (
-              <Field label="יחידה">
-                <select className="input" value={unit} onChange={(x) => setUnit(x.target.value)}>
-                  <option value="">כל הפרויקט</option>
-                  {units.map((u) => (
-                    <option key={u.id} value={u.id}>
-                      {u.name}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-            )}
             <Field label="הערות" wide>
               <textarea className="input" rows={2} value={notes} onChange={(x) => setNotes(x.target.value)} />
             </Field>
-            <Field label="חשבונית או קבלה" hint={file ? file.name : e?.doc_path ? 'מצורף מסמך. קובץ חדש יחליף אותו.' : 'PDF או תמונה, עד 4MB'}>
-              <input type="file" className="input" accept="application/pdf,image/jpeg,image/png,image/webp" onChange={(x) => setFile(x.target.files?.[0] ?? null)} />
+          </div>
+          <div className="grid2">
+            <Field label="חשבונית או קבלה" hint={e?.doc_path ? 'מצורף מסמך. קובץ חדש יחליף אותו.' : 'PDF או תמונה, עד 4MB'}>
+              <FilePick label="חשבונית או קבלה" accept="application/pdf,image/jpeg,image/png,image/webp" file={file} onPick={setFile} />
             </Field>
             <Field label="או קישור למסמך" error={err('url')}>
               <input type="url" dir="ltr" className="input" placeholder="https://drive.google.com/…" value={url} onChange={(x) => setUrl(x.target.value)} />

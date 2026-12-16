@@ -1,5 +1,6 @@
 import { Bell, Pencil } from 'lucide-react'
 import { useState } from 'react'
+import { isLive } from '../lib/calc.js'
 import { addDays, relativeDay, showDate } from '../lib/format.js'
 import { useStore } from '../lib/store.jsx'
 import { ExpenseForm } from './ExpenseForm.jsx'
@@ -12,8 +13,9 @@ export function Upcoming({ expenses, days = 30, showProject }) {
   const { db, today } = useStore(),
     [editing, setEditing] = useState(null),
     [all, setAll] = useState(false)
-  const list = expenses.filter((e) => e.status === 'pending' && e.due_date && e.due_date <= addDays(today, days)).sort((a, b) => (a.due_date < b.due_date ? -1 : 1))
-  const undated = expenses.filter((e) => e.status === 'pending' && !e.due_date).length
+  const live = expenses.filter(isLive)
+  const list = live.filter((e) => e.status === 'pending' && e.due_date && e.due_date <= addDays(today, days)).sort((a, b) => (a.due_date < b.due_date ? -1 : 1))
+  const undated = live.filter((e) => e.status === 'pending' && !e.due_date).length
   const name = (t, id) => db[t].find((x) => x.id === id)?.name
   return (
     <>

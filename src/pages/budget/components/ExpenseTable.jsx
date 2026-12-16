@@ -1,17 +1,35 @@
-import { ArrowDown, ArrowUp, Bell, Check, Clock, Pencil, Split, Trash2, Undo2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, Ban, Bell, Check, CircleDashed, Clock, Layers, Pencil, Split, Trash2, Undo2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { divideExpense, splitVat, sum } from '../lib/calc.js'
-import { money, moneyExact, relativeDay, showDate } from '../lib/format.js'
+import { useSearchParams } from 'react-router-dom'
+import { divideExpense, isLive, isOpen, isWaiting, splitVat, sum } from '../lib/calc.js'
+import { invoiceParts } from '../lib/control.js'
+import { moneyDate } from '../lib/insight.js'
+import { money, moneyExact, monthName, relativeDay, showDate } from '../lib/format.js'
 import { newId, stamp, useStore } from '../lib/store.jsx'
 import { patch } from '../lib/backend.js'
+import { MergeExpenses, MoveExpenses, PartialPayment, useMany, useUnmerge } from './Actions.jsx'
 import { DocButton, ExpenseForm, useOptions } from './ExpenseForm.jsx'
 import { DueDate, ExpenseAmount, Inline, useQuick, withDate } from './Inline.jsx'
-import { Empty } from './Ui.jsx'
+import { Empty, Select } from './Ui.jsx'
 export function StatusButton({ e }) {
   const { today } = useStore(),
     quick = useQuick(),
     paid = e.status === 'paid',
     late = !paid && e.due_date && e.due_date < today
+  if (!isLive(e))
+    return (
+      <button className="tag tag--idle" title="להחזיר את ההוצאה" onClick={() => void quick('bud_expenses', e, { approval: 'approved' }, 'ההוצאה חזרה')}>
+        <Ban size={15} aria-hidden />
+        בוטל<span className="sr">, לחיצה תחזיר את ההוצאה</span>
+      </button>
+    )
+  if (isWaiting(e))
+    return (
+      <button className="tag tag--idle" title="לאשר לתשלום" onClick={() => void quick('bud_expenses', e, { approval: 'approved' }, 'אושר לתשלום')}>
+        <CircleDashed size={15} aria-hidden />
+        לאישור<span className="sr">, לחיצה תאשר לתשלום</span>
+      </button>
+    )
   return (
     <button
       className={`tag ${paid ? 'tag--paid' : late ? 'tag--over' : 'tag--near'}`}
@@ -33,13 +51,21 @@ export function StatusButton({ e }) {
 }
 
 export function ExpenseTable({ project, expenses, onAdd }) {
-  const { db, today, edit, del, replace, confirm, toast, work } = useStore(),
+  const { db, today, del, replace, confirm, toast, work } = useStore(),
     quick = useQuick(),
     options = useOptions()
+  const [search] = useSearchParams(),
+    from = (k) => search.get(k) ?? ''
+  const many = useMany(),
+    takeApart = useUnmerge(),
+    parts = useMemo(() => invoiceParts(expenses), [expenses])
+  const [act, setAct] = useState(null), // { what: 'merge' | 'move' | 'part', list }
+    [limit, setLimit] = useState(100)
   const [q, setQ] = useState(''),
-    [status, setStatus] = useState('all'),
-    [cat, setCat] = useState(''),
-    [sup, setSup] = useState(''),
+    [status, setStatus] = useState(from('status') || 'all'),
+    [cat, setCat] = useState(from('cat')),
+    [month, setMonth] = useState(from('month')),
+    [sup, setSup] = useState(from('sup')),
     [unit, setUnit] = useState('')
   const [sort, setSort] = useState('date'),
     [up, setUp] = useState(false),
@@ -56,19 +82,33 @@ export function ExpenseTable({ project, expenses, onAdd }) {
     return expenses
       .filter(
         (e) =>
-          (!t || [names.c.get(e.category_id), names.s.get(e.supplier_id ?? ''), e.notes, String(e.net), String(e.gross)].some((x) => x?.includes(t))) &&
+          (!t || [names.c.get(e.category_id), names.s.get(e.supplier_id ?? ''), e.notes, e.invoice_no, String(e.net), String(e.gross)].some((x) => x?.includes(t))) &&
           (!cat || e.category_id === cat) &&
           (!sup || e.supplier_id === sup) &&
           (!unit || e.unit_id === unit) &&
-          (status === 'all' || (status === 'late' ? e.status === 'pending' && !!e.due_date && e.due_date < today : e.status === status)),
+          (!month || moneyDate(e).slice(0, 7) === month) &&
+          (status === 'all'
+            ? isLive(e)
+            : status === 'late'
+              ? isOpen(e) && !!e.due_date && e.due_date < today
+              : status === 'waiting'
+                ? isWaiting(e)
+                : status === 'cancelled'
+                  ? !isLive(e)
+                  : status === 'partial'
+                    ? parts.has(e.split_group)
+                    : status === 'pending'
+                      ? isOpen(e)
+                      : e.status === status && isLive(e)),
       )
       .sort((a, b) => {
         const x = key(a),
           y = key(b)
         return ((x < y ? -1 : x > y ? 1 : 0) || (a.created_at < b.created_at ? -1 : 1)) * (up ? 1 : -1)
       })
-  }, [expenses, q, status, cat, sup, unit, sort, up, names, today])
-  const chosen = shown.filter((e) => picked.has(e.id))
+  }, [expenses, q, status, cat, month, sup, unit, sort, up, names, today, parts])
+  const chosen = shown.filter((e) => picked.has(e.id)),
+    live = shown.filter(isLive)
   const used = new Set(expenses.map((e) => e.category_id)),
     usedSup = new Set(expenses.map((e) => e.supplier_id))
   const split = async (e) => {
@@ -181,44 +221,15 @@ export function ExpenseTable({ project, expenses, onAdd }) {
     <section className="sheet">
       <div className="sheet__head filters">
         <input type="search" className="input" placeholder="חיפוש קטגוריה, ספק, הערה או סכום" aria-label="חיפוש הוצאות" value={q} onChange={(e) => setQ(e.target.value)} />
-        <select className="input" aria-label="מצב" value={status} onChange={(e) => setStatus(e.target.value)}>
-          <option value="all">כל המצבים</option>
-          <option value="paid">שולם</option>
-          <option value="pending">ממתין</option>
-          <option value="late">באיחור</option>
-        </select>
-        <select className="input" aria-label="קטגוריה" value={cat} onChange={(e) => setCat(e.target.value)}>
-          <option value="">כל הקטגוריות</option>
-          {options.categories
-            .filter((c) => used.has(c.id))
-            .map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-        </select>
-        <select className="input" aria-label="ספק" value={sup} onChange={(e) => setSup(e.target.value)}>
-          <option value="">כל הספקים</option>
-          {options.suppliers
-            .filter((s) => usedSup.has(s.id))
-            .map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-        </select>
+        <Select className="picker--fit" label="מצב" value={status} onChange={setStatus} options={[['all', 'כל המצבים'], ['waiting', 'ממתין לאישור'], ['pending', 'מאושר, עוד לא שולם'], ['late', 'באיחור'], ['partial', 'שולם חלקית'], ['paid', 'שולם'], ['cancelled', 'בוטל']]} />
+        <Select className="picker--fit" label="קטגוריה" value={cat} onChange={setCat} options={[{ id: '', name: 'כל הקטגוריות' }, ...options.categories.filter((c) => used.has(c.id))]} />
+        <Select className="picker--fit" label="ספק" value={sup} onChange={setSup} options={[{ id: '', name: 'כל הספקים' }, ...options.suppliers.filter((s) => usedSup.has(s.id))]} />
+        <Select className="picker--fit" label="חודש" value={month} onChange={setMonth} options={[['', 'כל החודשים'], ...[...new Set([...expenses.map((e) => moneyDate(e).slice(0, 7)), ...(month ? [month] : [])])].sort().reverse().map((m) => [m, monthName(m, true)])]} />
         {units.length > 0 && (
-          <select className="input" aria-label="יחידה" value={unit} onChange={(e) => setUnit(e.target.value)}>
-            <option value="">כל היחידות</option>
-            {units.map((u) => (
-              <option key={u.id} value={u.id}>
-                {u.name}
-              </option>
-            ))}
-          </select>
+          <Select className="picker--fit" label="יחידה" value={unit} onChange={setUnit} options={[{ id: '', name: 'כל היחידות' }, ...units.map((u) => ({ id: u.id, name: u.name }))]} />
         )}
       </div>
-      {expenses.length > 0 && <p className="tiphint">לחיצה על כל ערך בטבלה פותחת אותו לעריכה. העיפרון בסוף השורה פותח את כל הפרטים.</p>}
+      {expenses.length > 0 && <p className="tiphint">לחיצה על כל ערך פותחת אותו לעריכה. סמנו כמה שורות כדי למזג אותן, לשייך לקטגוריה אחרת או לסמן ששולמו.</p>}
       {!expenses.length ? (
         <Empty title="עוד אין הוצאות בפרויקט">
           <p>הוסיפו את ההוצאה הראשונה, והמערכת תראה כמה נשאר בכל קטגוריה.</p>
@@ -234,6 +245,7 @@ export function ExpenseTable({ project, expenses, onAdd }) {
               setQ('')
               setStatus('all')
               setCat('')
+              setMonth('')
               setSup('')
               setUnit('')
             }}
@@ -267,9 +279,9 @@ export function ExpenseTable({ project, expenses, onAdd }) {
               </tr>
             </thead>
             <tbody>
-              {shown.map((e) => (
-                <tr key={e.id}>
-                  <td className="hide">
+              {shown.slice(0, limit).map((e) => (
+                <tr key={e.id} className={isLive(e) ? '' : 'is-off'}>
+                  <td className="tick">
                     <input
                       type="checkbox"
                       aria-label={`בחירת ${names.c.get(e.category_id)}, ${money(e.gross)}`}
@@ -301,8 +313,17 @@ export function ExpenseTable({ project, expenses, onAdd }) {
                       value={e.category_id}
                       options={options.categories}
                       show={names.c.get(e.category_id)}
-                      onSave={(id) => void quick('bud_expenses', e, { category_id: id }, 'הקטגוריה עודכנה')}
+                      onSave={(id) => void quick('bud_expenses', e, { category_id: id, line_id: null }, 'הקטגוריה עודכנה')}
                     />
+                    {(e.invoice_no || e.line_id) && (
+                      <div className="muted small">{[e.line_id && db.bud_lines.find((l) => l.id === e.line_id)?.title, e.invoice_no && `חשבונית ${e.invoice_no}`].filter(Boolean).join(', ')}</div>
+                    )}
+                    {e.merged_from?.length > 0 && <div className="muted small">מוזג מ-{e.merged_from.length} הוצאות</div>}
+                    {parts.has(e.split_group) && (
+                      <div className="muted small">
+                        שולם חלקית: נשארו {money(parts.get(e.split_group).left)} מתוך {money(parts.get(e.split_group).total)}
+                      </div>
+                    )}
                     {e.unit_id && <div className="muted small">{names.u.get(e.unit_id)?.name}</div>}
                     {e.notes && (
                       <div>
@@ -342,6 +363,16 @@ export function ExpenseTable({ project, expenses, onAdd }) {
                   <td className="end" style={{ order: 8 }}>
                     <div className="row row--end" style={{ flexWrap: 'nowrap', gap: 0 }}>
                       <DocButton e={e} />
+                      {e.merged_from?.length > 0 && (
+                        <button className="icon" onClick={() => void takeApart(e)} aria-label="פירוק המיזוג" title="פירוק המיזוג">
+                          <Layers size={18} />
+                        </button>
+                      )}
+                      {isOpen(e) && e.gross > 0 && (
+                        <button className="icon" onClick={() => setAct({ what: 'part', list: [e] })} aria-label="תשלום חלקי" title="תשלום חלקי">
+                          <CircleDashed size={18} />
+                        </button>
+                      )}
                       {e.split_group ? (
                         <button className="icon" onClick={() => void join(e)} aria-label="איחוד בחזרה להוצאה אחת" title="איחוד בחזרה">
                           <Undo2 size={18} />
@@ -369,39 +400,54 @@ export function ExpenseTable({ project, expenses, onAdd }) {
               <tr>
                 <td className="hide" />
                 <td className="full" colSpan={3}>
-                  {shown.length === expenses.length ? 'סה״כ' : 'סה״כ בסינון'}, {shown.length} הוצאות
+                  {shown.length === expenses.length ? 'סה״כ' : 'סה״כ בסינון'}, {live.length} הוצאות
                 </td>
                 <td className="n num" data-l="לפני מע״מ">
-                  {money(sum(shown, (e) => e.net))}
+                  {money(sum(live, (e) => e.net))}
                 </td>
                 <td className="n num" data-l="מע״מ">
-                  {money(sum(shown, (e) => e.vat))}
+                  {money(sum(live, (e) => e.vat))}
                 </td>
                 <td className="n num" data-l="סה״כ">
-                  {money(sum(shown, (e) => e.gross))}
+                  {money(sum(live, (e) => e.gross))}
                 </td>
                 <td className="hide" colSpan={2} />
               </tr>
             </tfoot>
           </table>
+          {shown.length > limit && (
+            <p className="sheet__body" style={{ paddingTop: 16 }}>
+              <button className="btn" onClick={() => setLimit(limit + 300)}>
+                הצגת עוד ({shown.length - limit})
+              </button>
+            </p>
+          )}
         </div>
       )}
       {chosen.length > 0 && (
         <div className="bulk">
           <span>
-            {chosen.length} נבחרו, <span className="num">{money(sum(chosen, (e) => e.net))}</span> לפני מע״מ, <span className="num">{money(sum(chosen, (e) => e.gross))}</span> כולל
+            {chosen.length} נבחרו, <span className="num">{money(sum(chosen.filter(isLive), (e) => e.net))}</span> לפני מע״מ
           </span>
           <span className="grow" />
-          {chosen.some((e) => e.status === 'pending') && (
+          {chosen.length > 1 && (
+            <button className="btn btn--light btn--s" onClick={() => setAct({ what: 'merge', list: chosen })}>
+              מיזוג להוצאה אחת
+            </button>
+          )}
+          <button className="btn btn--light btn--s" onClick={() => setAct({ what: 'move', list: chosen })}>
+            שיוך לקטגוריה
+          </button>
+          {chosen.some(isWaiting) && (
+            <button className="btn btn--light btn--s" onClick={() => void many('bud_expenses', chosen.filter(isWaiting), { approval: 'approved' }, 'אושרו לתשלום').then((ok) => ok && setPicked(new Set()))}>
+              אישור לתשלום
+            </button>
+          )}
+          {chosen.some(isOpen) && (
             <button
               className="btn btn--light btn--s"
               onClick={() => {
-                void edit(
-                  'bud_expenses',
-                  chosen.filter((e) => e.status === 'pending').map((e) => e.id),
-                  { status: 'paid', paid_date: today },
-                  'סומנו כשולמו',
-                )
+                void many('bud_expenses', chosen.filter(isOpen), { status: 'paid', paid_date: today }, 'סומנו כשולמו')
                 setPicked(new Set())
               }}
             >
@@ -418,6 +464,29 @@ export function ExpenseTable({ project, expenses, onAdd }) {
           </button>
         </div>
       )}
+      {act?.what === 'merge' && (
+        <MergeExpenses
+          project={project}
+          list={act.list}
+          onClose={() => setAct(null)}
+          onDone={() => {
+            setAct(null)
+            setPicked(new Set())
+          }}
+        />
+      )}
+      {act?.what === 'move' && (
+        <MoveExpenses
+          project={project}
+          list={act.list}
+          onClose={() => setAct(null)}
+          onDone={() => {
+            setAct(null)
+            setPicked(new Set())
+          }}
+        />
+      )}
+      {act?.what === 'part' && <PartialPayment e={act.list[0]} onClose={() => setAct(null)} />}
       {editing && <ExpenseForm key={editing.id} expense={editing} onClose={() => setEditing(null)} />}
     </section>
   )

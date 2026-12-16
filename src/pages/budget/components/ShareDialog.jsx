@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { sha256 } from '../lib/backend.js'
 import { money, pct, showDate } from '../lib/format.js'
 import { newId, stamp, useStore } from '../lib/store.jsx'
-import { Dialog, Field } from './Ui.jsx'
+import { Dialog, Field, Select } from './Ui.jsx'
 
 const secret = () =>
   btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))))
@@ -87,12 +87,7 @@ export function ShareDialog({ project: p, stats: s, onClose }) {
               <input className="input" placeholder="למשל שותף, בנק" value={label} onChange={(e) => setLabel(e.target.value)} />
             </Field>
             <Field label="בתוקף">
-              <select className="input" value={days} onChange={(e) => setDays(Number(e.target.value))}>
-                <option value={7}>שבוע</option>
-                <option value={30}>חודש</option>
-                <option value={90}>3 חודשים</option>
-                <option value={365}>שנה</option>
-              </select>
+              <Select label="בתוקף" value={days} onChange={setDays} options={[[7, 'שבוע'], [30, 'חודש'], [90, '3 חודשים'], [365, 'שנה']]} />
             </Field>
           </div>
           <label className="check">

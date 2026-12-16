@@ -1,17 +1,19 @@
 import { useState } from 'react'
 import { OTHER_GROUP } from '../lib/categories.js'
 import { addDays } from '../lib/format.js'
+import { sameSupplier } from '../lib/suppliers.js'
 import { changed, newId, stamp, useStore } from '../lib/store.jsx'
-import { Dialog, Field } from './Ui.jsx'
+import { Dialog, Field, Select } from './Ui.jsx'
 
 export function SupplierForm({ supplier: s, onClose }) {
-  const { add, edit } = useStore(),
-    [v, setV] = useState({ name: s?.name ?? '', phone: s?.phone ?? '', email: s?.email ?? '', vat_id: s?.vat_id ?? '', notes: s?.notes ?? '' }),
+  const { db, add, edit } = useStore(),
+    [v, setV] = useState({ name: s?.name ?? '', phone: s?.phone ?? '', email: s?.email ?? '', vat_id: s?.vat_id ?? '', trade: s?.trade ?? '', notes: s?.notes ?? '' }),
     [tried, setTried] = useState(false)
+  const twin = db.bud_suppliers.find((x) => x.id !== s?.id && sameSupplier(x, v))
   const submit = async (e) => {
     e.preventDefault()
     setTried(true)
-    if (!v.name.trim()) return
+    if (!v.name.trim() || twin) return
     const row = Object.fromEntries(Object.entries(v).map(([k, x]) => [k, x.trim()]))
     if (
       s
@@ -26,7 +28,7 @@ export function SupplierForm({ supplier: s, onClose }) {
       <form onSubmit={submit} noValidate>
         <div className="dialog__body">
           <div className="grid2">
-            <Field label="שם" error={tried && !v.name.trim() ? 'תנו שם לספק' : ''}>
+            <Field label="שם" error={tried && !v.name.trim() ? 'תנו שם לספק' : twin ? `הספק ״${twin.name}״ כבר ברשימה` : ''}>
               <input autoFocus {...f('name')} />
             </Field>
             <Field label="טלפון">
@@ -38,6 +40,14 @@ export function SupplierForm({ supplier: s, onClose }) {
             <Field label="ח״פ או עוסק מורשה">
               <input inputMode="numeric" dir="ltr" {...f('vat_id')} />
             </Field>
+            <Field label="תחום פעילות">
+              <input list="trades" placeholder="למשל: חשמל" {...f('trade')} />
+            </Field>
+            <datalist id="trades">
+              {[...new Set(db.bud_suppliers.map((x) => x.trade).filter(Boolean))].map((t) => (
+                <option key={t} value={t} />
+              ))}
+            </datalist>
             <Field label="הערות" wide>
               <textarea {...f('notes')} />
             </Field>
@@ -131,14 +141,7 @@ export function ReminderForm({ reminder: r, onClose }) {
               <input type="date" className="input" value={date} onChange={(e) => setDate(e.target.value)} />
             </Field>
             <Field label="פרויקט">
-              <select className="input" value={project} onChange={(e) => setProject(e.target.value)}>
-                <option value="">כללי</option>
-                {db.bud_projects.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
+              <Select label="פרויקט" value={project} onChange={setProject} options={[{ id: '', name: 'כללי' }, ...db.bud_projects.map((p) => ({ id: p.id, name: p.name }))]} />
             </Field>
             <label className="check wide">
               <input type="checkbox" checked={wa} onChange={(e) => setWa(e.target.checked)} /> לשלוח גם בוואטסאפ

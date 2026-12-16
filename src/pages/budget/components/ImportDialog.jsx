@@ -7,7 +7,7 @@ import { money } from '../lib/format.js'
 import { parseCsv, readItems } from '../lib/import.js'
 import { newId, stamp, useStore } from '../lib/store.jsx'
 import { useOptions } from './ExpenseForm.jsx'
-import { Dialog, Segments } from './Ui.jsx'
+import { Dialog, Field, FilePick, Segments } from './Ui.jsx'
 
 export function ImportDialog({ project, onClose }) {
   const { db, add, work, toast } = useStore(),
@@ -16,7 +16,8 @@ export function ImportDialog({ project, onClose }) {
     [skipped, setSkipped] = useState([]),
     [problem, setProblem] = useState(''),
     [mode, setMode] = useState('replace'),
-    [busy, setBusy] = useState(false)
+    [busy, setBusy] = useState(false),
+    [file, setFile] = useState(null)
   const old = db.bud_lines.filter((l) => l.project_id === project.id),
     known = new Map(db.bud_categories.map((c) => [c.name, c.id]))
   const read = async (f) => {
@@ -96,10 +97,17 @@ export function ImportDialog({ project, onClose }) {
           </button>
           .
         </p>
-        <label className="field">
-          <span>קובץ</span>
-          <input type="file" className="input" accept=".xlsx,.csv" onChange={(e) => void read(e.target.files?.[0])} />
-        </label>
+        <Field label="קובץ">
+          <FilePick
+            label="קובץ אקסל"
+            accept=".xlsx,.csv"
+            file={file}
+            onPick={(f) => {
+              setFile(f)
+              void read(f)
+            }}
+          />
+        </Field>
         {problem && (
           <p className="red" role="alert">
             {problem}

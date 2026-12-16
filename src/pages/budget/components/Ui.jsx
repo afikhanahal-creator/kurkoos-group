@@ -1,5 +1,5 @@
-import { AlertTriangle, Check, ChevronDown, CircleDashed, Plus, TrendingUp, X } from 'lucide-react'
-import { useEffect, useId, useRef, useState } from 'react'
+import { AlertTriangle, Check, ChevronDown, CircleDashed, FileText, Plus, Search, TrendingUp, Upload, X } from 'lucide-react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { money, pct } from '../lib/format.js'
 
 export const Money = ({ n, sign }) => <span className={`num${sign && n < -0.5 ? ' red' : ''}`}>{money(n)}</span>
@@ -39,8 +39,9 @@ export function Dialog({ title, onClose, wide, children }) {
 }
 
 export function Field({ label, hint, error, wide, children }) {
+  const Box = [Picker, Select, FilePick, Segments].includes(children?.type) ? 'div' : 'label' // a label would press the button inside it again
   return (
-    <label className={`field${wide ? ' wide' : ''}`}>
+    <Box className={`field${wide ? ' wide' : ''}`}>
       <span>{label}</span>
       {children}
       {error ? (
@@ -50,7 +51,7 @@ export function Field({ label, hint, error, wide, children }) {
       ) : hint ? (
         <small>{hint}</small>
       ) : null}
-    </label>
+    </Box>
   )
 }
 
@@ -67,35 +68,69 @@ export function Segments({ label, value, options, onChange }) {
     </div>
   )
 }
-export function Picker({ label, value, options, onPick, onCreate, placeholder = 'בחירה', clearable }) {
-  const [open, setOpen] = useState(false),
+/* One dropdown for the whole system: a search box when the list is long, keys, groups and notes.
+   It opens above everything (also inside a dialog), turns upwards when there is no room, and is a sheet at the bottom on a phone. */
+export function Picker({ label, value, options, onPick, onCreate, placeholder = 'בחירה', clearable, clearText = 'ללא', small, autoOpen, onClosed, className = '' }) {
+  const [open, setOpen] = useState(!!autoOpen),
     [q, setQ] = useState(''),
     [at, setAt] = useState(0),
-    [busy, setBusy] = useState(false)
+    [busy, setBusy] = useState(false),
+    [place, setPlace] = useState(null)
   const box = useRef(null),
     btn = useRef(null),
+    pop = useRef(null),
+    list = useRef(null),
     id = useId()
+  const search = !!onCreate || options.length > 8
   const text = q.trim(),
     hits = options.filter((o) => !text || o.name.includes(text) || o.group?.includes(text))
   const canCreate = !!onCreate && !!text && !options.some((o) => o.name === text)
   const none = !!clearable && !!value && !text ? 1 : 0 // the first option is then "nothing"
   const total = none + hits.length + (canCreate ? 1 : 0),
     chosen = options.find((o) => o.id === value)
-  useEffect(() => {
-    if (!open) return
-    const out = (e) => {
-      if (!box.current?.contains(e.target)) setOpen(false)
-    }
-    document.addEventListener('pointerdown', out)
-    return () => document.removeEventListener('pointerdown', out)
-  }, [open])
-  useEffect(() => {
-    document.getElementById(`${id}-${at}`)?.scrollIntoView({ block: 'nearest' })
-  }, [at, id, open])
-  const close = () => {
+  const shut = () => {
     setOpen(false)
     setQ('')
-    setAt(0)
+    onClosed?.()
+  }
+  const toggle = () => {
+    if (open) return shut()
+    setAt(Math.max(0, options.findIndex((o) => o.id === value)) + (clearable && value ? 1 : 0))
+    setOpen(true)
+  }
+  useLayoutEffect(() => {
+    if (!open) return
+    const p = pop.current
+    if (p.showPopover && !p.matches(':popover-open')) p.showPopover()
+    const put = () => {
+      if (innerWidth <= 820) return setPlace({ sheet: true })
+      const r = btn.current.getBoundingClientRect(),
+        below = innerHeight - r.bottom - 14,
+        above = r.top - 14,
+        up = below < 280 && above > below,
+        width = Math.min(Math.max(r.width, 270), innerWidth - 24)
+      setPlace({ width, left: Math.min(Math.max(12, r.right - width), innerWidth - width - 12), maxHeight: Math.min(400, up ? above : below), ...(up ? { bottom: innerHeight - r.top + 6 } : { top: r.bottom + 6 }) })
+    }
+    put()
+    ;(p.querySelector('input') ?? list.current)?.focus({ preventScroll: true })
+    const out = (e) => {
+      if (!box.current?.contains(e.target)) shut()
+    }
+    const moved = (e) => !p.contains(e.target) && put()
+    document.addEventListener('pointerdown', out)
+    addEventListener('resize', put)
+    addEventListener('scroll', moved, true)
+    return () => {
+      document.removeEventListener('pointerdown', out)
+      removeEventListener('resize', put)
+      removeEventListener('scroll', moved, true)
+    }
+  }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (open) document.getElementById(`${id}-${at}`)?.scrollIntoView({ block: 'nearest' })
+  }, [at, id, open, place])
+  const close = () => {
+    shut()
     btn.current?.focus()
   }
   const pick = async (x) => {
@@ -119,59 +154,73 @@ export function Picker({ label, value, options, onPick, onCreate, placeholder = 
       close()
     }
   }
+  const keys = (e) => {
+    const go = { ArrowDown: Math.min(total - 1, at + 1), ArrowUp: Math.max(0, at - 1), ...(search ? {} : { Home: 0, End: total - 1 }) }[e.key]
+    if (go !== undefined) {
+      e.preventDefault()
+      setAt(go)
+    } else if (e.key === 'Enter' || (!search && e.key === ' ')) {
+      e.preventDefault()
+      if (total) void pick(at)
+    } else if (e.key === 'Escape') {
+      e.preventDefault()
+      e.stopPropagation()
+      close()
+    } else if (e.key === 'Tab') shut()
+  }
   let group = ''
   return (
-    <div className="picker" ref={box}>
+    <div className={`picker${small ? ' picker--s' : ''}${className ? ` ${className}` : ''}`} ref={box}>
       <button
         ref={btn}
         type="button"
         className="picker__btn"
-        data-empty={chosen ? undefined : ''}
+        data-empty={chosen && chosen.id !== '' ? undefined : ''}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-label={`${label}: ${chosen?.name ?? placeholder}`}
-        onClick={() => setOpen(!open)}
+        onClick={toggle}
+        onKeyDown={(e) => {
+          if (!open && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+            e.preventDefault()
+            toggle()
+          }
+        }}
       >
         <span className="clip">{chosen?.name ?? placeholder}</span>
         <ChevronDown size={18} aria-hidden />
       </button>
       {open && (
-        <div className="picker__pop">
-          <input
-            className="input"
-            autoFocus
-            role="combobox"
-            aria-expanded
-            aria-controls={id}
-            aria-activedescendant={total ? `${id}-${at}` : undefined}
-            aria-label={`חיפוש ${label}`}
-            placeholder={onCreate ? 'חיפוש, או שם חדש' : 'חיפוש'}
-            value={q}
-            onChange={(e) => {
-              setQ(e.target.value)
-              setAt(0)
-            }}
-            onKeyDown={(e) => {
-              if (e.key === 'ArrowDown') {
-                e.preventDefault()
-                setAt(Math.min(total - 1, at + 1))
-              } else if (e.key === 'ArrowUp') {
-                e.preventDefault()
-                setAt(Math.max(0, at - 1))
-              } else if (e.key === 'Enter') {
-                e.preventDefault()
-                if (total) void pick(at)
-              } else if (e.key === 'Escape') {
-                e.preventDefault()
-                e.stopPropagation()
-                close()
-              } else if (e.key === 'Tab') setOpen(false)
-            }}
-          />
-          <div className="picker__list" role="listbox" id={id} aria-label={label}>
+        <div ref={pop} popover="manual" className={`picker__pop${place?.sheet ? ' picker__pop--sheet' : ''}`} style={place && !place.sheet ? place : undefined}>
+          <div className="picker__head">
+            <b>{label}</b>
+            <button type="button" className="icon" aria-label="סגירה" onClick={close}>
+              <X size={20} />
+            </button>
+          </div>
+          {search && (
+            <div className="picker__search">
+              <Search size={17} aria-hidden />
+              <input
+                role="combobox"
+                aria-expanded
+                aria-controls={id}
+                aria-activedescendant={total ? `${id}-${at}` : undefined}
+                aria-label={`חיפוש ${label}`}
+                placeholder={onCreate ? 'חיפוש, או שם חדש' : 'חיפוש'}
+                value={q}
+                onChange={(e) => {
+                  setQ(e.target.value)
+                  setAt(0)
+                }}
+                onKeyDown={keys}
+              />
+            </div>
+          )}
+          <div className="picker__list" role="listbox" id={id} ref={list} aria-label={label} tabIndex={-1} aria-activedescendant={!search && total ? `${id}-${at}` : undefined} onKeyDown={search ? undefined : keys}>
             {none > 0 && (
-              <div id={`${id}-0`} role="option" aria-selected={at === 0} className="picker__o muted" onPointerMove={() => setAt(0)} onClick={() => void pick(0)}>
-                ללא
+              <div id={`${id}-0`} role="option" aria-selected={false} data-at={at === 0 || undefined} className="picker__o muted" onPointerMove={() => setAt(0)} onClick={() => void pick(0)}>
+                {clearText}
               </div>
             )}
             {hits.map((o, k) => {
@@ -180,22 +229,16 @@ export function Picker({ label, value, options, onPick, onCreate, placeholder = 
               return (
                 <div key={o.id}>
                   {head && <div className="picker__g">{head}</div>}
-                  <div id={`${id}-${i}`} role="option" aria-selected={i === at} className="picker__o" onPointerMove={() => setAt(i)} onClick={() => void pick(i)}>
-                    <span>{o.name}</span>
-                    {o.id === value ? <Check size={18} aria-label="נבחר" /> : o.note ? <span className="muted small num">{o.note}</span> : null}
+                  <div id={`${id}-${i}`} role="option" aria-selected={o.id === value} data-at={i === at || undefined} className="picker__o" onPointerMove={() => setAt(i)} onClick={() => void pick(i)}>
+                    <span className="picker__name">{o.name}</span>
+                    {o.note && <span className="muted small num">{o.note}</span>}
+                    {o.id === value && <Check size={18} aria-hidden />}
                   </div>
                 </div>
               )
             })}
             {canCreate && (
-              <div
-                id={`${id}-${total - 1}`}
-                role="option"
-                aria-selected={at === total - 1}
-                className="picker__o picker__o--new"
-                onPointerMove={() => setAt(total - 1)}
-                onClick={() => void pick(total - 1)}
-              >
+              <div id={`${id}-${total - 1}`} role="option" aria-selected={false} data-at={at === total - 1 || undefined} className="picker__o picker__o--new" onPointerMove={() => setAt(total - 1)} onClick={() => void pick(total - 1)}>
                 <span>
                   <Plus size={16} aria-hidden /> הוספת ״{text}״
                 </span>
@@ -204,6 +247,51 @@ export function Picker({ label, value, options, onPick, onCreate, placeholder = 
             {!total && <div className="picker__g">{onCreate ? 'אין תוצאות. הקלידו שם כדי להוסיף.' : 'אין תוצאות'}</div>}
           </div>
         </div>
+      )}
+    </div>
+  )
+}
+/* a closed list: [[value, name]] or [{ id, name, group, note }] */
+export const Select = ({ value, onChange, options, ...rest }) => <Picker {...rest} value={value} onPick={onChange} options={options.map((o) => (Array.isArray(o) ? { id: o[0], name: o[1] } : o))} />
+
+/* choosing a file: press it, or drop the file on it */
+export function FilePick({ label, accept, file, text = 'בחירת קובץ או גרירה לכאן', onPick }) {
+  const [over, setOver] = useState(false),
+    input = useRef(null)
+  return (
+    <div
+      className={`filepick${over ? ' is-over' : ''}${file ? ' has-file' : ''}`}
+      onDragOver={(e) => {
+        e.preventDefault()
+        setOver(true)
+      }}
+      onDragLeave={() => setOver(false)}
+      onDrop={(e) => {
+        e.preventDefault()
+        setOver(false)
+        const f = e.dataTransfer.files?.[0]
+        if (f) onPick(f)
+      }}
+    >
+      <label>
+        {file ? <FileText size={20} aria-hidden /> : <Upload size={20} aria-hidden />}
+        <span className="clip">{file?.name ?? text}</span>
+        <input
+          ref={input}
+          type="file"
+          className="sr"
+          aria-label={label}
+          accept={accept}
+          onChange={(e) => {
+            if (e.target.files?.[0]) onPick(e.target.files[0])
+            e.target.value = ''
+          }}
+        />
+      </label>
+      {file && (
+        <button type="button" className="icon" aria-label="הסרת הקובץ" onClick={() => onPick(null)}>
+          <X size={18} />
+        </button>
       )}
     </div>
   )

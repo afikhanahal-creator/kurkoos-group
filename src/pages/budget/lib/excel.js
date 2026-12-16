@@ -1,6 +1,6 @@
 import { buildStyledXlsx, colName } from '../../finance/xlsxPro.js'
 import { XLSX_MIME } from '../../finance/xlsx.js'
-import { lineTotal, projectStats } from './calc.js'
+import { isWaiting, lineTotal, projectStats } from './calc.js'
 import { readXlsx } from './readXlsx.js'
 
 const NAVY = '#07293A',
@@ -115,6 +115,7 @@ export function projectSheets(db, projects, today) {
     [
       { h: 'פרויקט', w: 24 },
       { h: 'קטגוריה', w: 30 },
+      { h: 'סעיף', w: 26 },
       { h: 'יחידה', w: 20 },
       { h: 'סכום ליחידה', w: 18, f: SHEKEL },
       { h: 'כמות', w: 8 },
@@ -130,16 +131,17 @@ export function projectSheets(db, projects, today) {
         return [
           p.name,
           cat.get(l.category_id) ?? '',
+          l.title ?? '',
           u?.name ?? 'כל הפרויקט',
           l.amount,
           u?.quantity ?? 1,
-          { f: `D${i + 2}*E${i + 2}`, v: lineTotal(l, unit) },
+          { f: `E${i + 2}*F${i + 2}`, v: lineTotal(l, unit) },
           sup.get(l.supplier_id ?? '') ?? '',
           l.planned_date,
           l.notes,
         ]
       }),
-    [5],
+    [6],
   )
   const expenses = all.flatMap(({ p, s }) => [...s.expenses].sort((a, b) => (a.date < b.date ? -1 : 1)).map((e) => ({ p, e })))
   const spent = table(
@@ -153,7 +155,9 @@ export function projectSheets(db, projects, today) {
       { h: 'לפני מע״מ', w: 17, f: SHEKEL },
       { h: 'מע״מ', w: 15, f: SHEKEL },
       { h: 'סה״כ', w: 17, f: SHEKEL },
-      { h: 'מצב', w: 10 },
+      { h: 'מצב', w: 14 },
+      { h: 'מספר חשבונית', w: 16 },
+      { h: 'אמצעי תשלום', w: 15 },
       { h: 'מועד תשלום', w: 13, f: DATE },
       { h: 'שולם בתאריך', w: 13, f: DATE },
       { h: 'הערות', w: 40 },
@@ -168,7 +172,9 @@ export function projectSheets(db, projects, today) {
       e.net,
       e.vat,
       { f: `F${i + 2}+G${i + 2}`, v: e.gross },
-      e.status === 'paid' ? 'שולם' : 'ממתין',
+      e.status === 'paid' ? 'שולם' : isWaiting(e) ? 'ממתין לאישור' : 'לתשלום',
+      e.invoice_no ?? '',
+      e.pay_method ?? '',
       e.due_date,
       e.paid_date,
       e.notes,
@@ -176,7 +182,7 @@ export function projectSheets(db, projects, today) {
     ]),
     [5, 6, 7],
   )
-  const next = expenses.filter(({ e }) => e.status === 'pending').sort((a, b) => ((a.e.due_date ?? '9') < (b.e.due_date ?? '9') ? -1 : 1))
+  const next = expenses.filter(({ e }) => e.status === 'pending' && !isWaiting(e)).sort((a, b) => ((a.e.due_date ?? '9') < (b.e.due_date ?? '9') ? -1 : 1))
   const waiting = table(
     'תשלומים ממתינים',
     [
@@ -207,6 +213,18 @@ const save = (sheets, name) => saveFile(buildStyledXlsx(sheets, { title: 'ניה
 
 export async function downloadProjects(db, projects, today) {
   save(projectSheets(db, projects, today), `תקציב ${projects.length === 1 ? projects[0].name : 'כל הפרויקטים'} ${today}.xlsx`)
+}
+/* a report screen as a workbook: one sheet for each of its tables */
+export async function downloadReport(title, report) {
+  const F = { money: SHEKEL, pct: PCT, date: DATE, count: '#,##0' },
+    seen = new Set()
+  const sheets = report.tables.map((t, i) => {
+    let name = t.title.replace(/[\\/?*[\]:]/g, ' ').slice(0, 28)
+    if (seen.has(name)) name = `${name.slice(0, 25)} ${i + 1}`
+    seen.add(name)
+    return table(name, t.cols.map((c) => ({ ...c, f: F[c.f] })), t.rows, t.total)
+  })
+  save(sheets, `${title}.xlsx`)
 }
 export async function downloadTemplate(categories) {
   const cols = [

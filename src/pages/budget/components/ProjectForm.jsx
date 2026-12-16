@@ -2,7 +2,7 @@ import { useNavigate } from 'react-router-dom'
 import { useState } from 'react'
 import { money } from '../lib/format.js'
 import { changed, newId, stamp, useStore } from '../lib/store.jsx'
-import { AmountInput, Dialog, Field, parseAmount, Segments } from './Ui.jsx'
+import { AmountInput, Dialog, Field, parseAmount, Segments, Select } from './Ui.jsx'
 
 export function ProjectForm({ project: p, onClose }) {
   const { db, add, edit } = useStore(),
@@ -19,12 +19,15 @@ export function ProjectForm({ project: p, onClose }) {
     [from, setFrom] = useState('')
   const [tried, setTried] = useState(false),
     [busy, setBusy] = useState(false)
+  const [near, setNear] = useState(p?.near_pct ? String(p.near_pct) : ''),
+    locked = !!p && db.bud_baselines.some((x) => x.project_id === p.id)
   const b = parseAmount(budget || '0'),
     x = parseAmount(extra || '0')
   const errors = {
     name: name.trim() ? '' : 'תנו שם לפרויקט',
     budget: b === null || b < 0 ? 'הקלידו סכום' : '',
     extra: x === null || x < 0 || x > 100 ? 'אחוז בין 0 ל-100' : '',
+    near: near && !/^([1-9]\d?|100)$/.test(near.trim()) ? 'מספר בין 1 ל-100' : '',
     end: start && end && end < start ? 'הסיום לפני ההתחלה' : '',
   }
   const submit = async (e) => {
@@ -42,12 +45,13 @@ export function ProjectForm({ project: p, onClose }) {
       start_date: start || null,
       end_date: end || null,
       notes: notes.trim(),
+      near_pct: near ? Number(near) : null,
     }
     let ok
     if (p) ok = await edit('bud_projects', [p.id], changed(p, row), 'הפרויקט עודכן')
     else {
       const id = newId()
-      ok = await add('bud_projects', [{ ...row, id, legacy_id: null, created_at: stamp() }], 'הפרויקט נוצר')
+      ok = await add('bud_projects', [{ ...row, id, legacy_id: null, final_cost: null, low_pct: 5, high_pct: 10, created_at: stamp() }], 'הפרויקט נוצר')
       if (ok && from) {
         // units first: the lines point at them
         const ids = new Map(db.bud_units.filter((u) => u.project_id === from).map((u) => [u.id, newId()]))
@@ -83,13 +87,13 @@ export function ProjectForm({ project: p, onClose }) {
               <Segments
                 label="התקציב נכתב"
                 value={vat}
-                onChange={setVat}
+                onChange={(x) => !locked && setVat(x)}
                 options={[
                   ['excl', 'לפני מע״מ'],
                   ['incl', 'כולל מע״מ'],
                 ]}
               />
-              <small>ההוצאות יושוו לתקציב באותה שיטה.</small>
+              <small>{locked ? 'תקציב הבסיס ננעל בשיטה הזו, ולכן אי אפשר להחליף.' : 'ההוצאות יושוו לתקציב באותה שיטה.'}</small>
             </div>
             <Field
               label="בצ״מ באחוזים"
@@ -98,13 +102,12 @@ export function ProjectForm({ project: p, onClose }) {
             >
               <input className="input input--num" inputMode="decimal" value={extra} onChange={(e) => setExtra(e.target.value)} />
             </Field>
+            <Field label="התראה כשנוצלו (%)" error={err('near')} hint={`ריק = ההגדרה הכללית, ${db.bud_settings[0]?.near_pct ?? 85}%`}>
+              <input className="input input--num" inputMode="numeric" value={near} placeholder={String(db.bud_settings[0]?.near_pct ?? 85)} onChange={(e) => setNear(e.target.value)} />
+            </Field>
             {p && (
               <Field label="מצב">
-                <select className="input" value={status} onChange={(e) => setStatus(e.target.value)}>
-                  <option value="active">פעיל</option>
-                  <option value="completed">הסתיים</option>
-                  <option value="archived">בארכיון</option>
-                </select>
+                <Select label="מצב" value={status} onChange={setStatus} options={[['active', 'פעיל'], ['completed', 'הסתיים'], ['archived', 'בארכיון']]} />
               </Field>
             )}
             <Field label="תחילת הפרויקט">
@@ -115,14 +118,7 @@ export function ProjectForm({ project: p, onClose }) {
             </Field>
             {!p && db.bud_lines.length > 0 && (
               <Field label="פילוח התחלתי" wide>
-                <select className="input" value={from} onChange={(e) => setFrom(e.target.value)}>
-                  <option value="">בלי פילוח, אמלא בעצמי</option>
-                  {db.bud_projects.map((o) => (
-                    <option key={o.id} value={o.id}>
-                      כמו ב{o.name} (יחידות וסעיפים)
-                    </option>
-                  ))}
-                </select>
+                <Select label="פילוח התחלתי" value={from} onChange={setFrom} options={[['', 'בלי פילוח, אמלא בעצמי'], ...db.bud_projects.map((o) => [o.id, `כמו ב${o.name} (יחידות וסעיפים)`])]} />
               </Field>
             )}
             <Field label="הערות" wide>

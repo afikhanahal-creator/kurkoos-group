@@ -14,7 +14,7 @@ export function notices(db, today, sent) {
   const suppliers = new Map(db.bud_suppliers.map((s) => [s.id, s.name])),
     categories = new Map(db.bud_categories.map((c) => [c.id, c.name]))
   for (const e of db.bud_expenses) {
-    if (!e.wa_remind || e.status !== 'pending' || !e.due_date || e.due_date < today) continue
+    if (!e.wa_remind || e.approval === 'cancelled' || e.status !== 'pending' || !e.due_date || e.due_date < today) continue
     const day = [...e.remind_days].sort((a, b) => a - b).find((d) => addDays(e.due_date, -d) <= today)
     if (day === undefined) continue
     const who = clean(suppliers.get(e.supplier_id ?? '') ?? ''),

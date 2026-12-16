@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import { explain, financeDocs } from '../lib/backend.js'
 import { round2 } from '../lib/calc.js'
+import { financeIds } from '../lib/control.js'
 import { moneyExact, showDate } from '../lib/format.js'
 import { REMIND_DAYS } from '../lib/notify.js'
+import { sameSupplier } from '../lib/suppliers.js'
 import { newId, stamp, useStore } from '../lib/store.jsx'
 import { useCreate, useOptions } from './ExpenseForm.jsx'
 import { Dialog, Picker } from './Ui.jsx'
@@ -20,7 +22,7 @@ export function FinanceDialog({ project, onClose }) {
   useEffect(() => {
     financeDocs().then(setDocs, (e) => setProblem(explain(e)))
   }, [])
-  const used = new Set(db.bud_expenses.map((e) => e.fin_document_id)),
+  const used = financeIds(db.bud_expenses),
     open = (docs ?? []).filter((d) => !used.has(d.id)),
     t = q.trim()
   const shown = open.filter((d) => !t || [d.supplier_name, d.doc_number, d.description].some((x) => x?.includes(t))),
@@ -32,7 +34,7 @@ export function FinanceDialog({ project, onClose }) {
     const supplier = (d) => {
       const name = d.supplier_name?.trim()
       if (!name) return null
-      let s = known.find((x) => (d.supplier_vat_id && x.vat_id === d.supplier_vat_id) || x.name === name)
+      let s = known.find((x) => sameSupplier(x, { name, vat_id: d.supplier_vat_id }))
       if (!s) {
         s = { id: newId(), name, phone: '', email: '', vat_id: d.supplier_vat_id ?? '', notes: '', fin_supplier_id: null, created_at: stamp() }
         known.push(s)
@@ -60,7 +62,9 @@ export function FinanceDialog({ project, onClose }) {
         due_date: d.due_date,
         status: d.paid ? 'paid' : 'pending',
         paid_date: d.paid ? (d.payment_date ?? date) : null,
-        notes: [d.doc_number && `מסמך ${d.doc_number}`, d.description].filter(Boolean).join(', '),
+        notes: d.description ?? '',
+        invoice_no: d.doc_number ?? '',
+        approval: 'approved',
         doc_path: '',
         doc_url: '',
         wa_remind: !d.paid && !!d.due_date,

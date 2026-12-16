@@ -11,14 +11,14 @@ import { adminUser } from './_auth.js'
 import { sendWhatsAppText, whatsAppReady } from './_whatsapp.js'
 import { env } from './finance/env.js'
 import { one, sb } from './finance/db.js'
-import { projectStats } from '../src/pages/budget/lib/calc.js'
+import { isOpen, projectStats } from '../src/pages/budget/lib/calc.js'
 import { israelToday } from '../src/pages/budget/lib/format.js'
 import { message, notices } from '../src/pages/budget/lib/notify.js'
 import { emptyDB, TABLES } from '../src/pages/budget/lib/types.js'
 
 const sha256 = (s) => createHash('sha256').update(s)
 const sameSecret = (a, b) => timingSafeEqual(sha256(a).digest(), sha256(b).digest())
-const PROJECT_ROWS = new Set(['bud_units', 'bud_lines', 'bud_expenses'])
+const PROJECT_ROWS = new Set(['bud_units', 'bud_lines', 'bud_expenses', 'bud_controls', 'bud_stages', 'bud_baselines'])
 
 /* every row of the tables, or only what one project's report needs */
 async function load(project) {
@@ -62,7 +62,7 @@ export async function morning(today = israelToday()) {
     Object.assign(result, { notices: all.length, delivered: tried.length - failed.length, failed: failed.length, errors: failed.map((a) => a.error) })
   }
   if (settings.auto_mark_paid) {
-    const late = db.bud_expenses.filter((e) => e.status === 'pending' && e.due_date && e.due_date < today)
+    const late = db.bud_expenses.filter((e) => isOpen(e) && e.due_date && e.due_date < today)
     for (const e of late) await sb(`bud_expenses?id=eq.${e.id}&status=eq.pending`, { method: 'PATCH', body: { status: 'paid', paid_date: e.due_date }, prefer: 'return=minimal' })
     result.markedPaid = late.length
   }
@@ -82,7 +82,7 @@ export function reportOf(db, share, today) {
       groups: s.groups.map((g) => ({ name: g.name, used: g.used, rows: g.rows.map((r) => pick(r, ['id', 'name', 'planned', 'paid', 'pending', 'left', 'vat', 'gross', 'pct', 'health'])) })),
     },
     payments: !share.show_payments ? [] : [...s.expenses].sort((a, b) => (a.date < b.date ? 1 : -1))
-      .map((e) => ({ ...pick(e, ['date', 'due_date', 'status', 'net', 'vat', 'gross']), category: name(db.bud_categories, e.category_id), supplier: name(db.bud_suppliers, e.supplier_id) })),
+      .map((e) => ({ ...pick(e, ['date', 'due_date', 'status', 'approval', 'net', 'vat', 'gross']), category: name(db.bud_categories, e.category_id), supplier: name(db.bud_suppliers, e.supplier_id) })),
   }
 }
 async function shared(token) {

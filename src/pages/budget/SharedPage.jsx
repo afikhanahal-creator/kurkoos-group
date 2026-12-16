@@ -202,7 +202,7 @@ export default function SharedPage({ token }) {
                     {moneyExact(e.gross)}
                   </td>
                   <td className="end">
-                    {e.status === 'paid' ? <span className="tag tag--paid">שולם</span> : <span className="tag tag--near">ממתין{e.due_date && `, ${showDate(e.due_date)}`}</span>}
+                    {e.status === 'paid' ? <span className="tag tag--paid">שולם</span> : <span className="tag tag--near">{e.approval === 'waiting' ? 'ממתין לאישור' : 'ממתין'}{e.due_date && `, ${showDate(e.due_date)}`}</span>}
                   </td>
                 </tr>
               ))}

@@ -1,7 +1,13 @@
 import { addMonths, daysBetween } from './format.js'
 
 export const round2 = (n) => Math.round((n + Number.EPSILON * Math.sign(n)) * 100) / 100
-export const sum = (rows, f) => round2(rows.reduce((s, r) => s + f(r), 0))
+/* money is added in whole agorot, so thousands of rows add up exactly */
+export const cents = (n) => Math.round(round2(n) * 100)
+export const sum = (rows, f) => rows.reduce((s, r) => s + cents(f(r)), 0) / 100
+/* a cancelled expense is kept for the record and counted nowhere; one that waits for approval is not a commitment yet */
+export const isLive = (e) => e.approval !== 'cancelled'
+export const isWaiting = (e) => e.approval === 'waiting' && e.status !== 'paid'
+export const isOpen = (e) => e.status === 'pending' && e.approval !== 'waiting' && e.approval !== 'cancelled'
 export function groupBy(rows, key) {
   const m = new Map()
   for (const r of rows) {
@@ -57,11 +63,12 @@ export const lineTotal = (l, units) => round2(l.amount * (l.unit_id ? (units.get
 export const basis = (p) => (e) => (p.budget_vat === 'incl' ? e.gross : e.net)
 
 export function projectStats(db, p, today) {
-  const nearPct = db.bud_settings[0]?.near_pct ?? 85
+  const nearPct = p.near_pct ?? db.bud_settings[0]?.near_pct ?? 85
+  const controls = new Map((db.bud_controls ?? []).filter((c) => c.project_id === p.id).map((c) => [c.category_id, c]))
   const value = basis(p)
   const units = new Map(db.bud_units.filter((u) => u.project_id === p.id).map((u) => [u.id, u]))
   const lines = db.bud_lines.filter((l) => l.project_id === p.id)
-  const expenses = db.bud_expenses.filter((e) => e.project_id === p.id)
+  const expenses = db.bud_expenses.filter((e) => e.project_id === p.id && isLive(e))
   const linesOf = groupBy(lines, (l) => l.category_id),
     expensesOf = groupBy(expenses, (e) => e.category_id)
   const rows = []
@@ -75,9 +82,10 @@ export function projectStats(db, p, today) {
         value,
       ),
       pending = sum(
-        es.filter((e) => e.status === 'pending'),
+        es.filter(isOpen),
         value,
-      )
+      ),
+      waiting = sum(es.filter(isWaiting), value)
     const used = round2(paid + pending)
     rows.push({
       id: c.id,
@@ -87,12 +95,14 @@ export function projectStats(db, p, today) {
       planned,
       paid,
       pending,
+      waiting,
       used,
+      control: controls.get(c.id) ?? null,
       left: round2(planned - used),
       pct: planned > 0 ? (used / planned) * 100 : 0,
       vat: sum(es, (e) => e.vat),
       gross: sum(es, (e) => e.gross),
-      health: healthOf(planned, used, nearPct),
+      health: healthOf(planned, used, controls.get(c.id)?.near_pct ?? nearPct),
       lines: ls,
       expenses: es,
     })
@@ -110,6 +120,7 @@ export function projectStats(db, p, today) {
   const budget = p.budget || allocated
   const paid = sum(rows, (r) => r.paid),
     pending = sum(rows, (r) => r.pending),
+    waiting = sum(rows, (r) => r.waiting),
     used = round2(paid + pending)
   const contingency = round2((budget * p.contingency_pct) / 100)
   /* what the contingency has to cover: money above a category's plan, and money spent where nothing was planned */
@@ -141,6 +152,7 @@ export function projectStats(db, p, today) {
     budget,
     paid,
     pending,
+    waiting,
     used,
     left,
     usedPct: budget > 0 ? (used / budget) * 100 : 0,

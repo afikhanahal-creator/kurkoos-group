@@ -24,9 +24,15 @@ Tool: `video/engine/lipsync/muselab.py` (`--help` lists everything). Rules on th
 
 | The shot | Use |
 | --- | --- |
-| A character **speaks** (narration, dialogue) on a recording made apart from the picture | **MUSE LAB** (this page) |
+| A Pixar / AI **close-up or medium close-up** speaks, for delivery | `hebrew-lipsync` (Sync Labs sync-3, Creator plan, no watermark) |
+| A small face (wide shot), a preview, or Sync Labs is unavailable | **MUSE LAB** (this page) |
 | A character **screams** or the mouth must open very wide | `lip-sync` → `retime` with `--jaw`/`--close` |
-| The owner pays for top accuracy, or MUSE LAB still looks off after section 6 | `hebrew-lipsync` (Sync Labs sync-3, Creator plan, no watermark) |
+
+**Owner's verdict, 2026-12-16 ("מס שבח"):** even with the timing exact (SyncNet offset 0), MuseTalk's mouth on Pixar
+close-ups was rejected: "יש עיוותים וזה לא קרוב לתנועות השפתיים כמו במציאות". MuseTalk draws the face at 256 px, so
+on a 1080×1920 close-up the lower face is visibly softer than the eyes and glasses, the teeth go irregular, and the
+mouth reads half real, half Pixar. Use MUSE LAB where that cannot show (small faces) or to preview timing; tell the
+owner this limit before choosing it for a close-up.
 | Nobody on screen speaks (exterior, insert, end card, narrator off screen) | nothing: leave the shot |
 
 Never use Wav2Lip (`lipsync.py run`) on a Kurkoos video: research-only licence, and 96 px looks smeared.
@@ -189,3 +195,4 @@ step up when the owner wants more.
 | 12-16 | `shift` (mouth moved by optical flow, no new run) | peak at 0 but similarity halved: only for previews |
 | 12-16 | `bbox_shift` +6 to open the mouth wider | no effect in MuseTalk 1.5 (forced to 0 for v15) |
 | 12-16 | MuseTalk rerun with the 60 ms lead (d2) | sync at 0: 0.33 → 0.66, best offset +2 → 0, conf 0.56 |
+| 12-16 | MuseTalk on all 16 Pixar close-ups, timing exact | owner: distorted, not like real lips (256 px blur, teeth): Sync Labs for close-ups |

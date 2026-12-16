@@ -23,7 +23,7 @@ export function HtmlPreview({ html }) {
     d.documentElement.style.zoom = ''
     const w = Math.max(d.documentElement.scrollWidth, d.body?.scrollWidth || 0)
     const room = f.clientWidth
-    const next = w > 0 && room > 0 ? Math.max(0.3, Math.min(1, (room - 4) / w)) : null
+    const next = w > 0 && room > 0 ? (w <= room ? 1 : Math.max(0.3, Math.min(1, (room - 4) / w))) : null
     d.documentElement.style.zoom = String(next !== null && scaleRef.current === null ? next : zRef.current)
     if (next !== null) setFit(next)
   }, [])

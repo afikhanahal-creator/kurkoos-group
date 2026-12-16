@@ -3,6 +3,8 @@
 # mouth from the Hebrew voice, syllable by syllable, on the smooth plate (no held frames). CPU: ~5 min per second.
 #   m NAME T0 [PLATE_DIR]   -> out/plates_mt/NAME (same frame count as the plate)
 # The voice slice gets 1 s of silence after it so MuseTalk covers every frame (it stops at the end of the audio).
+# MuseTalk's scripts/inference.py is patched (inference.py.orig is the original): a frame without a face keeps
+# the original picture instead of ending the output there, and frames and latents stay aligned.
 # One shot at a time: MuseTalk takes ~7 GB of memory on the CPU (two at once ran out of memory).
 m() { n=$1; t0=$2; src=${3:-out/plates_smooth/$n}; w=out/musetalk/$n
   [ -d out/plates_mt/$n ] && { echo "$n already done"; return; }
@@ -19,7 +21,8 @@ print('OUT', engines.run_musetalk('$W/in.mp4', '$W/vo.wav', '$W', 30))" ) > $w/l
   [ -s "$o" ] || { echo "$n FAILED (see $w/log.txt)"; return; }
   mkdir -p $w/f && ffmpeg -v error -y -i $o -vf fps=30 -q:v 2 $w/f/%04d.jpg
   k=$(ls $w/f | wc -l); mkdir -p out/plates_mt/$n.tmp
-  for j in $(seq 1 $nf); do i=$j; [ $i -gt $k ] && i=$k; cp $w/f/$(printf %04d $i).jpg out/plates_mt/$n.tmp/$(printf %04d $j).jpg; done
+  # a frame MuseTalk did not return keeps the v2 plate (smooth body, swapped mouth), never a held frame
+  for j in $(seq 1 $nf); do f=$(printf %04d $j); if [ $j -le $k ]; then cp $w/f/$f.jpg out/plates_mt/$n.tmp/$f.jpg; else cp out/plates_swap/$n/$f.jpg out/plates_mt/$n.tmp/$f.jpg; fi; done
   mv out/plates_mt/$n.tmp out/plates_mt/$n
   echo "$n done: $k MuseTalk frames for $nf plate frames"; }
 [ -n "$ONLY" ] && { grep "^m $ONLY " $0 | while read -r l; do eval "$l"; done; exit; }

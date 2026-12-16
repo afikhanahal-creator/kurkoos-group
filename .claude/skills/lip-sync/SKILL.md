@@ -5,6 +5,10 @@ description: סנכרון שפתיים בעריכה. גורם לפה של דמו
 
 # Lip sync in the edit
 
+> **Spoken lines: use `muse-lab` first** (MuseTalk 1.5, local, per-syllable mouths, no held frames; 2026-12-16).
+> This page's `retime` stays the method for screams and very wide Pixar mouths. A plain `retime` holds frames: never
+> deliver it without `retime --smooth` or a check that no frame is held.
+
 Owner, 2026-12-09: "שהשפתיים של הדמויות יהיו זהות לדיבור". Every video where a character speaks on a voice that was
 recorded apart from the picture (ElevenLabs, the client's recording, a Canva/H3 Max clip whose own audio we replace)
 goes through this before delivery. Tool: `video/engine/lipsync/lipsync.py`. Models: `fetch_models.sh` (onnx, CPU, kept

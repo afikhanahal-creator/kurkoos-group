@@ -26,4 +26,6 @@ for repo, files, sub in [('TMElyralab/MuseTalk', ['musetalk/musetalk.json', 'mus
 PY
 [ -f models/face-parse-bisent/79999_iter.pth ] || .venv/bin/gdown 154JgKpzCPW82qINcVieuPH3fZ2e0P812 -O models/face-parse-bisent/79999_iter.pth
 [ -f models/face-parse-bisent/resnet18-5c106cde.pth ] || curl -L https://download.pytorch.org/models/resnet18-5c106cde.pth -o models/face-parse-bisent/resnet18-5c106cde.pth
-echo "MuseTalk ready: the studio lists it under Engines."
+# MUSE LAB patch: a frame where the face is lost keeps its picture and the output never ends early (see muse-lab skill)
+grep -q "keep one latent per frame" scripts/inference.py || (cd ../.. && cp models/musetalk/scripts/inference.py models/musetalk/scripts/inference.py.orig && patch -p0 --forward models/musetalk/scripts/inference.py < install/musetalk_inference.patch)
+echo "MuseTalk ready: the studio lists it under Engines; check with: python3 video/engine/lipsync/muselab.py doctor"

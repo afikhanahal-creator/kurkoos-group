@@ -73,8 +73,10 @@ movement the owner did not ask for, and the rules below still win.
 ## Videos: lips move with the voice
 
 When a character speaks on a voice recorded apart from the picture (ElevenLabs, a client recording, an AI clip whose sound
-we replace), sync the mouth before delivery with `.claude/skills/lip-sync/SKILL.md` (owner, 2026-12-09): re-time the
-speaking shots with `video/engine/lipsync/lipsync.py retime`, or with Sync Labs per `.claude/skills/hebrew-lipsync/SKILL.md` when its key is set, and report each shot's `score` (≥ 0.85 to deliver).
+we replace), sync the mouth before delivery (owner, 2026-12-09; MUSE LAB added 2026-12-16). Spoken lines: MuseTalk per
+`.claude/skills/muse-lab/SKILL.md` (gate: a clean `muselab.py qa` and an eye check; its open/close score is reported but
+is not the gate). Screams: `video/engine/lipsync/lipsync.py retime` per `.claude/skills/lip-sync/SKILL.md` (score ≥ 0.85).
+Sync Labs per `.claude/skills/hebrew-lipsync/SKILL.md` when its plan allows. Never deliver a shot with held frames.
 
 ## Videos: no white noise, ever
 

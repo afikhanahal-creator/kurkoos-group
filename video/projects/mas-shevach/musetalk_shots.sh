@@ -9,10 +9,11 @@ m() { n=$1; t0=$2; src=${3:-out/plates_smooth/$n}; w=out/musetalk/$n
   nf=$(ls $src | wc -l); d=$(python3 -c "print(round($nf/30,3))")
   ffmpeg -v error -y -framerate 30 -i $src/%04d.jpg -c:v libx264 -crf 12 -pix_fmt yuv420p $w/in.mp4
   ffmpeg -v error -y -ss $t0 -t $d -i vo/vo_fast.wav -af "apad=pad_dur=1" -ar 16000 -ac 1 $w/vo.wav
+  W=$(cd $w && pwd)   # absolute, taken before the cd below
   ( cd ../../lipsync-studio/backend && python3 -c "
 import sys; sys.path.insert(0,'.')
 from core import engines
-print('OUT', engines.run_musetalk('$PWD/$w/in.mp4', '$PWD/$w/vo.wav', '$PWD/$w', 30))" ) > $w/log.txt 2>&1
+print('OUT', engines.run_musetalk('$W/in.mp4', '$W/vo.wav', '$W', 30))" ) > $w/log.txt 2>&1
   o=$(grep '^OUT' $w/log.txt | cut -d' ' -f2)
   [ -s "$o" ] || { echo "$n FAILED (see $w/log.txt)"; return; }
   mkdir -p $w/f && ffmpeg -v error -y -i $o -vf fps=30 -q:v 2 $w/f/%04d.jpg

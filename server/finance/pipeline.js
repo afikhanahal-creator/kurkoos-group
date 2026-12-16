@@ -114,9 +114,8 @@ export function nextNight(from = new Date()) {
 export const nextRetry = (failures) => (failures >= MAX_ATTEMPTS ? null : new Date(nextNight().getTime() - 60_000).toISOString())
 
 let catCache = null
-// company names for the upload-choice warning (one read per instance)
-let bizCache = null
-const companyNames = async () => { if (!bizCache) { const l = (await sb('fin_businesses?select=id,name').catch(() => [])) || []; bizCache = new Map(l.map((b) => [b.id, b.name])) } return (id) => bizCache.get(id) || '' }
+// company names for the upload-choice warning (read per reading: a company added a minute ago is named too)
+const companyNames = async () => { const l = (await sb('fin_businesses?select=id,name').catch(() => [])) || []; const m = new Map(l.map((b) => [b.id, b.name])); return (id) => m.get(id) || '' }
 const categories = async () => (catCache ||= ((await sb('fin_categories?select=name&order=sort')) || []).map((c) => c.name))
 const automation = async (key) => one(`fin_automations?key=eq.${key}&select=*`)
 

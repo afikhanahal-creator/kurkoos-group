@@ -3894,7 +3894,7 @@ await page.getByRole('button', { name: 'מצב בהיר' }).click()
     heldRows === 2 && heldInDb === '0' && /העלאת 2 הקבצים/.test(heldGo) && /2 קבצים מוכנים להעלאה/.test(heldHead) && heldOpen === 1 && /ישויכו ל: קורקוס גרופ · פרסום ושיווק/.test(heldHead2)
       && /קורקוס גרופ/.test(upasHead) && /פרסום ושיווק/.test(upasHead) && /שויכו ל/.test(upasMsg)
       && b1 === 'קורקוס גרופ|פרסום ושיווק|manual|-' && /^קורקוס גרופ\|פרסום ושיווק\|manual\|upload_company_mismatch$/.test(b2)
-      && /קורקוס גרופ/.test(b2msg) && /רוניר/.test(b2msg) && /שיוך אחד לכל הקבצים/.test(upasFresh), [heldShot])
+      && /קורקוס גרופ/.test(b2msg) && /מצביע על רוניר/.test(b2msg) && /שיוך אחד לכל הקבצים/.test(upasFresh), [heldShot])
 
 }
 record('UI', 'אין שגיאות JavaScript בדפדפן', '0 שגיאות', consoleErrors.length ? consoleErrors.slice(0, 5).join(' || ') : '0', consoleErrors.length === 0)

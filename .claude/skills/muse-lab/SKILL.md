@@ -77,8 +77,10 @@ Never deliver a plate with holds. `qa` reports held frames.
 nohup python3 $M batch --shots shots.txt --audio vo/vo.wav --root out > out/muselab.log 2>&1 &
 ```
 
-- **One shot at a time.** MuseTalk needs ~7 GB of memory on the CPU; two runs at once were killed by the system
-  (out of memory). `run`/`batch` refuse to start a second copy.
+- **One shot at a time, and nothing heavy beside it.** MuseTalk needs ~7 GB of memory on the CPU; two runs at once
+  were killed by the system (out of memory), and so was one run beside a render plus SyncNet. `run`/`batch` wait
+  (up to an hour) while another MuseTalk runs or memory is short. Render and measure after the batch, or `nice` them
+  and run one at a time.
 - **Time:** about 4–5 minutes of work per second of shot on this 4-CPU container (a 50 s reel's 16 speaking shots ≈
   3.5 hours). Run it in the background and tell the owner the estimate up front.
 - Per shot it: encodes the plate (crf 12), cuts the voice slice at 16 kHz mono **with one second of silence after it**

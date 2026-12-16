@@ -120,11 +120,16 @@ def run_one(base, audio, start, out, work, fps=30, bbox_shift=0, extra_margin=10
     base, out, work = Path(base).resolve(), Path(out), Path(work).resolve()
     fb = frames(base); nf = len(fb)
     if not nf: sys.exit(f'{base}: no frames')
-    busy = subprocess.run(['pgrep', '-f', 'scripts.inference --inference_config'], capture_output=True, text=True).stdout.split()
-    if busy: sys.exit(f'MuseTalk is already running (pid {busy[0]}): one shot at a time, two at once run out of memory.')
-    m = mem_available_gb()
-    if m is not None and m < NEED_GB:
-        sys.exit(f'only {m:.1f} GB free: MuseTalk needs ~{NEED_GB} GB. Wait for the other run to finish (never two at once).')
+    import time
+    for waited in range(0, 3600, 30):   # never two MuseTalk runs, never short of memory: wait (up to an hour), don't fail
+        busy = subprocess.run(['pgrep', '-f', 'scripts.inference --inference_config'], capture_output=True, text=True).stdout.split()
+        m = mem_available_gb()
+        if not busy and (m is None or m >= NEED_GB): break
+        if waited == 0:
+            print(f'{base.name}: waiting ' + (f'for MuseTalk pid {busy[0]} to finish' if busy else f'for memory ({m:.1f} GB free, need {NEED_GB})'), flush=True)
+        time.sleep(30)
+    else:
+        sys.exit(f'{base.name}: still no room for MuseTalk after an hour (another run or too little memory)')
     shutil.rmtree(work, ignore_errors=True); work.mkdir(parents=True)
     sh(['ffmpeg', '-v', 'error', '-y', '-framerate', str(fps), '-i', str(base / '%04d.jpg'), '-c:v', 'libx264', '-crf', '12',
         '-pix_fmt', 'yuv420p', str(work / 'in.mp4')])

@@ -5531,7 +5531,7 @@ button.fin-trend2__col:focus-visible { outline: 2px solid var(--ocean); outline-
 .fin-preview__body { position: relative; display: flex; flex: 1; min-height: 0; min-width: 0; width: 100%; }
 .fin-preview__body > * { flex: 1; min-width: 0; }
 .fin-preview__tap { position: absolute; inset: 0; z-index: 3; display: flex; align-items: flex-end; justify-content: center; padding: var(--s-4); background: linear-gradient(to top, rgba(7, 41, 58, 0.18), transparent 38%); border: 0; cursor: zoom-in; -webkit-tap-highlight-color: transparent; }
-.fin-preview__tapchip { display: inline-flex; align-items: center; gap: var(--s-2); min-height: 44px; padding: 0 var(--s-4); border-radius: 999px; background: var(--ink); color: #fff; font: inherit; font-size: var(--t-sm); font-weight: 700; box-shadow: var(--float); }
+.fin-preview__tapchip { display: inline-flex; align-items: center; gap: var(--s-2); min-height: 44px; padding: 0 var(--s-4); border-radius: 999px; background: #07293a; color: #fff; font: inherit; font-size: var(--t-sm); font-weight: 700; box-shadow: var(--float); }  /* the brand navy in both themes: --ink turns light in dark mode */
 .fin-preview__tap:focus-visible .fin-preview__tapchip { box-shadow: var(--ring), var(--float); }
 .fin-focus { position: fixed; inset: 0; z-index: 1200; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: var(--wash); }
 .fin-focus__top { display: flex; align-items: center; gap: var(--s-3); padding: calc(var(--s-2) + env(safe-area-inset-top, 0px)) var(--s-3) var(--s-2); background: var(--sheet); border-bottom: 1px solid var(--line); }

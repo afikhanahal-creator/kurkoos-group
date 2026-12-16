@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { HtmlPreview } from './DocPreview.jsx'
 import DateField from './DateField.jsx'
 import { useFinance } from './FinanceApp.jsx'
@@ -95,7 +96,7 @@ function LinkedDoc({ doc, onSaved }) {
   )
 }
 
-function Preview({ doc, onSaved, canEdit }) {
+function Preview({ doc, onSaved, canEdit, onOpen }) {
   const [src, setSrc] = useState(null)
   const [html, setHtml] = useState(null)
   const [err, setErr] = useState('')
@@ -114,9 +115,11 @@ function Preview({ doc, onSaved, canEdit }) {
   }, [doc.file_path, doc.file_mime])
   if (!doc.file_path) return <NoFile doc={doc} onSaved={onSaved} canEdit={canEdit} />
   if (err) return <p className="fin-error fin-error--block" role="alert">הקובץ לא נטען: {err}</p>
-  if (html !== null) return <div className="fin-linkedwrap">{canEdit && !['approved', 'sent'].includes(doc.status) && <LinkedDoc doc={doc} onSaved={onSaved} />}<HtmlPreview html={html} /></div>
+  // on a phone the document itself is the button that opens it on the whole screen
+  const tap = onOpen ? <button type="button" className="fin-preview__tap" onClick={onOpen} data-testid="doc-focus-open" aria-label="פתיחת המסמך על כל המסך"><span className="fin-preview__tapchip"><Icon name="expand" size={16} /> לחצו לפתיחת המסמך בגדול</span></button> : null
+  if (html !== null) return <div className="fin-linkedwrap">{canEdit && !['approved', 'sent'].includes(doc.status) && <LinkedDoc doc={doc} onSaved={onSaved} />}<div className="fin-preview__body"><HtmlPreview html={html} />{tap}</div></div>
   if (!src) return <div className="fin-viewer"><div className="fin-viewer__scroll"><div className="fin-viewer__page fin-viewer__page--skel" aria-busy="true" aria-label="טוען את המסמך" /></div></div>
-  return <Viewer blobUrl={src} mime={doc.file_mime} name={doc.file_name} doc={doc} onSaved={onSaved} />
+  return <div className="fin-preview__body"><Viewer blobUrl={src} mime={doc.file_mime} name={doc.file_name} doc={doc} onSaved={onSaved} />{tap}</div>
 }
 
 export default function DocumentPanel({ doc, onClose, onSaved, onDeleted, onPrev, onNext, onApproved, waitingAfter = 0 }) {
@@ -181,6 +184,23 @@ export default function DocumentPanel({ doc, onClose, onSaved, onDeleted, onPrev
   // a phone: the panel is the whole screen, and "אישור" waits in a bar at its bottom edge instead of under the form
   const [phone, setPhone] = useState(() => typeof window !== 'undefined' && window.matchMedia('(max-width: 700px)').matches)
   useEffect(() => { const m = window.matchMedia('(max-width: 700px)'); const on = () => setPhone(m.matches); m.addEventListener('change', on); return () => m.removeEventListener('change', on) }, [])
+  /* the document on the whole screen, with the fields that matter under it (owner, 2026-12-16: "a tap on the document opens it,
+     zoom, remember the size, and edit the important details easily"). The phone's back gesture closes it. */
+  const [focus, setFocus] = useState(false)
+  const [sheet, setSheet] = useState('peek')
+  const focusPushed = useRef(false)
+  const openFocus = () => { setSheet(phone ? 'peek' : 'open'); setFocus(true); try { window.history.pushState({ ...(window.history.state || {}), finFocus: 1 }, ''); focusPushed.current = true } catch { /* no history */ } }
+  const closeFocus = () => { if (focusPushed.current) { focusPushed.current = false; window.history.back() } setFocus(false) }
+  useEffect(() => {
+    if (!focus) return undefined
+    const pop = () => { focusPushed.current = false; setFocus(false) }
+    const key = (e) => { if (e.key === 'Escape' && !e.defaultPrevented) { e.stopPropagation(); closeFocus() } }
+    const prev = document.body.style.overflow; document.body.style.overflow = 'hidden'
+    window.addEventListener('popstate', pop); window.addEventListener('keydown', key, true)
+    return () => { window.removeEventListener('popstate', pop); window.removeEventListener('keydown', key, true); document.body.style.overflow = prev }
+  }, [focus]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => { if (focusPushed.current) { focusPushed.current = false; try { window.history.back() } catch { /* gone */ } } }, [])
+  useEffect(() => { if (focus) { setFocus(false); if (focusPushed.current) { focusPushed.current = false; window.history.back() } } }, [doc.id]) // eslint-disable-line react-hooks/exhaustive-deps
   // the bar is far from the form's messages: whatever stops an approval is brought into view
   useEffect(() => { if (phone && err) requestAnimationFrame(() => document.querySelector('.fin-panel .fin-form > .fin-error--block')?.scrollIntoView({ block: 'center', behavior: 'smooth' })) }, [phone, err])
 
@@ -383,6 +403,7 @@ export default function DocumentPanel({ doc, onClose, onSaved, onDeleted, onPrev
             <p className="fin-muted fin-panel__meta"><StatusPill status={doc.status} /> {payState(doc) !== 'na' && <Pill tone={payState(doc) === 'proof' ? 'ok' : payState(doc) === 'manual' ? 'info' : 'warn'}><Icon name={payState(doc) === 'proof' ? 'check' : payState(doc) === 'manual' ? 'edit' : 'clock'} size={12} /> {payState(doc) === 'open' ? 'לא שולם' : PAY_LABEL[payState(doc)]}</Pill>} <span>{DOC_TYPE[doc.doc_type]}{doc.doc_number ? ` ${doc.doc_number}` : ''}</span> <span>{money(doc.total_amount, doc.currency)}</span> <span className="fin-nowrap">ודאות <Confidence value={doc.confidence} /></span></p>
           </div>
           <div className="fin-panel__nav">
+            {doc.file_path && <button type="button" className="fin-icon-btn fin-panel__focusbtn" onClick={openFocus} aria-label="המסמך על כל המסך, עם הפרטים לעריכה" title="המסמך על כל המסך"><Icon name="expand" /></button>}
             {doc.file_path && <button type="button" className="fin-icon-btn" onClick={async () => saveBlob(await api.fileBlob(doc), doc.file_name || 'document')} aria-label="הורדת הקובץ המקורי" title="הורדת הקובץ המקורי"><Icon name="download" /></button>}
             {doc.file_path && <button type="button" className="fin-icon-btn fin-panel__print" onClick={() => document.querySelector('.fin-panel .fin-viewer__print')?.click()} aria-label="הדפסת המסמך" title="הדפסה"><Icon name="print" /></button>}
             {(can('manage') || (can('operate') && !['approved', 'sent'].includes(doc.status))) && <button type="button" className="fin-icon-btn fin-icon-btn--danger" onClick={remove} disabled={!!busy} aria-label="מחיקת המסמך (לא רלוונטי)" title="מחיקת המסמך"><Icon name="trash" /></button>}
@@ -414,7 +435,7 @@ export default function DocumentPanel({ doc, onClose, onSaved, onDeleted, onPrev
         {doc.status === 'duplicate' && original && <p className="fin-panel__banner" role="status"><Icon name="copy" size={16} /> סומן ככפול של <button type="button" className="fin-link" onClick={() => go(`/documents/${original.id}`)}>{original.supplier_name || original.file_name}{original.doc_number ? ` ${original.doc_number}` : ''}</button></p>}
 
         <div className="fin-panel__split">
-          <div className="fin-preview"><Preview doc={doc} onSaved={onSaved} canEdit={can('edit') && !['approved', 'sent'].includes(doc.status)} /></div>
+          <div className="fin-preview">{!focus && <Preview doc={doc} onSaved={onSaved} canEdit={can('edit') && !['approved', 'sent'].includes(doc.status)} onOpen={phone ? openFocus : undefined} />}</div>
 
           <div className="fin-panel__side">
             <div className="fin-tabs fin-tabs--small" role="tablist" aria-label="פרטי המסמך">
@@ -647,6 +668,46 @@ export default function DocumentPanel({ doc, onClose, onSaved, onDeleted, onPrev
           )
         })()}
       </div>
+      {focus && createPortal(
+        <div className={`fin-focus is-${sheet}`} role="dialog" aria-modal="true" aria-label={`המסמך במסך מלא: ${doc.supplier_name || doc.file_name || ''}`} data-testid="doc-focus">
+          <div className="fin-focus__top">
+            <button type="button" className="fin-btn fin-btn--ghost fin-focus__close" onClick={closeFocus} data-testid="doc-focus-close"><Icon name="close" size={18} /> סגירה</button>
+            <span className="fin-focus__title"><strong>{doc.supplier_name || doc.file_name || 'מסמך'}</strong><small>{DOC_TYPE[doc.doc_type] || ''}{doc.doc_number ? ` ${doc.doc_number}` : ''}</small></span>
+          </div>
+          <div className="fin-focus__doc"><Preview doc={doc} onSaved={onSaved} canEdit={false} /></div>
+          <section className="fin-focus__sheet" aria-label="הפרטים החשובים">
+            <button type="button" className="fin-focus__handle" onClick={() => phone && setSheet((v) => (v === 'open' ? 'peek' : 'open'))} aria-expanded={sheet === 'open'} data-testid="doc-focus-sheet">
+              <span className="fin-focus__grip" aria-hidden="true" />
+              <span className="fin-focus__sum">
+                <strong>{money(form.total_amount === '' || form.total_amount == null ? doc.total_amount : form.total_amount, form.currency || doc.currency)}</strong>
+                <small className={form.business_id ? '' : 'is-warn'}>{form.business_id ? nameOf(businesses, form.business_id) : 'חסר שיוך לחברה'}{form.category_id ? ` · ${categories.find((c) => c.id === form.category_id)?.name || ''}` : ''}</small>
+              </span>
+              <span className="fin-focus__more">{sheet === 'open' ? 'הסתרת הפרטים' : editable ? 'עריכת הפרטים' : 'הפרטים'} <Icon name="chev" size={14} style={{ transform: `rotate(${sheet === 'open' ? -90 : 90}deg)` }} /></span>
+            </button>
+            {sheet === 'open' && (
+              <div className="fin-focus__body">
+                <div className="fin-focus__grid">
+                  {F({ k: 'supplier_name', wide: true })}
+                  {F({ k: 'total_amount', type: 'number' })}
+                  {F({ k: 'issue_date', type: 'date' })}
+                  {F({ k: 'doc_number' })}
+                  {F({ k: 'doc_type', children: <Select value={form.doc_type || ''} onChange={set('doc_type')} disabled={!editable}>{Object.entries(DOC_TYPE).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select> })}
+                  {F({ k: 'business_id', wide: true, children: <Select value={form.business_id || ''} onChange={set('business_id')} disabled={!editable}><option value="">בחרו…</option>{businesses.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</Select> })}
+                  {F({ k: 'category_id', wide: true, conf: 'category', label: 'קטגוריה', children: <Select value={form.category_id || ''} onChange={(e) => pickCategory(e.target.value)} disabled={!editable || !!catBusy}><option value="">בחרו…</option>{categories.filter((c) => c.active !== false || c.id === form.category_id).map((c) => <option key={c.id} value={c.id}>{c.parent_id ? '— ' : ''}{c.name}</option>)}</Select> })}
+                </div>
+                {err && <p className="fin-error" role="alert">{err}</p>}
+                {editable && (
+                  <div className="fin-focus__acts">
+                    <button type="button" className="fin-btn" disabled={!!busy || !dirty} onClick={() => save()}>{busy === 'save' ? 'שומר…' : dirty ? 'שמירה' : 'נשמר'}</button>
+                    {can('approve') && !['approved', 'sent'].includes(doc.status) && <button type="button" className="fin-btn fin-btn--primary" disabled={!!busy || doc.status === 'processing'} onClick={approve}><Icon name="check" size={18} /> {busy === 'approved' ? 'מאשר…' : dirty ? 'שמירה ואישור' : 'אישור'}</button>}
+                  </div>
+                )}
+              </div>
+            )}
+          </section>
+        </div>,
+        document.querySelector('.fin') || document.body,
+      )}
     </div>
   )
 }

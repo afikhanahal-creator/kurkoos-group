@@ -3898,6 +3898,38 @@ await page.getByRole('button', { name: 'מצב בהיר' }).click()
       && /קורקוס גרופ/.test(b2msg) && /מצביע על רוניר/.test(b2msg) && /שיוך אחד לכל הקבצים/.test(upasFresh), [heldShot])
 
 }
+// the document on the whole screen on a phone: a tap on it opens it, the size is kept, the key fields are edited under it
+{
+  const fd = sql("select id from fin_documents where status='review' and file_mime='application/pdf' and file_path is not null order by created_at desc limit 1")
+  const fctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'he-IL', hasTouch: true, isMobile: true })
+  const f = await fctx.newPage(); f.on('pageerror', (e) => consoleErrors.push(`focus: ${e.message}`))
+  await f.goto(APP); await f.fill('input[type=email]', 'admin@kurkoos.test'); await f.fill('input[type=password]', 'Passw0rd!x'); await f.click('button[type=submit]'); await f.waitForSelector('.fin__main')
+  await f.goto(`${APP}/documents/${fd}`); await f.waitForSelector('.fin-panel'); await f.waitForSelector('[data-testid=doc-focus-open]', { timeout: 20000 })
+  await f.locator('[data-testid=doc-focus-open]').tap(); await f.waitForSelector('[data-testid=doc-focus]')
+  await f.waitForSelector('[data-testid=doc-focus] .fin-viewer__page:not(.fin-viewer__page--skel), [data-testid=doc-focus] canvas, [data-testid=doc-focus] img', { timeout: 20000 }).catch(() => {})
+  const box = await f.locator('[data-testid=doc-focus] .fin-focus__doc').boundingBox()
+  const pct = f.locator('[data-testid=doc-focus] .fin-viewer__pct').first()
+  const z0 = await pct.innerText(); await f.locator('[data-testid=doc-focus] [aria-label="הגדלה"]').first().tap(); await f.waitForTimeout(300); const z1 = await pct.innerText()
+  const peekShot = await shot('140-focus-phone', f)
+  await f.locator('[data-testid=doc-focus-sheet]').tap(); await f.waitForTimeout(400)
+  const fields = await f.locator('[data-testid=doc-focus] .fin-field').count()
+  const num = f.locator('[data-testid=doc-focus] .fin-field', { hasText: 'מספר מסמך' }).locator('input')
+  const before = await num.inputValue(); await num.fill(`${before}-F`)
+  const sideways = await f.evaluate(() => document.documentElement.scrollWidth - innerWidth)
+  const openShot = await shot('141-focus-phone-fields', f)
+  await f.locator('.fin-focus__acts .fin-btn', { hasText: 'שמירה' }).first().tap(); await f.waitForTimeout(1500)
+  const saved = sql(`select doc_number from fin_documents where id='${fd}'`)
+  await f.goBack(); await f.waitForTimeout(500)
+  const closed = await f.locator('[data-testid=doc-focus]').count(); const panel = await f.locator('.fin-panel').count()
+  await f.locator('[data-testid=doc-focus-open]').tap(); await f.waitForSelector('[data-testid=doc-focus]'); await f.waitForTimeout(800)
+  const z2 = await f.locator('[data-testid=doc-focus] .fin-viewer__pct').first().innerText()
+  sql(`update fin_documents set doc_number='${before.replace(/'/g, "''")}' where id='${fd}'`)
+  await fctx.close()
+  record('FOCUS', 'המסמך על כל המסך בטלפון, עם הפרטים לעריכה', 'לחיצה על המסמך פותחת אותו על כל המסך; הגדלה נשמרת לפתיחה הבאה; הפרטים החשובים נערכים ונשמרים מתחת למסמך; "חזרה" של הטלפון סוגרת ומשאירה את המסמך פתוח; שום דבר לא גולש הצידה',
+    `גובה המסמך: ${Math.round(box?.height || 0)}px; גודל: ${z0} → ${z1}, בפתיחה הבאה ${z2}; שדות: ${fields}; נשמר: ${saved}; אחרי חזרה: ${closed} חלונות, הפאנל ${panel}; גלישה: ${sideways}`,
+    (box?.height || 0) > 500 && z1 !== z0 && z2 === z1 && fields >= 7 && saved === `${before}-F` && closed === 0 && panel === 1 && sideways <= 0, [peekShot, openShot])
+}
+
 record('UI', 'אין שגיאות JavaScript בדפדפן', '0 שגיאות', consoleErrors.length ? consoleErrors.slice(0, 5).join(' || ') : '0', consoleErrors.length === 0)
 fs.writeFileSync(`${OUT}/results.json`, JSON.stringify({ at: new Date().toISOString(), results, extra: { companiesShot, projectsShot, agentsShot, autoShot, dataShot, settingsShot } }, null, 1))
 console.log(`\n${results.filter((r) => r.pass).length}/${results.length} passed`)

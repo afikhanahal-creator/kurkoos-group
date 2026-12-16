@@ -15,12 +15,16 @@ const STEPS = [0.6, 0.8, 1, 1.25, 1.5, 2, 2.5]
 /* The original document, readable on any screen: PDF pages are drawn with pdf.js (an iframe shows only the first page
    on iPhone and nothing in some browsers), images and PDFs both zoom with the buttons, and the page scrolls inside the
    preview pane. */
+const readPref = (k) => { try { return localStorage.getItem(k) } catch { return null } }
+const writePref = (k, v) => { try { localStorage.setItem(k, v) } catch { /* private mode */ } }
 export default function Viewer({ blobUrl, mime, name, doc, onSaved }) {
   const box = useRef(null)
   const [pages, setPages] = useState(null)
   const [err, setErr] = useState('')
-  const [zoom, setZoom] = useState(2)
-  const [fitPage, setFitPage] = useState(false)
+  // the size people chose is kept for the next document (a view setting only, never document data)
+  const [zoom, setZoom] = useState(() => { const v = Number(readPref('fin.view.zoom')); return Number.isInteger(v) && v >= 0 && v < STEPS.length ? v : 2 })
+  const [fitPage, setFitPage] = useState(() => readPref('fin.view.fit') === '1')
+  useEffect(() => { writePref('fin.view.zoom', String(zoom)); writePref('fin.view.fit', fitPage ? '1' : '0') }, [zoom, fitPage])
   const [width, setWidth] = useState(0)
   const [height, setHeight] = useState(0)
   const [imgRatio, setImgRatio] = useState(1.414)

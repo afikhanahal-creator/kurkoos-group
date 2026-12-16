@@ -101,7 +101,9 @@ python3 $M sheet --dirs out/plates_mt/a2 out/plates_mt/c2 --out /tmp/sheet.jpg -
 - **Lost-face frames ("גליצים").** Where MuseTalk loses the face for a frame, that frame keeps the old mouth: a
   one-frame flash of a different mouth (c2 on "מס שבח": frames 16, 58, 76, 78). `fix` finds them (the edit inside the
   mouth region drops under a quarter of the shot's median) and rebuilds each from the nearest good MuseTalk frames on
-  both sides. The originals stay in `out/plates_mt_raw/`.
+  both sides: those frames are moved onto this frame's head position by optical flow between the base frames, then
+  laid into the base frame around the mouth (a plain blend left double glasses where the head moved, a3 frames 73–75).
+  The originals stay in `out/plates_mt_raw/`, and `fix` reads them, so running it twice is safe.
 - **`qa` must say:** frames ok, lost-face none, jumps none, held 0. A jump is the mouth changing much more than the
   body between two frames.
 - **The open/close score is only a rough number for MuseTalk.** `lipsync.py score` correlates mouth opening with
@@ -131,6 +133,10 @@ Try in this order, one shot at a time, and compare on the sheet:
 2. Check the final mp4: `vo_noise.py check` says "none" (house rule), loudness −14 LUFS, no frozen run except the
    cover and the end card (frame-difference scan), and watch it at full speed, sound on.
 3. Transitions: a whip must slide the outgoing shot out with the incoming one (an empty strip read as a stutter).
+   The renderer's time → plate-frame mapping needs an epsilon: `Math.floor((t - t0) * 30 + 1e-4)`. Without it,
+   floating-point error repeated one frame and skipped the next 106 times in a 50 s reel (a constant micro-stutter,
+   and the mouth one frame off), although every plate was clean. Count it on the final mp4 with a frame-difference
+   scan (a small difference followed by a large one).
 4. Deliver the full file plus a light copy for WhatsApp and phones, and the cover:
    ```bash
    python3 $M light --in out/final/X.mp4 --out out/final/X_light.mp4
@@ -155,3 +161,4 @@ step up when the owner wants more.
 | 12-15 | `swap` (old mouth laid on the smooth body) | "מביך": mouth shapes not Hebrew |
 | 12-15 | Viseme compositing (LipSync Studio) | score 0.32, closed jagged mouth on Pixar: not used |
 | 12-16 | MuseTalk 1.5 on smooth plates + patch + pad + fix | follows syllables, no holds, no flashes: **the method** |
+| 12-16 | Renderer `floor((t - t0) * 30)` without an epsilon | 106 repeated/skipped frames on the final: fixed with `+ 1e-4` |

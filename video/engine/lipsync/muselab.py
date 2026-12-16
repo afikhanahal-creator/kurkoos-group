@@ -179,24 +179,55 @@ def _fallback(D, box):
     return ed, sorted(set(np.where(ed < .25 * np.median(ed))[0].tolist()))
 
 
+def _warp(img, base_from, base_to):
+    """Move img (drawn on base_from's geometry) onto base_to's geometry by optical flow between the two base frames."""
+    import cv2, numpy as np
+    sc = .5
+    g_to = cv2.cvtColor(cv2.resize(base_to, None, fx=sc, fy=sc), cv2.COLOR_RGB2GRAY)
+    g_from = cv2.cvtColor(cv2.resize(base_from, None, fx=sc, fy=sc), cv2.COLOR_RGB2GRAY)
+    flow = cv2.calcOpticalFlowFarneback(g_to, g_from, None, .5, 4, 21, 3, 5, 1.1, 0)   # where each pixel of 'to' sits in 'from'
+    h, w = img.shape[:2]; flow = cv2.resize(flow, (w, h)) / sc
+    gx, gy = np.meshgrid(np.arange(w, dtype=np.float32), np.arange(h, dtype=np.float32))
+    return cv2.remap(img, gx + flow[..., 0], gy + flow[..., 1], cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+
+
 def fix_one(base, mt):
-    import numpy as np
+    """Rebuild lost-face frames: the nearest good MuseTalk frames on both sides are moved onto this frame's head
+    position (optical flow between the base frames, so a moving head leaves no double image), mixed by distance,
+    and laid into the base frame inside a feathered box around the mouth. Detection reads the untouched MuseTalk
+    output (<mt>_raw once it exists), so running fix again is safe."""
+    import cv2, numpy as np
     from PIL import Image
-    name = Path(mt).name; g = _region(base, mt)
+    name = Path(mt).name
+    raw = Path(mt).parent.with_name(Path(mt).parent.name + '_raw') / name
+    src = str(raw) if raw.is_dir() else mt
+    g = _region(base, src)
     if g is None: print(f'{name}: no edited region found (did MuseTalk find the face?)'); return []
-    A, M, D, box, fa, fm, k = g
+    A, M, D, box, fa, fr, k = g
     _, bad = _fallback(D, box)
     if not bad: print(f'{name}: no lost-face frames'); return []
-    raw = Path(mt).parent.with_name(Path(mt).parent.name + '_raw') / name
     if not raw.is_dir(): shutil.copytree(mt, raw)
-    fr = frames(raw); good = [i for i in range(k) if i not in bad]
+    fr, fm = frames(raw), frames(mt)
+    good = [i for i in range(k) if i not in bad]
     if not good: print(f'{name}: MuseTalk lost the face on every frame: regenerate the shot or leave it'); return bad
+    rd = lambda f: np.asarray(Image.open(f).convert('RGB'))
+    b0 = rd(fa[0]); H, W = b0.shape[:2]
+    y0, y1, x0, x1 = box; sy, sx = H / 480, W / 274
+    py, px = (y1 - y0) * .25, (x1 - x0) * .25
+    mask = np.zeros((H, W), np.float32)
+    mask[max(0, int((y0 - py) * sy)):min(H, int((y1 + py) * sy)), max(0, int((x0 - px) * sx)):min(W, int((x1 + px) * sx))] = 1
+    k_ = int(.06 * W) | 1; mask = cv2.GaussianBlur(mask, (k_, k_), 0)[..., None]
+    fit = lambda im: im if im.shape[:2] == (H, W) else cv2.resize(im, (W, H))
     for i in bad:
         p = max([j for j in good if j < i], default=None); q = min([j for j in good if j > i], default=None)
         p = q if p is None else p; q = p if q is None else q
-        x = np.asarray(Image.open(fr[p]), np.float32); y = np.asarray(Image.open(fr[q]), np.float32)
+        bi = rd(fa[i])
+        wp = _warp(fit(rd(fr[p])), rd(fa[p]), bi).astype(np.float32)
+        wq = wp if q == p else _warp(fit(rd(fr[q])), rd(fa[q]), bi).astype(np.float32)
         w = 0 if p == q else (i - p) / (q - p)
-        Image.fromarray(np.clip(x * (1 - w) + y * w, 0, 255).astype(np.uint8)).save(fm[i], quality=95)
+        mix = wp * (1 - w) + wq * w
+        out = bi.astype(np.float32) * (1 - mask) + mix * mask
+        Image.fromarray(np.clip(out, 0, 255).astype(np.uint8)).save(fm[i], quality=95)
     print(f'{name}: rebuilt lost-face frames {[i + 1 for i in bad]}')
     return bad
 

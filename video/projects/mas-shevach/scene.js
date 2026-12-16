@@ -53,7 +53,7 @@ function rr(c, x, y, w, h, r) { c.beginPath(); c.roundRect(x, y, w, h, r); }
 // the plate → screen mapping of the current shot, so tracked props can be drawn in screen space
 let MAP = null;
 async function drawShot(t, s, wo) {   // wo: {dx, blur} forces the whip offset (the outgoing shot during a whip)
-  const fi = clamp(Math.floor((t - s.t0) * 30), 0, NF[s.dir] - 1);
+  const fi = clamp(Math.floor((t - s.t0) * 30 + 1e-4), 0, NF[s.dir] - 1);
   const img = await frame(`/plates/${s.dir}/${String(fi + 1).padStart(4, '0')}.jpg`);
   const sw = img.width, sh = img.height;
   let [cx, cy, z] = s.f;

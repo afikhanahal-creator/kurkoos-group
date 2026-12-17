@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 
-Object.assign(process.env, { SUPABASE_URL: 'http://db.test', SUPABASE_SERVICE_ROLE_KEY: 'service', CRON_SECRET: 'cron', GREENAPI_ID_INSTANCE: '1101', GREENAPI_TOKEN: 'secret-token', GREENAPI_BASE: 'http://wa.test', SITE_URL: 'https://site.test/' })
+Object.assign(process.env, { SUPABASE_URL: 'http://db.test', SUPABASE_SERVICE_ROLE_KEY: 'service', CRON_SECRET: 'cron', ANTHROPIC_API_KEY: 'k', FINANCE_ANTHROPIC_API: 'http://ai.test', GREENAPI_ID_INSTANCE: '1101', GREENAPI_TOKEN: 'secret-token', GREENAPI_BASE: 'http://wa.test', SITE_URL: 'https://site.test/' })
 const { default: handler, morning, reportOf } = await import('../server/budget.js')
 const { emptyDB } = await import('../src/pages/budget/lib/types.js')
 
@@ -19,6 +19,7 @@ const db = {
   bud_shares: [{ project_id: 'p', show_payments: false, token_hash: createHash('sha256').update(TOKEN).digest('hex') }],
 }
 
+const asked = [], readings = []
 const said = [], record = new Set()
 let broken = ''
 globalThis.fetch = async (url, init = {}) => {
@@ -29,6 +30,13 @@ globalThis.fetch = async (url, init = {}) => {
     said.push({ chatId, message })
     return json({})
   }
+  if (u.host === 'ai.test') {
+    asked.push(JSON.parse(init.body))
+    const next = readings.shift()
+    return next ? json({ model: 'm', stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify(next) }], usage: {} }) : json({ error: { message: 'bad' } }, 400)
+  }
+  if (u.pathname === '/auth/v1/user') return init.headers.Authorization === 'Bearer staff' ? json({ id: 'u' }) : json({}, 401)
+  if (u.pathname.endsWith('/rpc/is_site_staff')) return json(true)
   if (u.host !== 'db.test') return json({}, 500) // the next address of the WhatsApp service
   const table = u.pathname.split('/').pop()
   if (table === 'bud_sent' && init.method === 'POST') { for (const r of JSON.parse(init.body)) record.add(r.key); return new Response(null, { status: 201 }) }
@@ -36,9 +44,9 @@ globalThis.fetch = async (url, init = {}) => {
   if (table === 'bud_shares' && u.searchParams.has('token_hash')) return json(db.bud_shares.filter((s) => u.searchParams.get('token_hash') === `eq.${s.token_hash}`))
   return json(db[table] ?? [])
 }
-const call = async (url, { method = 'GET', headers = {} } = {}) => {
+const call = async (url, { method = 'GET', headers = {}, body } = {}) => {
   const out = {}
-  await handler({ url, method, headers }, { setHeader() {}, status(s) { out.status = s; return this }, json(b) { out.body = b } })
+  await handler({ url, method, headers, body }, { setHeader() {}, status(s) { out.status = s; return this }, json(b) { out.body = b } })
   return out
 }
 
@@ -71,4 +79,26 @@ const full = JSON.stringify(reportOf(db, { project_id: 'p', show_payments: true 
 assert.match(full, /ספק לדוגמה/)
 assert.doesNotMatch(full, /סודי|הערה פנימית|0500000000/)
 
+// an attached invoice: who may ask, what is accepted, and what is kept of the reading
+{
+  const read = (data, who = 'staff') => call('/api/budget?action=read', { method: 'POST', headers: { authorization: `Bearer ${who}` }, body: { data } })
+  const pdf = Buffer.from('%PDF-1.4 test').toString('base64')
+  const good = { is_financial_document: true, document_class: 'invoice_receipt', doc_type: 'invoice_receipt', supplier_name: 'ספק לדוגמה בע"מ', supplier_trading_name: '', supplier_vat_id: '514072156', supplier_phone: '03-1234567, 054-0000003', supplier_email: 'Office@Supplier.co.il', doc_number: ' 77 ', issue_date: '2026-11-16', due_date: '', payment_date: '', currency: 'ILS', amount_before_vat: 100, vat_amount: 18, total_amount: 118, category: 'ברזל', description: 'ברזל', field_confidence: {}, quality: {} }
+  assert.equal((await read(pdf, 'nobody')).status, 401)
+  assert.equal((await call('/api/budget?action=read')).status, 404)
+  assert.equal((await read('')).status, 413)
+  assert.equal((await read(Buffer.from('<html>').toString('base64'))).status, 415)
+  assert.equal(asked.length, 0) // nothing of that cost a reading
+  readings.push(good)
+  const r = await read(pdf)
+  assert.equal(r.status, 200)
+  assert.deepEqual(r.body.supplier, { name: 'ספק לדוגמה בע"מ', vat_id: '514072156', phone: '03-1234567, 054-0000003', email: 'office@supplier.co.il' })
+  assert.deepEqual([r.body.invoice_no, r.body.gross, r.body.paid, r.body.category, r.body.unsure, asked.length], ['77', 118, true, 'ברזל', false, 1])
+  // a first reading that does not hold is thrown away, and a number that fails its check digit is not kept
+  readings.push({ ...good, total_amount: 999 }, { ...good, supplier_vat_id: '514072157', category: 'משהו', supplier_email: 'no-reply@x.com' })
+  const second = (await read(pdf)).body
+  assert.deepEqual([second.gross, second.supplier.vat_id, second.supplier.email, second.category, asked.length], [118, '', '', '', 3])
+  readings.length = 0
+  assert.equal((await read(pdf)).status, 500)
+}
 console.log('budget server: all passed')

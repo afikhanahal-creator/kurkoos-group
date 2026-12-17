@@ -3,12 +3,14 @@
 //   GET  /api/budget?action=cron            Vercel cron, every morning (Authorization: Bearer CRON_SECRET): one WhatsApp
 //                                           message with what leaves the bank, reminders and overruns
 //   POST /api/budget?action=test            a test message to the saved recipients (site staff only)
+//   POST /api/budget?action=read            {data}: an attached invoice, read by Claude into the fields of the form (site staff only)
 //   GET  /api/budget?action=share&token=…   the read-only report behind /b/<token> (public: the token is the key)
 //
 // Everything else is read and written by the browser under the rules of supabase/budget.sql.
 import { createHash, timingSafeEqual } from 'node:crypto'
 import { adminUser } from './_auth.js'
 import { sendWhatsAppText, whatsAppReady } from './_whatsapp.js'
+import { readInvoice, ReadError } from './budget-read.js'
 import { env } from './finance/env.js'
 import { one, sb } from './finance/db.js'
 import { isOpen, projectStats } from '../src/pages/budget/lib/calc.js'
@@ -98,7 +100,7 @@ export default async function handler(req, res) {
   if (action === 'cron' && req.method === 'GET') {
     const secret = process.env.CRON_SECRET
     if (!secret || !sameSecret(String(req.headers.authorization || ''), `Bearer ${secret}`)) return answer(401, { error: 'unauthorized' })
-  } else if (action === 'test' && req.method === 'POST') {
+  } else if ((action === 'test' || action === 'read') && req.method === 'POST') {
     if (!(await adminUser(req))) return answer(401, { error: 'unauthorized' })
   } else if (action !== 'share' || req.method !== 'GET') return answer(404, { error: 'Not found' })
   if (!env.sbUrl() || !env.sbKey()) return answer(500, { error: 'SUPABASE_SERVICE_ROLE_KEY is missing' })
@@ -107,6 +109,7 @@ export default async function handler(req, res) {
       const result = await morning()
       return answer(result.error || result.failed ? 502 : 200, result)
     }
+    if (action === 'read') return answer(200, await readInvoice(req.body?.data))
     if (action === 'share') {
       const report = await shared(query.get('token') || '')
       return report ? answer(200, report) : answer(404, { error: 'not_found' })
@@ -118,6 +121,7 @@ export default async function handler(req, res) {
     const delivered = sent.filter((a) => a.ok).length
     return answer(delivered ? 200 : 502, { delivered, total: to.length })
   } catch (e) {
+    if (e instanceof ReadError) return answer(e.status, { error: e.message })
     console.error('budget', action, e?.message)
     return answer(500, { error: 'failed' })
   }

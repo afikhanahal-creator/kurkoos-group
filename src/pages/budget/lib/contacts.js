@@ -15,7 +15,7 @@ export const isMobile = (p) => /^5\d{8}$/.test(phoneKey(p))
 export const telHref = (p) => `tel:${String(p).replace(/[^\d+*]/g, '')}`
 
 const NOT_THEIRS = /(invoice-one|greeninvoice|morning\.co|icount|rivhit|ezcount|sumit|payper|hashavshevet|priority|docusign|paypal)/i // the service that sent the invoice, not the supplier
-const goodMail = (m) => /^\S+@\S+\.\S+$/.test(m) && !/^(no-?reply|donotreply|mailer-daemon)/i.test(m) && !NOT_THEIRS.test(m.split('@')[1])
+export const goodMail = (m) => /^\S+@\S+\.\S+$/.test(m) && !/^(no-?reply|donotreply|mailer-daemon)/i.test(m) && !NOT_THEIRS.test(m.split('@')[1])
 
 /* the one that repeats most comes first, and between equals the latest */
 function ranked(docs, read, key) {

@@ -1,6 +1,6 @@
 import { BadgeCheck, MessageCircle, Phone } from 'lucide-react'
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
-import { financeContacts, patch } from '../lib/backend.js'
+import { financeContacts, financeDocs, patch } from '../lib/backend.js'
 import { bookOf, checkPhone, fillKey, fillPlan, isMobile, phoneKey, phonesOf, telHref } from '../lib/contacts.js'
 import { normalizePhone } from '../lib/format.js'
 import { remember, remembered } from '../lib/remember.js'
@@ -14,6 +14,7 @@ export const useBooks = () => useContext(Ctx)
 export function Books({ children }) {
   const { db, state, work } = useStore(),
     [dir, setDir] = useState(null),
+    [docs, setDocs] = useState([]),
     busy = useRef(false),
     tried = useRef(new Set()) // a write that failed is not repeated until the page is loaded again
   useEffect(() => {
@@ -21,6 +22,7 @@ export function Books({ children }) {
     const read = () => {
       if (document.visibilityState !== 'visible' || Date.now() - last < 60_000) return
       last = Date.now()
+      financeDocs().then(setDocs, () => {})
       financeContacts().then(setDir, () => {}) // no access to the finance system: nothing to say
     }
     read()
@@ -48,7 +50,7 @@ export function Books({ children }) {
       if (ok) remember(keys)
     })
   }, [dir, db.bud_suppliers, state, work])
-  const value = useMemo(() => dir && { dir, of: (s) => bookOf(s, dir) }, [dir])
+  const value = useMemo(() => dir && { dir, docs, of: (s) => bookOf(s, dir) }, [dir, docs])
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
 

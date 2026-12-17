@@ -222,7 +222,7 @@ export function MergeExpenses({ project, list, onClose, onDone }) {
     [notes, setNotes] = useState([...new Set(list.map((e) => e.notes).filter(Boolean))].join('. ')),
     [busy, setBusy] = useState(false)
   const cats = new Set(list.map((e) => e.category_id)).size,
-    docs = list.filter((e) => e.doc_path || e.doc_url).length
+    docs = list.filter((e) => e.doc_path || e.doc_url || e.fin_document_id).length
   const go = async () => {
     setBusy(true)
     const ok = await replace(list, [mergeExpenses(list, { category_id: category, supplier_id: supplier, date, notes: notes.trim() }, newId(), stamp())], `${list.length} הוצאות מוזגו לאחת`)

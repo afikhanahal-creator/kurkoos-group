@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { OTHER_GROUP } from '../lib/categories.js'
 import { addDays } from '../lib/format.js'
-import { sameSupplier } from '../lib/suppliers.js'
+import { maybeSame, sameSupplier } from '../lib/suppliers.js'
 import { changed, newId, stamp, useStore } from '../lib/store.jsx'
 import { useBooks } from './Books.jsx'
 import { Dialog, Field, Select, Suggest } from './Ui.jsx'
@@ -12,6 +12,7 @@ export function SupplierForm({ supplier: s, onClose }) {
     [v, setV] = useState({ name: s?.name ?? '', phone: s?.phone ?? '', email: s?.email ?? '', vat_id: s?.vat_id ?? '', trade: s?.trade ?? '', notes: s?.notes ?? '' }),
     [tried, setTried] = useState(false)
   const twin = db.bud_suppliers.find((x) => x.id !== s?.id && sameSupplier(x, v))
+  const near = !s && !twin && v.name.trim().length > 2 && db.bud_suppliers.find((x) => maybeSame(x, v))
   const known = useBooks()?.of({ ...v, fin_supplier_id: s?.fin_supplier_id }),
     offer = (k, t) => (!v[k] && t ? <button type="button" className="othernum" onClick={() => setV((o) => ({ ...o, [k]: t }))}>מהנהלת החשבונות: <span dir="ltr">{t}</span></button> : null)
   const submit = async (e) => {
@@ -32,7 +33,7 @@ export function SupplierForm({ supplier: s, onClose }) {
       <form onSubmit={submit} noValidate>
         <div className="dialog__body">
           <div className="grid2">
-            <Field label="שם" error={tried && !v.name.trim() ? 'תנו שם לספק' : twin ? `הספק ״${twin.name}״ כבר ברשימה` : ''}>
+            <Field label="שם" error={tried && !v.name.trim() ? 'תנו שם לספק' : twin ? `הספק ״${twin.name}״ כבר ברשימה` : ''} hint={near ? `דומה ל״${near.name}״ שכבר ברשימה. בדקו שזה לא אותו ספק.` : undefined}>
               <input data-focus {...f('name')} />
             </Field>
             <Field label="טלפון">

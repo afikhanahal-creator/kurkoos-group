@@ -11,6 +11,7 @@ export class DataError extends Error {
 /* what happened and what to do, for people */
 export function explain(e) {
   const code = e instanceof DataError ? e.code : ''
+  if (code === 'read') return e.message
   if (e instanceof DataError && e.message.includes('bud_expenses_fin_once')) return 'אחת החשבוניות כבר נוספה על ידי מישהו אחר. טענו את הדף מחדש ובדקו.'
   if (code === 'P0409') return 'מישהו שינה את ההוצאה בינתיים. הנתונים רועננו, נסו שוב.'
   if (code === '23505') return 'השם הזה כבר קיים. בחרו שם אחר.'
@@ -108,6 +109,31 @@ export async function uploadDoc(file) {
   ok(await supabase.storage.from('budget-docs').upload(name, body, { contentType: body.type || 'application/pdf', cacheControl: '31536000' }))
   return name
 }
+const READ_FAILED = {
+  size: 'הקובץ גדול מכדי לקרוא אותו. הוא יצורף, והפרטים ימולאו ידנית.',
+  type: 'אפשר לקרוא PDF או תמונה. בחרו קובץ אחר, או מלאו את הפרטים ידנית.',
+  off: 'קריאת חשבוניות עוד לא הופעלה בשרת. מלאו את הפרטים ידנית.',
+  late: 'הקריאה לקחה יותר מדי זמן. נסו שוב, או מלאו את הפרטים ידנית.',
+}
+/* an invoice -> who it is from, its number, date and sums. Nothing is stored by this */
+export async function readDoc(file) {
+  const fail = (code) => new DataError('read', READ_FAILED[code] ?? 'לא הצלחנו לקרוא את המסמך. אפשר לנסות שוב, או למלא את הפרטים ידנית.')
+  const { body } = await shrink(file).catch(() => {
+    throw fail('type')
+  })
+  if (body.size > 3_200_000) throw fail('size')
+  const data = await new Promise((yes, no) => {
+    const r = new FileReader()
+    r.onload = () => yes(String(r.result).split(',')[1])
+    r.onerror = no
+    r.readAsDataURL(body)
+  })
+  const { data: auth } = await supabase.auth.getSession()
+  const r = await fetch('/api/budget?action=read', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${auth.session?.access_token}` }, body: JSON.stringify({ data }) }).catch(() => null)
+  const answer = await r?.json().catch(() => null)
+  if (!r?.ok || !answer?.supplier) throw fail(answer?.error)
+  return answer
+}
 /* the history of a project, newest first */
 export async function history(project, before) {
   let q = supabase.from('bud_log').select('id,at,actor,table_name,row_id,action,change').eq('project_id', project).order('id', { ascending: false }).limit(60)
@@ -117,18 +143,24 @@ export async function history(project, before) {
 export async function docLink(path) {
   return ok(await supabase.storage.from('budget-docs').createSignedUrl(path, 300)).signedUrl
 }
+/* the document itself stays in the finance system, which also decides who may open it */
+export async function financeFile(id) {
+  const [d] = ok(await supabase.from('fin_documents').select('file_path').eq('id', id))
+  if (!d?.file_path) throw new DataError('read', 'המסמך נמצא בהנהלת החשבונות, ולחשבון הזה אין גישה אליו.')
+  return ok(await supabase.storage.from('finance-docs').createSignedUrl(d.file_path, 300)).signedUrl
+}
 
 export const sha256 = async (s) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, '0')).join('')
 
-/* approved expense documents of the finance system. Its own access rules decide what this person sees. */
+/* expense documents of the finance system: approved, and those that still wait there for a person. Its own access rules decide what this person sees. */
 export async function financeDocs() {
   const all = []
   for (let from = 0; ; from += 1000) {
     const page = ok(
       await supabase
         .from('fin_documents')
-        .select('id,doc_type,supplier_name,supplier_vat_id,doc_number,issue_date,due_date,payment_date,amount_before_vat,vat_amount,total_amount,category,description,paid')
-        .in('status', ['approved', 'sent'])
+        .select('id,status,duplicate_of,supplier_id,doc_type,supplier_name,supplier_vat_id,doc_number,issue_date,due_date,payment_date,amount_before_vat,vat_amount,total_amount,category,description,paid')
+        .in('status', ['approved', 'sent', 'review'])
         .in('doc_type', ['invoice', 'invoice_receipt', 'supplier_bill', 'credit'])
         .eq('currency', 'ILS')
         .not('total_amount', 'is', null)

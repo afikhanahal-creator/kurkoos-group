@@ -10,17 +10,20 @@ import { SupplierSync } from '../components/SupplierSync.jsx'
 import { PhoneCheck, Reach, useBooks } from '../components/Books.jsx'
 import { SortHead, SpendCharts, SpendExcel, SpendFilters, SpendHero, SpendItems, Used, useSpend } from '../components/Spend.jsx'
 import { groupBy, isLive } from '../lib/calc.js'
+import { financeIds } from '../lib/control.js'
+import { matchDocs } from '../lib/docs.js'
 import { money, showDate } from '../lib/format.js'
 import { remember, remembered } from '../lib/remember.js'
 import { useStore } from '../lib/store.jsx'
-import { doubles, pairKey, planSync, supplierKey } from '../lib/suppliers.js'
+import { doubles, pairKey, planSync, sameSupplier, supplierKey } from '../lib/suppliers.js'
 
 export default function Suppliers() {
   const { db, del, confirm, toast } = useStore(),
     quick = useQuick(),
     options = useOptions(),
     x = useSpend('supplier'),
-    books = useBooks()?.dir.list,
+    known = useBooks(),
+    books = known?.dir.list,
     [form, setForm] = useState(null),
     [merging, setMerging] = useState(null),
     [syncing, setSyncing] = useState(false),
@@ -31,6 +34,7 @@ export default function Suppliers() {
     const p = planSync(books, db.bud_suppliers, { skip: answers })
     return p.fresh.filter((f) => !answers.has(f.id)).length + p.ask.length
   }, [books, db.bud_suppliers, answers])
+  const tags = useMemo(() => (known ? matchDocs(known.docs, db.bud_expenses, db.bud_suppliers, financeIds(db.bud_expenses), answers).length : 0), [known, db.bud_expenses, db.bud_suppliers, answers])
   const pairs = useMemo(() => doubles(db.bud_suppliers, answers), [db.bud_suppliers, answers])
   const note = (ids) => {
     remember(ids)
@@ -73,7 +77,7 @@ export default function Suppliers() {
         <div className="row">
           <button className="btn" onClick={() => setSyncing(true)}>
             <RefreshCw size={18} aria-hidden />
-            ייבוא ספקים
+            ייבוא וסנכרון
           </button>
           <button className="btn btn--main" onClick={() => setForm('new')}>
             <Plus size={18} aria-hidden />
@@ -89,11 +93,18 @@ export default function Suppliers() {
           <SpendItems x={x} />
         </div>
       )}
-      {waiting > 0 && (
+      {waiting + tags > 0 && (
         <div className="notice row row--between">
-          <span>{waiting === 1 ? 'ספק אחד בהנהלת החשבונות עוד לא נמצא כאן.' : `${waiting} ספקים בהנהלת החשבונות עוד לא נמצאים כאן.`}</span>
+          <span>
+            {[
+              waiting && (waiting === 1 ? 'ספק אחד בהנהלת החשבונות עוד לא נמצא כאן.' : `${waiting} ספקים בהנהלת החשבונות עוד לא נמצאים כאן.`),
+              tags && (tags === 1 ? 'חשבונית אחת מתאימה להוצאה שכבר רשומה כאן.' : `${tags} חשבוניות מתאימות להוצאות שכבר רשומות כאן.`),
+            ]
+              .filter(Boolean)
+              .join(' ')}
+          </span>
           <button className="btn btn--s" onClick={() => setSyncing(true)}>
-            בדיקה והוספה
+            בדיקה וסנכרון
           </button>
         </div>
       )}
@@ -208,6 +219,19 @@ export default function Suppliers() {
                         <PhoneCheck s={s} onUse={(phone) => void quick('bud_suppliers', s, { phone }, 'הטלפון עודכן')} />
                         <Reach name={s.name} phone={s.phone} />
                       </div>
+                      <Inline
+                        kind="text"
+                        className="muted small"
+                        label="ח״פ"
+                        empty="הוספת ח״פ"
+                        value={s.vat_id}
+                        show={(s.vat_id && `ח״פ ${s.vat_id}`) || undefined}
+                        onSave={(vat_id) => {
+                          const twin = vat_id && db.bud_suppliers.find((x) => x.id !== s.id && sameSupplier(x, { name: '', vat_id }))
+                          if (twin) toast(`הח״פ הזה כבר רשום אצל ״${twin.name}״. אפשר לאחד ביניהם.`, { bad: true })
+                          else void quick('bud_suppliers', s, { vat_id }, 'הח״פ עודכן')
+                        }}
+                      />
                     </td>
                     <td className="n" data-l="הוצאות">
                       <Link href={`/suppliers/${s.id}`} className="num" aria-label={`${count} הוצאות של ${s.name}, לכל הפעילות`}>

@@ -1,7 +1,7 @@
 import { Mail, Pencil, Plus } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { ExpenseForm } from '../components/ExpenseForm.jsx'
+import { DocButton, ExpenseForm } from '../components/ExpenseForm.jsx'
 import { StatusButton } from '../components/ExpenseTable.jsx'
 import { PhoneCheck, Reach, useBooks } from '../components/Books.jsx'
 import { useQuick } from '../components/Inline.jsx'
@@ -205,6 +205,7 @@ export default function Supplier() {
                 <b>
                   <Money n={e.gross} />
                 </b>
+                <DocButton e={e} />
                 <StatusButton e={e} />
               </li>
             ))}

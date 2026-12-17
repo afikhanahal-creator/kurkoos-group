@@ -231,7 +231,7 @@ export function StoreProvider({ children }) {
           }}
           onCancel={(e) => {
             e.preventDefault()
-            answer(false)
+            answer(null)
           }}
           aria-labelledby="ask-title"
         >
@@ -239,9 +239,9 @@ export function StoreProvider({ children }) {
           <p>{ask.body}</p>
           <div className="row row--end">
             <button className="btn" autoFocus onClick={() => answer(false)}>
-              ביטול
+              {ask.no ?? 'ביטול'}
             </button>
-            <button className="btn btn--danger" onClick={() => answer(true)}>
+            <button className={ask.calm ? 'btn btn--main' : 'btn btn--danger'} onClick={() => answer(true)}>
               {ask.action}
             </button>
           </div>

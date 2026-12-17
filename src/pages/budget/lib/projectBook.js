@@ -282,7 +282,7 @@ export function projectSheets(db, projects, today) {
         return [
           e.date, nameOf(e.supplier_id), c?.group_name ?? '', c?.name ?? '', e.net, e.vat, { f: `${colName(4 + x)}${i + 4}+${colName(5 + x)}${i + 4}`, v: e.gross }, stateWord(e),
           e.status === 'paid' ? (e.paid_date ?? e.due_date) : e.due_date, e.invoice_no ?? '', [e.notes, unit.get(e.unit_id ?? '')?.name, e.pay_method].filter(Boolean).join(', '),
-          /^https?:\/\//i.test(e.doc_url) ? { v: 'פתיחה', href: e.doc_url, color: TEAL, underline: true } : e.doc_path ? 'מצורף במערכת' : '',
+          /^https?:\/\//i.test(e.doc_url) ? { v: 'פתיחה', href: e.doc_url, color: TEAL, underline: true } : e.doc_path || e.fin_document_id ? 'מצורף במערכת' : '',
         ]
       },
     })),

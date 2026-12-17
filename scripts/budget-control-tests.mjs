@@ -12,6 +12,7 @@ import { buildStyledXlsx } from '../src/pages/finance/xlsxPro.js'
 import { compare } from '../src/pages/budget/lib/plan.js'
 import { budgetSheets, lineNotes, projectSheets, templateSheets } from '../src/pages/budget/lib/excel.js'
 import { applySync, doubles, planSync, readSuppliers, sameSupplier } from '../src/pages/budget/lib/suppliers.js'
+import { adds, docOf, formOf, matchDocs, sameNo, tagChange, tagKey, theirPhones, twins, validVat, whoIs } from '../src/pages/budget/lib/docs.js'
 import { parseDay, sixWeeks } from '../src/pages/budget/lib/day.js'
 import { ANIMS } from '../src/pages/budget/lib/anims.js'
 import { ARTS, moment } from '../src/pages/budget/lib/moments.js'
@@ -347,6 +348,50 @@ assert.equal(STAGES.reduce((s, [, w]) => s + w, 0), 100)
   /* an empty template is a file with nothing to load, and no row in it is a mistake */
   assert.deepEqual(readItems(templateSheets([{ name: 'ברזל', group: 'שלד' }], db.bud_projects[0])[0].rows.map((r) => r.cells.map((x) => x.v)), TODAY), { items: [], lines: [], skipped: [] })
 }
+/* ---------- documents: which invoice belongs to which expense, and what is never entered twice ---------- */
+{
+  const sup = [{ id: 's', name: 'שפע בנין', vat_id: '514072156', phone: '', email: '', fin_supplier_id: 'f1' }, { id: 't', name: 'חוסאם', vat_id: '', phone: '03-1111111', email: '', fin_supplier_id: null }]
+  const es = [exp(180000, { id: 'x1', supplier_id: 's', date: '2026-12-15', paid_date: '2026-12-15' }), exp(2000, { id: 'x2', supplier_id: 't', date: '2026-03-10', paid_date: '2026-03-10' }), exp(2000, { id: 'x3', supplier_id: 't', date: '2026-11-15', paid_date: '2026-11-15' })]
+  const doc = (id, x) => ({ id, status: 'approved', duplicate_of: null, supplier_id: null, doc_type: 'invoice', supplier_name: '', supplier_vat_id: '', doc_number: '', issue_date: '2026-12-03', payment_date: null, total_amount: 0, ...x })
+  const docs = [
+    doc('d1', { supplier_id: 'f1', supplier_name: 'שם אחר לגמרי', doc_number: '01483', total_amount: 212400 }),
+    doc('d2', { supplier_name: 'חוסאם בע"מ', doc_number: '02/027861', issue_date: '2026-11-16', total_amount: 2360, status: 'review' }),
+    doc('d3', { supplier_id: 'f1', doc_number: '9', total_amount: 212400, issue_date: '2026-05-01' }), // the same sum, months away
+    doc('d4', { supplier_name: 'מישהו אחר', total_amount: 2360 }),
+    doc('d5', { supplier_id: 'f1', total_amount: 212400, duplicate_of: 'd1' }),
+    doc('d6', { supplier_id: 'f1', total_amount: 212400, doc_type: 'credit' }), // money back is not the payment
+  ]
+  const m = matchDocs(docs, es, sup, new Set())
+  assert.deepEqual(m.map((x) => [x.d.id, x.e.id]).sort(), [['d1', 'x1'], ['d2', 'x3']])
+  assert.equal(m.find((x) => x.d.id === 'd2').d.waiting, true)
+  assert.deepEqual(tagChange(m.find((x) => x.d.id === 'd1')), { fin_document_id: 'd1', invoice_no: '01483' })
+  assert.equal(matchDocs(docs, es, sup, new Set(['d1'])).length, 1)
+  assert.equal(matchDocs(docs, es, sup, new Set(), new Set([tagKey(m[0].d, m[0].e)])).length, 1) // "not this one" is remembered
+  assert.equal(matchDocs(docs, es.map((e) => ({ ...e, fin_document_id: 'other' })), sup, new Set()).length, 0)
+  // one document is one expense, even when two of the same sum are near it
+  assert.equal(matchDocs([docs[0]], [es[0], { ...es[0], id: 'x9' }], sup, new Set()).length, 1)
+
+  assert.ok(sameNo('02/027861', '2027861') && sameNo('INV-7', 'inv7') && !sameNo('', '') && !sameNo('12', '13'))
+  const t = (x) => twins({ supplier_id: 't', invoice_no: '', gross: 2360, date: '2026-11-18', ...x }, es).map((y) => y.e.id)
+  assert.deepEqual([t({}), t({ date: '2026-11-30' }), t({ gross: 2361.5 }), t({ supplier_id: null }), t({ supplier_id: 's' })], [['x3'], [], [], [], []])
+  const numbered = [{ ...es[2], invoice_no: '77' }, { ...es[2], id: 'gone', approval: 'cancelled' }]
+  assert.equal(twins({ supplier_id: 't', invoice_no: '78', gross: 2360, date: '2026-11-15' }, numbered).length, 0) // another number is another invoice
+  assert.equal(twins({ supplier_id: 't', invoice_no: '077', gross: 5, date: '2025-01-01' }, numbered)[0].number, true)
+  assert.equal(docOf(docs[5]).gross, -212400)
+
+  assert.equal(whoIs({ name: 'חברה בשם אחר', vat_id: '514072156' }, sup).id, 's')
+  assert.equal(whoIs({ name: 'שפע בנין', vat_id: '512457490' }, sup).id, null) // the same name with another company number
+  assert.deepEqual(whoIs({ name: 'חוסאם מדידות', vat_id: '' }, sup).near.map((x) => x.id), ['t'])
+  assert.deepEqual(adds({ name: 'x', vat_id: '514763366', phone: '09-7990140', email: 'a@b.co' }, sup[1]), { vat_id: '514763366', email: 'a@b.co' }) // the phone that is there stays
+  assert.deepEqual(adds({ name: 'x', vat_id: '512457490', phone: '09-7990140' }, sup[0]), {})
+
+  assert.deepEqual(formOf({ gross: 118, vat: 18, net: 100 }), { mode: 'excl', amount: '100', gross: 118 })
+  assert.deepEqual(formOf({ gross: 118, vat: 18, credit: true }), { mode: 'excl', amount: '-100', gross: -118 })
+  assert.deepEqual([formOf({ gross: 50, vat: 0 }).mode, formOf({ gross: 50, vat: null }).mode, formOf({ gross: null, net: 5 }).amount], ['exempt', 'incl', '5'])
+  assert.deepEqual([validVat('51-4072156'), validVat('514072157'), validVat('59591412'), validVat('')], ['514072156', '', '059591412', ''])
+  assert.equal(theirPhones('03-1234567, 054-0000003', ['+972 3 1234567']), '054-0000003')
+}
+
 /* ---------- the workbook of a project: the same sheets for every project, and the figures of the screens ---------- */
 {
   const db = make({ bud_expenses: [exp(1000, { category_id: 'c' }), exp(500, { category_id: 'b', status: 'pending', due_date: '2027-01-01' })], bud_suppliers: [{ id: 's', name: 'ספק א' }] })

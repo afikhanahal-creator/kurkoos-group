@@ -1,13 +1,17 @@
-import { useMemo, useState } from 'react'
-import { ChevronDown, FileText, Paperclip } from 'lucide-react'
-import { docLink, explain, uploadDoc } from '../lib/backend.js'
+import { useEffect, useMemo, useState } from 'react'
+import { ChevronDown, FileText, Paperclip, TriangleAlert } from 'lucide-react'
+import { docLink, explain, financeFile } from '../lib/backend.js'
 import { basis, divideExpense, projectStats, splitVat, vatRateFor } from '../lib/calc.js'
 import { OTHER_GROUP } from '../lib/categories.js'
-import { sameSupplier } from '../lib/suppliers.js'
+import { financeIds } from '../lib/control.js'
+import { docOf, formOf, sameNo, supplierOfDoc, twins } from '../lib/docs.js'
+import { maybeSame, sameSupplier, supplierKey } from '../lib/suppliers.js'
 import { REMIND_DAYS } from '../lib/notify.js'
 import { addMonths, money, moneyExact } from '../lib/format.js'
 import { changed, newId, stamp, useStore } from '../lib/store.jsx'
-import { AmountInput, Dialog, Field, FilePick, parseAmount, Picker, Segments, Select } from './Ui.jsx'
+import { useBooks } from './Books.jsx'
+import { DocPick, ExpenseLine, firstWho, useIntake, useReader, Who } from './DocRead.jsx'
+import { AmountInput, Dialog, Field, parseAmount, Picker, Segments, Select } from './Ui.jsx'
 import { DateField } from './DateField.jsx'
 
 const MODE_KEY = 'kurkoos-budget-vat'
@@ -28,7 +32,7 @@ const DAYS = [
 
 /* new lists, created from inside any picker */
 export function useCreate() {
-  const { db, add, toast } = useStore()
+  const { db, add, confirm, toast } = useStore()
   return {
     category: async (name) => {
       const id = newId()
@@ -40,6 +44,11 @@ export function useCreate() {
         toast(`״${same.name}״ כבר ברשימה, ובחרנו אותו`)
         return same.id
       }
+      const alike = db.bud_suppliers.filter((s) => maybeSame(s, { name })),
+        near = alike.find((s) => supplierKey(name).includes(supplierKey(s.name))) ?? alike[0] // the one whose whole name is in what was typed
+      const yes = near && (await confirm({ title: `אולי זה ״${near.name}״?`, body: `״${near.name}״ כבר ברשימת הספקים. בחירה בו שומרת את כל ההוצאות שלו במקום אחד.`, action: `כן, זה ${near.name}`, no: 'לא, ספק חדש', calm: true }))
+      if (yes) return near.id
+      if (yes === null) return null // closed without an answer
       const id = newId()
       return (await add('bud_suppliers', [{ id, name, phone: '', email: '', vat_id: '', notes: '', fin_supplier_id: null, created_at: stamp() }], `הספק ״${name}״ נוסף`))
         ? id
@@ -62,8 +71,8 @@ export function useOptions() {
 }
 const groupOrder = (cs, g) => Math.min(...cs.filter((c) => c.group_name === g).map((c) => c.sort))
 
-export function ExpenseForm({ expense: e, projectId, categoryId, supplierId, dueDate, onClose }) {
-  const { db, today, add, edit, toast } = useStore(),
+export function ExpenseForm({ expense: e, projectId, categoryId, supplierId, dueDate, scan, onClose }) {
+  const { db, today, add, edit } = useStore(),
     create = useCreate(),
     options = useOptions()
   const active = db.bud_projects.filter((p) => p.status === 'active' || p.id === (e?.project_id ?? projectId))
@@ -87,7 +96,7 @@ export function ExpenseForm({ expense: e, projectId, categoryId, supplierId, due
     [url, setUrl] = useState(e?.doc_url ?? '')
   const [remind, setRemind] = useState(e?.due_date && e.status === 'pending' ? e.wa_remind : true),
     [days, setDays] = useState(e?.wa_remind ? e.remind_days : REMIND_DAYS)
-  const [file, setFile] = useState(null),
+  const [sure, setSure] = useState(null),
     [busy, setBusy] = useState(false),
     [tried, setTried] = useState(false),
     [more, setMore] = useState(!!e)
@@ -107,7 +116,48 @@ export function ExpenseForm({ expense: e, projectId, categoryId, supplierId, due
   const p = db.bud_projects.find((x) => x.id === project),
     units = db.bud_units.filter((u) => u.project_id === project),
     lines = db.bud_lines.filter((l) => l.project_id === project && l.category_id === category)
-  const twin = invoice.trim() && supplier && db.bud_expenses.find((x) => x.id !== e?.id && x.supplier_id === supplier && x.invoice_no === invoice.trim() && (!e?.split_group || x.split_group !== e.split_group) && x.approval !== 'cancelled')
+  /* ---------- the attached document ---------- */
+  const intake = useIntake(),
+    books = useBooks(),
+    [who, setWho] = useState(null)
+  const fillFrom = (r) => {
+    const w = r ? firstWho(r.supplier, db.bud_suppliers) : null
+    setWho(w)
+    if (!r) return
+    const f = r.foreign || !r.invoice ? {} : formOf(r)
+    if (!amount && f.amount) {
+      setAmount(f.amount)
+      setMode(f.mode)
+    }
+    if (!supplier && w && w !== 'new') setSupplier(w)
+    if (!invoice) setInvoice(r.invoice_no)
+    if (!category && r.category) setCategory(db.bud_categories.find((c) => c.name === r.category)?.id ?? null)
+    if (e) return
+    if (!notes) setNotes(r.description)
+    if (r.date && date === today) setDate(r.date)
+    if (r.due_date && !due) setDue(r.due_date)
+    if (r.paid && state === 'pending') {
+      setState('paid')
+      setPaidDate(r.paid_date || r.date || today)
+    }
+  }
+  const reader = useReader(scan, fillFrom),
+    from = reader.reading?.supplier
+  useEffect(() => {
+    if (scan?.reading) fillFrom(scan.reading) // read on the suppliers page, before this form was opened
+  }, [])
+  /* the same document in the finance system: connected, so it is not offered there as another expense */
+  const bookDoc = (owner) => {
+    const used = financeIds(db.bud_expenses.filter((x) => x.id !== e?.id))
+    return books?.docs.map(docOf).find((d) => !used.has(d.id) && sameNo(d.invoice_no, invoice) && Math.abs(d.gross - v.gross) <= 1 && supplierOfDoc(d, db.bud_suppliers)?.id === owner)
+  }
+  const twin = twins({ supplier_id: supplier, invoice_no: invoice, gross: v.gross, date }, db.bud_expenses, { except: e?.id }).find((t) => (!e || t.number) && (!e?.split_group || t.e.split_group !== e.split_group))
+  const join = async () => {
+    setBusy(true)
+    const ok = (!from || who !== supplier || (await intake.keepSupplier(from, who))) && (await intake.attach(reader.file, twin.e, { invoice_no: invoice.trim(), fin_document_id: twin.e.split_group ? null : bookDoc(supplier)?.id }))
+    setBusy(false)
+    if (ok) onClose()
+  }
   /* what this expense does to the category, before it is saved */
   const effect = useMemo(() => {
     if (!p || !category) return null
@@ -120,22 +170,26 @@ export function ExpenseForm({ expense: e, projectId, categoryId, supplierId, due
     ev.preventDefault()
     setTried(true)
     if (Object.values(errors).some(Boolean) || busy) return
+    if (twin && !e && sure !== twin.e.id) return setSure(twin.e.id) // asked once, and then it is the person's decision
     setBusy(true)
-    let doc_path = e?.doc_path ?? ''
-    if (file) {
-      try {
-        doc_path = await uploadDoc(file)
-      } catch (x) {
-        setBusy(false)
-        toast(x instanceof Error && x.message === 'too big' ? 'הקובץ גדול מ-4MB. צמצמו אותו ונסו שוב.' : `המסמך לא עלה. ${explain(x)}`, { bad: true })
-        return
-      }
+    let doc_path = e?.doc_path ?? '',
+      owner = supplier
+    if (reader.file) {
+      doc_path = await intake.store(reader.file)
+      if (!doc_path) return setBusy(false)
     }
+    if (from && who && (who === 'new' ? !supplier : who === supplier)) {
+      owner = await intake.keepSupplier(from, who)
+      if (!owner) return setBusy(false)
+      setSupplier(owner)
+      setWho(owner)
+    }
+    const book = bookDoc(owner)
     const base = {
       project_id: project,
       category_id: category,
       unit_id: unit || null,
-      supplier_id: supplier,
+      supplier_id: owner,
       date,
       notes: notes.trim(),
       doc_path,
@@ -150,7 +204,7 @@ export function ExpenseForm({ expense: e, projectId, categoryId, supplierId, due
       remind_days: days.length ? days : [0],
     }
     let done
-    if (e) done = await edit('bud_expenses', [e.id], changed(e, { ...base, ...v, due_date: due || null }), 'ההוצאה עודכנה')
+    if (e) done = await edit('bud_expenses', [e.id], changed(e, { ...base, ...v, due_date: due || null, ...(!e.fin_document_id && !e.split_group && book && { fin_document_id: book.id }) }), 'ההוצאה עודכנה')
     else {
       const count = paid ? 1 : parts,
         series = count > 1 ? newId() : null,
@@ -163,7 +217,7 @@ export function ExpenseForm({ expense: e, projectId, categoryId, supplierId, due
         due_date: due ? addMonths(due, i) : null,
         split_group: null,
         series_group: series,
-        fin_document_id: null,
+        fin_document_id: count === 1 ? (book?.id ?? null) : null,
         legacy_id: null,
         created_at,
         notes: count > 1 ? `תשלום ${i + 1} מתוך ${count}${base.notes ? `. ${base.notes}` : ''}` : base.notes,
@@ -183,6 +237,18 @@ export function ExpenseForm({ expense: e, projectId, categoryId, supplierId, due
     <Dialog title={e ? 'עריכת הוצאה' : 'הוצאה חדשה'} onClose={onClose}>
       <form onSubmit={submit} noValidate>
         <div className="dialog__body">
+          <DocPick reader={reader} text={e?.doc_path || e?.fin_document_id ? 'כבר מצורף מסמך. קובץ חדש יחליף אותו' : 'צירוף חשבונית, והפרטים ימולאו לבד'}>
+            {from && (
+              <Who
+                from={from}
+                value={who}
+                onChange={(x) => {
+                  setWho(x)
+                  setSupplier(x === 'new' ? null : x)
+                }}
+              />
+            )}
+          </DocPick>
           <div className="grid2 amountbox">
             <Field label="כמה" error={err('amount')}>
               <AmountInput value={amount} onChange={setAmount} data-focus={e ? undefined : true} />
@@ -241,7 +307,7 @@ export function ExpenseForm({ expense: e, projectId, categoryId, supplierId, due
             </div>
             <div className="field">
               <span>ספק</span>
-              <Picker label="ספק" value={supplier} options={options.suppliers} onPick={setSupplier} onCreate={create.supplier} clearable placeholder="לא חובה" />
+              <Picker label="ספק" value={supplier} options={options.suppliers} onPick={setSupplier} onCreate={create.supplier} clearable placeholder={who === 'new' && from ? `${from.name} (חדש)` : 'לא חובה'} />
             </div>
           </div>
 
@@ -289,7 +355,7 @@ export function ExpenseForm({ expense: e, projectId, categoryId, supplierId, due
             <Field label="תאריך החשבונית" error={err('date')}>
               <DateField value={date} onChange={setDate} />
             </Field>
-            <Field label="מספר חשבונית" hint={twin ? `כבר קיימת חשבונית כזו של הספק, בסך ${money(twin.gross)}` : undefined}>
+            <Field label="מספר חשבונית">
               <input className="input" value={invoice} placeholder="לא חובה" onChange={(x) => setInvoice(x.target.value)} />
             </Field>
             {lines.length > 1 && (
@@ -336,22 +402,35 @@ export function ExpenseForm({ expense: e, projectId, categoryId, supplierId, due
             </Field>
           </div>
           <div className="grid2">
-            <Field label="חשבונית או קבלה" hint={e?.doc_path ? 'מצורף מסמך. קובץ חדש יחליף אותו.' : 'PDF או תמונה, עד 4MB'}>
-              <FilePick label="חשבונית או קבלה" accept="application/pdf,image/jpeg,image/png,image/webp" file={file} onPick={setFile} />
-            </Field>
-            <Field label="או קישור למסמך" error={err('url')}>
+            <Field label="קישור למסמך" error={err('url')}>
               <input type="url" dir="ltr" className="input" placeholder="https://drive.google.com/…" value={url} onChange={(x) => setUrl(x.target.value)} />
             </Field>
           </div>
             </div>
           </details>
+          {twin && (
+            <div className="twin" role="alert">
+              <TriangleAlert size={22} aria-hidden />
+              <div className="grow">
+                <b>{twin.number ? 'החשבונית הזו כבר רשומה' : 'אולי ההוצאה הזו כבר רשומה'}</b>
+                <div>
+                  <ExpenseLine e={twin.e} />
+                </div>
+              </div>
+              {reader.file && !twin.e.doc_path && (
+                <button type="button" className="btn btn--s" disabled={busy || reader.busy} onClick={() => void join()}>
+                  צירוף המסמך אליה
+                </button>
+              )}
+            </div>
+          )}
         </div>
         <div className="dialog__foot">
           <button type="button" className="btn" onClick={onClose}>
             ביטול
           </button>
-          <button className="btn btn--main" disabled={busy}>
-            {busy ? 'שומר…' : e ? 'שמירת השינויים' : parts > 1 && !paid ? `הוספת ${parts} תשלומים` : 'הוספת ההוצאה'}
+          <button className="btn btn--main" disabled={busy || reader.busy}>
+            {busy ? 'שומר…' : reader.busy ? 'קורא את המסמך…' : twin && !e && sure === twin.e.id ? 'להוסיף בכל זאת' : e ? 'שמירת השינויים' : parts > 1 && !paid ? `הוספת ${parts} תשלומים` : 'הוספת ההוצאה'}
           </button>
         </div>
       </form>
@@ -367,12 +446,12 @@ export function DocButton({ e }) {
         <FileText size={18} />
       </a>
     )
-  if (!e.doc_path) return null
+  if (!e.doc_path && !e.fin_document_id) return null
   const open = async () => {
     const w = window.open('', '_blank')
     if (w) w.opener = null
     try {
-      const link = await docLink(e.doc_path)
+      const link = await (e.doc_path ? docLink(e.doc_path) : financeFile(e.fin_document_id))
       if (w) w.location.href = link
     } catch (x) {
       w?.close()

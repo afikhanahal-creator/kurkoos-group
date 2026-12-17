@@ -15,11 +15,12 @@ import { PAY_LABEL, payState } from './ledger.js'
 import Select from './Select.jsx'
 import { supplierHistory } from './links.js'
 import Viewer from './Viewer.jsx'
-import { moments } from './moments.js'
+import { moments, toast } from './moments.js'
 import { categoryConflict, moveImpact, nameIdeas, sayDocs, suggestCategory, supplierUsage } from './categorySuggest.js'
 
 import { rateOn } from './vatRules.js'
 import Understanding from './Understanding.jsx'
+import { Q } from './queues.js'
 import { factSummary, kindLabel, kindOf, understandingOf } from './understand.js'
 const FIELDS = ['supplier_name', 'supplier_vat_id', 'doc_type', 'doc_number', 'issue_date', 'due_date', 'payment_date', 'currency', 'amount_before_vat', 'vat_amount', 'total_amount', 'category_id', 'business_id', 'project_id', 'description', 'payment_method', 'paid', 'notes']
 const blank = (k) => (k === 'paid' ? false : '')
@@ -355,6 +356,11 @@ export default function DocumentPanel({ doc, onClose, onSaved, onDeleted, onPrev
     setBusy('not'); setErr('')
     try { await api.callServer('not-relevant', { document_id: doc.id }); onDeleted?.(doc); onClose() } catch (e) { setErr(e.message); setBusy('') }
   }
+  // the system thought it was an invoice we issued and it is not: back to the expenses, to be checked like any other
+  const notIncome = async () => {
+    setBusy('income'); setErr('')
+    try { onSaved(await api.updateDocument(doc.id, { status: 'review', archived_at: null, issues: (doc.issues || []).filter((i) => i.code !== 'issued_by_group') })); toast('המסמך חזר לבדיקה כהוצאה') } catch (e) { setErr(e.message) } finally { setBusy('') }
+  }
   const reread = async () => {
     setBusy('extract'); setErr('')
     try {
@@ -446,6 +452,13 @@ export default function DocumentPanel({ doc, onClose, onSaved, onDeleted, onPrev
             <Icon name="copy" size={16} />
             <span>ייתכן שזה כפול של {original ? <button type="button" className="fin-link" onClick={() => go(`/documents/${original.id}`)}>{original.supplier_name || original.file_name}{original.doc_number ? ` ${original.doc_number}` : ''} ({money(original.total_amount, original.currency)})</button> : 'מסמך אחר'}: אותו ספק, אותו סכום ותאריך קרוב.</span>
             {can('edit') && <span className="fin-panel__banner-actions"><button type="button" className="fin-btn fin-btn--sm" onClick={() => decideDuplicate('duplicate')} disabled={!!busy}>זה כפול</button><button type="button" className="fin-btn fin-btn--sm fin-btn--ghost" onClick={() => decideDuplicate('not')} disabled={!!busy}>לא כפול</button></span>}
+          </div>
+        )}
+        {Q.income(doc) && (
+          <div className="fin-panel__banner fin-panel__banner--income" role="status" data-testid="income-banner">
+            <Icon name="send" size={16} />
+            <span><strong>חשבונית שהוצאתם, הכנסה ולא הוצאה.</strong> {issuesOf(doc).find((i) => i.code === 'issued_by_group')?.message.split(':')[0]}. היא שמורה בנפרד, לא נספרת בהוצאות ולא נשלחת לרו״ח כהוצאה.</span>
+            {editable && <span className="fin-panel__banner-actions"><button type="button" className="fin-btn fin-btn--sm" disabled={!!busy} onClick={notIncome}>זו הוצאה שלנו, להחזיר לבדיקה</button></span>}
           </div>
         )}
         {doc.status === 'duplicate' && original && <p className="fin-panel__banner" role="status"><Icon name="copy" size={16} /> סומן ככפול של <button type="button" className="fin-link" onClick={() => go(`/documents/${original.id}`)}>{original.supplier_name || original.file_name}{original.doc_number ? ` ${original.doc_number}` : ''}</button></p>}

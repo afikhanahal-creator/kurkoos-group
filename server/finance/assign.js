@@ -9,7 +9,7 @@
 //             supplier works on one project) › approved history (only if one project) › project keywords (suggestion only)
 // Conflicts between strong signals are flagged for review, never resolved silently.
 import { sb, one, insert, patch, q, rpc } from './db.js'
-import { aliasMap, matchInText, matchRecipient } from './recipient.js'
+import { aliasMap, issuedByGroup, matchInText, matchRecipient } from './recipient.js'
 
 // the database's fin_norm() is the one normalizer, so a lookup here matches the unique index there
 const norm = async (t) => (await rpc('fin_norm', { t: String(t || '') }).catch(() => null)) || ''
@@ -209,6 +209,13 @@ export async function assign({ fields, x, mailbox, fromEmail, text, supplier, cf
     if (documentId) await insert('fin_rule_hits', { rule_id: h.rule_id, document_id: documentId, outcome: h.outcome, detail: h.detail }, 'return=minimal').catch(() => {})
     const r = rules.find((y) => y.id === h.rule_id)
     if (r && !counted.has(r.id)) { counted.add(r.id); await patch(`fin_rules?id=eq.${r.id}`, { hits: (r.hits || 0) + 1, last_hit_at: new Date().toISOString() }).catch(() => {}) }
+  }
+  // an invoice our own company issued to someone outside the group: money in, kept apart from the expenses
+  const issued = issuedByGroup(x, companies)
+  if (issued) {
+    out.business_id = issued.id; out.business_source = 'auto'; out.flow = 'income'
+    for (let i = issues.length - 1; i >= 0; i--) if (['no_company', 'company_suggested', 'company_check', 'unknown_recipient', 'business_id_conflict'].includes(issues[i].code)) issues.splice(i, 1)
+    issues.push({ level: 'info', code: 'issued_by_group', field: 'business_id', message: `חשבונית ש${issued.name} הוציאה ל${issued.to}: הכנסה, לא הוצאה. נשמרה בנפרד ולא נספרת בהוצאות` })
   }
   return { ...out, suggestions: sug, issues, pendingHits: documentId ? [] : hits }
 }

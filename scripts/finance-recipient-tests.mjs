@@ -1,5 +1,5 @@
 // The recipient's printed name → the company (server/finance/recipient.js). Names are the ones read from real documents.
-import { aliasMap, matchInText, matchRecipient, markers, nameKey } from '../server/finance/recipient.js'
+import { aliasMap, issuedByGroup, matchInText, matchRecipient, markers, nameKey } from '../server/finance/recipient.js'
 let pass = 0; let fail = 0
 const ok = (c, name, got = '') => { if (c) { pass++; console.log('ok', name) } else { fail++; console.log('FAIL', name, got) } }
 const C = [
@@ -38,5 +38,19 @@ ok(matchInText('חשבונית לשלומי כהן', C) === null, 'text: a first
 ok(matchInText('רוניר קורקוס חברה לבניין\nחשבונית לראיתה', C) === null, 'text: two companies named, nothing assigned')
 ok(matchInText('ראיתה חברה לבנין והשקעות\nלכבוד: מאפיית השכונה', C, 'ראיתה חברה לבנין והשקעות') === null, 'text: our company as the supplier is not the recipient')
 ok(!markers(C).has('קרקס'), 'a shared surname is never a marker')
+
+// invoices our companies issued (the four that waited as expenses on 2026-12-17)
+const CV = C.map((c) => ({ ...c, vat_id: { raita: '514230101', ronir: '514987361', hs: '516680857', shlomi: '059591412', afik: '517082038' }[c.id] }))
+const iss = (x) => issuedByGroup(x, CV)?.id || null
+ok(iss({ supplier_name: 'ראיתה חברה לבניין והשקעות בע"מ', customer_name: 'הבית ברחוב חנקין 41 הוד השרון' }) === 'raita', 'Raita to an outside customer: issued')
+ok(iss({ supplier_name: 'הנרייטה סאלד 24 יזמות בע"מ', supplier_vat_id: '516680857', customer_name: 'אי.די.אר מיוזיק בע"מ' }) === 'hs', 'by our ID: issued')
+ok(iss({ supplier_name: 'שלומי וחלי קורקוס', customer_name: 'אינוויסק פתרונות בע"מ' }) === 'shlomi', 'a person by every word of the name')
+ok(iss({ supplier_name: 'רוניר קורקוס חברה לבניין בע"מ', customer_name: 'עו"ד עידית עם שלם' }) === 'ronir', 'Ronir to a lawyer: issued')
+ok(iss({ supplier_name: 'רוניר קורקוס חברה לבניין בע"מ', customer_name: 'ראיתה חברה לבניין' }) === null, 'within the group: an expense')
+ok(iss({ supplier_name: 'רוניר קורקוס', customer_name: '', customer_vat_id: '514230101' }) === null, 'customer is ours by ID: an expense')
+ok(iss({ supplier_name: 'ראיתה חברה לבניין', customer_name: '' }) === null, 'no customer printed: a person decides')
+ok(iss({ supplier_name: 'אביאלי טייג 2008 בע"מ', customer_name: 'הנרייטה סאלד 24 יזמות בע"מ' }) === null, 'a supplier\'s invoice to us: an expense')
+ok(iss({ supplier_name: 'מרכז ריפוי והעצמה', customer_name: 'חלי קורקוס' }) === null, 'neither side ours: nothing')
+ok(iss({ supplier_name: 'רמות הנגר 24 בע"מ', supplier_vat_id: '512345678', customer_name: 'רוניר קורקוס' }) === null, 'a supplier with its own ID that has our street in it: an expense')
 console.log(`recipient: ${pass} passed, ${fail} failed`)
 process.exit(fail ? 1 : 0)

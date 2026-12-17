@@ -32,10 +32,11 @@ const TABS = [
   { id: 'unassigned', label: 'ממתין לשיוך' },
   { id: 'problems', label: 'דורשים טיפול' },
   { id: 'rejected', label: 'נדחו' },
+  { id: 'income', label: 'חשבוניות שהוצאנו' },
   { id: 'archived', label: 'ארכיון' },
 ]
 export { unsureNumbers } from './queues.js'
-const TAB_Q = { new: Q.fresh, numbers: Q.numbers, unassigned: Q.unassigned, problems: Q.problems }
+const TAB_Q = { new: Q.fresh, numbers: Q.numbers, unassigned: Q.unassigned, problems: Q.problems, income: Q.income, archived: (d) => d.status === 'archived' && !Q.income(d) }
 const inTab = (d, tab) => {
   if (!tab) return !['rejected', 'archived'].includes(d.status)
   if (TAB_Q[tab]) return TAB_Q[tab](d)
@@ -111,7 +112,7 @@ export default function Documents({ preset = 'all' }) {
       && (!f.from || String(dateBy === 'received' ? String(d.created_at).slice(0, 10) : docDate(d)) >= f.from) && (!f.to || String(dateBy === 'received' ? String(d.created_at).slice(0, 10) : docDate(d)) <= f.to)
       && (!f.supplier || d.supplier_id === f.supplier) && (!f.biz || (f.biz === 'none' ? !d.business_id : d.business_id === f.biz))
       && (!f.project || (f.project === 'none' ? !d.project_id && !allocations.some((a) => a.document_id === d.id) : d.project_id === f.project || allocations.some((a) => a.document_id === d.id && a.project_id === f.project))) && (!f.cat || d.category === f.cat)
-      && (tab === 'archived' || d.status !== 'archived')
+      && (tab === 'archived' || tab === 'income' || d.status !== 'archived')
       && (!f.type || d.doc_type === f.type) && (!f.source || d.source === f.source || d.mailbox_id === f.source)
       && (!f.min || Math.abs(Number(d.total_amount) || 0) >= Number(f.min)) && (!f.max || Math.abs(Number(d.total_amount) || 0) <= Number(f.max))
       && (!needle || [d.supplier_name, d.doc_number, d.description, d.file_name, d.email_subject, d.supplier_vat_id, d.category, nameOf(businesses, d.business_id), nameOf(projects, d.project_id), String(d.total_amount ?? '')].some((v) => String(v || '').toLowerCase().includes(needle))))

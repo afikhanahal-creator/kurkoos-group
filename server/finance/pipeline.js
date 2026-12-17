@@ -284,8 +284,9 @@ export async function analyze(x, { selfId = null, selfCreated = null, mailbox = 
   else if (rel.verdict === 'unsure') fields.issues.unshift({ level: 'warn', code: 'unsure_class', field: null, message: `לא בטוח שזה מסמך הוצאה${what ? ` (אולי ${what})` : ''}. בדקו לפני האישור` })
   if (runs) { runs.validation.stat.processed++; if (fields.issues.some((i) => i.level === 'error')) runs.validation.stat.details.flagged = (runs.validation.stat.details.flagged || 0) + 1 }
 
-  fields.status = duplicateOf ? 'duplicate' : 'review'
+  fields.status = duplicateOf ? 'duplicate' : cls.flow === 'income' ? 'archived' : 'review'   // issued by us: kept apart, never an expense
   fields.processed_at = new Date().toISOString()
+  if (fields.status === 'archived') fields.archived_at = fields.processed_at
   fields.stage = duplicateOf ? 'ready' : fields.issues.some((i) => i.level === 'error') ? 'validating' : 'ready'
   fields.stage_at = fields.processed_at
   if (fields.email_subject === undefined) delete fields.email_subject
@@ -354,6 +355,7 @@ export async function revalidate(doc) {
     if (i.code === 'supplier_pending' && sup?.status === 'pending') issues.push(i)
     if (['no_company', 'unknown_recipient', 'company_suggested'].includes(i.code) && !doc.business_id) issues.push(i)
     if (keepMismatch(i, doc)) issues.push(i)
+    if (i.code === 'issued_by_group' && doc.status === 'archived') issues.push(i)
     if (i.code === 'rule_missing_vat' && !doc.supplier_vat_id) issues.push(i)
   }
   // the lines and a claim's arithmetic, against the values a person may just have corrected

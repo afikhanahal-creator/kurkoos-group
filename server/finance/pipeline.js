@@ -9,6 +9,7 @@ import { understandingIssues } from '../../src/pages/finance/understand.js'
 import { extract, understandDoc, verify, needsVerify, crossCheck, relevanceOf, firstReadOk, CLASS_LABEL, RELEVANT_CLASSES } from './extract.js'
 import { validate, minConfidence } from './validate.js'
 import { assign, identifySupplier, settings, flushHits } from './assign.js'
+import { applyUploadChoice, keepMismatch } from './uploadChoice.js'
 import { gate, triage } from './triage.js'
 import { expand, readable, mimeByName, ZIP, DOCX, XLSX, TIFF } from './unpack.js'
 import { fetchFromEmail } from './linked.js'
@@ -113,6 +114,8 @@ export function nextNight(from = new Date()) {
 export const nextRetry = (failures) => (failures >= MAX_ATTEMPTS ? null : new Date(nextNight().getTime() - 60_000).toISOString())
 
 let catCache = null
+// company names for the upload-choice warning (read per reading: a company added a minute ago is named too)
+const companyNames = async () => { const l = (await sb('fin_businesses?select=id,name').catch(() => [])) || []; const m = new Map(l.map((b) => [b.id, b.name])); return (id) => m.get(id) || '' }
 const categories = async () => (catCache ||= ((await sb('fin_categories?select=name&order=sort')) || []).map((c) => c.name))
 const automation = async (key) => one(`fin_automations?key=eq.${key}&select=*`)
 
@@ -350,6 +353,7 @@ export async function revalidate(doc) {
     if (i.code === 'possible_duplicate' && doc.duplicate_state === 'suspected' && !possibleDuplicate) issues.push(i)
     if (i.code === 'supplier_pending' && sup?.status === 'pending') issues.push(i)
     if (['no_company', 'unknown_recipient', 'company_suggested'].includes(i.code) && !doc.business_id) issues.push(i)
+    if (keepMismatch(i, doc)) issues.push(i)
     if (i.code === 'rule_missing_vat' && !doc.supplier_vat_id) issues.push(i)
   }
   // the lines and a claim's arithmetic, against the values a person may just have corrected
@@ -379,7 +383,7 @@ export async function processStored(doc, runs, trigger = 'upload', started = Dat
     runs.ocr.stat.processed++
     const mb = doc.mailbox_id ? await one(`fin_mailboxes?id=eq.${doc.mailbox_id}&select=*`) : null
     const fields = await analyze(x, { selfId: doc.id, selfCreated: doc.created_at, mailbox: mb, fromEmail: doc.email_from || '', subject: doc.email_subject || '', mime: doc.file_mime || '' }, runs)
-    if (doc.business_id) fields.business_id = doc.business_id      // a company chosen at upload wins
+    applyUploadChoice(fields, doc, await companyNames())      // a company (and, on the first reading, a category) chosen at upload wins
     // a person already said "not a duplicate": a new reading does not raise it again
     if (doc.duplicate_state === 'dismissed' && fields.duplicate_state === 'suspected') { fields.duplicate_state = 'dismissed'; fields.issues = fields.issues.filter((i) => i.code !== 'possible_duplicate') }
     await keepProjectInCompany(fields)

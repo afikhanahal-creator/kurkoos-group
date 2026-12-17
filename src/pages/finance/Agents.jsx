@@ -17,6 +17,7 @@ export default function Agents() {
   const sync = useAsync(() => api.loadSyncRuns(30), [documents.length])
   const [busy, setBusy] = useState('')
   const [msg, setMsg] = useState('')
+  const [allRuns, setAllRuns] = useState(false)   // the latest ten runs first; the rest on request (a phone scrolled 40 cards)
   const list = runs.data || []
   const cards = useMemo(() => Object.entries(AGENTS).map(([k, a]) => {
     const mine = list.filter((r) => r.agent === k)
@@ -115,20 +116,22 @@ export default function Agents() {
         </Card>
         <Card title="סריקות תיבות אחרונות">
           {!(sync.data || []).length ? <p className="fin-muted">אין סריקות.</p> : (
-            <table className="fin-table fin-table--plain">
-              <thead><tr><th>מתי</th><th>תיבה</th><th className="fin-num">נבדקו</th><th className="fin-num">נאספו</th><th>תוצאה</th></tr></thead>
-              <tbody>{sync.data.map((r) => <tr key={r.id}><td>{dateTime(r.started_at)}</td><td dir="ltr">{mailboxes.find((m) => m.id === r.mailbox_id)?.email || ''}</td><td className="fin-num">{r.scanned}</td><td className="fin-num">{r.imported}</td><td>{r.error ? <span className="fin-cell-err">ניסיון {r.attempt}: {r.error}</span> : r.finished_at ? 'תקין' : 'רץ…'}</td></tr>)}</tbody>
-            </table>
+            <div className="fin-table-wrap fin-table-wrap--runs"><table className="fin-table fin-table--plain">
+              <thead><tr><th>תיבה</th><th>מתי</th><th className="fin-num">נבדקו</th><th className="fin-num">נאספו</th><th>תוצאה</th></tr></thead>
+              <tbody>{sync.data.map((r) => <tr key={r.id}><td className="fin-td-main"><strong dir="ltr">{mailboxes.find((m) => m.id === r.mailbox_id)?.email || ''}</strong></td><td data-label="מתי">{dateTime(r.started_at)}</td><td className="fin-num" data-label="נבדקו">{r.scanned}</td><td className="fin-num" data-label="נאספו">{r.imported}</td><td data-label="תוצאה">{r.error ? <span className="fin-cell-err">ניסיון {r.attempt}: {r.error}</span> : r.finished_at ? 'תקין' : 'רץ…'}</td></tr>)}</tbody>
+            </table></div>
           )}
         </Card>
       </div>
       <Card title="יומן ריצות">
-        <div className="fin-table-wrap fin-table-wrap--flat">
+        {/* on a phone each run is a card (the agent, its state, then the details), not a table to scroll sideways */}
+        <div className="fin-table-wrap fin-table-wrap--runs">
           <table className="fin-table fin-table--plain">
             <thead><tr><th>סוכן</th><th>הפעלה</th><th>התחיל</th><th className="fin-num">טופלו</th><th className="fin-num">שגיאות</th><th>מצב</th></tr></thead>
-            <tbody>{list.slice(0, 40).map((r) => <tr key={r.id}><td>{AGENTS[r.agent]?.name}</td><td>{TRIG[r.trigger] || r.trigger}</td><td>{dateTime(r.started_at)}</td><td className="fin-num">{r.processed}</td><td className="fin-num">{r.errors}</td><td><Pill tone={TONE[r.status]}>{LABEL[r.status]}</Pill></td></tr>)}</tbody>
+            <tbody>{list.slice(0, allRuns ? 40 : 10).map((r) => <tr key={r.id}><td className="fin-td-main"><strong>{AGENTS[r.agent]?.name}</strong></td><td data-label="הפעלה">{TRIG[r.trigger] || r.trigger}</td><td data-label="התחיל">{dateTime(r.started_at)}</td><td className="fin-num" data-label="טופלו">{r.processed}</td><td className="fin-num" data-label="שגיאות">{r.errors}</td><td className="fin-td-status"><Pill tone={TONE[r.status]}>{LABEL[r.status]}</Pill></td></tr>)}</tbody>
           </table>
         </div>
+        {list.length > 10 && !allRuns && <button type="button" className="fin-btn fin-btn--ghost fin-more" onClick={() => setAllRuns(true)}>עוד {Math.min(40, list.length) - 10} ריצות</button>}
         {!list.length && <p className="fin-muted">הסוכנים עוד לא רצו. חברו תיבה או העלו מסמך.</p>}
       </Card>
     </div>

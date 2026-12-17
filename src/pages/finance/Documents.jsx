@@ -339,7 +339,7 @@ export default function Documents({ preset = 'all' }) {
         </div>
       )}
 
-      <div className="fin-filters">
+      <div className="fin-filters fin-filters--docs">
         <label className="fin-search">
           <Icon name="search" size={18} />
           <input type="search" placeholder="ספק, מספר, חברה, פרויקט, קטגוריה, סכום…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="חיפוש מסמכים" />
@@ -360,8 +360,8 @@ export default function Documents({ preset = 'all' }) {
           <button type="button" className={`fin-col-md ${view === 'table' ? 'is-on' : ''}`} onClick={() => switchView('table')} aria-pressed={view === 'table'} title="טבלה"><Icon name="table" size={17} /><span className="fin-sr">טבלה</span></button>
           <button type="button" className={view === 'cards' ? 'is-on' : ''} onClick={() => switchView('cards')} aria-pressed={view === 'cards'} title="כרטיסים"><Icon name="grid" size={17} /><span className="fin-sr">כרטיסים</span></button>
         </div>
-        <button type="button" className={`fin-btn ${activeFilters ? 'fin-btn--on' : ''}`} onClick={() => setShowFilters((v) => !v)} aria-expanded={showFilters} aria-controls="fin-doc-filters"><Icon name="filter" size={18} /> סינון{activeFilters ? ` (${activeFilters})` : ''}</button>
-        {can('upload') && <button type="button" className="fin-btn fin-btn--primary" onClick={() => setShowUpload((v) => !v)}><Icon name="plus" size={18} /> הוספת מסמכים</button>}
+        <button type="button" className={`fin-btn fin-docfilter ${activeFilters ? 'fin-btn--on' : ''}`} onClick={() => setShowFilters((v) => !v)} aria-expanded={showFilters} aria-controls="fin-doc-filters" aria-label={`סינון${activeFilters ? ` (${activeFilters})` : ''}`}><Icon name="filter" size={18} /> <span className="fin-docfilter__t">סינון</span>{activeFilters ? ` (${activeFilters})` : ''}</button>
+        {can('upload') && <button type="button" className="fin-btn fin-btn--primary fin-docadd" onClick={() => setShowUpload((v) => !v)}><Icon name="plus" size={18} /> הוספת מסמכים</button>}
       </div>
 
       {showFilters && (

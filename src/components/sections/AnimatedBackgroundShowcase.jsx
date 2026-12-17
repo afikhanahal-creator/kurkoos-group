@@ -68,13 +68,33 @@ function fillRow(list, min) {
   return out
 }
 
+/* A tile plays only while it is on the screen. The marquee holds about 20 copies of the clips, and an iPhone stops
+   decoding when that many play at once (some tiles stay black or frozen). With this, only the few tiles in view
+   decode; a tile that slides out pauses and a tile that slides in starts. */
+function useOnScreen(ref, enabled) {
+  const [on, setOn] = useState(false)
+  useEffect(() => {
+    const el = ref.current
+    if (!enabled || !el) { setOn(false); return undefined }
+    if (typeof IntersectionObserver === 'undefined') { setOn(true); return undefined }
+    const io = new IntersectionObserver(([e]) => setOn(e.isIntersecting), { rootMargin: '0px 60px' })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [ref, enabled])
+  return on
+}
+
 function Tile({ it, i, active, seen, reduce, hidden }) {
   const ref = useRef(null)
+  const box = useRef(null)
   const video = isVideo(it)
-  const vsrc = video && seen ? it.src : undefined
-  useAutoplay(ref, video && active && !reduce, vsrc)
+  const onScreen = useOnScreen(box, video && active)
+  const [loaded, setLoaded] = useState(false)
+  useEffect(() => { if (onScreen) setLoaded(true) }, [onScreen])
+  const vsrc = video && seen && loaded ? it.src : undefined
+  useAutoplay(ref, video && active && onScreen && !reduce, vsrc)
   return (
-    <figure className="abs__tile" style={{ '--ar': ASPECTS[i % ASPECTS.length] }} aria-hidden={hidden || undefined} onPointerMove={glowAt}>
+    <figure ref={box} className="abs__tile" style={{ '--ar': ASPECTS[i % ASPECTS.length] }} aria-hidden={hidden || undefined} onPointerMove={glowAt}>
       {video ? (
         <video
           ref={ref}
@@ -82,7 +102,7 @@ function Tile({ it, i, active, seen, reduce, hidden }) {
           muted
           loop
           playsInline
-          preload={seen ? 'auto' : 'none'}
+          preload={vsrc ? 'auto' : 'none'}
           disablePictureInPicture
           tabIndex={-1}
         >

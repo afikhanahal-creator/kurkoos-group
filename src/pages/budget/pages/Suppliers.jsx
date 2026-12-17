@@ -8,7 +8,7 @@ import { Empty } from '../components/Ui.jsx'
 import { Link } from '../lib/nav.jsx'
 import { SupplierSync } from '../components/SupplierSync.jsx'
 import { PhoneCheck, Reach, useBooks } from '../components/Books.jsx'
-import { SortHead, SpendCharts, SpendExcel, SpendFilters, SpendHero, Used, useSpend } from '../components/Spend.jsx'
+import { SortHead, SpendCharts, SpendExcel, SpendFilters, SpendHero, SpendItems, Used, useSpend } from '../components/Spend.jsx'
 import { groupBy, isLive } from '../lib/calc.js'
 import { money, showDate } from '../lib/format.js'
 import { remember, remembered } from '../lib/remember.js'
@@ -81,6 +81,14 @@ export default function Suppliers() {
           </button>
         </div>
       </header>
+      {total > 0 && (
+        <div className="spend">
+          <SpendHero x={x} />
+          <SpendFilters x={x} placeholder="שם, טלפון, ח״פ או תחום" />
+          <SpendCharts x={x} />
+          <SpendItems x={x} />
+        </div>
+      )}
       {waiting > 0 && (
         <div className="notice row row--between">
           <span>{waiting === 1 ? 'ספק אחד בהנהלת החשבונות עוד לא נמצא כאן.' : `${waiting} ספקים בהנהלת החשבונות עוד לא נמצאים כאן.`}</span>
@@ -111,13 +119,6 @@ export default function Suppliers() {
             })}
           </ul>
         </details>
-      )}
-      {total > 0 && (
-        <div className="spend">
-          <SpendHero x={x} />
-          <SpendFilters x={x} placeholder="שם, טלפון, ח״פ או תחום" />
-          <SpendCharts x={x} />
-        </div>
       )}
       <section className="sheet">
         <div className="sheet__head row row--between">

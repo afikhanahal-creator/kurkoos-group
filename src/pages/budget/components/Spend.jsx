@@ -4,10 +4,11 @@ import { useSearchParams } from 'react-router-dom'
 import { sum } from '../lib/calc.js'
 import { downloadReport } from '../lib/excel.js'
 import { money, pct, showDate } from '../lib/format.js'
-import { periods } from '../lib/insight.js'
+import { moneyDate, periods } from '../lib/insight.js'
 import { fromParams, heavy, noSpend, PAY, SHOW, SORTS, spendBoard, toParams } from '../lib/spend.js'
 import { useStore } from '../lib/store.jsx'
-import { useOptions } from './ExpenseForm.jsx'
+import { ExpenseForm, useOptions } from './ExpenseForm.jsx'
+import { StatusButton } from './ExpenseTable.jsx'
 import { DateField } from './DateField.jsx'
 import { Dialog, Field, Money, parseAmount, Segments, Select } from './Ui.jsx'
 
@@ -167,7 +168,9 @@ export function SpendFilters({ x, placeholder }) {
       </label>
     </>
   )
-  const n = board.rows.filter((r) => r.id).length
+  const n = board.rows.filter((r) => r.id).length,
+    on = { project: f.project, other: f[other], time: f.from || f.to, status: f.status !== 'all', show: f.show !== 'all' },
+    inside = [f.group, f.from || f.to, f.min !== null || f.max !== null].filter(Boolean).length
   return (
     <section className="spfilter" aria-label="סינון ומיון">
       <div className="spfilter__line">
@@ -179,14 +182,16 @@ export function SpendFilters({ x, placeholder }) {
         <button type="button" className="btn" aria-expanded={more} onClick={() => setMore(!more)}>
           <SlidersHorizontal size={18} aria-hidden />
           {small ? 'סינון' : 'תאריכים וסכומים'}
-          {small && chips.length > 0 && <span className="badge">{chips.length}</span>}
+          {(small ? chips.length : inside) > 0 && <span className="badge">{small ? chips.length : inside}</span>}
         </button>
         <SortPick x={x} />
       </div>
       {!small && (
         <div className="spfilter__line">
           {Object.entries(main).map(([k, el]) => (
-            <span key={k}>{el}</span>
+            <span key={k} className={on[k] ? 'is-on' : undefined}>
+              {el}
+            </span>
           ))}
         </div>
       )}
@@ -262,7 +267,8 @@ export function SpendCharts({ x }) {
     [tab, setTab] = useState(by),
     other = by === 'supplier' ? 'category' : 'supplier'
   if (!board.mine.length) return null
-  const chart = (dim) => <Ranks key={dim} dim={dim} rows={dim === by ? board.mine : board.others} picked={f[dim]} from={f[dim === 'supplier' ? 'category' : 'supplier'] && name(x, dim === 'supplier' ? 'category' : 'supplier')} onPick={(id) => set({ [dim]: f[dim] === id ? '' : id })} />
+  const top = Math.max(1, ...[...board.mine, ...board.others].filter((r) => r.id).map((r) => r.total)) // one scale, so the same length is the same money in both
+  const chart = (dim) => <Ranks key={dim} top={top} dim={dim} rows={dim === by ? board.mine : board.others} picked={f[dim]} from={f[dim === 'supplier' ? 'category' : 'supplier'] && name(x, dim === 'supplier' ? 'category' : 'supplier')} onPick={(id) => set({ [dim]: f[dim] === id ? '' : id })} />
   return small ? (
     <div className="spcharts">
       <Segments
@@ -286,12 +292,11 @@ export function SpendCharts({ x }) {
 const name = (x, dim) => (x.f[dim] === '-' ? 'בלי ספק' : (dim === 'supplier' ? x.db.bud_suppliers : x.db.bud_categories).find((r) => r.id === x.f[dim])?.name)
 
 const FIRST = 8
-function Ranks({ dim, rows: every, picked, from, onPick }) {
+function Ranks({ dim, top, rows: every, picked, from, onPick }) {
   const [all, setAll] = useState(false),
     rows = every.filter((r) => r.id),
     none = every.find((r) => !r.id), // not a supplier: said beside the list, not ranked in it
     total = sum(every, (r) => Math.max(0, r.total)) || 1,
-    top = Math.max(1, ...rows.map((r) => r.total)),
     few = heavy(every)
   const list = all ? rows : rows.slice(0, FIRST)
   return (
@@ -351,6 +356,47 @@ function Ranks({ dim, rows: every, picked, from, onPick }) {
   )
 }
 
+/* the expenses behind the number: shown once something is chosen, and a press opens one for editing */
+export function SpendItems({ x }) {
+  const { board, withVat, db } = x,
+    [limit, setLimit] = useState(6),
+    [editing, setEditing] = useState(null)
+  const names = useMemo(() => Object.fromEntries(['bud_projects', 'bud_categories', 'bud_suppliers'].map((t) => [t, new Map(db[t].map((r) => [r.id, r.name]))])), [db])
+  if (!board.active || !board.items.length) return null
+  const left = board.items.length - limit
+  return (
+    <section className="sheet spitems">
+      <div className="sheet__head">
+        <h2>
+          ההוצאות עצמן <span className="badge">{board.items.length}</span>
+        </h2>
+      </div>
+      <ul className="list">
+        {board.items.slice(0, limit).map((e) => (
+          <li key={e.id}>
+            <div className="grow">
+              <button type="button" className="linkish" title="עריכה" onClick={() => setEditing(e)}>
+                {names.bud_suppliers.get(e.supplier_id) ?? names.bud_categories.get(e.category_id) ?? 'הוצאה'}
+              </button>
+              <div className="small muted">{[e.supplier_id && names.bud_categories.get(e.category_id), names.bud_projects.get(e.project_id), showDate(moneyDate(e)), e.invoice_no && `חשבונית ${e.invoice_no}`, e.notes].filter(Boolean).join(', ')}</div>
+            </div>
+            <b>
+              <Money n={withVat ? e.gross : e.net} />
+            </b>
+            <StatusButton e={e} />
+          </li>
+        ))}
+      </ul>
+      {left > 0 && (
+        <button type="button" className="lines__more" onClick={() => setLimit(limit + 20)}>
+          {left === 1 ? 'עוד הוצאה אחת' : `עוד ${Math.min(20, left)} הוצאות`}
+        </button>
+      )}
+      {editing && <ExpenseForm key={editing.id} expense={editing} onClose={() => setEditing(null)} />}
+    </section>
+  )
+}
+
 /* spent of the budget: the bar, the percent, and how much over */
 export function Used({ r }) {
   if (!r.pct) return null
@@ -360,9 +406,14 @@ export function Used({ r }) {
         <i style={{ width: `${Math.min(100, r.pct)}%` }} />
       </span>
       <span className="num">{pct(r.pct)}</span>
+      {r.total - r.used > 0.5 && r.over <= 0.5 && (
+        <small className="muted">
+          <Money n={r.used} /> בפרויקטים עם תקציב
+        </small>
+      )}
       {r.over > 0.5 && (
         <small>
-          חריגה <Money n={r.over} />
+          {r.pct < 100 ? 'חריגה בחלק מהפרויקטים' : 'חריגה'} <Money n={r.over} />
         </small>
       )}
     </span>

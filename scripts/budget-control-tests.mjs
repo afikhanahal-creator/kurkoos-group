@@ -380,6 +380,7 @@ assert.equal(STAGES.reduce((s, [, w]) => s + w, 0), 100)
   assert.deepEqual(ids(look2('supplier', { show: 'nophone' })), ['s2', 's3'])
   assert.deepEqual(ids(look2('supplier', {}, { q: '050-12' })), ['s1'])
   assert.deepEqual(ids(look2('supplier', { category: 'b' })), ['s1'])
+  for (const f of [{}, { status: 'open' }, { category: 'b' }]) assert.ok(Math.abs(sum(look2('supplier', f).items, (e) => e.net) - look2('supplier', f).sum.total) < 0.01) // the list of expenses is the number
   /* a chosen supplier stays beside the others in its own chart, and narrows the other chart */
   const one = look2('supplier', { supplier: 's1' })
   assert.deepEqual([one.rows.length, one.mine.length, one.others.map((r) => [r.id, r.total])], [1, 3, [['a', 1000], ['b', 500]]])

@@ -119,7 +119,7 @@ export function spendBoard(db, by, f, { today, withVat = false, q = '' }) {
               u = sum(mine.filter((e) => e.project_id === pid && !isWaiting(e)), v)
             return p > 0 ? Math.max(0, u - p) : 0
           })
-      return { id, item, name: item?.name ?? NONE[dim], group: item?.group_name ?? '', trade: item?.trade ?? '', ...t, planned, pct: planned > 0 && !narrowed ? (used / planned) * 100 : 0, over }
+      return { id, item, name: item?.name ?? NONE[dim], group: item?.group_name ?? '', trade: item?.trade ?? '', ...t, planned, used, pct: planned > 0 && !narrowed ? (used / planned) * 100 : 0, over }
     }
     const rows = list.map((x) => row(x.id, x))
     if (esOf.has('')) rows.push(row('', null)) // written without a supplier: shown, so the parts add up to the whole
@@ -147,8 +147,15 @@ export function spendBoard(db, by, f, { today, withVat = false, q = '' }) {
     others: sortRows(beside, chart),
     sum: { ...totals(shown, value), planned: sum(rows, (r) => r.planned), over: sum(rows, (r) => r.over), people: rows.filter((r) => r.count && r.id).length },
     counts: Object.fromEntries(shows.map(([id, , test]) => [id, all.filter(test).length])),
+    items: sortItems(shown, f.sort, value),
+    active: active || !!f[by],
     narrowed,
   }
+}
+/* the expenses themselves follow the order of the page when it is by money, and are the latest first otherwise */
+function sortItems(es, sort, value) {
+  const way = { total: 1, '-total': -1 }[sort]
+  return [...es].sort((a, b) => (way && way * (value(a) - value(b))) || moneyDate(b).localeCompare(moneyDate(a)))
 }
 
 /* "5 suppliers are 62% of the spending" : the smallest few that make up more than half, when there are many */

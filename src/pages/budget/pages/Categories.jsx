@@ -4,7 +4,7 @@ import { useOptions } from '../components/ExpenseForm.jsx'
 import { Inline, useQuick } from '../components/Inline.jsx'
 import { CategoryForm } from '../components/ListForms.jsx'
 import { MergeDialog } from '../components/MergeDialog.jsx'
-import { SortHead, SpendCharts, SpendExcel, SpendFilters, SpendHero, Used, useSpend } from '../components/Spend.jsx'
+import { SortHead, SpendCharts, SpendExcel, SpendFilters, SpendHero, SpendItems, Used, useSpend } from '../components/Spend.jsx'
 import { Empty } from '../components/Ui.jsx'
 import { groupBy, sum } from '../lib/calc.js'
 import { money } from '../lib/format.js'
@@ -44,6 +44,7 @@ export default function Categories() {
         <SpendHero x={x} />
         <SpendFilters x={x} placeholder="שם קטגוריה או קבוצה" />
         <SpendCharts x={x} />
+        <SpendItems x={x} />
       </div>
       <section className="sheet">
         <div className="sheet__head row row--between">
@@ -83,8 +84,7 @@ export default function Categories() {
                           <div className="row row--between">
                             <span>{g}</span>
                             <span className="small num">
-                              {list.some((r) => r.count || r.planned) && money(sum(list, (r) => r.total))}
-                              {list.some((r) => r.planned) && ` מתוך ${money(sum(list, (r) => r.planned))}`}
+                              {[list.some((r) => r.count) && `הוצאות ${money(sum(list, (r) => r.total))}`, list.some((r) => r.planned) && `תקציב ${money(sum(list, (r) => r.planned))}`].filter(Boolean).join(', ')}
                             </span>
                           </div>
                         </td>

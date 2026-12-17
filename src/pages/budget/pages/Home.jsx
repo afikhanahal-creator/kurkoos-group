@@ -2,7 +2,7 @@ import { CalendarClock, FileSpreadsheet, Pencil, Plus } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAlerts } from '../components/Alerts.jsx'
-import { BudgetBar, WorkBar } from '../components/Bars.jsx'
+import { BudgetBar, Pace } from '../components/Bars.jsx'
 import { Fold, MonthFlow, Todo, Week } from '../components/Flow.jsx'
 import { Split, TrackTag } from '../components/Pulse.jsx'
 import { ProjectForm } from '../components/ProjectForm.jsx'
@@ -199,23 +199,8 @@ function ProjectCard({ p, c, t, onEdit }) {
           <Link href={`/projects/${p.id}`}>הכנסת תקציב</Link>
         </div>
       )}
-      <div>
-        <BudgetBar c={c} small />
-        <p className="pbox__line">
-          <span>
-            יצאו <Money n={c.used} /> מתוך {money(c.original)}
-          </span>
-          {c.deviation > 0.5 && <b className="red">צפויה חריגה של {money(c.deviation)}</b>}
-        </p>
-      </div>
-      {c.physical !== null && (
-        <div className="pbox__work">
-          <span className="small">
-            הבנייה <b className="num">{pct(c.physical)}</b>
-          </span>
-          <WorkBar c={c} small />
-        </div>
-      )}
+      <Pace c={c} setup={<Link href={`/projects/${p.id}?tab=progress`}>הגדרת שלבי הבנייה</Link>} />
+      {c.deviation > 0.5 && <b className="red">צפויה חריגה של {money(c.deviation)}</b>}
     </article>
   )
 }

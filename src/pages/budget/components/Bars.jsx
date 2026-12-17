@@ -30,15 +30,55 @@ export function BudgetBar({ c, small }) {
   )
 }
 
-/* construction progress is a separate measure, drawn differently on purpose */
-export function WorkBar({ c, small }) {
-  if (c.physical === null) return null
+/* a small part keeps its decimal: 2.8% is not 3% when the bar is this short */
+const fine = (n) => (n > 0 && n < 10 ? `${Math.round(n * 10) / 10}%` : pct(n))
+/* the money and the construction one under the other, on one scale: the same place on both is the same part of the project */
+export function Pace({ c, setup }) {
+  const max = Math.max(100, c.usedPct),
+    at = (n) => `${(Math.min(Math.max(0, n), max) / max) * 100}%`,
+    of = (n) => (n / c.original) * 100,
+    over = c.used - c.original > 0.5,
+    paid = Math.min(c.paid, c.original),
+    plan = c.physicalPlan,
+    gap = plan === null ? 0 : Math.round(c.physicalDated - plan)
   return (
-    <div className={`wbar${small ? ' wbar--s' : ''}`} role="img" aria-label={`התקדמות הבנייה ${pct(c.physical)}${c.physicalPlan !== null ? `, לפי התכנון ${pct(c.physicalPlan)}` : ''}`}>
-      <div className="wbar__track">
-        <i style={{ width: `${c.physical}%` }} />
-        {c.physicalPlan !== null && <span style={{ right: `${c.physicalPlan}%` }} title={`לפי לוח הזמנים: ${pct(c.physicalPlan)}`} />}
+    <div className="pace">
+      {c.original > 0 && (
+        <div className="pace__row">
+          <p>
+            <span>הכסף</span>
+            <span className="pace__of num">
+              {money(c.used)} מתוך {money(c.original)}
+            </span>
+            <b className={`num${over ? ' red' : ''}`}>{fine(c.usedPct)}</b>
+          </p>
+          <div className="pace__track" style={{ '--full': at(100) }} aria-hidden>
+            <i className="pace__paid" style={{ width: at(of(paid)) }} />
+            <i className="pace__open" style={{ width: at(of(Math.min(c.pending, c.original - paid))) }} />
+            {over && <i className="pace__over" style={{ width: at(c.usedPct - 100) }} />}
+          </div>
+        </div>
+      )}
+      <div className="pace__row">
+        <p>
+          <span>הבנייה</span>
+          <span className="pace__of">
+            {c.physical === null ? '' : plan === null ? 'אין תאריכים לשלבים' : gap < -1 ? `${-gap} נקודות מאחורי לוח הזמנים` : gap > 1 ? `${gap} נקודות לפני לוח הזמנים` : 'לפי לוח הזמנים'}
+          </span>
+          {c.physical === null ? setup : <b className="num">{fine(c.physical)}</b>}
+        </p>
+        <div className="pace__track pace__track--work" style={{ '--full': at(100) }} aria-hidden>
+          {c.physical !== null && <i className="pace__work" style={{ width: at(c.physical) }} />}
+          {plan !== null && <span className="pace__plan" style={{ right: at(plan) }} />}
+        </div>
       </div>
+      {(c.pending > 0.5 || plan !== null) && (
+        <p className="pace__key">
+          {c.pending > 0.5 && c.paid > 0.5 && <span className="key pace--paid">שולם</span>}
+          {c.pending > 0.5 && <span className="key pace--open">מחויב, עוד לא שולם</span>}
+          {plan !== null && <span className="key pace--plan">איפה היינו אמורים להיות ({fine(plan)})</span>}
+        </p>
+      )}
     </div>
   )
 }

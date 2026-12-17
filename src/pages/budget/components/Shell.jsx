@@ -1,4 +1,4 @@
-import { Bell, CalendarDays, ChartPie, FileText, LayoutDashboard, ListTree, Menu as MenuIcon, Plus, Settings, TriangleAlert, Users } from 'lucide-react'
+import { AlarmClock, Bell, CalendarDays, ChartPie, ChevronDown, FileText, House, ListTree, Menu as MenuIcon, Plus, Settings, Users } from 'lucide-react'
 import { useLocation } from 'react-router-dom'
 import { createContext, useContext, useEffect, useState } from 'react'
 import { supabase } from '../../../lib/supabase.js'
@@ -9,19 +9,23 @@ import { useAlerts } from './Alerts.jsx'
 import { pct } from '../lib/format.js'
 import { StoreProvider, useStore } from '../lib/store.jsx'
 import { ExpenseForm } from './ExpenseForm.jsx'
+import { Towers } from './Brand.jsx'
 import { Dialog } from './Ui.jsx'
 
+/* what is used every day, and what is opened once in a while */
 const NAV = [
-  ['/', 'דשבורד', LayoutDashboard],
-  ['/alerts', 'התראות', TriangleAlert],
-  ['/calendar', 'לוח תשלומים', CalendarDays],
-  ['/spending', 'ניתוח הוצאות', ChartPie],
-  ['/reports', 'דוחות', FileText],
-  ['/reminders', 'תזכורות', Bell],
-  ['/suppliers', 'ספקים', Users],
-  ['/categories', 'קטגוריות', ListTree],
-  ['/settings', 'הגדרות', Settings],
-]
+    ['/', 'בית', House],
+    ['/calendar', 'תשלומים', CalendarDays],
+    ['/alerts', 'התראות', Bell],
+    ['/suppliers', 'ספקים', Users],
+  ],
+  TOOLS = [
+    ['/spending', 'ניתוח הוצאות', ChartPie],
+    ['/reports', 'דוחות', FileText],
+    ['/reminders', 'תזכורות', AlarmClock],
+    ['/categories', 'קטגוריות', ListTree],
+    ['/settings', 'הגדרות', Settings],
+  ]
 
 /* opens the expense form from anywhere, already on the project and category at hand */
 const AddCtx = createContext(() => {})
@@ -41,7 +45,8 @@ function Frame({ children }) {
   const path = useLocation().pathname,
     { db, today, state, error, reload } = useStore()
   const [adding, setAdding] = useState(null),
-    [more, setMore] = useState(false)
+    [more, setMore] = useState(false),
+    [tools, setTools] = useState(() => TOOLS.some(([href]) => href === path))
   useEffect(() => setMore(false), [path])
   const projects = db.bud_projects.filter((p) => p.status === 'active'),
     here = path.match(/^\/projects\/([^/]+)/)?.[1]
@@ -80,19 +85,25 @@ function Frame({ children }) {
       <div className="app">
         <aside className="side" aria-label="ניווט">
           <Link href="/" className="side__logo">
-            <img src="/kurkoos-logo-h-white.svg" alt="קבוצת קורקוס" />
+            <img src="/kurkoos-logo-h.svg" alt="קבוצת קורקוס, ניהול תקציב" />
           </Link>
-          <p className="side__title">ניהול תקציב</p>
+          <button className="btn btn--main side__add" onClick={() => setAdding({ projectId: here })}>
+            <Plus size={20} aria-hidden />
+            הוצאה חדשה
+          </button>
           <nav>{NAV.map(item)}</nav>
           {links.length > 0 && (
-            <>
-              <hr />
-              <h2 className="side__h" style={{ color: 'var(--mist)' }}>
-                פרויקטים פעילים
-              </h2>
+            <div>
+              <h2 className="side__h">הפרויקטים שלי</h2>
               <nav aria-label="פרויקטים">{links}</nav>
-            </>
+            </div>
           )}
+          <details className="side__tools" open={tools} onToggle={(e) => setTools(e.currentTarget.open)}>
+            <summary>
+              כלים והגדרות <ChevronDown size={18} aria-hidden />
+            </summary>
+            <nav aria-label="כלים והגדרות">{TOOLS.map(item)}</nav>
+          </details>
           <Foot />
         </aside>
         <main className="main">
@@ -105,10 +116,8 @@ function Frame({ children }) {
               </button>
             </div>
           ) : state === 'loading' ? (
-            <div className="stack" role="status" aria-label="טוען">
-              <div className="skeleton" />
-              <div className="skeleton" />
-              <div className="skeleton" />
+            <div className="loading">
+              <Towers />
             </div>
           ) : (
             children
@@ -116,19 +125,27 @@ function Frame({ children }) {
         </main>
         <nav className="tabbar" aria-label="ניווט ראשי">
           <Link href="/" aria-current={path === '/' ? 'page' : undefined}>
-            <LayoutDashboard size={22} aria-hidden />
-            דשבורד
+            <House size={22} aria-hidden />
+            בית
           </Link>
           <Link href="/calendar" aria-current={path === '/calendar' ? 'page' : undefined}>
-            <CalendarDays size={22} aria-hidden />
-            לוח
+            <span className="tabbar__i">
+              <CalendarDays size={22} aria-hidden />
+              {late > 0 && <i className="tabbar__dot" />}
+            </span>
+            תשלומים
           </Link>
           <button className="add" onClick={() => setAdding({ projectId: here })}>
-            <Plus size={24} aria-hidden />
+            <span>
+              <Plus size={26} aria-hidden />
+            </span>
             הוצאה
           </button>
           <Link href="/alerts" aria-current={path === '/alerts' ? 'page' : undefined}>
-            <TriangleAlert size={22} aria-hidden />
+            <span className="tabbar__i">
+              <Bell size={22} aria-hidden />
+              {urgent > 0 && <i className="tabbar__dot" />}
+            </span>
             התראות
           </Link>
           <button onClick={() => setMore(true)}>
@@ -140,17 +157,15 @@ function Frame({ children }) {
       {adding && state === 'ready' && <ExpenseForm {...adding} onClose={() => setAdding(null)} />}
       {more && (
         <Dialog title="תפריט" onClose={() => setMore(false)}>
-          <div style={{ background: 'var(--navy)', overflowY: 'auto' }}>
-            <div className="side" style={{ display: 'flex', position: 'static', height: 'auto' }}>
-              <nav>{NAV.slice(3).map(item)}</nav>
-              {links.length > 0 && (
-                <>
-                  <hr />
-                  <nav aria-label="פרויקטים">{links}</nav>
-                </>
-              )}
-              <Foot />
-            </div>
+          <div className="side side--menu">
+            {links.length > 0 && (
+              <div>
+                <h2 className="side__h">הפרויקטים שלי</h2>
+                <nav aria-label="פרויקטים">{links}</nav>
+              </div>
+            )}
+            <nav aria-label="כלים והגדרות">{[NAV[3], ...TOOLS].map(item)}</nav>
+            <Foot />
           </div>
         </Dialog>
       )}
@@ -201,8 +216,9 @@ function Gate({ children }) {
   if (who === 'checking')
     return (
       <div className="login">
-        <div className="login__box" role="status">
+        <div className="login__box">
           {logo}
+          <Towers label="בודק את החשבון" />
           <p>בודק את החשבון…</p>
         </div>
       </div>

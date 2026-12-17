@@ -168,7 +168,7 @@ function UnitForm({ project, unit: u, onClose }) {
         <div className="dialog__body">
           <div className="grid2">
             <Field label="שם" error={tried && !name.trim() ? 'תנו שם ליחידה' : ''}>
-              <input className="input" autoFocus placeholder="למשל דירת גן" value={name} onChange={(e) => setName(e.target.value)} />
+              <input className="input" data-focus placeholder="למשל דירת גן" value={name} onChange={(e) => setName(e.target.value)} />
             </Field>
             <Field label="כמה כאלה יש" error={tried && n < 1 ? 'מספר שלם, 1 ומעלה' : ''}>
               <input className="input input--num" inputMode="numeric" value={many} onChange={(e) => setMany(e.target.value)} />

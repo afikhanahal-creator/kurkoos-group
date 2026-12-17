@@ -1,6 +1,7 @@
 import { AlertTriangle, Check, ChevronDown, CircleDashed, FileText, Plus, Search, TrendingUp, Upload, X } from 'lucide-react'
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { money, pct } from '../lib/format.js'
+import { Rings } from './Brand.jsx'
 
 export const Money = ({ n, sign }) => <span className={`num${sign && n < -0.5 ? ' red' : ''}`}>{money(n)}</span>
 
@@ -10,6 +11,8 @@ export function Dialog({ title, onClose, wide, children }) {
   useEffect(() => {
     const d = ref.current
     if (!d.open) d.showModal()
+    // the dialog opens on its close button: start from the first field instead (autoFocus runs while it is still hidden)
+    d.querySelector('[data-focus]')?.focus()
     window.dispatchEvent(new Event('dialogs'))
     return () => {
       d.close()
@@ -358,6 +361,7 @@ export function Ruler({ budget, paid, pending, time, small }) {
 
 export const Empty = ({ title, children }) => (
   <div className="empty">
+    <Rings />
     <h3>{title}</h3>
     {children}
   </div>
@@ -368,13 +372,14 @@ export const parseAmount = (s) => {
   const t = s.replace(/[,₪\s]/g, '')
   return /^-?\d+(\.\d{1,2})?$|^-?\d*\.\d{1,2}$/.test(t) ? Number(t) : null
 }
-export const AmountInput = ({ value, onChange, small, label, autoFocus, onDone }) => (
+export const AmountInput = ({ value, onChange, small, label, autoFocus, onDone, 'data-focus': first }) => (
   <input
     className={`input input--num${small ? ' input--s' : ''}`}
     inputMode="decimal"
     autoComplete="off"
     aria-label={label}
     autoFocus={autoFocus}
+    data-focus={first}
     value={value}
     onChange={(e) => onChange(e.target.value)}
     placeholder="0"

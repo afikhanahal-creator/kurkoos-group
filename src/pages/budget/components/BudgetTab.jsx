@@ -392,7 +392,7 @@ export function LineForm({ project, line: l, categoryId, unitId, onClose }) {
         <div className="dialog__body">
           <div className="grid2">
             <Field label="שם הסעיף" wide>
-              <input className="input" autoFocus value={title} placeholder="למשל: יציקת תקרה קומה א׳" onChange={(e) => setTitle(e.target.value)} />
+              <input className="input" data-focus value={title} placeholder="למשל: יציקת תקרה קומה א׳" onChange={(e) => setTitle(e.target.value)} />
             </Field>
             <div className="field">
               <span>קטגוריה</span>

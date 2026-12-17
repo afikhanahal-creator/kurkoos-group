@@ -226,7 +226,7 @@ function StageForm({ project, stage: g, next, onClose }) {
         <div className="dialog__body">
           <div className="grid2">
             <Field label="שם השלב" error={err('name')}>
-              <input autoFocus {...f('name')} />
+              <input data-focus {...f('name')} />
             </Field>
             <Field label="משקל" error={err('weight')} hint="החלק היחסי של השלב מכלל הבנייה">
               <input inputMode="decimal" {...f('weight')} />

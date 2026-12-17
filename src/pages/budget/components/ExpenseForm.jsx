@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { FileText, Paperclip } from 'lucide-react'
+import { ChevronDown, FileText, Paperclip } from 'lucide-react'
 import { docLink, explain, uploadDoc } from '../lib/backend.js'
 import { basis, divideExpense, projectStats, splitVat, vatRateFor } from '../lib/calc.js'
 import { OTHER_GROUP } from '../lib/categories.js'
@@ -88,7 +88,8 @@ export function ExpenseForm({ expense: e, projectId, categoryId, supplierId, due
     [days, setDays] = useState(e?.wa_remind ? e.remind_days : REMIND_DAYS)
   const [file, setFile] = useState(null),
     [busy, setBusy] = useState(false),
-    [tried, setTried] = useState(false)
+    [tried, setTried] = useState(false),
+    [more, setMore] = useState(!!e)
   const n = parseAmount(amount),
     same = !!e && n === e.net && mode === firstMode && vatRateFor(date || today) === vatRateFor(e.date)
   const rate = e && mode !== 'exempt' && e.vat_rate && date === e.date ? e.vat_rate : vatRateFor(date || today)
@@ -181,46 +182,9 @@ export function ExpenseForm({ expense: e, projectId, categoryId, supplierId, due
     <Dialog title={e ? 'עריכת הוצאה' : 'הוצאה חדשה'} onClose={onClose}>
       <form onSubmit={submit} noValidate>
         <div className="dialog__body">
-          <div className="grid2">
-            {(!projectId || e) && (
-              <Field label="פרויקט" error={err('project')}>
-                <Select
-                  label="פרויקט"
-                  value={project}
-                  onChange={(x) => {
-                    setProject(x)
-                    setUnit('')
-                  }}
-                  options={active.map((x) => ({ id: x.id, name: x.name }))}
-                />
-              </Field>
-            )}
-            <div className="field">
-              <span>קטגוריה</span>
-              <Picker label="קטגוריה" value={category} options={options.categories} onPick={setCategory} onCreate={create.category} />
-              {err('category') && (
-                <small className="err" role="alert">
-                  {errors.category}
-                </small>
-              )}
-            </div>
-            <div className="field">
-              <span>ספק</span>
-              <Picker label="ספק" value={supplier} options={options.suppliers} onPick={setSupplier} onCreate={create.supplier} clearable placeholder="לא חובה" />
-            </div>
-            {lines.length > 1 && (
-              <Field label="סעיף בתקציב">
-                <Select label="סעיף בתקציב" value={line} onChange={setLine} options={[{ id: '', name: 'כל הקטגוריה' }, ...lines.map((l) => ({ id: l.id, name: l.title || l.notes || 'סעיף', note: money(l.amount) }))]} />
-              </Field>
-            )}
-            <Field label="מספר חשבונית" hint={twin ? `כבר קיימת חשבונית כזו של הספק, בסך ${money(twin.gross)}` : undefined}>
-              <input className="input" value={invoice} placeholder="לא חובה" onChange={(x) => setInvoice(x.target.value)} />
-            </Field>
-          </div>
-
-          <div className="grid2">
-            <Field label="סכום" error={err('amount')}>
-              <AmountInput value={amount} onChange={setAmount} />
+          <div className="grid2 amountbox">
+            <Field label="כמה" error={err('amount')}>
+              <AmountInput value={amount} onChange={setAmount} data-focus={e ? undefined : true} />
             </Field>
             <div className="field">
               <span>מע״מ {vatRateFor(date || today)}%</span>
@@ -252,9 +216,35 @@ export function ExpenseForm({ expense: e, projectId, categoryId, supplierId, due
           </div>
 
           <div className="grid2">
-            <Field label="תאריך החשבונית" error={err('date')}>
-              <input type="date" className="input" value={date} onChange={(x) => setDate(x.target.value)} />
-            </Field>
+            {(!projectId || e) && (
+              <Field label="פרויקט" error={err('project')}>
+                <Select
+                  label="פרויקט"
+                  value={project}
+                  onChange={(x) => {
+                    setProject(x)
+                    setUnit('')
+                  }}
+                  options={active.map((x) => ({ id: x.id, name: x.name }))}
+                />
+              </Field>
+            )}
+            <div className="field">
+              <span>קטגוריה</span>
+              <Picker label="קטגוריה" value={category} options={options.categories} onPick={setCategory} onCreate={create.category} />
+              {err('category') && (
+                <small className="err" role="alert">
+                  {errors.category}
+                </small>
+              )}
+            </div>
+            <div className="field">
+              <span>ספק</span>
+              <Picker label="ספק" value={supplier} options={options.suppliers} onPick={setSupplier} onCreate={create.supplier} clearable placeholder="לא חובה" />
+            </div>
+          </div>
+
+          <div className="grid2">
             <div className="field">
               <span>מצב</span>
               <Segments
@@ -283,6 +273,29 @@ export function ExpenseForm({ expense: e, projectId, categoryId, supplierId, due
                 <Select label="פריסה לתשלומים" value={parts} onChange={setParts} options={[1, 2, 3, 4, 5, 6, 8, 10, 12, 18, 24, 36].map((x) => [x, x === 1 ? 'תשלום אחד' : `${x} תשלומים`])} />
               </Field>
             )}
+          </div>
+
+          <details className="fold fold--in" open={more || (tried && !!(errors.date || errors.url || errors.days))} onToggle={(x) => setMore(x.currentTarget.open)}>
+            <summary>
+              <span className="grow">
+                <b>פרטים נוספים</b>
+                <small>חשבונית, תזכורת, תאריך, אמצעי תשלום והערות</small>
+              </span>
+              <ChevronDown size={22} aria-hidden />
+            </summary>
+            <div className="fold__body stack">
+          <div className="grid2">
+            <Field label="תאריך החשבונית" error={err('date')}>
+              <input type="date" className="input" value={date} onChange={(x) => setDate(x.target.value)} />
+            </Field>
+            <Field label="מספר חשבונית" hint={twin ? `כבר קיימת חשבונית כזו של הספק, בסך ${money(twin.gross)}` : undefined}>
+              <input className="input" value={invoice} placeholder="לא חובה" onChange={(x) => setInvoice(x.target.value)} />
+            </Field>
+            {lines.length > 1 && (
+              <Field label="סעיף בתקציב">
+                <Select label="סעיף בתקציב" value={line} onChange={setLine} options={[{ id: '', name: 'כל הקטגוריה' }, ...lines.map((l) => ({ id: l.id, name: l.title || l.notes || 'סעיף', note: money(l.amount) }))]} />
+              </Field>
+            )}
             {units.length > 0 && (
               <Field label="יחידה">
                 <Select label="יחידה" value={unit} onChange={setUnit} options={[{ id: '', name: 'כל הפרויקט' }, ...units.map((u) => ({ id: u.id, name: u.name }))]} />
@@ -292,7 +305,6 @@ export function ExpenseForm({ expense: e, projectId, categoryId, supplierId, due
               <Select label="אמצעי תשלום" value={method} onChange={setMethod} options={['', 'העברה בנקאית', 'צ׳ק', 'כרטיס אשראי', 'הוראת קבע', 'מזומן', 'אחר'].map((m) => [m, m || 'לא צוין'])} />
             </Field>
           </div>
-
           {!paid && (
             <div>
               <label className="check">
@@ -330,6 +342,8 @@ export function ExpenseForm({ expense: e, projectId, categoryId, supplierId, due
               <input type="url" dir="ltr" className="input" placeholder="https://drive.google.com/…" value={url} onChange={(x) => setUrl(x.target.value)} />
             </Field>
           </div>
+            </div>
+          </details>
         </div>
         <div className="dialog__foot">
           <button type="button" className="btn" onClick={onClose}>

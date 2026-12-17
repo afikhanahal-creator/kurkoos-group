@@ -5,6 +5,7 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import ErrorBoundary, { reloadOnce } from './components/ErrorBoundary.jsx'
 import './pages/budget/budget.css'
+import './pages/budget/brand.css'
 
 // a code file that is gone (an old page after a new deploy): one reload
 window.addEventListener('vite:preloadError', () => {

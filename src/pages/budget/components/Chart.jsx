@@ -119,7 +119,7 @@ export function MonthChart({ data, kind, budget, now, onPick }) {
 const LINES = [
   ['actual', 'שולם בפועל', 'var(--teal-2)', ''],
   ['plan', 'תקציב מתוכנן', 'var(--navy)', '2 5'],
-  ['forecast', 'תחזית', '#b5560b', '8 5'],
+  ['forecast', 'תחזית', '#2f86ad', '8 5'],
 ]
 /* what was paid, what was planned for the same day, and where it is going. One measure, one axis */
 export function CurveChart({ rows, original, lines = LINES, name = (r, long) => monthName(r.month, long), today, area, label = 'הוצאות מצטברות לאורך זמן' }) {
@@ -214,116 +214,14 @@ export function CurveChart({ rows, original, lines = LINES, name = (r, long) => 
   )
 }
 
-const CASH = [
-  ['paid', 'שולם', '#1a7fb0'],
-  ['open', 'לתשלום', 'var(--navy)'],
-  ['waiting', 'לאישור', '#c9740f'],
-  ['expected', 'צפוי, עוד לא נרשם', '#b9d3df'],
-]
-/* one bar a month, made of what it is made of. A heavy month is marked in words, not only in colour */
-export function CashChart({ rows, onPick }) {
-  const box = useRef(null),
-    [w, setW] = useState(640),
-    [at, setAt] = useState(null)
-  useEffect(() => {
-    const o = new ResizeObserver(([e]) => setW(Math.max(260, e.contentRect.width)))
-    o.observe(box.current)
-    return () => o.disconnect()
-  }, [])
-  const H = 260,
-    top = 26,
-    bottom = 28,
-    side = 46,
-    step = (w - side) / rows.length,
-    max = nice(Math.max(1, ...rows.map((r) => r.total))),
-    x = (i) => w - step * (i + 0.5),
-    y = (n) => top + (H - top - bottom) * (1 - n / max),
-    bar = Math.min(44, step * 0.62),
-    every = Math.ceil(52 / step),
-    here = Math.max(0, rows.findIndex((r) => r.now)),
-    used = CASH.filter(([k]) => rows.some((r) => r[k] > 0)),
-    d = at === null ? null : rows[at]
-  return (
-    <div className="chart" ref={box} onPointerLeave={() => setAt(null)}>
-      <div className="legend small" style={{ marginBottom: 8 }}>
-        {used.map(([k, t, c]) => (
-          <span key={k} className="key" style={{ '--k': c }}>
-            {t}
-          </span>
-        ))}
-      </div>
-      <svg
-        viewBox={`0 0 ${w} ${H}`}
-        role="img"
-        aria-label={`תזרים חודשי: ${rows.map((r) => `${monthName(r.month)} ${money(r.total)}${r.heavy ? ', חודש עמוס' : ''}`).join('. ')}`}
-        onPointerMove={(e) => {
-          const r = e.currentTarget.getBoundingClientRect(),
-            i = Math.floor((w - ((e.clientX - r.left) / r.width) * w) / step)
-          setAt(i >= 0 && i < rows.length ? i : null)
-        }}
-        style={onPick ? { cursor: 'pointer' } : undefined}
-        onClick={() => at !== null && onPick?.(rows[at].month)}
-      >
-        {[0, 0.5, 1].map((k) => (
-          <g key={k}>
-            <line x1={side} x2={w} y1={y(max * k)} y2={y(max * k)} stroke="var(--line)" />
-            <text x={side - 8} y={y(max * k) + 4} textAnchor="end">
-              {short(max * k)}
-            </text>
-          </g>
-        ))}
-        {rows.map((r, i) => {
-          let sum = 0
-          const parts = CASH.filter(([k]) => r[k] > 0)
-          return (
-            <g key={r.month} opacity={at === null || at === i ? 1 : 0.5}>
-              {r.now && <rect x={x(i) - step / 2 + 2} y={top - 22} width={step - 4} height={H - top - bottom + 22} rx="10" fill="var(--mist-2)" opacity=".7" />}
-              {parts.map(([k, , c], j) => {
-                const bottomY = y(sum) - (j ? 2 : 0)
-                sum += r[k]
-                const t = y(sum),
-                  h = Math.max(1, bottomY - t),
-                  q = j === parts.length - 1 ? Math.min(6, h) : 0
-                return <path key={k} fill={c} d={`M${x(i) - bar / 2},${bottomY}V${t + q}q0,${-q} ${q},${-q}h${bar - 2 * q}q${q},0 ${q},${q}V${bottomY}Z`} />
-              })}
-              {r.heavy && (
-                <text x={x(i)} y={y(r.total) - 7} textAnchor="middle" className="chart__heavy">
-                  עמוס
-                </text>
-              )}
-            </g>
-          )
-        })}
-        {/* counted from this month, so its label never sits on a neighbour */}
-        {rows.map((r, i) => (i - here) % every === 0 && (
-          <text key={r.month} x={x(i)} y={H - 8} textAnchor="middle" style={r.now ? { fontWeight: 800, fill: 'var(--navy)' } : undefined}>
-            {r.now ? 'החודש' : monthName(r.month)}
-          </text>
-        ))}
-      </svg>
-      {d && (
-        <div className="tip" style={{ left: Math.min(w - 110, Math.max(110, x(at))) }}>
-          {monthName(d.month, true)}
-          {used.map(([k, t]) => d[k] > 0 && (
-            <div key={k}>
-              {t} <b className="num" style={{ display: 'inline' }}>{money(d[k])}</b>
-            </div>
-          ))}
-          {!d.total && <div>אין תשלומים</div>}
-        </div>
-      )}
-    </div>
-  )
-}
-
-const RING = ['#1a7fb0', '#e08a1e', '#6a55c8', '#1fa37a', '#b5562b', '#3f74d6']
-/* the six biggest categories and the rest together */
+const RING = ['#105572', '#8fb6c8', '#07293a', '#2f86ad', '#a3adb8']
+/* the five biggest categories and the rest together */
 export function Donut({ rows, onPick }) {
   const [at, setAt] = useState(null),
     list = rows.filter((r) => r.used > 0).sort((a, b) => b.used - a.used),
     total = list.reduce((s, r) => s + r.used, 0),
-    rest = list.slice(6).reduce((s, r) => s + r.used, 0)
-  const parts = [...list.slice(0, 6).map((r, i) => ({ ...r, color: RING[i] })), ...(rest ? [{ id: '', name: `עוד ${list.length - 6} קטגוריות`, used: rest, color: '#7d8998' }] : [])],
+    rest = list.slice(5).reduce((s, r) => s + r.used, 0)
+  const parts = [...list.slice(0, 5).map((r, i) => ({ ...r, color: RING[i] })), ...(rest ? [{ id: '', name: `עוד ${list.length - 5} קטגוריות`, used: rest, color: '#dfe5ea' }] : [])],
     round = 2 * Math.PI * 70
   let start = 0
   if (!total) return <p className="muted">עוד אין הוצאות.</p>

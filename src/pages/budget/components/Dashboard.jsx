@@ -10,9 +10,9 @@ import { useStore } from '../lib/store.jsx'
 import { ExpenseForm } from './ExpenseForm.jsx'
 import { Money, parseAmount, Segments, Select } from './Ui.jsx'
 
-/* checked for colour blindness in this order; a category keeps its colour under every filter. Pure red stays out: it means over budget */
-const COLORS = ['#1a7fb0', '#e08a1e', '#6a55c8', '#1fa37a', '#b5562b', '#3f74d6', '#d0568f'],
-  REST = '#7d8998'
+/* the brand's blues, dark beside light so neighbours stay apart; a category keeps its colour under every filter. Red stays out: it means late or over budget */
+const COLORS = ['#105572', '#8fb6c8', '#07293a', '#2f86ad', '#a3adb8'],
+  REST = '#dfe5ea'
 const SORTS = [
   ['big', 'מהגדול לקטן'],
   ['small', 'מהקטן לגדול'],
@@ -222,7 +222,7 @@ export function Dashboard({ actions }) {
             </div>
           </div>
           <div className="dash__cards" role="group" aria-label="סינון לפי פרויקט">
-            {projects.map((p, i) => {
+            {projects.map((p) => {
               const mine = beside.filter((x) => x.project === p.id),
                 s = stats.get(p.id),
                 on = f.project === p.id
@@ -230,25 +230,16 @@ export function Dashboard({ actions }) {
                 <button
                   key={p.id}
                   type="button"
-                  className={`pcard pcard--${i % 3}`}
+                  className="pcard"
                   aria-pressed={on}
                   onClick={() => set({ project: on ? null : p.id })}
-                  onPointerMove={(e) => {
-                    const r = e.currentTarget.getBoundingClientRect()
-                    e.currentTarget.style.setProperty('--x', String((e.clientX - r.left) / r.width))
-                    e.currentTarget.style.setProperty('--y', String((e.clientY - r.top) / r.height))
-                  }}
                 >
                   <span className="pcard__top">
                     <b>{p.name}</b>
-                    {on ? (
+                    {on && (
                       <span className="pcard__on">
                         <Check size={16} aria-hidden />
                       </span>
-                    ) : (
-                      <svg aria-hidden width="26" height="30" viewBox="0 0 26 30" fill="currentColor">
-                        <path d="M1 12h4v18H1zM8 5h4v25H8zM15 0h4v30h-4zM22 9h3v21h-3z" />
-                      </svg>
                     )}
                   </span>
                   <span>
@@ -482,7 +473,7 @@ export function Dashboard({ actions }) {
                     label = p.supplier ? sup(p.supplier) : cat(p.category)
                   const body = (
                     <>
-                      <span className="feed__mark" style={{ background: color(p.category) }} aria-hidden>
+                      <span className="feed__mark" style={{ '--c': color(p.category) }} aria-hidden>
                         {label.trim()[0]}
                       </span>
                       <span className="grow">

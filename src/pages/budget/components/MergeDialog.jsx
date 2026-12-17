@@ -57,7 +57,7 @@ export function MergeDialog({ table, from, options, start = null, onDone, onClos
             {choice('new', 'שם אחר')}
             {keep === 'new' && (
               <Field label="השם החדש" error={tried || twin ? bad : ''}>
-                <input className="input" autoFocus value={name} onChange={(e) => setName(e.target.value)} />
+                <input className="input" data-focus value={name} onChange={(e) => setName(e.target.value)} />
               </Field>
             )}
           </fieldset>

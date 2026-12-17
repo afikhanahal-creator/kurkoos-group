@@ -1,11 +1,12 @@
-import { Archive, Copy, FileSpreadsheet, FileText, Lock, MoreHorizontal, Pencil, Plus, Printer, ReceiptText, Share2, Trash2 } from 'lucide-react'
+import { Archive, Building2, ChevronDown, Copy, FileSpreadsheet, FileText, History, Lock, MoreHorizontal, Pencil, Printer, ReceiptText, Share2, Trash2, TrendingUp, Users } from 'lucide-react'
 import { Link } from '../lib/nav.jsx'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { BudgetTab } from '../components/BudgetTab.jsx'
 import { LockDialog } from '../components/Actions.jsx'
 import { useAlerts } from '../components/Alerts.jsx'
-import { Balance, Cash, Health, Insights, OnTrack, Performance } from '../components/Pulse.jsx'
+import { Fold, MonthFlow, Todo, Week } from '../components/Flow.jsx'
+import { Balance, Health, OnTrack, Performance } from '../components/Pulse.jsx'
 import { ForecastTab } from '../components/Forecast.jsx'
 import { ProgressTab } from '../components/Progress.jsx'
 import { HistoryTab, SuppliersTab } from '../components/ProjectLists.jsx'
@@ -17,7 +18,6 @@ import { ShareDialog } from '../components/ShareDialog.jsx'
 import { useAddExpense } from '../components/Shell.jsx'
 import { Empty, Money } from '../components/Ui.jsx'
 import { UnitsTab } from '../components/UnitsTab.jsx'
-import { Upcoming } from '../components/Upcoming.jsx'
 import { control } from '../lib/control.js'
 import { cashflow } from '../lib/pulse.js'
 import { downloadProjects } from '../lib/excel.js'
@@ -26,13 +26,16 @@ import { newId, stamp, useStore } from '../lib/store.jsx'
 
 const TABS = [
   ['overview', 'סקירה'],
-  ['budget', 'תקציב'],
   ['expenses', 'הוצאות'],
+  ['budget', 'תקציב'],
   ['progress', 'התקדמות'],
-  ['forecast', 'תחזית'],
-  ['suppliers', 'ספקים'],
-  ['units', 'יחידות'],
-  ['history', 'היסטוריה'],
+]
+/* opened once in a while: they wait under "more", and the open one joins the row */
+const MORE = [
+  ['forecast', 'תחזית', TrendingUp],
+  ['suppliers', 'ספקים בפרויקט', Users],
+  ['units', 'יחידות', Building2],
+  ['history', 'היסטוריית שינויים', History],
 ]
 
 export default function ProjectPage() {
@@ -57,17 +60,27 @@ function View({ p }) {
     addExpense = useAddExpense(),
     navigate = useNavigate(),
     [search] = useSearchParams()
-  const tab = TABS.find(([t]) => t === search.get('tab'))?.[0] ?? 'overview',
+  const tab = [...TABS, ...MORE].find(([t]) => t === search.get('tab'))?.[0] ?? 'overview',
+    tabs = [...TABS, ...MORE.filter(([t]) => t === tab)],
     s = control(db, p, today),
     expenses = useMemo(() => db.bud_expenses.filter((e) => e.project_id === p.id), [db.bud_expenses, p.id])
   const [editing, setEditing] = useState(false),
     [sharing, setSharing] = useState(false),
     [finance, setFinance] = useState(false)
+  const strip = useRef(null)
+  /* on a phone the open tab may sit outside the row: bring it in, without moving the page */
+  useEffect(() => {
+    const box = strip.current?.getBoundingClientRect(),
+      on = document.getElementById(`tab-${tab}`)?.getBoundingClientRect()
+    if (!box || !on) return
+    if (on.left < box.left) strip.current.scrollLeft += on.left - box.left
+    else if (on.right > box.right) strip.current.scrollLeft += on.right - box.right
+  }, [tab])
   const go = (t) => navigate(`/projects/${p.id}${t === 'overview' ? '' : `?tab=${t}`}`, { replace: true })
   const keys = (e) => {
     const step = e.key === 'ArrowLeft' ? 1 : e.key === 'ArrowRight' ? -1 : 0
     if (!step) return
-    const next = TABS[(TABS.findIndex(([t]) => t === tab) + step + TABS.length) % TABS.length][0]
+    const next = tabs[(tabs.findIndex(([t]) => t === tab) + step + tabs.length) % tabs.length][0]
     go(next)
     document.getElementById(`tab-${next}`)?.focus()
   }
@@ -111,38 +124,23 @@ function View({ p }) {
           </div>
         </div>
         <div className="row noprint">
-          <button className="btn" onClick={() => setEditing(true)}>
-            <Pencil size={18} aria-hidden />
-            עריכה
-          </button>
-          <button className="btn" onClick={() => void downloadProjects(db, [p], today).catch(() => toast('הקובץ לא נוצר. נסו שוב.', { bad: true }))}>
-            <FileSpreadsheet size={18} aria-hidden />
-            אקסל
-          </button>
           <button className="btn" onClick={() => setSharing(true)}>
             <Share2 size={18} aria-hidden />
-            שיתוף
+            <span className="head__word">שיתוף</span>
           </button>
-          <button className="btn btn--main btn--add" onClick={() => addExpense({ projectId: p.id })}>
-            <Plus size={18} aria-hidden />
-            הוצאה חדשה
-          </button>
-          <details
-            className="menu"
-            onClick={(e) => {
-              if (e.target.closest('.menu__pop')) e.currentTarget.open = false
-            }}
-            onBlur={(e) => {
-              if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.open = false
-            }}
-            onKeyDown={(e) => {
-              if (e.key === 'Escape') e.currentTarget.open = false
-            }}
-          >
+          <Menu>
             <summary className="icon" aria-label="פעולות נוספות">
               <MoreHorizontal size={22} />
             </summary>
             <div className="menu__pop">
+              <button onClick={() => setEditing(true)}>
+                <Pencil size={18} aria-hidden />
+                עריכת הפרויקט
+              </button>
+              <button onClick={() => void downloadProjects(db, [p], today).catch(() => toast('הקובץ לא נוצר. נסו שוב.', { bad: true }))}>
+                <FileSpreadsheet size={18} aria-hidden />
+                הורדה לאקסל
+              </button>
               <button onClick={() => setFinance(true)}>
                 <ReceiptText size={18} aria-hidden />
                 חשבוניות ממערכת הכספים
@@ -177,17 +175,33 @@ function View({ p }) {
                 מחיקה
               </button>
             </div>
-          </details>
+          </Menu>
         </div>
       </header>
-      <div className="tabs noprint" role="tablist" aria-label="חלקי הפרויקט" onKeyDown={keys}>
-        {TABS.map(([t, text]) => (
-          <button key={t} id={`tab-${t}`} role="tab" aria-selected={t === tab} aria-controls="panel" tabIndex={t === tab ? 0 : -1} onClick={() => go(t)}>
-            {text}
-            {t === 'expenses' && s.expenses.length > 0 && <span className="badge">{s.expenses.length}</span>}
-            {t === 'forecast' && s.deviation > 0.5 && <span className="dot dot--late" title="תחזית לחריגה" />}
-          </button>
-        ))}
+      <div className="tabs noprint">
+        <div ref={strip} role="tablist" aria-label="חלקי הפרויקט" onKeyDown={keys}>
+          {tabs.map(([t, text]) => (
+            <button key={t} id={`tab-${t}`} role="tab" aria-selected={t === tab} aria-controls="panel" tabIndex={t === tab ? 0 : -1} onClick={() => go(t)}>
+              {text}
+              {t === 'expenses' && s.expenses.length > 0 && <span className="badge">{s.expenses.length}</span>}
+            </button>
+          ))}
+        </div>
+        <Menu>
+          <summary>
+            עוד
+            {s.deviation > 0.5 && <span className="dot dot--late" title="תחזית לחריגה" />}
+            <ChevronDown size={18} aria-hidden />
+          </summary>
+          <div className="menu__pop">
+            {MORE.map(([t, text, Icon]) => (
+              <button key={t} onClick={() => go(t)}>
+                <Icon size={18} aria-hidden />
+                {text}
+              </button>
+            ))}
+          </div>
+        </Menu>
       </div>
       <div id="panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
         {tab === 'overview' && <Overview p={p} s={s} expenses={expenses} go={go} onEdit={() => setEditing(true)} />}
@@ -206,15 +220,42 @@ function View({ p }) {
   )
 }
 
+/* a small menu: closes after a choice, on Escape and when the focus leaves */
+function Menu({ children }) {
+  const box = useRef(null)
+  useEffect(() => {
+    const out = (e) => {
+      if (box.current?.open && !box.current.contains(e.target)) box.current.open = false
+    }
+    document.addEventListener('pointerdown', out)
+    return () => document.removeEventListener('pointerdown', out)
+  }, [])
+  return (
+    <details
+      ref={box}
+      className="menu"
+      onClick={(e) => {
+        if (e.target.closest('.menu__pop')) e.currentTarget.open = false
+      }}
+      onKeyDown={(e) => {
+        if (e.key !== 'Escape' || !e.currentTarget.open) return
+        e.currentTarget.open = false
+        e.currentTarget.querySelector('summary').focus()
+      }}
+    >
+      {children}
+    </details>
+  )
+}
+
 function Overview({ p, s, expenses, go, onEdit }) {
   const { today } = useStore(),
-    navigate = useNavigate(),
     quick = useQuick(),
     [lock, setLock] = useState(false),
     alerts = useAlerts([p]),
     where = p.budget_vat === 'incl' ? 'כולל מע״מ' : 'לפני מע״מ',
     covered = s.contingency - s.beyondPlan,
-    flowOf = useCallback((ahead) => cashflow(s, p, today, ahead), [s, p, today])
+    flowOf = useCallback((ahead, back) => cashflow(s, p, today, ahead, back), [s, p, today])
   if (!s.budget && !expenses.length)
     return (
       <section className="sheet">
@@ -247,8 +288,19 @@ function Overview({ p, s, expenses, go, onEdit }) {
             )
           }
         />
+        <Week expenses={expenses} />
+      </div>
+
+      <Todo list={alerts} max={3} project={p.id} />
+
+      <div className="cols cols--even">
+        <MonthFlow flowOf={flowOf} onEdit={onEdit} href={(m) => `/projects/${p.id}?tab=expenses&month=${m}`} />
         <OnTrack p={p} c={s} />
       </div>
+
+      <Health p={p} c={s} go={go} />
+
+      <Fold title="פרטי הפרויקט" hint="תקציב, תחזית, בצ״מ, מע״מ ולוח זמנים">
 
       <dl className="tiles">
         <div>
@@ -292,20 +344,6 @@ function Overview({ p, s, expenses, go, onEdit }) {
           <small>{s.physical === null ? 'עוד אין שלבי בנייה' : s.evm.planPct !== null ? `לפי התוכנית ${pct(s.evm.planPct)}` : 'לפי משקלי השלבים'}</small>
         </div>
       </dl>
-
-      <Insights list={alerts} />
-      <Performance p={p} c={s} onEdit={onEdit} />
-      <Health p={p} c={s} go={go} />
-
-      <div className="cols">
-        <Cash flowOf={flowOf} onEdit={onEdit} href={(m) => navigate(`/projects/${p.id}?tab=expenses&month=${m}`)} />
-        <section className="sheet">
-          <div className="sheet__head">
-            <h2>תשלומים קרובים</h2>
-          </div>
-          <Upcoming expenses={expenses} />
-        </section>
-      </div>
 
       <section className="sheet">
         <div className="sheet__body" style={{ paddingTop: 8 }}>
@@ -359,6 +397,10 @@ function Overview({ p, s, expenses, go, onEdit }) {
           </dl>
         </div>
       </section>
+      </Fold>
+      <Fold title="ניתוח למתקדמים" hint="תכנון מול ביצוע, ערך העבודה ויעילות הכסף">
+        <Performance p={p} c={s} onEdit={onEdit} />
+      </Fold>
       {p.notes && (
         <section className="sheet">
           <div className="sheet__head">

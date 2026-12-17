@@ -129,7 +129,7 @@ export default function Suppliers() {
           </Empty>
         ) : (
           <div className="scroll">
-            <table className="table cards">
+            <table className="table cards suppliers">
               <thead>
                 <tr>
                   <th>ספק</th>

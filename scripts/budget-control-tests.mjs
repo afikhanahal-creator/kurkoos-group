@@ -9,6 +9,7 @@ import { parseCsv } from '../src/pages/budget/lib/import.js'
 import { applySync, doubles, planSync, readSuppliers, sameSupplier } from '../src/pages/budget/lib/suppliers.js'
 import { ANIMS } from '../src/pages/budget/lib/anims.js'
 import { ARTS, moment } from '../src/pages/budget/lib/moments.js'
+import { weekOf } from '../src/pages/budget/lib/week.js'
 import { emptyDB } from '../src/pages/budget/lib/types.js'
 
 const TODAY = '2026-12-16'
@@ -248,5 +249,27 @@ assert.equal(STAGES.reduce((s, [, w]) => s + w, 0), 100)
     assert.deepEqual([m.art, m.big], [art, big])
     assert.ok(ARTS.includes(m.art))
   }
+}
+/* the weekly card: Sunday to Saturday, VAT included, and a late payment still has to leave */
+{
+  const open = { status: 'pending', paid_date: null }
+  const w = weekOf([
+    exp(100, { ...open, due_date: '2026-12-01' }),
+    exp(200, { ...open, due_date: '2026-12-13' }),
+    exp(300, { ...open, due_date: '2026-12-19' }),
+    exp(400, { ...open, due_date: '2026-12-20' }),
+    exp(500, { ...open, approval: 'cancelled', due_date: '2026-12-17' }),
+    exp(600, { paid_date: '2026-12-14' }),
+    exp(700, { paid_date: '2026-12-12' }),
+  ], TODAY)
+  assert.deepEqual([w.from, w.to, w.days.length], ['2026-12-13', '2026-12-19', 7])
+  assert.deepEqual([w.due, w.late, w.lateCount, w.paid, w.next], [708, 354, 2, 708, null])
+  assert.deepEqual(w.days.map((d) => d.due), [236, 0, 0, 0, 0, 0, 354])
+  assert.equal(w.days.find((d) => d.now).day, TODAY)
+  /* a Sunday opens its own week and a Saturday closes it */
+  assert.equal(weekOf([], '2026-12-13').from, '2026-12-13')
+  assert.equal(weekOf([], '2026-12-19').from, '2026-12-13')
+  /* nothing to pay this week: the card names the payment after it */
+  assert.equal(weekOf([exp(1, { ...open, due_date: '2027-01-09' }), exp(2, { ...open, due_date: '2026-12-25' })], TODAY).next.due_date, '2026-12-25')
 }
 console.log('budget control: all passed')

@@ -8,8 +8,8 @@ import { Link } from '../lib/nav.jsx'
 import { byRisk, SURE, TRACK, track } from '../lib/pulse.js'
 import { useStore } from '../lib/store.jsx'
 import { FixButton, LockDialog } from './Actions.jsx'
-import { BudgetBar, BudgetLegend } from './Bars.jsx'
-import { CashChart, CurveChart } from './Chart.jsx'
+import { BudgetBar } from './Bars.jsx'
+import { CurveChart } from './Chart.jsx'
 import { DocButton } from './ExpenseForm.jsx'
 import { HealthTag, Money, Segments } from './Ui.jsx'
 
@@ -44,7 +44,7 @@ export function Balance({ p, c, actions }) {
         )}
       </p>
       <BudgetBar c={c} />
-      <BudgetLegend c={c} />
+      <Split c={c} />
       <details className="steps">
         <summary>
           איך הגענו למספר הזה, ומה יישאר בסוף <ChevronDown size={18} aria-hidden />
@@ -63,6 +63,31 @@ export function Balance({ p, c, actions }) {
         </p>
       </details>
     </section>
+  )
+}
+/* the three parts of the bar, each with its own number */
+export function Split({ c }) {
+  return (
+    <dl className="split">
+      <div className="split__paid">
+        <dt>שולם</dt>
+        <dd>
+          <Money n={c.paid} />
+        </dd>
+      </div>
+      <div className="split__open">
+        <dt>התחייבתם, עוד לא שולם</dt>
+        <dd>
+          <Money n={c.pending} />
+        </dd>
+      </div>
+      <div className="split__end">
+        <dt>צפוי בסוף</dt>
+        <dd className={c.forecast > c.original + 0.5 ? 'red' : ''}>
+          <Money n={c.forecast} />
+        </dd>
+      </div>
+    </dl>
   )
 }
 function Step({ t, n, from, to, of: c, k, strong }) {
@@ -196,34 +221,10 @@ export function Insight({ a, showProject }) {
     </li>
   )
 }
-export function Insights({ list, max = 3, showProject, all }) {
-  const [open, setOpen] = useState(false),
-    shown = open ? list : list.slice(0, max)
-  return (
-    <section className="block">
-      <div className="block__head">
-        <h2>מה חשוב לדעת עכשיו</h2>
-        {list.length > max && (all ? <Link href={all}>כל {list.length} התובנות</Link> : <button className="linkish" onClick={() => setOpen(!open)}>{open ? 'פחות' : `כל ${list.length} התובנות`}</button>)}
-      </div>
-      {list.length ? (
-        <ul className="insg">
-          {shown.map((a) => (
-            <Insight key={a.id} a={a} showProject={showProject} />
-          ))}
-        </ul>
-      ) : (
-        <p className="calm">
-          <Check size={20} aria-hidden /> אין כרגע שום דבר שדורש טיפול.
-        </p>
-      )}
-    </section>
-  )
-}
-
 /* ---------- the life of the project: plan, money, work ---------- */
 const PERF = [
-  ['ac', 'שולם בפועל', '#1a7fb0', ''],
-  ['ev', 'ערך העבודה שבוצעה', '#c9740f', ''],
+  ['ac', 'שולם בפועל', '#16688c', ''],
+  ['ev', 'ערך העבודה שבוצעה', '#8fb6c8', ''],
   ['pv', 'לפי התוכנית', 'var(--navy)', '2 5'],
 ]
 const dayName = (r, long) => (long ? showDate(r.at) : monthName(r.at.slice(0, 7))),
@@ -350,7 +351,7 @@ function HealthCard({ p, r, open, onToggle }) {
   const { db } = useStore(),
     value = basis(p),
     names = new Map(db.bud_suppliers.map((s) => [s.id, s.name])),
-    mood = { over: 'bad', unplanned: 'bad', near: 'warn', full: 'ok', ok: 'ok', idle: 'idle' }[r.risk]
+    mood = { over: 'bad', unplanned: 'warn', near: 'warn', full: 'ok', ok: 'ok', idle: 'idle' }[r.risk]
   const bills = open ? [...r.expenses].sort((a, b) => (a.date < b.date ? 1 : -1)) : [],
     by = open ? [...groupBy(bills, (e) => e.supplier_id)].map(([id, es]) => ({ id, name: names.get(id) ?? 'בלי ספק', n: sum(es, value) })).sort((a, b) => b.n - a.n) : []
   return (
@@ -371,7 +372,7 @@ function HealthCard({ p, r, open, onToggle }) {
             </>
           )}
         </span>
-        <BudgetBar small c={{ original: r.original, used: r.used, paid: r.paid, pending: r.pending, free: r.original - r.used, forecast: r.forecast, level: mood === 'bad' ? 'over' : mood === 'warn' ? 'near' : mood }} />
+        {r.original > 0 && <BudgetBar small c={{ original: r.original, used: r.used, paid: r.paid, pending: r.pending, free: r.original - r.used, forecast: r.forecast, level: mood === 'bad' ? 'over' : mood === 'warn' ? 'near' : mood }} />}
         <span className="row row--between small muted">
           <span>{r.original > 0 ? `${pct(r.share)} מתוך ${money(r.original)}` : ' '}</span>
           <span>
@@ -434,46 +435,5 @@ function HealthCard({ p, r, open, onToggle }) {
         </div>
       )}
     </li>
-  )
-}
-
-/* ---------- cash, month by month ---------- */
-export function Cash({ flowOf, title = 'הכסף שיוצא, חודש אחרי חודש', href, onEdit }) {
-  const [ahead, setAhead] = useState('6'),
-    f = useMemo(() => flowOf(Number(ahead)), [flowOf, ahead]),
-    heavy = f.rows.filter((r) => r.heavy)
-  return (
-    <section className="sheet">
-      <div className="sheet__head">
-        <div>
-          <h2>{title}</h2>
-          <p className="muted small">כולל מע״מ, כמו שיורד מהבנק</p>
-        </div>
-        <Segments label="כמה קדימה" value={ahead} onChange={setAhead} options={[['3', '3 חודשים'], ['6', '6'], ['12', '12']]} />
-      </div>
-      <div className="sheet__body stack stack--s">
-        <p className="cash__say">
-          עד סוף {monthName(f.rows.at(-1).month, true)} צפויים לצאת <b className="num">{money(f.need)}</b>
-          {heavy.length > 0 && (
-            <>
-              , והחודש הכבד הוא <b>{monthName([...heavy].sort((a, b) => b.due - a.due)[0].month, true)}</b> עם <b className="num">{money(Math.max(...heavy.map((r) => r.due)))}</b>
-            </>
-          )}
-          .
-        </p>
-        <CashChart rows={f.rows} onPick={href} />
-        {f.undated > 0.5 && <p className="muted small">עוד {money(f.undated)} בלי מועד תשלום, ולכן לא בגרף.</p>}
-        {f.why && (
-          <p className="muted small">
-            {f.why === 'none' ? 'בלי מועד סיום אין תחזית לעלויות שעוד לא נרשמו. ' : f.why === 'past' ? 'מועד הסיום עבר, ולכן העלויות שעוד לא נרשמו לא בגרף. ' : 'בחלק מהפרויקטים חסר מועד סיום עתידי, ולכן העלויות שעוד לא נרשמו בהם לא בגרף. '}
-            {onEdit && (
-              <button className="linkish" onClick={onEdit}>
-                עדכון המועד
-              </button>
-            )}
-          </p>
-        )}
-      </div>
-    </section>
   )
 }

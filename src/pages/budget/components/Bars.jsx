@@ -16,8 +16,8 @@ export function BudgetBar({ c, small }) {
       aria-label={`שולמו ${money(c.paid)}, מחויבים ${money(c.pending)}, מתוך ${money(c.original)}${over ? `, חריגה של ${money(over)}` : `, פנויים ${money(c.free)}`}. תחזית סופית ${money(c.forecast)}`}
     >
       <div className="bbar__track">
-        {inPaid > 0 && <i className="bbar__paid" style={{ width: w(inPaid) }}>{!small && inPaid / full > 0.09 && <b className="num">{pct(c.paidPct)}</b>}</i>}
-        {inOpen > 0 && <i className="bbar__open" style={{ width: w(inOpen) }}>{!small && inOpen / full > 0.07 && <b className="num">{pct(c.openPct)}</b>}</i>}
+        {inPaid > 0 && <i className="bbar__paid" style={{ width: w(inPaid) }}>{!small && inPaid / full > 0.14 && <b className="num">{pct(c.paidPct)}</b>}</i>}
+        {inOpen > 0 && <i className="bbar__open" style={{ width: w(inOpen) }}>{!small && inOpen / full > 0.14 && <b className="num">{pct(c.openPct)}</b>}</i>}
         {over > 0 && <i className="bbar__over" style={{ width: w(over) }} />}
       </div>
       {!small && c.original > 0 && (
@@ -26,18 +26,6 @@ export function BudgetBar({ c, small }) {
           <span className="bbar__end" style={{ right: w(Math.min(c.forecast, full)) }} title={`תחזית: ${money(c.forecast)}`} />
         </>
       )}
-    </div>
-  )
-}
-export function BudgetLegend({ c }) {
-  return (
-    <div className="legend small">
-      <span className={`key key--${c.level}`}>שולם</span>
-      <span className={`key key--${c.level} key--open`}>מחויב, עוד לא שולם</span>
-      <span className="key key--free">פנוי</span>
-      {c.used > c.original && <span className="key key--over">מעל התקציב</span>}
-      <span className="key key--end">תחזית לסיום</span>
-      {c.forecast > c.original && <span className="key key--line">התקציב</span>}
     </div>
   )
 }

@@ -101,7 +101,7 @@ export function FixCategory({ project, row, start, onClose }) {
         />
         {mode === 'budget' ? (
           <Field label="כמה להוסיף" hint={need ? `חסרים ${money(need)} כדי לכסות את מה שנרשם` : project.budget_vat === 'incl' ? 'כולל מע״מ' : 'לפני מע״מ'}>
-            <AmountInput autoFocus value={amount} onChange={setAmount} />
+            <AmountInput data-focus value={amount} onChange={setAmount} />
           </Field>
         ) : (
           <>
@@ -311,7 +311,7 @@ export function PartialPayment({ e, onClose }) {
         <p className="muted">החשבונית בסך {moneyExact(e.gross)} כולל מע״מ.</p>
         <div className="grid2">
           <Field label="כמה שולם, כולל מע״מ" error={amount && bad ? `סכום בין 0 ל-${moneyExact(e.gross)}` : ''} hint={!bad ? `יישארו לתשלום ${moneyExact(e.gross - n)}` : ''}>
-            <AmountInput autoFocus value={amount} onChange={setAmount} />
+            <AmountInput data-focus value={amount} onChange={setAmount} />
           </Field>
           <Field label="מתי שולם">
             <input type="date" className="input" value={date} onChange={(x) => x.target.value && setDate(x.target.value)} />

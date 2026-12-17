@@ -29,7 +29,7 @@ export function SupplierForm({ supplier: s, onClose }) {
         <div className="dialog__body">
           <div className="grid2">
             <Field label="שם" error={tried && !v.name.trim() ? 'תנו שם לספק' : twin ? `הספק ״${twin.name}״ כבר ברשימה` : ''}>
-              <input autoFocus {...f('name')} />
+              <input data-focus {...f('name')} />
             </Field>
             <Field label="טלפון">
               <input type="tel" dir="ltr" {...f('phone')} />
@@ -87,7 +87,7 @@ export function CategoryForm({ category: c, onClose }) {
         <div className="dialog__body">
           <div className="grid2">
             <Field label="שם" error={tried && !name.trim() ? 'תנו שם לקטגוריה' : ''}>
-              <input className="input" autoFocus value={name} onChange={(e) => setName(e.target.value)} />
+              <input className="input" data-focus value={name} onChange={(e) => setName(e.target.value)} />
             </Field>
             <Field label="קבוצה" hint="אפשר לבחור קבוצה קיימת או לכתוב חדשה" error={tried && !group.trim() ? 'בחרו קבוצה' : ''}>
               <input className="input" list="groups" value={group} onChange={(e) => setGroup(e.target.value)} onFocus={(e) => e.target.select()} />
@@ -135,7 +135,7 @@ export function ReminderForm({ reminder: r, onClose }) {
         <div className="dialog__body">
           <div className="grid2">
             <Field label="מה לזכור" wide error={tried && !title.trim() ? 'כתבו מה להזכיר' : ''}>
-              <input className="input" autoFocus value={title} onChange={(e) => setTitle(e.target.value)} />
+              <input className="input" data-focus value={title} onChange={(e) => setTitle(e.target.value)} />
             </Field>
             <Field label="מתי" error={tried && !date ? 'בחרו תאריך' : ''}>
               <input type="date" className="input" value={date} onChange={(e) => setDate(e.target.value)} />

@@ -74,7 +74,7 @@ export function ProjectForm({ project: p, onClose }) {
         <div className="dialog__body">
           <div className="grid2">
             <Field label="שם הפרויקט" error={err('name')}>
-              <input className="input" autoFocus value={name} onChange={(e) => setName(e.target.value)} />
+              <input className="input" data-focus value={name} onChange={(e) => setName(e.target.value)} />
             </Field>
             <Field label="כתובת">
               <input className="input" value={address} onChange={(e) => setAddress(e.target.value)} placeholder="לא חובה" />

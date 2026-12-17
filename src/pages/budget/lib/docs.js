@@ -19,10 +19,24 @@ export function twins({ supplier_id, invoice_no, gross, date }, expenses, { exce
     .sort((a, b) => b.number - a.number || a.far - b.far)
 }
 
+/* when the money leaves, as the document says it. A printed payment day that passed means paid on that day;
+   one that is still ahead (a postdated cheque, a transfer that was ordered) is the day to expect it */
+export function payOf({ paid, paid_date, due_date, date }, today) {
+  if (paid_date && paid_date > today) return { paid: false, paid_date: '', due_date: paid_date }
+  if (paid_date) return { paid: true, paid_date, due_date: due_date || '' }
+  return paid ? { paid: true, paid_date: date && date < today ? date : today, due_date: due_date || '' } : { paid: false, paid_date: '', due_date: due_date || '' }
+}
+/* the same, for an expense that is here and the document was put on it. What a person wrote is not changed, and one part of an expense is not the whole payment */
+export function payChange(e, pay) {
+  if (!pay || e.split_group || e.status !== 'pending' || e.approval === 'cancelled') return {}
+  if (pay.paid) return { status: 'paid', paid_date: pay.paid_date, approval: 'approved' }
+  return !e.due_date && pay.due_date ? { due_date: pay.due_date } : {}
+}
+
 /* a document of the finance system, in the words of the budget */
 export function docOf(d) {
   const sign = d.doc_type === 'credit' ? -1 : 1
-  return { id: d.id, supplier: { name: d.supplier_name ?? '', vat_id: d.supplier_vat_id ?? '' }, fin_supplier_id: d.supplier_id ?? null, invoice_no: d.doc_number ?? '', date: d.issue_date ?? d.payment_date ?? '', gross: sign * Math.abs(d.total_amount ?? 0), waiting: d.status === 'review' }
+  return { id: d.id, supplier: { name: d.supplier_name ?? '', vat_id: d.supplier_vat_id ?? '' }, fin_supplier_id: d.supplier_id ?? null, invoice_no: d.doc_number ?? '', date: d.issue_date ?? d.payment_date ?? '', gross: sign * Math.abs(d.total_amount ?? 0), waiting: d.status === 'review', due_date: d.due_date ?? '', paid_date: d.payment_date ?? '' }
 }
 export const supplierOfDoc = (d, suppliers) => suppliers.find((s) => d.fin_supplier_id && s.fin_supplier_id === d.fin_supplier_id) ?? suppliers.find((s) => sameSupplier(s, d.supplier))
 
@@ -46,7 +60,7 @@ export function matchDocs(docs, expenses, suppliers, used, skip = new Set()) {
 }
 export const tagKey = (d, e) => `tag:${d.id}:${e.id}`
 /* what is written on the expense when a document is tagged. A number that is there stays */
-export const tagChange = ({ d, e }) => ({ fin_document_id: d.id, ...(!e.invoice_no && d.invoice_no && { invoice_no: d.invoice_no }) })
+export const tagChange = ({ d, e }, today) => ({ ...payChange(e, payOf(d, today)), fin_document_id: d.id, ...(!e.invoice_no && d.invoice_no && { invoice_no: d.invoice_no }) })
 
 /* who the document is from: somebody here for certain, maybe somebody here, or new */
 export function whoIs(from, suppliers) {

@@ -92,7 +92,7 @@ assert.doesNotMatch(full, /סודי|הערה פנימית|0500000000/)
   readings.push(good)
   const r = await read(pdf)
   assert.equal(r.status, 200)
-  assert.deepEqual(r.body.supplier, { name: 'ספק לדוגמה בע"מ', vat_id: '514072156', phone: '03-1234567, 054-0000003', email: 'office@supplier.co.il' })
+  assert.deepEqual(r.body.supplier, { name: 'ספק לדוגמה בע"מ', vat_id: '514072156', phone: '03-1234567, 054-0000003', email: 'office@supplier.co.il', address: '' })
   assert.deepEqual([r.body.invoice_no, r.body.gross, r.body.paid, r.body.category, r.body.unsure, asked.length], ['77', 118, true, 'ברזל', false, 1])
   // a first reading that does not hold is thrown away, and a number that fails its check digit is not kept
   readings.push({ ...good, total_amount: 999 }, { ...good, supplier_vat_id: '514072157', category: 'משהו', supplier_email: 'no-reply@x.com' })

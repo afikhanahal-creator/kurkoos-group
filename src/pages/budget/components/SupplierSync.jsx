@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { explain, financeContacts, financeDocs, insert, patch, remove } from '../lib/backend.js'
 import { downloadSupplierTemplate, fileRows } from '../lib/excel.js'
 import { financeIds } from '../lib/control.js'
-import { docOf, matchDocs, sameNo, supplierOfDoc, tagChange, tagKey, twins } from '../lib/docs.js'
+import { docOf, matchDocs, sameNo, supplierOfDoc, payOf, tagChange, tagKey, twins } from '../lib/docs.js'
 import { showDate } from '../lib/format.js'
 import { remember, remembered } from '../lib/remember.js'
 import { applySync, planSync, readSuppliers } from '../lib/suppliers.js'
@@ -15,7 +15,7 @@ import { Dialog, FilePick, Segments, Select } from './Ui.jsx'
 /* "ייבוא ספקים", from the finance system or from a file of the accounting program: every run adds only who is missing here.
    Same company number or same name = the same supplier; a similar name is asked about */
 export function SupplierSync({ onClose }) {
-  const { db, work, toast } = useStore(),
+  const { db, today, work, toast } = useStore(),
     [source, setSource] = useState('finance'),
     [file, setFile] = useState(null),
     [lists, setLists] = useState({}),
@@ -73,11 +73,11 @@ export function SupplierSync({ onClose }) {
       async () => {
         if (adds) await insert('bud_suppliers', todo.rows)
         for (const { s, c } of todo.changes) await patch('bud_suppliers', [s.id], c)
-        for (const m of tags) await patch('bud_expenses', [m.e.id], tagChange(m))
+        for (const m of tags) await patch('bud_expenses', [m.e.id], tagChange(m, today))
       },
       [adds && (adds === 1 ? 'נוסף ספק אחד' : `נוספו ${adds} ספקים`), fills && (fills === 1 ? 'ספק קיים אחד עודכן' : `${fills} ספקים קיימים עודכנו`), tags.length && (tags.length === 1 ? 'מסמך אחד צורף להוצאה' : `${tags.length} מסמכים צורפו להוצאות`)].filter(Boolean).join(', '),
       async () => {
-        for (const m of tags) await patch('bud_expenses', [m.e.id], { fin_document_id: null, invoice_no: m.e.invoice_no })
+        for (const m of tags) await patch('bud_expenses', [m.e.id], { fin_document_id: null, invoice_no: m.e.invoice_no, status: m.e.status, paid_date: m.e.paid_date, due_date: m.e.due_date, approval: m.e.approval })
         if (adds) await remove('bud_suppliers', todo.rows.map((r) => r.id))
         for (const { s, c } of todo.changes) await patch('bud_suppliers', [s.id], Object.fromEntries(Object.keys(c).map((k) => [k, s[k] ?? null])))
       },
@@ -273,7 +273,7 @@ export function SupplierSync({ onClose }) {
 
 /* one invoice: its supplier with the company number and phone, and the expense it belongs to */
 function FromInvoice({ docs, onClose }) {
-  const { db, toast } = useStore(),
+  const { db, today, toast } = useStore(),
     addExpense = useAddExpense(),
     intake = useIntake(),
     [who, setWho] = useState(null),
@@ -296,7 +296,7 @@ function FromInvoice({ docs, onClose }) {
     run(() => {
       const used = financeIds(db.bud_expenses),
         book = docs.map(docOf).find((d) => !used.has(d.id) && sameNo(d.invoice_no, r.invoice_no) && Math.abs(d.gross - match.e.gross) <= 1 && supplierOfDoc(d, db.bud_suppliers)?.id === who)
-      return intake.attach(reader.file, match.e, { invoice_no: r.invoice_no, fin_document_id: match.e.split_group ? null : book?.id })
+      return intake.attach(reader.file, match.e, { invoice_no: r.invoice_no, fin_document_id: match.e.split_group ? null : book?.id, pay: payOf(r, today) })
     })
   return (
     <>

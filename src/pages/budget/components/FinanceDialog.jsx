@@ -110,7 +110,7 @@ export function FinanceDialog({ project, onClose }) {
                           <ExpenseLine e={m.e} />
                         </div>
                       </div>
-                      <button className="btn btn--s" onClick={() => void edit('bud_expenses', [m.e.id], tagChange(m), 'המסמך צורף להוצאה')}>
+                      <button className="btn btn--s" onClick={() => void edit('bud_expenses', [m.e.id], tagChange(m, today), 'המסמך צורף להוצאה')}>
                         תיוג המסמך
                       </button>
                     </li>

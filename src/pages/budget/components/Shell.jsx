@@ -1,4 +1,4 @@
-import { AlarmClock, Bell, CalendarDays, ChartPie, ChevronDown, FileText, House, ListTree, Menu as MenuIcon, Plus, Settings, Users } from 'lucide-react'
+import { AlarmClock, Bell, CalendarDays, ChartPie, ChevronDown, FileText, House, ListTree, Menu as MenuIcon, Plus, ScanText, Settings, Users } from 'lucide-react'
 import { useLocation } from 'react-router-dom'
 import { createContext, useContext, useEffect, useState } from 'react'
 import { supabase } from '../../../lib/supabase.js'
@@ -19,6 +19,7 @@ const NAV = [
     ['/calendar', 'תשלומים', CalendarDays],
     ['/alerts', 'התראות', Bell],
     ['/suppliers', 'ספקים', Users],
+    ['/intake', 'קליטת חשבוניות', ScanText],
   ],
   TOOLS = [
     ['/spending', 'ניתוח הוצאות', ChartPie],
@@ -50,14 +51,17 @@ function Frame({ children }) {
   const [adding, setAdding] = useState(null),
     [more, setMore] = useState(false),
     [tools, setTools] = useState(() => TOOLS.some(([href]) => href === path))
-  useEffect(() => setMore(false), [path])
+  useEffect(() => {
+    setMore(false)
+    setAdding(null)
+  }, [path])
   const projects = db.bud_projects.filter((p) => p.status === 'active'),
     here = path.match(/^\/projects\/([^/]+)/)?.[1]
   const live = new Set(projects.map((p) => p.id))
   const late = db.bud_expenses.filter((e) => isOpen(e) && e.due_date && e.due_date < today && live.has(e.project_id)).length
   const urgent = useAlerts(projects).filter((a) => a.level === 'bad').length
   const item = ([href, text, Icon]) => (
-    <Link key={href} href={href} className="nav" aria-current={path === href || (href === '/suppliers' && path.startsWith('/suppliers/')) ? 'page' : undefined}>
+    <Link key={href} href={href} className="nav" aria-current={path === href || (['/suppliers', '/intake'].includes(href) && path.startsWith(`${href}/`)) ? 'page' : undefined}>
       <Icon size={20} aria-hidden />
       {text}
       {href === '/calendar' && late > 0 && (
@@ -167,7 +171,7 @@ function Frame({ children }) {
                 <nav aria-label="פרויקטים">{links}</nav>
               </div>
             )}
-            <nav aria-label="כלים והגדרות">{[NAV[3], ...TOOLS].map(item)}</nav>
+            <nav aria-label="כלים והגדרות">{[NAV[4], NAV[3], ...TOOLS].map(item)}</nav>
             <Foot />
           </div>
         </Dialog>

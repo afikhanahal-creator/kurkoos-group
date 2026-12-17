@@ -94,14 +94,15 @@ const VALUE = { paid: 'שולם', pending: 'לתשלום', waiting: 'ממתין 
 const MONEY = new Set(['budget', 'final_cost', 'amount', 'unit_price', 'net', 'vat', 'gross', 'total']),
   PCT = new Set(['contingency_pct', 'near_pct', 'low_pct', 'high_pct', 'vat_rate', 'progress', 'planned_pct'])
 
-export function HistoryTab({ project: p }) {
+/* of the whole project, or of one row of it */
+export function HistoryTab({ project: p, row }) {
   const { db } = useStore(),
     [rows, setRows] = useState(null),
     [end, setEnd] = useState(false),
     [problem, setProblem] = useState('')
   const more = async (list = []) => {
     try {
-      const got = await history(p.id, list.at(-1)?.id)
+      const got = await history(p.id, list.at(-1)?.id, row)
       setRows([...list, ...got])
       setEnd(got.length < 60)
     } catch (e) {
@@ -128,11 +129,13 @@ export function HistoryTab({ project: p }) {
   if (problem) return <p className="notice">{problem}</p>
   if (!rows) return <div className="skeleton" role="status" aria-label="טוען" />
   return (
-    <section className="sheet">
-      <div className="sheet__head">
-        <h2>היסטוריית שינויים</h2>
-        <span className="muted small">נרשמת לבד, ואי אפשר לערוך או למחוק אותה</span>
-      </div>
+    <section className={row ? '' : 'sheet'}>
+      {!row && (
+        <div className="sheet__head">
+          <h2>היסטוריית שינויים</h2>
+          <span className="muted small">נרשמת לבד, ואי אפשר לערוך או למחוק אותה</span>
+        </div>
+      )}
       {rows.length ? (
         <ul className="list log">
           {rows.map((r) => (

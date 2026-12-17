@@ -1,4 +1,4 @@
-import { Archive, Building2, ChevronDown, Copy, FileSpreadsheet, FileText, History, Lock, MoreHorizontal, Pencil, Printer, ReceiptText, Share2, Trash2, TrendingUp, Users } from 'lucide-react'
+import { Archive, Building2, ChevronDown, Copy, FileSpreadsheet, FileText, History, Lock, MoreHorizontal, Pencil, Printer, ReceiptText, ScanText, Share2, Trash2, TrendingUp, Users } from 'lucide-react'
 import { Link } from '../lib/nav.jsx'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -141,6 +141,10 @@ function View({ p }) {
               <button onClick={() => void downloadProjects(db, [p], today).catch(() => toast('הקובץ לא נוצר. נסו שוב.', { bad: true }))}>
                 <FileSpreadsheet size={18} aria-hidden />
                 הורדה לאקסל
+              </button>
+              <button onClick={() => navigate(`/intake?project=${p.id}`)}>
+                <ScanText size={18} aria-hidden />
+                קליטת חשבוניות מסריקה
               </button>
               <button onClick={() => setFinance(true)}>
                 <ReceiptText size={18} aria-hidden />

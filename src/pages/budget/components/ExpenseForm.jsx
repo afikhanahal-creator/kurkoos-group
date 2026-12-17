@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ChevronDown, FileText, Paperclip, TriangleAlert } from 'lucide-react'
-import { docLink, explain, financeFile } from '../lib/backend.js'
+import { ChevronDown, TriangleAlert } from 'lucide-react'
 import { basis, divideExpense, projectStats, splitVat, vatRateFor } from '../lib/calc.js'
 import { OTHER_GROUP } from '../lib/categories.js'
 import { financeIds } from '../lib/control.js'
-import { docOf, formOf, sameNo, supplierOfDoc, twins } from '../lib/docs.js'
+import { docOf, formOf, payOf, sameNo, supplierOfDoc, twins } from '../lib/docs.js'
 import { maybeSame, sameSupplier, supplierKey } from '../lib/suppliers.js'
 import { REMIND_DAYS } from '../lib/notify.js'
 import { addMonths, money, moneyExact } from '../lib/format.js'
+import { Link } from '../lib/nav.jsx'
 import { changed, newId, stamp, useStore } from '../lib/store.jsx'
 import { useBooks } from './Books.jsx'
 import { DocPick, ExpenseLine, firstWho, useIntake, useReader, Who } from './DocRead.jsx'
@@ -135,10 +135,11 @@ export function ExpenseForm({ expense: e, projectId, categoryId, supplierId, due
     if (e) return
     if (!notes) setNotes(r.description)
     if (r.date && date === today) setDate(r.date)
-    if (r.due_date && !due) setDue(r.due_date)
-    if (r.paid && state === 'pending') {
+    const when = payOf(r, today)
+    if (when.due_date && !due) setDue(when.due_date)
+    if (when.paid && state === 'pending') {
       setState('paid')
-      setPaidDate(r.paid_date || r.date || today)
+      setPaidDate(when.paid_date)
     }
   }
   const reader = useReader(scan, fillFrom),
@@ -154,7 +155,7 @@ export function ExpenseForm({ expense: e, projectId, categoryId, supplierId, due
   const twin = twins({ supplier_id: supplier, invoice_no: invoice, gross: v.gross, date }, db.bud_expenses, { except: e?.id }).find((t) => (!e || t.number) && (!e?.split_group || t.e.split_group !== e.split_group))
   const join = async () => {
     setBusy(true)
-    const ok = (!from || who !== supplier || (await intake.keepSupplier(from, who))) && (await intake.attach(reader.file, twin.e, { invoice_no: invoice.trim(), fin_document_id: twin.e.split_group ? null : bookDoc(supplier)?.id }))
+    const ok = (!from || who !== supplier || (await intake.keepSupplier(from, who))) && (await intake.attach(reader.file, twin.e, { invoice_no: invoice.trim(), fin_document_id: twin.e.split_group ? null : bookDoc(supplier)?.id, pay: reader.reading && payOf(reader.reading, today) }))
     setBusy(false)
     if (ok) onClose()
   }
@@ -249,6 +250,11 @@ export function ExpenseForm({ expense: e, projectId, categoryId, supplierId, due
               />
             )}
           </DocPick>
+          {!e && (
+            <p className="small muted">
+              כמה חשבוניות יחד? <Link href={project ? `/intake?project=${project}` : '/intake'}>קליטת חשבוניות מסריקה אחת</Link>
+            </p>
+          )}
           <div className="grid2 amountbox">
             <Field label="כמה" error={err('amount')}>
               <AmountInput value={amount} onChange={setAmount} data-focus={e ? undefined : true} />
@@ -435,32 +441,5 @@ export function ExpenseForm({ expense: e, projectId, categoryId, supplierId, due
         </div>
       </form>
     </Dialog>
-  )
-}
-
-export function DocButton({ e }) {
-  const { toast } = useStore()
-  if (e.doc_url && !e.doc_path)
-    return (
-      <a className="icon" href={e.doc_url} target="_blank" rel="noopener noreferrer" aria-label="פתיחת המסמך">
-        <FileText size={18} />
-      </a>
-    )
-  if (!e.doc_path && !e.fin_document_id) return null
-  const open = async () => {
-    const w = window.open('', '_blank')
-    if (w) w.opener = null
-    try {
-      const link = await (e.doc_path ? docLink(e.doc_path) : financeFile(e.fin_document_id))
-      if (w) w.location.href = link
-    } catch (x) {
-      w?.close()
-      toast(explain(x), { bad: true })
-    }
-  }
-  return (
-    <button className="icon" onClick={() => void open()} aria-label="פתיחת המסמך">
-      <Paperclip size={18} />
-    </button>
   )
 }

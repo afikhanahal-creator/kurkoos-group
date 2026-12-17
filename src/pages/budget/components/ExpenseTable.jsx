@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, Ban, Bell, Check, CircleDashed, Clock, Layers, Pencil, Split, Trash2, Undo2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, Ban, Bell, Check, CircleDashed, Clock, Info, Layers, Pencil, Split, Trash2, Undo2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { divideExpense, isLive, isOpen, isWaiting, splitVat, sum } from '../lib/calc.js'
@@ -8,9 +8,15 @@ import { money, moneyExact, monthName, relativeDay, showDate } from '../lib/form
 import { newId, stamp, useStore } from '../lib/store.jsx'
 import { patch } from '../lib/backend.js'
 import { MergeExpenses, MoveExpenses, PartialPayment, useMany, useUnmerge } from './Actions.jsx'
-import { DocButton, ExpenseForm, useOptions } from './ExpenseForm.jsx'
+import { DocButton, ExpenseCard, hasDoc } from './DocView.jsx'
+import { ExpenseForm, useOptions } from './ExpenseForm.jsx'
 import { DueDate, ExpenseAmount, Inline, useQuick, withDate } from './Inline.jsx'
 import { Empty, Select } from './Ui.jsx'
+const SIZES = [['', 'כל הסכומים'], ['0-1000', 'עד 1,000 ₪'], ['1000-10000', '1,000 עד 10,000 ₪'], ['10000-50000', '10,000 עד 50,000 ₪'], ['50000-', 'מעל 50,000 ₪']]
+const inSize = (n, size) => {
+  const [from, to] = size.split('-')
+  return !size || (Math.abs(n) >= from && (!to || Math.abs(n) < to))
+}
 const ORDERS = [
   ['-date', 'מהחדש לישן'],
   ['date', 'מהישן לחדש'],
@@ -79,11 +85,13 @@ export function ExpenseTable({ project, expenses, onAdd }) {
     [cat, setCat] = useState(from('cat')),
     [month, setMonth] = useState(from('month')),
     [sup, setSup] = useState(from('sup')),
-    [unit, setUnit] = useState('')
+    [unit, setUnit] = useState(''),
+    [size, setSize] = useState('')
   const [sort, setSort] = useState('date'),
     [up, setUp] = useState(false),
     [picked, setPicked] = useState(new Set()),
-    [editing, setEditing] = useState(null)
+    [editing, setEditing] = useState(null),
+    [card, setCard] = useState(null)
   const names = useMemo(
     () => ({ c: new Map(db.bud_categories.map((c) => [c.id, c.name])), s: new Map(db.bud_suppliers.map((s) => [s.id, s.name])), u: new Map(db.bud_units.map((u) => [u.id, u])) }),
     [db],
@@ -99,6 +107,7 @@ export function ExpenseTable({ project, expenses, onAdd }) {
           (!cat || e.category_id === cat) &&
           (!sup || e.supplier_id === sup) &&
           (!unit || e.unit_id === unit) &&
+          inSize(e.gross, size) &&
           (!month || moneyDate(e).slice(0, 7) === month) &&
           (status === 'all'
             ? isLive(e)
@@ -120,7 +129,7 @@ export function ExpenseTable({ project, expenses, onAdd }) {
         if (!x !== !y) return !x - !y // without a supplier or a date: at the end, whatever the direction
         return ((typeof x === 'string' && sort !== 'date' && sort !== 'due' ? x.localeCompare(y, 'he') : x < y ? -1 : x > y ? 1 : 0) || (a.created_at < b.created_at ? -1 : 1)) * (up ? 1 : -1)
       })
-  }, [expenses, q, status, cat, month, sup, unit, sort, up, names, today, parts])
+  }, [expenses, q, status, cat, month, sup, unit, size, sort, up, names, today, parts])
   const chosen = shown.filter((e) => picked.has(e.id)),
     live = shown.filter(isLive)
   const used = new Set(expenses.map((e) => e.category_id)),
@@ -239,6 +248,7 @@ export function ExpenseTable({ project, expenses, onAdd }) {
         <Select className="picker--fit" label="קטגוריה" value={cat} onChange={setCat} options={[{ id: '', name: 'כל הקטגוריות' }, ...options.categories.filter((c) => used.has(c.id))]} />
         <Select className="picker--fit" label="ספק" value={sup} onChange={setSup} options={[{ id: '', name: 'כל הספקים' }, ...options.suppliers.filter((s) => usedSup.has(s.id))]} />
         <Select className="picker--fit" label="חודש" value={month} onChange={setMonth} options={[['', 'כל החודשים'], ...[...new Set([...expenses.map((e) => moneyDate(e).slice(0, 7)), ...(month ? [month] : [])])].sort().reverse().map((m) => [m, monthName(m, true)])]} />
+        <Select className="picker--fit" label="סכום" value={size} onChange={setSize} options={SIZES} />
         {units.length > 0 && (
           <Select className="picker--fit" label="יחידה" value={unit} onChange={setUnit} options={[{ id: '', name: 'כל היחידות' }, ...units.map((u) => ({ id: u.id, name: u.name }))]} />
         )}
@@ -272,6 +282,7 @@ export function ExpenseTable({ project, expenses, onAdd }) {
               setMonth('')
               setSup('')
               setUnit('')
+              setSize('')
             }}
           >
             ניקוי הסינון
@@ -297,8 +308,7 @@ export function ExpenseTable({ project, expenses, onAdd }) {
                 <th className="n">מע״מ</th>
                 {th('gross', 'סה״כ', 'n')}
                 {th('due', 'תשלום')}
-                <th>
-                  <span className="sr">פעולות</span>
+                <th>חשבונית<span className="sr"> ופעולות</span>
                 </th>
               </tr>
             </thead>
@@ -339,9 +349,12 @@ export function ExpenseTable({ project, expenses, onAdd }) {
                       show={names.c.get(e.category_id)}
                       onSave={(id) => void quick('bud_expenses', e, { category_id: id, line_id: null }, 'הקטגוריה עודכנה')}
                     />
-                    {(e.invoice_no || e.line_id) && (
-                      <div className="muted small">{[e.line_id && db.bud_lines.find((l) => l.id === e.line_id)?.title, e.invoice_no && `חשבונית ${e.invoice_no}`].filter(Boolean).join(', ')}</div>
+                    {e.invoice_no && (
+                      <div className="muted small">
+                        חשבונית <bdi>{e.invoice_no}</bdi>
+                      </div>
                     )}
+                    {e.line_id && <div className="muted small">{db.bud_lines.find((l) => l.id === e.line_id)?.title}</div>}
                     {e.merged_from?.length > 0 && <div className="muted small">מוזג מ-{e.merged_from.length} הוצאות</div>}
                     {parts.has(e.split_group) && (
                       <div className="muted small">
@@ -384,9 +397,20 @@ export function ExpenseTable({ project, expenses, onAdd }) {
                       {e.status === 'pending' && e.wa_remind && <Bell size={14} aria-label="עם תזכורת בוואטסאפ" />}
                     </div>
                   </td>
-                  <td className="end" style={{ order: 8 }}>
+                  <td className="end papers" style={{ order: 8 }}>
+                    {hasDoc(e) ? (
+                      <DocButton e={e} text onEdit={setEditing} />
+                    ) : (
+                      <button className="linkish small" onClick={() => setEditing(e)}>
+                        צירוף חשבונית
+                      </button>
+                    )}
                     <div className="row row--end" style={{ flexWrap: 'nowrap', gap: 0 }}>
-                      <DocButton e={e} />
+                      {!hasDoc(e) && (
+                        <button className="icon" onClick={() => setCard(e)} aria-label="כרטיס ההוצאה" title="כל הפרטים וההיסטוריה">
+                          <Info size={18} />
+                        </button>
+                      )}
                       {e.merged_from?.length > 0 && (
                         <button className="icon" onClick={() => void takeApart(e)} aria-label="פירוק המיזוג" title="פירוק המיזוג">
                           <Layers size={18} />
@@ -511,6 +535,7 @@ export function ExpenseTable({ project, expenses, onAdd }) {
         />
       )}
       {act?.what === 'part' && <PartialPayment e={act.list[0]} onClose={() => setAct(null)} />}
+      {card && <ExpenseCard e={card} onClose={() => setCard(null)} onEdit={setEditing} />}
       {editing && <ExpenseForm key={editing.id} expense={editing} onClose={() => setEditing(null)} />}
     </section>
   )

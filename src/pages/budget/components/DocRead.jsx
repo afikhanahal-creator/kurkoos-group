@@ -1,7 +1,7 @@
 import { Check, ScanText, TriangleAlert } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { explain, readDoc, uploadDoc } from '../lib/backend.js'
-import { adds, whoIs } from '../lib/docs.js'
+import { adds, payChange, whoIs } from '../lib/docs.js'
 import { money, showDate } from '../lib/format.js'
 import { newId, stamp, useStore } from '../lib/store.jsx'
 import { FilePick, Select } from './Ui.jsx'
@@ -138,9 +138,9 @@ export function useIntake() {
       return null
     }
   }
-  const attach = async (file, e, { invoice_no = '', fin_document_id = null } = {}) => {
+  const attach = async (file, e, { invoice_no = '', fin_document_id = null, pay = null } = {}) => {
     const doc_path = await store(file)
-    return !!doc_path && (await edit('bud_expenses', [e.id], { doc_path, ...(!e.invoice_no && invoice_no && { invoice_no }), ...(!e.fin_document_id && fin_document_id && { fin_document_id }) }, 'המסמך צורף להוצאה'))
+    return !!doc_path && (await edit('bud_expenses', [e.id], { ...payChange(e, pay), doc_path, ...(!e.invoice_no && invoice_no && { invoice_no }), ...(!e.fin_document_id && fin_document_id && { fin_document_id }) }, 'המסמך צורף להוצאה'))
   }
   return { keepSupplier, store, attach }
 }

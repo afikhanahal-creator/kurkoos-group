@@ -12,7 +12,7 @@ import { GapPanel, payees, STATE, StateTag, useGap } from './Gap.jsx'
 import { gapOf } from '../lib/gap.js'
 import { BudgetBar } from './Bars.jsx'
 import { CurveChart } from './Chart.jsx'
-import { DocButton } from './ExpenseForm.jsx'
+import { DocButton } from './DocView.jsx'
 import { HealthTag, Money, Segments } from './Ui.jsx'
 import { DateField } from './DateField.jsx'
 

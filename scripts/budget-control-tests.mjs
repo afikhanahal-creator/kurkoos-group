@@ -12,7 +12,8 @@ import { buildStyledXlsx } from '../src/pages/finance/xlsxPro.js'
 import { compare } from '../src/pages/budget/lib/plan.js'
 import { budgetSheets, lineNotes, projectSheets, templateSheets } from '../src/pages/budget/lib/excel.js'
 import { applySync, doubles, planSync, readSuppliers, sameSupplier } from '../src/pages/budget/lib/suppliers.js'
-import { adds, docOf, formOf, matchDocs, sameNo, tagChange, tagKey, theirPhones, twins, validVat, whoIs } from '../src/pages/budget/lib/docs.js'
+import { adds, docOf, formOf, matchDocs, payChange, payOf, sameNo, tagChange, tagKey, theirPhones, twins, validVat, whoIs } from '../src/pages/budget/lib/docs.js'
+import { commitRows, groupPages, review, sumsOf, totals, windows } from '../src/pages/budget/lib/intake.js'
 import { parseDay, sixWeeks } from '../src/pages/budget/lib/day.js'
 import { ANIMS } from '../src/pages/budget/lib/anims.js'
 import { ARTS, moment } from '../src/pages/budget/lib/moments.js'
@@ -364,7 +365,7 @@ assert.equal(STAGES.reduce((s, [, w]) => s + w, 0), 100)
   const m = matchDocs(docs, es, sup, new Set())
   assert.deepEqual(m.map((x) => [x.d.id, x.e.id]).sort(), [['d1', 'x1'], ['d2', 'x3']])
   assert.equal(m.find((x) => x.d.id === 'd2').d.waiting, true)
-  assert.deepEqual(tagChange(m.find((x) => x.d.id === 'd1')), { fin_document_id: 'd1', invoice_no: '01483' })
+  assert.deepEqual(tagChange(m.find((x) => x.d.id === 'd1'), TODAY), { fin_document_id: 'd1', invoice_no: '01483' })
   assert.equal(matchDocs(docs, es, sup, new Set(['d1'])).length, 1)
   assert.equal(matchDocs(docs, es, sup, new Set(), new Set([tagKey(m[0].d, m[0].e)])).length, 1) // "not this one" is remembered
   assert.equal(matchDocs(docs, es.map((e) => ({ ...e, fin_document_id: 'other' })), sup, new Set()).length, 0)
@@ -496,5 +497,56 @@ assert.equal(STAGES.reduce((s, [, w]) => s + w, 0), 100)
   assert.deepEqual(fillPlan(dir, [s('3', 'דנה')], new Set(['fill:3:phone'])), []) // emptied by a person: stays empty
   assert.deepEqual(checkPhone(ours[1], bookOf(ours[1], dir)), { other: '09-2222222' })
   assert.deepEqual(checkPhone({ phone: '+972 3 1111111' }, by.f1), { same: true })
+}
+
+/* the payment day of a document reaches the expense, and from there the calendar */
+{
+  assert.deepEqual(payOf({ paid: false, paid_date: '2026-12-10', due_date: '', date: '2026-11-01' }, TODAY), { paid: true, paid_date: '2026-12-10', due_date: '' })
+  assert.deepEqual(payOf({ paid: true, paid_date: '2027-01-15', date: '2026-12-01' }, TODAY), { paid: false, paid_date: '', due_date: '2027-01-15' }) // a postdated cheque
+  assert.deepEqual(payOf({ paid: true, date: '2026-12-01' }, TODAY), { paid: true, paid_date: '2026-12-01', due_date: '' })
+  assert.deepEqual(payOf({ due_date: '2027-02-01', date: '2026-12-01' }, TODAY), { paid: false, paid_date: '', due_date: '2027-02-01' })
+  const open = exp(100, { status: 'pending', paid_date: null }), pay = payOf({ paid_date: '2026-12-10' }, TODAY)
+  assert.deepEqual(payChange(open, pay), { status: 'paid', paid_date: '2026-12-10', approval: 'approved' })
+  assert.deepEqual(payChange(open, payOf({ due_date: '2027-01-01' }, TODAY)), { due_date: '2027-01-01' })
+  assert.deepEqual(payChange({ ...open, due_date: '2026-12-30' }, payOf({ due_date: '2027-01-01' }, TODAY)), {}) // what a person wrote stays
+  assert.deepEqual(payChange({ ...open, split_group: 'g' }, pay), {})
+  assert.deepEqual(payChange(exp(100), pay), {})
+}
+
+/* taking in many documents at once */
+{
+  const pg = (n, o = {}) => ({ n, ...o })
+  assert.deepEqual(groupPages([pg(1, { first: true }), pg(2, { continues: true }), pg(3), pg(4, { blank: true }), pg(5, { first: true, continues: true })]).map((g) => g.map((x) => x.n)), [[1, 2], [3], [5]]) // a file never continues the one before it
+  for (const len of [1, 2, 12, 13, 23, 24, 100]) {
+    const w = windows(len, 12), asked = new Set(w.flatMap(([a, b], i) => Array.from({ length: b - a }, (_, k) => a + k).slice(i ? 1 : 0)))
+    assert.equal(asked.size, len)
+    assert.ok(w.every(([a, b], i) => b - a <= 12 && (!i || a === w[i - 1][1] - 1))) // each window sees the page before its first question
+  }
+  const R = (o = {}) => ({ supplier: { name: 'אלף', vat_id: '511021495', phone: '', email: '', address: '' }, kind: 'tax_invoice', invoice_no: '1', date: '2026-12-01', due_date: '', paid_date: '', net: 100, vat: 18, gross: 118, credit: false, paid: false, foreign: false, category: 'ברזל', description: '', invoice: true, unclear: [], unsure: false, ...o })
+  const doc = (id, reading, o = {}) => ({ id, intake_id: 'i', sort: +id.slice(1), pages: [1], hash: id, doc_path: `${id}.pdf`, state: reading ? 'read' : 'waiting', error: '', reading, edits: {}, ...o })
+  assert.deepEqual(sumsOf(R({ net: null, vat: null }), '2026-12-01'), { net: 100, vat: 18, gross: 118, vat_rate: 18, guess: 'vat' }) // only the total is printed
+  assert.equal(sumsOf(R({ credit: true }), '2026-12-01').gross, -118)
+  assert.equal(sumsOf(R({ foreign: true }), '2026-12-01').gross, null)
+  const db = make({ bud_suppliers: [{ id: 's1', name: 'ותיק', vat_id: '514763366', phone: '', email: '', fin_supplier_id: null }], bud_expenses: [exp(2000, { supplier_id: 's1', invoice_no: '77', status: 'pending', paid_date: null, date: '2026-11-10' })] })
+  const old = { name: 'ותיק', vat_id: '514763366', phone: '03-5555555', email: '', address: '' }
+  const docs = [
+    doc('d1', R()), doc('d2', R({ invoice_no: '2' })), doc('d3', R()), // the first one again
+    doc('d4', R({ supplier: old, invoice_no: '0077', net: 2000, vat: 360, gross: 2360 })), // recorded before
+    doc('d5', R({ supplier: old, kind: 'receipt', invoice_no: '900', net: 2000, vat: 360, gross: 2360, date: '2026-12-10' })), // the payment of that one
+    doc('d6', R({ invoice_no: '6', category: '' })), doc('d7', R({ invoice_no: '7', net: 100, vat: 18, gross: 150 })), doc('d8', null),
+    doc('d9', R({ invoice_no: '9' }), { edits: { skip: true } }), doc('d10', R({ invoice_no: '10', foreign: true }), { edits: { net: 10, vat: 0, gross: 10 } }),
+  ]
+  const rows = review(docs, db, TODAY), level = Object.fromEntries(rows.map((r) => [r.doc.id, r.level]))
+  assert.deepEqual(level, { d1: 'ok', d2: 'ok', d3: 'bad', d4: 'bad', d5: 'bad', d6: 'care', d7: 'care', d8: 'busy', d9: 'skip', d10: 'ok' })
+  assert.deepEqual(rows.filter((r) => r.dup).map((r) => r.dup.why), ['number', 'number', 'proof'])
+  assert.equal(review([{ ...docs[2], edits: { alone: true } }], db, TODAY)[0].level, 'ok') // a person said it is another one
+  assert.equal(review([doc('d1', R({ invoice_no: 'x' }))], { ...db, bud_expenses: [{ ...db.bud_expenses[0], id: 'old' }] }, TODAY, { hashes: new Map([['d1', 'old']]) })[0].dup.why, 'file')
+  let id = 0
+  const ready = rows.filter((r) => r.level === 'ok'), out = commitRows(ready, { project: 'p', db, today: TODAY, now: 'now', make: () => `new${++id}` })
+  assert.equal(out.suppliers.length, 1) // three papers of one new supplier
+  assert.deepEqual(out.expenses.map((e) => [e.id, e.project_id, e.supplier_id, e.doc_path]), ['d1', 'd2', 'd10'].map((x) => [x, 'p', 'new1', `${x}.pdf`])) // the document's id, so it can never enter twice
+  assert.ok(out.expenses.every((e) => Math.abs(e.net + e.vat - e.gross) < 0.011 && e.status === 'pending'))
+  assert.equal(totals(ready).gross, 246)
+  assert.ok(commitRows(ready, { project: 'p', db, pay: 'paid', today: TODAY, now: 'now', make: () => 'z' }).expenses.every((e) => e.status === 'paid' && e.paid_date))
 }
 console.log('budget control: all passed')

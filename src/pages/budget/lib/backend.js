@@ -13,11 +13,11 @@ export function explain(e) {
   const code = e instanceof DataError ? e.code : ''
   if (code === 'read') return e.message
   if (e instanceof DataError && e.message.includes('bud_expenses_fin_once')) return 'אחת החשבוניות כבר נוספה על ידי מישהו אחר. טענו את הדף מחדש ובדקו.'
-  if (code === 'P0409') return 'מישהו שינה את ההוצאה בינתיים. הנתונים רועננו, נסו שוב.'
+  if (code === 'P0409') return 'מישהו שינה את הנתונים בינתיים. הם רועננו, נסו שוב.'
   if (code === '23505') return 'השם הזה כבר קיים. בחרו שם אחר.'
   if (code === '23503') return 'אי אפשר למחוק: יש רשומות שמשתמשות בזה.'
   if (code === '42501') return 'לחשבון הזה אין הרשאה לשינוי.'
-  if (code === 'PGRST205' || code === '42P01' || code === 'PGRST204' || code === '42703') return 'טבלאות התקציב עוד לא עודכנו ב-Supabase. מנהל המערכת צריך להריץ את supabase/budget.sql.'
+  if (code === 'PGRST205' || code === '42P01' || code === 'PGRST204' || code === '42703') return 'טבלאות התקציב עוד לא עודכנו ב-Supabase. מנהל המערכת צריך להריץ את supabase/budget.sql ואת supabase/budget-intake.sql.'
   if (code === '23514') return 'אחד הערכים לא תקין. בדקו סכומים ותאריכים.'
   return 'השמירה לא הצליחה. בדקו את החיבור ונסו שוב.'
 }
@@ -128,18 +128,69 @@ export async function readDoc(file) {
     r.onerror = no
     r.readAsDataURL(body)
   })
-  const { data: auth } = await supabase.auth.getSession()
-  const r = await fetch('/api/budget?action=read', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${auth.session?.access_token}` }, body: JSON.stringify({ data }) }).catch(() => null)
-  const answer = await r?.json().catch(() => null)
-  if (!r?.ok || !answer?.supplier) throw fail(answer?.error)
+  const { ok: fine, answer } = await ask('read', { data })
+  if (!fine || !answer?.supplier) throw fail(answer?.error)
   return answer
 }
+async function ask(action, body) {
+  const { data: auth } = await supabase.auth.getSession()
+  const r = await fetch(`/api/budget?action=${action}`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${auth.session?.access_token}` }, body: JSON.stringify(body) }).catch(() => null)
+  return { ok: !!r?.ok, answer: await r?.json().catch(() => null) }
+}
+
+/* ---------- taking in many documents at once (supabase/budget-intake.sql) ---------- */
+export async function splitPages(images) {
+  const { ok: fine, answer } = await ask('split', { images })
+  if (!fine || !Array.isArray(answer?.pages)) throw new DataError(answer?.error ?? '', 'split')
+  return answer.pages
+}
+/* a stored document is read by the server, which also keeps the answer. -> what to change on it here */
+export async function readStored(id) {
+  const { ok: fine, answer } = await ask('intake', { id })
+  return fine && answer?.state ? { state: answer.state, reading: answer.reading ?? null, error: answer.error ?? '' } : { state: 'failed', reading: null, error: answer?.error ?? 'net' }
+}
+export async function intakes() {
+  const list = ok(await supabase.from('bud_intakes').select('*').order('created_at', { ascending: false }).limit(60)),
+    ids = list.map((t) => t.id),
+    docs = ids.length ? await every(() => supabase.from('bud_intake_docs').select('id,intake_id,state,edits').in('intake_id', ids)) : []
+  return list.map((t) => ({ ...t, docs: docs.filter((d) => d.intake_id === t.id) }))
+}
+export async function intake(id) {
+  const [row] = ok(await supabase.from('bud_intakes').select('*').eq('id', id))
+  return row ? { intake: row, docs: ok(await supabase.from('bud_intake_docs').select('*').eq('intake_id', id).order('sort').limit(1000)) } : null
+}
+/* documents that were taken in before, by their fingerprint -> the expense that each one became */
+export async function takenIn(hashes) {
+  const out = new Map()
+  for (let i = 0; i < hashes.length; i += 40) for (const d of ok(await supabase.from('bud_intake_docs').select('id,hash').eq('state', 'done').in('hash', hashes.slice(i, i + 40)))) out.set(d.hash, d.id)
+  return out
+}
+export async function commitIntake(id, project, suppliers, expenses) {
+  return ok(await supabase.rpc('bud_intake_commit', { p_intake: id, p_project: project, p_suppliers: suppliers, p_expenses: expenses }))
+}
+export async function undoIntake(id) {
+  return ok(await supabase.rpc('bud_intake_undo', { p_intake: id }))
+}
+export async function uploadPdf(bytes) {
+  const name = `${crypto.randomUUID()}.pdf`
+  ok(await supabase.storage.from('budget-docs').upload(name, new Blob([bytes], { type: 'application/pdf' }), { contentType: 'application/pdf', cacheControl: '31536000' }))
+  return name
+}
+/* files that nothing points to any more; when it fails they only take room */
+export const dropDocs = (paths) => supabase.storage.from('budget-docs').remove(paths).catch(() => {})
 /* the history of a project, newest first */
-export async function history(project, before) {
-  let q = supabase.from('bud_log').select('id,at,actor,table_name,row_id,action,change').eq('project_id', project).order('id', { ascending: false }).limit(60)
+export async function history(project, before, row) {
+  let q = supabase.from('bud_log').select('id,at,actor,table_name,row_id,action,change')
+  q = (row ? q.eq('row_id', row) : q.eq('project_id', project)).order('id', { ascending: false }).limit(60)
   if (before) q = q.lt('id', before)
   return ok(await q)
 }
+export async function fileBlob(url) {
+  const r = await fetch(url)
+  if (!r.ok) throw new Error('file')
+  return r.blob()
+}
+export const docBlob = async (path) => fileBlob(await docLink(path))
 export async function docLink(path) {
   return ok(await supabase.storage.from('budget-docs').createSignedUrl(path, 300)).signedUrl
 }

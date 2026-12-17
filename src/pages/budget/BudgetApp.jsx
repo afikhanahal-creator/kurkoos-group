@@ -6,6 +6,8 @@ import Alerts from './pages/Alerts.jsx'
 import Calendar from './pages/Calendar.jsx'
 import Categories from './pages/Categories.jsx'
 import Home from './pages/Home.jsx'
+import Intake from './pages/Intake.jsx'
+import IntakeReview from './pages/IntakeReview.jsx'
 import Project from './pages/Project.jsx'
 import Reminders from './pages/Reminders.jsx'
 import Reports from './pages/Reports.jsx'
@@ -24,6 +26,8 @@ export default function BudgetApp() {
         <Route path="/reminders" element={<Reminders />} />
         <Route path="/alerts" element={<Alerts />} />
         <Route path="/spending" element={<Spending />} />
+        <Route path="/intake" element={<Intake />} />
+        <Route path="/intake/:id" element={<IntakeReview />} />
         <Route path="/reports" element={<Reports />} />
         <Route path="/suppliers/:id" element={<Supplier />} />
         <Route path="/suppliers" element={<Suppliers />} />

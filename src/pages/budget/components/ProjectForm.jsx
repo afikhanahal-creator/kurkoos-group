@@ -1,3 +1,4 @@
+import { Copy, FileSpreadsheet, ListChecks } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { useState } from 'react'
 import { money } from '../lib/format.js'
@@ -17,14 +18,17 @@ export function ProjectForm({ project: p, onClose }) {
   const [start, setStart] = useState(p?.start_date ?? ''),
     [end, setEnd] = useState(p?.end_date ?? ''),
     [notes, setNotes] = useState(p?.notes ?? ''),
-    [from, setFrom] = useState('')
+    [from, setFrom] = useState(''),
+    [way, setWay] = useState('build')
   const [tried, setTried] = useState(false),
     [busy, setBusy] = useState(false)
   const [near, setNear] = useState(p?.near_pct ? String(p.near_pct) : ''),
     locked = !!p && db.bud_baselines.some((x) => x.project_id === p.id)
   const b = parseAmount(budget || '0'),
     x = parseAmount(extra || '0')
+  const plans = db.bud_projects.filter((o) => db.bud_lines.some((l) => l.project_id === o.id))
   const errors = {
+    from: !p && way === 'copy' && !from ? 'בחרו פרויקט' : '',
     name: name.trim() ? '' : 'תנו שם לפרויקט',
     budget: b === null || b < 0 ? 'הקלידו סכום' : '',
     extra: x === null || x < 0 || x > 100 ? 'אחוז בין 0 ל-100' : '',
@@ -53,7 +57,7 @@ export function ProjectForm({ project: p, onClose }) {
     else {
       const id = newId()
       ok = await add('bud_projects', [{ ...row, id, legacy_id: null, final_cost: null, low_pct: 5, high_pct: 10, created_at: stamp() }], 'הפרויקט נוצר')
-      if (ok && from) {
+      if (ok && way === 'copy') {
         // units first: the lines point at them
         const ids = new Map(db.bud_units.filter((u) => u.project_id === from).map((u) => [u.id, newId()]))
         const units = db.bud_units.filter((u) => ids.has(u.id)).map((u) => ({ ...u, id: ids.get(u.id), project_id: id, created_at: stamp() }))
@@ -63,7 +67,7 @@ export function ProjectForm({ project: p, onClose }) {
         if (units.length) await add('bud_units', units)
         if (lines.length) await add('bud_lines', lines)
       }
-      if (ok) navigate(`/projects/${id}?tab=budget`)
+      if (ok) navigate(`/projects/${id}?tab=budget${way === 'copy' ? '' : `&start=${way}`}`)
     }
     setBusy(false)
     if (ok) onClose()
@@ -117,9 +121,28 @@ export function ProjectForm({ project: p, onClose }) {
             <Field label="סיום מתוכנן" error={err('end')} hint="כך המערכת משווה את קצב ההוצאות לזמן שעבר">
               <DateField from={start} value={end} onChange={setEnd} />
             </Field>
-            {!p && db.bud_lines.length > 0 && (
-              <Field label="פילוח התחלתי" wide>
-                <Select label="פילוח התחלתי" value={from} onChange={setFrom} options={[['', 'בלי פילוח, אמלא בעצמי'], ...db.bud_projects.map((o) => [o.id, `כמו ב${o.name} (יחידות וסעיפים)`])]} />
+            {!p && (
+              <div className="field wide">
+                <span>איך בונים את התקציב</span>
+                <div className="ways" role="radiogroup" aria-label="איך בונים את התקציב">
+                  {[
+                    ['build', ListChecks, 'ממלאים רשימה', 'כל הקטגוריות מוכנות, נשאר למלא סכומים'],
+                    ['excel', FileSpreadsheet, 'טוענים מאקסל', 'תבנית מוכנה, או קובץ שלכם'],
+                    ...(plans.length ? [['copy', Copy, 'כמו פרויקט קודם', 'אותן קטגוריות ואותם סכומים']] : []),
+                  ].map(([id, Icon, title, text]) => (
+                    <label key={id} className="way">
+                      <input type="radio" name="way" className="sr" checked={way === id} onChange={() => setWay(id)} />
+                      <Icon size={22} aria-hidden />
+                      <b>{title}</b>
+                      <small>{text}</small>
+                    </label>
+                  ))}
+                </div>
+              </div>
+            )}
+            {!p && way === 'copy' && (
+              <Field label="איזה פרויקט להעתיק" wide error={err('from')} hint="מעתיקים את התקציב בלבד, בלי ההוצאות">
+                <Select label="איזה פרויקט להעתיק" value={from} onChange={setFrom} placeholder="בחירת פרויקט" options={plans.map((o) => [o.id, o.name])} />
               </Field>
             )}
             <Field label="הערות" wide>

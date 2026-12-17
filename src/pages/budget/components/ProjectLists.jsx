@@ -24,7 +24,7 @@ export function SuppliersTab({ project: p, c, expenses }) {
     return (
       <section className="sheet">
         <Empty title="עוד אין ספקים בפרויקט">
-          <p>ספק מופיע כאן אחרי שבוחרים אותו בהוצאה או בסעיף תקציב.</p>
+          <p>ספק מופיע כאן אחרי שבוחרים אותו בהוצאה או בתקציב.</p>
         </Empty>
       </section>
     )
@@ -82,11 +82,11 @@ export function SuppliersTab({ project: p, c, expenses }) {
   )
 }
 
-const WHAT = { bud_projects: 'הפרויקט', bud_lines: 'סעיף תקציב', bud_expenses: 'הוצאה', bud_units: 'סוג יחידה', bud_controls: 'אומדן לקטגוריה', bud_stages: 'שלב בנייה', bud_baselines: 'תקציב בסיס' },
+const WHAT = { bud_projects: 'הפרויקט', bud_lines: 'הוצאה מתוכננת', bud_expenses: 'הוצאה', bud_units: 'סוג יחידה', bud_controls: 'אומדן לקטגוריה', bud_stages: 'שלב בנייה', bud_baselines: 'תקציב בסיס' },
   DID = { insert: 'נוסף', update: 'עודכן', delete: 'נמחק', restore: 'שוחזר מגיבוי' }
 const FIELD = {
   name: 'שם', budget: 'תקציב', budget_vat: 'שיטת מע״מ', contingency_pct: 'בצ״מ', start_date: 'התחלה', end_date: 'סיום', status: 'מצב', address: 'כתובת', notes: 'הערות', final_cost: 'אומדן עלות סופית', near_pct: 'סף התראה', low_pct: 'תרחיש אופטימי', high_pct: 'תרחיש שמרני',
-  amount: 'סכום', qty: 'כמות', uom: 'יחידת מידה', unit_price: 'מחיר ליחידה', title: 'סעיף', planned_date: 'מועד צפוי', category_id: 'קטגוריה', supplier_id: 'ספק', unit_id: 'יחידה', line_id: 'סעיף בתקציב', quantity: 'כמות',
+  amount: 'סכום', qty: 'כמות', uom: 'יחידת מידה', unit_price: 'מחיר ליחידה', title: 'תיאור', planned_date: 'מועד צפוי', category_id: 'קטגוריה', supplier_id: 'ספק', unit_id: 'יחידה', line_id: 'סעיף בתקציב', quantity: 'כמות',
   net: 'לפני מע״מ', vat: 'מע״מ', gross: 'כולל מע״מ', vat_rate: 'שיעור מע״מ', date: 'תאריך', due_date: 'מועד תשלום', paid_date: 'תאריך תשלום', approval: 'אישור', invoice_no: 'מספר חשבונית', pay_method: 'אמצעי תשלום', wa_remind: 'תזכורת', project_id: 'פרויקט',
   weight: 'משקל', progress: 'ביצוע', planned_pct: 'ביצוע מתוכנן', planned_start: 'התחלה מתוכננת', planned_end: 'סיום מתוכנן', actual_start: 'התחלה בפועל', actual_end: 'סיום בפועל', total: 'סכום', reason: 'סיבה', doc_path: 'מסמך', doc_url: 'קישור למסמך', photos: 'תמונות',
 }

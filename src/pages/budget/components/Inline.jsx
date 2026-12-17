@@ -202,10 +202,10 @@ export function PlanAmount({ project, r, onMany }) {
   if (r.lines.length > 1 || l?.unit_id) {
     const units = new Map(db.bud_units.map((u) => [u.id, u]))
     return (
-      <button type="button" className="edit num" title={`מורכב מ-${r.lines.length} סעיפים`} onClick={onMany}>
+      <button type="button" className="edit num" title={`מורכב מ-${r.lines.length} הוצאות מתוכננות`} onClick={onMany}>
         <span>{money(r.lines.reduce((s, x) => s + lineTotal(x, units), 0))}</span>
         <Pencil size={13} aria-hidden />
-        <span className="sr"> עריכת הסעיפים של {r.name}</span>
+        <span className="sr"> עריכת ההוצאות המתוכננות של {r.name}</span>
       </button>
     )
   }

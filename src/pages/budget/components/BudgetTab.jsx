@@ -1,4 +1,5 @@
-import { ChevronDown, ChevronLeft, Lock, Pencil, Plus, Shuffle, Trash2 } from 'lucide-react'
+import { ChevronDown, ChevronLeft, Download, FileSpreadsheet, ListChecks, Lock, Pencil, Plus, Scale, Shuffle, Trash2, Upload } from 'lucide-react'
+import { useSearchParams } from 'react-router-dom'
 import { Fragment, useMemo, useState } from 'react'
 import { insert, patch, remove } from '../lib/backend.js'
 import { basis, groupBy, isWaiting, lineTotal, round2, sum } from '../lib/calc.js'
@@ -11,10 +12,21 @@ import { ImportDialog } from './ImportDialog.jsx'
 import { ExpenseAmount, Inline, lineAmount, PlanAmount, useQuick } from './Inline.jsx'
 import { CategoryForm } from './ListForms.jsx'
 import { useAddExpense } from './Shell.jsx'
-import { AmountInput, Dialog, Empty, Field, HealthTag, Money, parseAmount, Picker, Ruler, Select, Suggest } from './Ui.jsx'
+import { AmountInput, Dialog, Empty, Field, Menu, Money, parseAmount, Picker, Ruler, Select, Suggest } from './Ui.jsx'
 import { DateField } from './DateField.jsx'
+import { GapPanel, StateTag, useGap } from './Gap.jsx'
+import { downloadBudget, downloadTemplate } from '../lib/excel.js'
+import { gapRows, partsOf, stateOf } from '../lib/gap.js'
 
 const UOMS = ['יח׳', 'מ״ר', 'מ״ק', 'מ״א', 'טון', 'ק״ג', 'יום', 'שעה', 'חודש', 'קומפלט']
+
+const FILTERS = [
+  ['all', 'כל הקטגוריות', null],
+  ['gap', 'מחוץ לתקציב', ['unplanned', 'over']],
+  ['near', 'קרוב לתקרה', ['near']],
+  ['ok', 'בתקציב', ['ok', 'full']],
+  ['idle', 'טרם התחיל', ['idle']],
+]
 
 const newLine = (project_id, category_id, amount) => ({
   id: newId(),
@@ -30,16 +42,33 @@ const newLine = (project_id, category_id, amount) => ({
 })
 
 export function BudgetTab({ project, stats: s }) {
-  const { db, del } = useStore(),
+  const { db, del, today, toast } = useStore(),
     quick = useQuick(),
-    addExpense = useAddExpense()
+    addExpense = useAddExpense(),
+    options = useOptions(),
+    gap = useGap(project, s),
+    gaps = gapRows(s),
+    parts = partsOf(s),
+    [search, setSearch] = useSearchParams(),
+    failed = () => toast('הקובץ לא נוצר. נסו שוב.', { bad: true })
+  /* a new project opens its budget at once (?start=build or excel); after that the address is the plain page */
+  const close = (set) => {
+    set(false)
+    if (search.has('start')) setSearch({ tab: 'budget' }, { replace: true })
+  }
+  const slices = [
+    ['inside', parts.inside, 'יצא לפי התקציב', 'שולם או מחויב'],
+    ['gap', parts.gap, 'מחוץ לתקציב', parts.gap ? 'צריך טיפול' : 'אין פער'],
+    ['ahead', parts.ahead, 'מתוכנן, עוד לא יצא', 'נשאר בקטגוריות'],
+    ['spare', parts.spare, 'עוד לא חולק', 'פנוי לקטגוריות'],
+  ]
   const [q, setQ] = useState(''),
     [only, setOnly] = useState('all'),
     [open, setOpen] = useState(new Set())
   const [category, setCategory] = useState(null),
     [line, setLine] = useState(null)
-  const [breaking, setBreaking] = useState(false),
-    [importing, setImporting] = useState(false),
+  const [breaking, setBreaking] = useState(search.get('start') === 'build'),
+    [importing, setImporting] = useState(search.get('start') === 'excel'),
     [expense, setExpense] = useState(null),
     [fix, setFix] = useState(null),
     [locking, setLocking] = useState(false),
@@ -49,7 +78,7 @@ export function BudgetTab({ project, stats: s }) {
     incl = project.budget_vat === 'incl'
   const fits = (r) =>
     (!q.trim() || r.name.includes(q.trim()) || r.group.includes(q.trim())) &&
-    (only === 'all' || (only === 'bad' ? r.health === 'over' || r.health === 'unplanned' || r.health === 'near' : r.used === 0))
+    (only === 'all' || FILTERS.find(([id]) => id === only)[2].includes(stateOf(r)))
   const groups = [...groupBy(s.rows.filter((r) => r.planned || r.registered || r.lines.length || r.expenses.length), (r) => r.group)].map(([name, rows]) => ({ name, rows })).map((g) => ({ ...g, rows: g.rows.filter(fits) })).filter((g) => g.rows.length)
   const toggle = (id) =>
     setOpen((o) => {
@@ -60,25 +89,11 @@ export function BudgetTab({ project, stats: s }) {
   const opened = (id) => setOpen((o) => new Set(o).add(id))
   return (
     <div className="stack">
-      <section className="hero">
-        <div className="row row--between">
+      <section className="plan">
+        <div className="plan__head">
           <div>
-            <h2>
-              {s.unallocated < -0.5 ? (
-                <span className="red">
-                  הפילוח גדול מהתקציב ב-
-                  <Money n={-s.unallocated} />
-                </span>
-              ) : s.unallocated > 0.5 ? (
-                <>
-                  נשאר לחלק <Money n={s.unallocated} />
-                </>
-              ) : (
-                'כל התקציב חולק'
-              )}
-            </h2>
-            <p className="muted">
-              חולקו <Money n={s.allocated} /> מתוך{' '}
+            <h2>תקציב הפרויקט</h2>
+            <div className="plan__n">
               <Inline
                 kind="amount"
                 min={0}
@@ -87,42 +102,89 @@ export function BudgetTab({ project, stats: s }) {
                 value={project.budget}
                 show={money(s.budget)}
                 onSave={(budget) => void quick('bud_projects', project, { budget }, 'התקציב עודכן')}
-              />{' '}
-              {incl ? 'כולל מע״מ' : 'לפני מע״מ'}
-            </p>
-            <p className="muted small">
-              {s.base ? `תקציב הבסיס ננעל ב-${showDate(s.base.created_at)} על ${money(s.base.total)}${Math.abs(s.budget - s.base.total) > 0.5 ? `. מאז התקציב השתנה ב-${money(s.budget - s.base.total)}` : ''}.` : 'תקציב הבסיס עוד לא ננעל.'}
-            </p>
+              />
+              <small>{incl ? 'כולל מע״מ' : 'לפני מע״מ'}</small>
+            </div>
           </div>
-          <div className="row">
-            <button className="btn" onClick={() => setLocking(true)}>
-              <Lock size={17} aria-hidden />
-              {s.base ? 'גרסה חדשה לבסיס' : 'נעילת תקציב הבסיס'}
-            </button>
-            <button className="btn" onClick={() => setImporting(true)}>
-              ייבוא מאקסל
+          <div className="plan__do noprint">
+            <button className="btn btn--main" onClick={() => setBreaking(true)}>
+              <ListChecks size={18} aria-hidden />
+              {s.allocated ? 'עריכת התקציב' : 'בניית תקציב'}
             </button>
             <button className="btn" onClick={() => setLine({})}>
-              סעיף מפורט
+              <Plus size={18} aria-hidden />
+              הוצאה מתוכננת
             </button>
-            <button className="btn btn--main" onClick={() => setBreaking(true)}>
-              פילוח לקטגוריות
-            </button>
+            <Menu className="menu--btn">
+              <summary className="btn">
+                <FileSpreadsheet size={18} aria-hidden />
+                אקסל
+                <ChevronDown size={17} aria-hidden />
+              </summary>
+              <div className="menu__pop">
+                <button disabled={!s.rows.length} onClick={() => void downloadBudget(db, project, s, today).catch(failed)}>
+                  <Download size={18} aria-hidden />
+                  הורדת התקציב
+                </button>
+                <button onClick={() => setImporting(true)}>
+                  <Upload size={18} aria-hidden />
+                  טעינת תקציב מקובץ
+                </button>
+                <button onClick={() => void downloadTemplate(options.categories, project).catch(failed)}>
+                  <FileSpreadsheet size={18} aria-hidden />
+                  תבנית ריקה למילוי
+                </button>
+              </div>
+            </Menu>
           </div>
         </div>
+        {s.allocated > 0 && (
+          <>
+            <div className="pbar" aria-hidden>
+              {slices.map(([k, n]) => n > 0.5 && <i key={k} className={`pbar__${k}`} style={{ flexGrow: n }} />)}
+            </div>
+            <dl className="plan__parts">
+              {slices.map(([k, n, title, text]) => (
+                <div key={k} className={`part part--${k}${k === 'spare' && n < -0.5 ? ' is-bad' : ''}`}>
+                  <dt>{k === 'spare' && n < -0.5 ? 'חולק יותר מהתקציב' : title}</dt>
+                  <dd className="num">{money(Math.abs(n))}</dd>
+                  <small>{text}</small>
+                </div>
+              ))}
+            </dl>
+          </>
+        )}
+        <div className="plan__lock">
+          <Lock size={16} aria-hidden />
+          <span>
+            {s.base ? `התקציב המקורי ננעל ב-${showDate(s.base.created_at)} על ${money(s.base.total)}${Math.abs(s.budget - s.base.total) > 0.5 ? `. מאז השתנה ב-${money(s.budget - s.base.total)}` : ''}.` : 'התקציב המקורי עוד לא ננעל. אחרי נעילה תמיד תראו מה נוסף על מה שתכננתם.'}{' '}
+            <button className="linkish noprint" disabled={!s.budget} onClick={() => setLocking(true)}>
+              {s.base ? 'שמירת גרסה חדשה' : 'נעילה'}
+            </button>
+          </span>
+        </div>
       </section>
+
+      <GapPanel c={s} gap={gap} list />
 
       <section className="sheet">
         <div className="sheet__head filters">
           <input type="search" className="input" placeholder="חיפוש קטגוריה" aria-label="חיפוש קטגוריה" value={q} onChange={(e) => setQ(e.target.value)} />
-          <Select className="picker--fit" label="סינון" value={only} onChange={setOnly} options={[['all', 'כל הקטגוריות'], ['bad', 'חריגות וקרובות לתקרה'], ['idle', 'טרם התחילו']]} />
+          <Select className="picker--fit" label="סינון" value={only} onChange={setOnly} options={FILTERS.map(([id, name, states]) => ({ id, name, note: String(states ? s.rows.filter((r) => states.includes(stateOf(r))).length : s.rows.length) }))} />
         </div>
         {!s.rows.length ? (
-          <Empty title="עוד לא חילקתם את התקציב">
-            <p>קבעו כמה כסף מיועד לכל קטגוריה. כל הקטגוריות כבר מוכנות, נשאר רק למלא סכומים.</p>
-            <button className="btn btn--main" onClick={() => setBreaking(true)}>
-              פילוח לקטגוריות
-            </button>
+          <Empty title="בואו נבנה את התקציב">
+            <p>קבעו כמה כסף מיועד לכל קטגוריה. אחר כך המערכת תראה כאן כל הוצאה שלא תוכננה.</p>
+            <div className="row">
+              <button className="btn btn--main" onClick={() => setBreaking(true)}>
+                <ListChecks size={18} aria-hidden />
+                מילוי רשימה
+              </button>
+              <button className="btn" onClick={() => setImporting(true)}>
+                <Upload size={18} aria-hidden />
+                טעינה מאקסל
+              </button>
+            </div>
           </Empty>
         ) : !groups.length ? (
           <Empty title="אין קטגוריות שמתאימות לסינון">
@@ -146,10 +208,10 @@ export function BudgetTab({ project, stats: s }) {
                   <th className="n">שולם</th>
                   <th className="n">מחויב</th>
                   <th className="n">נשאר</th>
-                  <th className="n">מע״מ</th>
-                  <th className="n">{incl ? 'לפני מע״מ' : 'כולל מע״מ'}</th>
                   <th>ניצול</th>
                   <th>מצב</th>
+                  <th className="n">מע״מ</th>
+                  <th className="n">{incl ? 'לפני מע״מ' : 'כולל מע״מ'}</th>
                   <th>
                     <span className="sr">עריכה</span>
                   </th>
@@ -178,6 +240,7 @@ export function BudgetTab({ project, stats: s }) {
                                 {is ? <ChevronDown size={18} aria-hidden /> : <ChevronLeft size={18} aria-hidden />}
                                 {r.name}
                               </button>
+                              {s.base && r.original === 0 && r.planned > 0 && <small className="added">לא היה בתקציב המקורי</small>}
                             </td>
                             <td className="n end" data-l="תקציב">
                               <PlanAmount project={project} r={r} onMany={() => opened(r.id)} />
@@ -191,12 +254,6 @@ export function BudgetTab({ project, stats: s }) {
                             <td className="n" data-l="נשאר">
                               {r.planned ? <Money n={r.left} sign /> : ''}
                             </td>
-                            <td className="n num end" data-l="מע״מ">
-                              {money(r.vat)}
-                            </td>
-                            <td className="n num strong" data-l={incl ? 'לפני מע״מ' : 'כולל מע״מ'}>
-                              {money(incl ? r.gross - r.vat : r.gross)}
-                            </td>
                             <td className="bar full" style={{ order: 8 }}>
                               {r.planned > 0 && (
                                 <div title={pct(r.pct)}>
@@ -205,12 +262,24 @@ export function BudgetTab({ project, stats: s }) {
                               )}
                             </td>
                             <td className="end">
-                              <HealthTag h={r.health} p={r.pct} />
+                              <StateTag s={stateOf(r)} />
+                            </td>
+                            <td className="n num" data-l="מע״מ">
+                              {money(r.vat)}
+                            </td>
+                            <td className="n num strong end" data-l={incl ? 'לפני מע״מ' : 'כולל מע״מ'}>
+                              {money(incl ? r.gross - r.vat : r.gross)}
                             </td>
                             <td className="end full" style={{ order: 9, whiteSpace: 'nowrap' }}>
-                              <button className="icon" title="העברה לקטגוריה אחרת או הוספת תקציב" aria-label={`העברה או הוספת תקציב ל${r.name}`} onClick={() => setFix(r)}>
-                                <Shuffle size={18} />
-                              </button>
+                              {gaps.includes(r) ? (
+                                <button className="icon icon--care" title="הוספה לתקציב" aria-label={`הוספה לתקציב של ${r.name}`} onClick={() => gap.cover([r])}>
+                                  <Scale size={18} aria-hidden />
+                                </button>
+                              ) : (
+                                  <button className="icon" title="העברה לקטגוריה אחרת או הוספת תקציב" aria-label={`העברה או הוספת תקציב ל${r.name}`} onClick={() => setFix(r)}>
+                                    <Shuffle size={18} />
+                                  </button>
+                              )}
                               <button
                                 className="icon"
                                 title="עריכת הקטגוריה"
@@ -227,7 +296,7 @@ export function BudgetTab({ project, stats: s }) {
                                 <div className="inner">
                                   {r.lines.length > 0 && (
                                     <div>
-                                      <h3>ממה מורכב התקציב</h3>
+                                      <h3>הוצאות מתוכננות</h3>
                                       <ul>
                                         {r.lines.map((l) => (
                                           <li key={l.id} className="row row--between" style={{ borderBottom: '1px solid var(--line)', padding: '4px 0' }}>
@@ -238,10 +307,10 @@ export function BudgetTab({ project, stats: s }) {
                                                 kind="amount"
                                                 min={0}
                                                 className="num"
-                                                label="סכום הסעיף"
+                                                label="סכום"
                                                 value={l.amount}
                                                 show={money(l.amount)}
-                                                onSave={(amount) => void quick('bud_lines', l, lineAmount(l, amount), 'הסעיף עודכן')}
+                                                onSave={(amount) => void quick('bud_lines', l, lineAmount(l, amount), 'ההוצאה המתוכננת עודכנה')}
                                               />
                                               {l.supplier_id && `, ${suppliers.get(l.supplier_id)}`}
                                               {l.planned_date && `, ${showDate(l.planned_date)}`}
@@ -255,10 +324,10 @@ export function BudgetTab({ project, stats: s }) {
                                               <Money n={lineTotal(l, units)} />
                                             </b>
                                             <span>
-                                              <button className="icon" aria-label="עריכת הסעיף" onClick={() => setLine(l)}>
+                                              <button className="icon" aria-label="עריכת ההוצאה המתוכננת" onClick={() => setLine(l)}>
                                                 <Pencil size={18} />
                                               </button>
-                                              <button className="icon" aria-label="מחיקת הסעיף" onClick={() => void del('bud_lines', [l.id], 'הסעיף נמחק')}>
+                                              <button className="icon" aria-label="מחיקת ההוצאה המתוכננת" onClick={() => void del('bud_lines', [l.id], 'ההוצאה המתוכננת נמחקה')}>
                                                 <Trash2 size={18} />
                                               </button>
                                             </span>
@@ -269,7 +338,7 @@ export function BudgetTab({ project, stats: s }) {
                                   )}
                                   {r.expenses.length > 0 && (
                                     <div>
-                                      <h3>הוצאות</h3>
+                                      <h3>הוצאות בפועל</h3>
                                       <ul>
                                         {[...r.expenses]
                                           .sort((a, b) => (a.date < b.date ? 1 : -1))
@@ -299,11 +368,11 @@ export function BudgetTab({ project, stats: s }) {
                                   <div className="row">
                                     <button className="btn btn--s" onClick={() => setLine({ category_id: r.id })}>
                                       <Plus size={16} aria-hidden />
-                                      סעיף תקציב
+                                      הוצאה מתוכננת
                                     </button>
                                     <button className="btn btn--s" onClick={() => addExpense({ projectId: project.id, categoryId: r.id })}>
                                       <Plus size={16} aria-hidden />
-                                      הוצאה בקטגוריה
+                                      הוצאה בפועל
                                     </button>
                                   </div>
                                 </div>
@@ -331,13 +400,14 @@ export function BudgetTab({ project, stats: s }) {
                   <td className="n" data-l="נשאר">
                     <Money n={round2(s.allocated - s.used)} sign />
                   </td>
+                  <td className="hide" colSpan={2} />
                   <td className="n num" data-l="מע״מ">
                     {money(s.vat)}
                   </td>
                   <td className="n num" data-l={incl ? 'לפני מע״מ' : 'כולל מע״מ'}>
                     {money(incl ? s.gross - s.vat : s.gross)}
                   </td>
-                  <td className="hide" colSpan={3} />
+                  <td className="hide" />
                 </tr>
               </tfoot>
             </table>
@@ -345,8 +415,9 @@ export function BudgetTab({ project, stats: s }) {
         )}
       </section>
       {line && <LineForm project={project} line={'id' in line ? line : undefined} categoryId={line.category_id} onClose={() => setLine(null)} />}
-      {breaking && <Breakdown project={project} stats={s} onClose={() => setBreaking(false)} />}
-      {importing && <ImportDialog project={project} onClose={() => setImporting(false)} />}
+      {breaking && <Breakdown project={project} stats={s} onClose={() => close(setBreaking)} />}
+      {importing && <ImportDialog project={project} stats={s} onClose={() => close(setImporting)} />}
+      {gap.dialogs}
       {fix && <FixCategory project={project} row={fix} onClose={() => setFix(null)} />}
       {locking && <LockDialog project={project} c={s} onClose={() => setLocking(false)} />}
       {category && <CategoryForm category={category} onClose={() => setCategory(null)} />}
@@ -385,16 +456,16 @@ export function LineForm({ project, line: l, categoryId, unitId, onClose }) {
     if (!category || bad || busy) return
     setBusy(true)
     const row = { category_id: category, supplier_id: supplier, unit_id: unit || null, amount: n, planned_date: date || null, notes: notes.trim(), title: title.trim(), qty: q, uom: uom.trim(), unit_price: made !== null ? each : null }
-    const ok = l ? await edit('bud_lines', [l.id], changed(l, row), 'הסעיף עודכן') : await add('bud_lines', [{ ...newLine(project.id, category, n), ...row }], 'הסעיף נוסף')
+    const ok = l ? await edit('bud_lines', [l.id], changed(l, row), 'ההוצאה המתוכננת עודכנה') : await add('bud_lines', [{ ...newLine(project.id, category, n), ...row }], 'ההוצאה המתוכננת נוספה')
     setBusy(false)
     if (ok) onClose()
   }
   return (
-    <Dialog title={l ? 'עריכת סעיף תקציב' : 'סעיף תקציב חדש'} onClose={onClose}>
+    <Dialog title={l ? 'עריכת הוצאה מתוכננת' : 'הוצאה מתוכננת חדשה'} onClose={onClose}>
       <form onSubmit={submit} noValidate>
         <div className="dialog__body">
           <div className="grid2">
-            <Field label="שם הסעיף" wide>
+            <Field label="תיאור" wide>
               <input className="input" data-focus value={title} placeholder="למשל: יציקת תקרה קומה א׳" onChange={(e) => setTitle(e.target.value)} />
             </Field>
             <div className="field">
@@ -448,7 +519,7 @@ export function LineForm({ project, line: l, categoryId, unitId, onClose }) {
             ביטול
           </button>
           <button className="btn btn--main" disabled={busy}>
-            {l ? 'שמירת השינויים' : 'הוספת הסעיף'}
+            {l ? 'שמירת השינויים' : 'הוספה לתקציב'}
           </button>
         </div>
       </form>
@@ -507,7 +578,7 @@ function Breakdown({ project, stats: s, onClose }) {
     }
     const ok = await work(
       () => apply(fresh, gone, 'now'),
-      'הפילוח נשמר',
+      'התקציב נשמר',
       () => apply(gone, fresh, 'was'),
       { art: 'divide', big: true },
     )
@@ -515,7 +586,7 @@ function Breakdown({ project, stats: s, onClose }) {
     if (ok) onClose()
   }
   return (
-    <Dialog title="פילוח התקציב לקטגוריות" wide onClose={onClose}>
+    <Dialog title={s.allocated ? 'עריכת התקציב' : 'בניית תקציב'} wide onClose={onClose}>
       <form onSubmit={submit} noValidate>
         <div style={{ padding: '12px 24px', borderBottom: '1px solid var(--line)' }} aria-live="polite">
           <div className="row row--between">
@@ -537,7 +608,8 @@ function Breakdown({ project, stats: s, onClose }) {
                   <label key={c.id}>
                     <span>
                       {c.name}
-                      {locked(c.id) && <span className="muted small"> מורכב מכמה סעיפים</span>}
+                      {locked(c.id) && <span className="muted small"> כמה הוצאות מתוכננות</span>}
+                      {rows.get(c.id)?.used > (now(c.id) ?? 0) + 0.005 && <small className="spent">נרשמו {money(rows.get(c.id).used)}</small>}
                     </span>
                     {locked(c.id) ? (
                       <span className="num">{money(rows.get(c.id).planned)}</span>
@@ -586,7 +658,7 @@ function Breakdown({ project, stats: s, onClose }) {
             ביטול
           </button>
           <button className="btn btn--main" disabled={busy || !!bad.length}>
-            {busy ? 'שומר…' : 'שמירת הפילוח'}
+            {busy ? 'שומר…' : 'שמירת התקציב'}
           </button>
         </div>
       </form>

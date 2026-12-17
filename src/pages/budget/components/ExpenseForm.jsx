@@ -293,8 +293,8 @@ export function ExpenseForm({ expense: e, projectId, categoryId, supplierId, due
               <input className="input" value={invoice} placeholder="לא חובה" onChange={(x) => setInvoice(x.target.value)} />
             </Field>
             {lines.length > 1 && (
-              <Field label="סעיף בתקציב">
-                <Select label="סעיף בתקציב" value={line} onChange={setLine} options={[{ id: '', name: 'כל הקטגוריה' }, ...lines.map((l) => ({ id: l.id, name: l.title || l.notes || 'סעיף', note: money(l.amount) }))]} />
+              <Field label="הוצאה מתוכננת">
+                <Select label="הוצאה מתוכננת" value={line} onChange={setLine} options={[{ id: '', name: 'כל הקטגוריה' }, ...lines.map((l) => ({ id: l.id, name: l.title || l.notes || 'בלי שם', note: money(l.amount) }))]} />
               </Field>
             )}
             {units.length > 0 && (

@@ -334,6 +334,10 @@ export function PartialPayment({ e, onClose }) {
   )
 }
 
+export const lockRow = (p, c, reason) => ({
+  id: newId(), project_id: p.id, version: (c.versions[0]?.version ?? 0) + 1, total: c.budget, budget_vat: p.budget_vat, contingency_pct: p.contingency_pct,
+  rows: c.rows.filter((r) => r.planned > 0).map((r) => ({ category_id: r.id, name: r.name, amount: r.planned })), reason, created_at: stamp(),
+})
 /* the budget of today becomes the one everything is compared with */
 export function LockDialog({ project: p, c, onClose }) {
   const { add } = useStore(),
@@ -346,10 +350,7 @@ export function LockDialog({ project: p, c, onClose }) {
     setTried(true)
     if (need || busy) return
     setBusy(true)
-    const row = {
-      id: newId(), project_id: p.id, version, total: c.budget, budget_vat: p.budget_vat, contingency_pct: p.contingency_pct,
-      rows: c.rows.filter((r) => r.planned > 0).map((r) => ({ category_id: r.id, name: r.name, amount: r.planned })), reason: reason.trim(), created_at: stamp(),
-    }
+    const row = lockRow(p, c, reason.trim())
     const ok = await add('bud_baselines', [row], version === 1 ? 'תקציב הבסיס ננעל' : `נשמרה גרסה ${version} של תקציב הבסיס`)
     setBusy(false)
     if (ok) onClose()

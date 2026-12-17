@@ -22,7 +22,7 @@ export function UnitsTab({ project, stats: s }) {
   }
   const erase = async (u) => {
     const n = s.lines.filter((l) => l.unit_id === u.id).length
-    if (!n || (await confirm({ title: `מחיקת ${u.name}`, body: `${n} סעיפי תקציב של היחידה יימחקו איתה. ההוצאות יישארו בפרויקט.`, action: 'מחיקה' })))
+    if (!n || (await confirm({ title: `מחיקת ${u.name}`, body: `${n} הוצאות מתוכננות של היחידה יימחקו איתה. ההוצאות יישארו בפרויקט.`, action: 'מחיקה' })))
       void del('bud_units', [u.id], 'היחידה נמחקה')
   }
   return (
@@ -102,7 +102,7 @@ export function UnitsTab({ project, stats: s }) {
               </dl>
               <details>
                 <summary className="linkish" style={{ cursor: 'pointer' }}>
-                  {lines.length} סעיפי תקציב
+                  {lines.length} הוצאות מתוכננות
                 </summary>
                 <ul>
                   {lines.map((l) => (
@@ -118,7 +118,7 @@ export function UnitsTab({ project, stats: s }) {
                         label={`הסכום של ${cat.get(l.category_id)}`}
                         value={l.amount}
                         show={money(l.amount)}
-                        onSave={(amount) => void quick('bud_lines', l, { amount }, 'הסעיף עודכן')}
+                        onSave={(amount) => void quick('bud_lines', l, { amount }, 'הסכום עודכן')}
                       />
                       <button className="icon" aria-label={`עריכת ${cat.get(l.category_id)}`} onClick={() => setLine({ unit: u.id, line: l })}>
                         <Pencil size={18} />
@@ -130,7 +130,7 @@ export function UnitsTab({ project, stats: s }) {
               <div>
                 <button className="btn btn--s" onClick={() => setLine({ unit: u.id })}>
                   <Plus size={16} aria-hidden />
-                  סעיף ליחידה
+                  הוצאה מתוכננת ליחידה
                 </button>
               </div>
             </div>

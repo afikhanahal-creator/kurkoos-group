@@ -5,7 +5,12 @@ import { basis, sum } from '../src/pages/budget/lib/calc.js'
 import { buildReport, REPORTS } from '../src/pages/budget/lib/reports.js'
 import { lifeline } from '../src/pages/budget/lib/evm.js'
 import { byRisk, cashflow, cashTogether, insightsOf, track } from '../src/pages/budget/lib/pulse.js'
-import { parseCsv } from '../src/pages/budget/lib/import.js'
+import { parseCsv, readItems } from '../src/pages/budget/lib/import.js'
+import { backwards, coverSteps, gapOf, gapRows, GROW, partsOf, shortOf, SPARE, stateOf, suggest, together } from '../src/pages/budget/lib/gap.js'
+import { readXlsx } from '../src/pages/budget/lib/readXlsx.js'
+import { buildStyledXlsx } from '../src/pages/finance/xlsxPro.js'
+import { compare } from '../src/pages/budget/lib/plan.js'
+import { budgetSheets, lineNotes, templateSheets } from '../src/pages/budget/lib/excel.js'
 import { applySync, doubles, planSync, readSuppliers, sameSupplier } from '../src/pages/budget/lib/suppliers.js'
 import { parseDay, sixWeeks } from '../src/pages/budget/lib/day.js'
 import { ANIMS } from '../src/pages/budget/lib/anims.js'
@@ -277,5 +282,67 @@ assert.equal(STAGES.reduce((s, [, w]) => s + w, 0), 100)
 {
   for (const [typed, day] of [['5.3.26', '2026-03-05'], ['05/03/2026', '2026-03-05'], ['5-3', '2026-03-05'], ['05032026', '2026-03-05'], ['29.2.28', '2028-02-29'], ['31.2.26', null], ['5.13.26', null], ['', null]]) assert.equal(parseDay(typed, '2026-12-17'), day, typed)
   assert.deepEqual([sixWeeks('2026-12')[0][0], sixWeeks('2026-12').flat().length, sixWeeks('2026-02')[0][0]], ['2026-11-29', 42, '2026-02-01'])
+}
+/* ---------- what was spent outside the budget, and closing it ---------- */
+{
+  const cat = (id, name) => ({ id, name, group_name: 'כללי', sort: 5 })
+  const db = make({ bud_expenses: [exp(1000, { category_id: 'c' }), exp(2.5e6, { category_id: 'b' }), exp(100)] })
+  db.bud_categories.push(cat('c', 'מודד'))
+  db.bud_lines[0].amount = 2.9e6 // 100,000 were never divided
+  const p = db.bud_projects[0],
+    c = look(db),
+    rows = gapRows(c)
+  assert.deepEqual(rows.map((r) => [r.id, gapOf(r), stateOf(r)]), [['b', 5e5, 'over'], ['c', 1000, 'unplanned']])
+  const x = partsOf(c)
+  assert.deepEqual(x, { gap: 501000, inside: 2000100, ahead: 2899900, spare: 1e5 })
+  /* divided + never divided is the whole budget; what is outside it is on top */
+  assert.equal(x.inside + x.ahead + x.spare, p.budget)
+  const picks = suggest(rows, c, p)
+  assert.deepEqual(picks.map((k) => [k.id, k.from]), [['b', 'a'], ['c', SPARE]])
+  assert.equal(shortOf(picks, c, p).size, 0)
+  assert.equal(shortOf([{ id: 'b', amount: 5e5, from: SPARE }], c, p).get(SPARE), 4e5)
+  const line = (category_id, amount, title, notes) => ({ ...db.bud_lines[0], id: `n${category_id}`, category_id, amount, title, notes })
+  const apply = (picked) => {
+    const s = coverSteps(picked, c, p, line),
+      to = new Map(s.amounts.map((a) => [a.id, a.now]))
+    return look({ ...db, bud_projects: [{ ...p, budget: s.budget?.now ?? p.budget }], bud_lines: [...db.bud_lines.map((l) => ({ ...l, amount: to.get(l.id) ?? l.amount })), ...s.fresh] })
+  }
+  const done = apply(picks)
+  assert.deepEqual([gapRows(done).length, done.budget, done.unallocated, done.allocated], [0, 5e6, 99000, 4901000])
+  /* a bigger budget grows by exactly what was added, and nothing else moves */
+  const grown = apply(picks.map((k) => ({ ...k, from: GROW })))
+  assert.deepEqual([gapRows(grown).length, grown.budget, grown.unallocated], [0, 5501000, 1e5])
+  /* nothing divided yet: there is no gap to speak of */
+  assert.equal(gapRows(look({ ...db, bud_lines: [] })).length, 0)
+  /* a failure in the middle leaves nothing behind */
+  const log = [],
+    step = (k, bad) => [async () => { if (bad) throw new Error('x'); log.push(`+${k}`) }, async () => void log.push(`-${k}`)]
+  await assert.rejects(together([step(1), step(2), step(3, true)]))
+  await together(backwards([step('a'), step('b')]))
+  assert.deepEqual(log, ['+1', '+2', '-2', '-1', '-b', '-a'])
+}
+/* ---------- the budget file: out, changed by a person, and back ---------- */
+{
+  const db = make({ bud_expenses: [exp(1000, { category_id: 'c' })], bud_suppliers: [{ id: 's', name: 'ספק א' }] })
+  db.bud_categories.push({ id: 'c', name: 'מודד', group_name: 'כללי', sort: 5 })
+  db.bud_units = [{ id: 'u', project_id: 'p', name: 'דירות', quantity: 3 }]
+  db.bud_lines.push({ id: 'l3', project_id: 'p', category_id: 'b', unit_id: 'u', supplier_id: 's', amount: 1000, title: 'מטבח', qty: null, unit_price: null, planned_date: '2027-02-01', notes: 'לבדוק' })
+  const c = look(db),
+    sheets = budgetSheets(db, db.bud_projects[0], c, TODAY),
+    made = buildStyledXlsx(sheets),
+    values = await readXlsx(await new Blob([made]).arrayBuffer()) // a real file, written and read
+  assert.deepEqual(sheets.map((s) => s.name), ['תקציב', 'תקציב מול ביצוע', 'מחוץ לתקציב'])
+  const back = readItems(values, TODAY).lines
+  assert.deepEqual(back.map((l) => [l.category, l.title, l.amount, l.planned_date, l.supplier]), [['ברזל', '', 3e6, null, ''], ['ריצוף', '', 2e6, null, ''], ['ריצוף', 'מטבח', 3000, '2027-02-01', 'ספק א']])
+  const here = c.rows.map((r) => ({ name: r.name, lines: r.lines.map((l) => ({ ...l, total: l.unit_id ? l.amount * 3 : l.amount, supplier: l.supplier_id ? 'ספק א' : '', notes: lineNotes(l, l.unit_id && c.units[0]) })) }))
+  assert.ok(compare(here, back, 'replace').every((r) => r.kind === 'same'))
+  const edited = readItems([['קטגוריה', 'תיאור', 'כמות', 'מחיר ליחידה', 'סכום'], ['ברזל', '', 10, 250.5, null], ['גינון', '', '', '', 400], ['חשמל', '', '', '', 'לבדוק'], ['סה״כ', '', '', '', 2905]], TODAY)
+  assert.deepEqual([edited.lines.map((l) => [l.category, l.amount, l.unit_price]), edited.skipped.length], [[['ברזל', 2505, 250.5], ['גינון', 400, null]], 1])
+  const kinds = (mode) => Object.fromEntries(compare(here, edited.lines, mode).map((r) => [r.name, [r.kind, r.now]]))
+  assert.deepEqual(kinds('update'), { ברזל: ['changed', 2505], גינון: ['new', 400] })
+  assert.deepEqual(kinds('replace'), { ברזל: ['changed', 2505], גינון: ['new', 400], ריצוף: ['gone', 0] })
+  assert.deepEqual(kinds('add'), { ברזל: ['changed', 3002505], גינון: ['new', 400] })
+  /* an empty template is a file with nothing to load, and no row in it is a mistake */
+  assert.deepEqual(readItems(templateSheets([{ name: 'ברזל', group: 'שלד' }], db.bud_projects[0])[0].rows.map((r) => r.cells.map((x) => x.v)), TODAY), { items: [], lines: [], skipped: [] })
 }
 console.log('budget control: all passed')

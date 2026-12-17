@@ -1,4 +1,4 @@
-import { ArrowLeft, Check, ChevronDown, CircleHelp, Eye, Lightbulb, Lock, TriangleAlert } from 'lucide-react'
+import { ArrowLeft, Check, ChevronDown, CircleHelp, Eye, Lightbulb, Lock, Scale, TriangleAlert } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { basis, groupBy, sum } from '../lib/calc.js'
 import { control } from '../lib/control.js'
@@ -8,6 +8,8 @@ import { Link } from '../lib/nav.jsx'
 import { byRisk, SURE, TRACK, track } from '../lib/pulse.js'
 import { useStore } from '../lib/store.jsx'
 import { FixButton, LockDialog } from './Actions.jsx'
+import { GapPanel, payees, STATE, StateTag, useGap } from './Gap.jsx'
+import { gapOf } from '../lib/gap.js'
 import { BudgetBar } from './Bars.jsx'
 import { CurveChart } from './Chart.jsx'
 import { DocButton } from './ExpenseForm.jsx'
@@ -317,42 +319,90 @@ export function Performance({ p, c, onEdit }) {
   )
 }
 
-/* ---------- budget health ---------- */
+/* ---------- budget health: one sentence, four colours, and the way to settle what is outside ---------- */
+const TONES = [
+  ['gap', 'care', 'לטיפול', ['unplanned', 'over']],
+  ['near', 'near', 'קרוב לתקרה', ['near']],
+  ['ok', 'good', 'בתקציב', ['ok', 'full']],
+  ['idle', 'idle', 'טרם התחיל', ['idle']],
+]
 export function Health({ p, c, go }) {
   const list = useMemo(() => byRisk(c), [c]),
+    gap = useGap(p, c),
     [open, setOpen] = useState(null),
     [all, setAll] = useState(false),
-    risky = list.filter((r) => ['over', 'unplanned', 'near'].includes(r.risk)).length,
-    shown = all ? list : list.slice(0, 6)
+    [tone, setTone] = useState(null)
+  const of = (kinds) => list.filter((r) => kinds.includes(r.risk)),
+    on = TONES.find(([id, , , kinds]) => id === tone && of(kinds).length),
+    chosen = on ? of(on[3]) : list,
+    shown = all ? chosen : chosen.slice(0, 6)
   return (
     <section className="block">
       <div className="block__head">
-        <div>
-          <h2>בריאות התקציב</h2>
-          <p className="muted">{!list.length ? 'התקציב עוד לא חולק לקטגוריות.' : risky ? `${risky} מתוך ${list.length} קטגוריות דורשות מבט. המסוכנות קודם.` : `כל ${list.length} הקטגוריות בתוך התקציב.`}</p>
-        </div>
+        <h2>בריאות התקציב</h2>
         <button className="btn btn--s" onClick={() => go('budget')}>
-          {list.length ? 'לטבלה המלאה' : 'פילוח לקטגוריות'}
+          לעמוד התקציב
         </button>
       </div>
-      <ul className="hcards">
-        {shown.map((r) => (
-          <HealthCard key={r.id} p={p} r={r} open={open === r.id} onToggle={() => setOpen(open === r.id ? null : r.id)} />
-        ))}
-      </ul>
-      {list.length > 6 && (
-        <button className="btn btn--s block__more" onClick={() => setAll(!all)}>
-          {all ? 'הצגת פחות' : `עוד ${list.length - 6} קטגוריות`}
-        </button>
+      {!c.allocated ? (
+        <section className="gap">
+          <span className="gap__icon">
+            <Scale size={24} aria-hidden />
+          </span>
+          <div className="gap__say">
+            <h2>עוד אין תקציב לפי קטגוריות</h2>
+            <p>{list.length ? `נרשמו ${money(c.used)} ב-${list.length} קטגוריות. כשיהיה תקציב, תראו כאן מה חורג ומה לא תוכנן.` : 'כשיהיה תקציב, תראו כאן מה חורג ומה לא תוכנן.'}</p>
+          </div>
+          <button className="btn btn--main gap__all" onClick={() => go('budget&start=build')}>
+            בניית תקציב
+          </button>
+        </section>
+      ) : (
+        <>
+          <GapPanel c={c} gap={gap} />
+          <div className="tones" role="group" aria-label="סינון לפי מצב">
+            {TONES.map(([id, look, text, kinds]) => {
+              const rs = of(kinds)
+              return (
+                <button
+                  key={id}
+                  className={`tone tone--${look}`}
+                  aria-pressed={on?.[0] === id}
+                  disabled={!rs.length}
+                  onClick={() => {
+                    setTone(on?.[0] === id ? null : id)
+                    setAll(false)
+                  }}
+                >
+                  <b className="num">{rs.length}</b>
+                  <span>{text}</span>
+                  <small className="num">{!rs.length ? '' : id === 'gap' ? `${money(sum(rs, gapOf))} בפער` : id === 'idle' ? `תקציב של ${money(sum(rs, (r) => r.planned))}` : `נשארו ${money(sum(rs, (r) => r.left))}`}</small>
+                </button>
+              )
+            })}
+          </div>
+          <ul className="hcards">
+            {shown.map((r) => (
+              <HealthCard key={r.id} p={p} r={r} gap={gap} open={open === r.id} onToggle={() => setOpen(open === r.id ? null : r.id)} />
+            ))}
+          </ul>
+          {chosen.length > 6 && (
+            <button className="btn btn--s block__more" onClick={() => setAll(!all)}>
+              {all ? 'הצגת פחות' : `עוד ${chosen.length - 6} קטגוריות`}
+            </button>
+          )}
+        </>
       )}
+      {gap.dialogs}
     </section>
   )
 }
-function HealthCard({ p, r, open, onToggle }) {
+function HealthCard({ p, r, gap, open, onToggle }) {
   const { db } = useStore(),
     value = basis(p),
     names = new Map(db.bud_suppliers.map((s) => [s.id, s.name])),
-    mood = { over: 'bad', unplanned: 'warn', near: 'warn', full: 'ok', ok: 'ok', idle: 'idle' }[r.risk]
+    mood = STATE[r.risk][0],
+    out = gapOf(r)
   const bills = open ? [...r.expenses].sort((a, b) => (a.date < b.date ? 1 : -1)) : [],
     by = open ? [...groupBy(bills, (e) => e.supplier_id)].map(([id, es]) => ({ id, name: names.get(id) ?? 'בלי ספק', n: sum(es, value) })).sort((a, b) => b.n - a.n) : []
   return (
@@ -360,27 +410,39 @@ function HealthCard({ p, r, open, onToggle }) {
       <button className="hcard__top" aria-expanded={open} onClick={onToggle}>
         <span className="row row--between">
           <b>{r.name}</b>
-          {r.deviation > 0.5 && r.risk === 'near' ? <span className="tag tag--near">צפויה חריגה</span> : r.risk === 'full' ? <span className="tag tag--ok">נוצל במלואו</span> : <HealthTag h={r.risk} p={r.pct} />}
+          <StateTag s={r.risk}>{r.risk === 'near' && r.health !== 'near' ? 'צפויה חריגה' : undefined}</StateTag>
         </span>
         <span className="hcard__n">
-          {r.original > 0 ? (
+          {r.risk === 'unplanned' ? (
             <>
-              <b className="num">{money(Math.abs(r.original - r.used))}</b> {r.used > r.original + 0.005 ? 'מעל התקציב' : 'נשארו'}
+              <b className="num">{money(out)}</b> {r.pending ? 'נרשמו' : 'שולמו'} בלי תקציב
+            </>
+          ) : r.planned > 0 ? (
+            <>
+              <b className="num">{money(Math.abs(r.left))}</b> {out ? 'מעל התקציב' : 'נשארו'}
             </>
           ) : (
-            <>
-              <b className="num">{money(r.used)}</b> הוצאו בלי תקציב
-            </>
+            'ירדה מהתקציב'
           )}
         </span>
-        {r.original > 0 && <BudgetBar small c={{ original: r.original, used: r.used, paid: r.paid, pending: r.pending, free: r.original - r.used, forecast: r.forecast, level: mood === 'bad' ? 'over' : mood === 'warn' ? 'near' : mood }} />}
+        {r.planned > 0 && <BudgetBar small c={{ original: r.planned, used: r.used, paid: r.paid, pending: r.pending, free: r.left, forecast: r.forecast, level: mood === 'bad' ? 'over' : mood === 'near' ? 'near' : mood === 'good' ? 'ok' : 'idle' }} />}
         <span className="row row--between small muted">
-          <span>{r.original > 0 ? `${pct(r.share)} מתוך ${money(r.original)}` : ' '}</span>
-          <span>
-            {Math.abs(r.deviation) > 0.5 && r.original > 0 ? `תחזית ${money(r.forecast)}` : ''} <ChevronDown size={18} aria-hidden />
-          </span>
+          <span>{r.planned > 0 ? `${pct(r.share)} מתוך ${money(r.planned)}` : payees(db, r)}</span>
+          <ChevronDown size={18} aria-hidden />
         </span>
       </button>
+      {out > 0 && (
+        <div className="hcard__do">
+          <button className="btn btn--s btn--main" onClick={() => gap.cover([r])}>
+            הוספה לתקציב
+            <span className="sr"> של {r.name}</span>
+          </button>
+          <button className="btn btn--s" onClick={() => gap.move(r)}>
+            שיוך אחר
+            <span className="sr"> של {r.name}</span>
+          </button>
+        </div>
+      )}
       {open && (
         <div className="hcard__more">
           <dl>
@@ -431,7 +493,7 @@ function HealthCard({ p, r, open, onToggle }) {
             <Link className="btn btn--s" href={`/projects/${p.id}?tab=expenses&cat=${r.id}`}>
               כל ההוצאות
             </Link>
-            {!r.gone && <FixButton project={p} row={r} label="העברה או תקציב" />}
+            {!r.gone && !out && <FixButton project={p} row={r} label="העברה או תקציב" />}
           </div>
         </div>
       )}

@@ -285,7 +285,7 @@ const HEALTH = {
   ok: ['בתקציב', Check],
   near: ['קרוב לתקרה', TrendingUp],
   over: ['חריגה', AlertTriangle],
-  unplanned: ['בלי תקציב', AlertTriangle],
+  unplanned: ['לא בתקציב', AlertTriangle],
   idle: ['טרם התחיל', CircleDashed],
 }
 export function HealthTag({ h, p }) {
@@ -375,3 +375,31 @@ export const AmountInput = ({ value, onChange, small, label, autoFocus, onDone, 
     }}
   />
 )
+
+/* a small menu: closes after a choice, on Escape and when the focus leaves */
+export function Menu({ children, className = '' }) {
+  const box = useRef(null)
+  useEffect(() => {
+    const out = (e) => {
+      if (box.current?.open && !box.current.contains(e.target)) box.current.open = false
+    }
+    document.addEventListener('pointerdown', out)
+    return () => document.removeEventListener('pointerdown', out)
+  }, [])
+  return (
+    <details
+      ref={box}
+      className={`menu ${className}`}
+      onClick={(e) => {
+        if (e.target.closest('.menu__pop')) e.currentTarget.open = false
+      }}
+      onKeyDown={(e) => {
+        if (e.key !== 'Escape' || !e.currentTarget.open) return
+        e.currentTarget.open = false
+        e.currentTarget.querySelector('summary').focus()
+      }}
+    >
+      {children}
+    </details>
+  )
+}

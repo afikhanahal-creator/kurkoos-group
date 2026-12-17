@@ -62,7 +62,7 @@ export function MergeDialog({ table, from, options, start = null, onDone, onClos
             )}
           </fieldset>
         )}
-        {target && <p className="muted small">כל ההוצאות וסעיפי התקציב של שניהם יופיעו תחת השם שבחרתם. אי אפשר לבטל איחוד.</p>}
+        {target && <p className="muted small">כל ההוצאות וההוצאות המתוכננות של שניהם יופיעו תחת השם שבחרתם. אי אפשר לבטל איחוד.</p>}
       </div>
       <div className="dialog__foot">
         <button className="btn" onClick={onClose}>

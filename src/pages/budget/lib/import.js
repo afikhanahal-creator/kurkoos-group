@@ -1,5 +1,8 @@
 import { sameSupplier } from './suppliers.js'
+import { round2 } from './calc.js'
 import { canonical } from './categories.js'
+import { parseDay } from './day.js'
+import { israelToday } from './format.js'
 const text = (v) => (v == null ? '' : String(v)).trim()
 const amount = (v) => {
   if (typeof v === 'number') return v
@@ -11,33 +14,53 @@ const NAME = /^(קטגוריה|סעיף|סוג עבודה|תיאור|category|wo
   SUM = /^(סכום|תקציב|amount|budget)/i,
   COST = /^(עלות|מחיר|cost|price)/i,
   EACH = /ליחידה|ליח|למ["״]ר|unit/i,
-  NOTE = /^(הערות|הערה|notes?)$/i
+  NOTE = /^(הערות|הערה|notes?)$/i,
+  CAT = /^(קטגוריה|category)$/i,
+  TITLE = /^(תיאור|פירוט|שם ההוצאה|description)$/i,
+  QTY = /^(כמות|qty|quantity)$/i,
+  UOM = /^(יחידת מידה|uom)$/i,
+  PRICE = /^(מחיר ליח|מחיר יחידה|unit price)/i,
+  FROM = /^(ספק|קבלן|supplier|vendor)$/i,
+  WHEN = /^(תאריך|מועד|date)/i,
+  GROUP = /^(קבוצה|group)$/i
 
-/* a table made by people -> category and amount. With headers they are used; without, the first text and the first number of the row. */
-export function readItems(rows) {
+/* a table made by people -> the amount of every category (items), and every row as a planned expense (lines). With headers they are used; without, the first text and the first number of the row. */
+export function readItems(rows, today = israelToday()) {
   const head = rows.findIndex((r) => r.some((c) => NAME.test(text(c))) && [TOTAL, SUM, COST].some((re) => r.some((c) => re.test(text(c)))))
   const at = (re) => (head < 0 ? -1 : rows[head].findIndex((c) => re.test(text(c))))
   /* the total of the row, never the price of one unit; a price only when nothing else is there */
   const whole = (re) => (head < 0 ? -1 : rows[head].findIndex((c) => re.test(text(c)) && !EACH.test(text(c))))
-  const n = at(NAME),
+  const n = at(CAT) >= 0 ? at(CAT) : at(NAME),
     s = [whole(TOTAL), whole(SUM), whole(COST)].find((i) => i >= 0) ?? -1,
     o = at(NOTE),
+    more = [TITLE, QTY, UOM, PRICE, FROM, WHEN, GROUP].map(at).map((i) => (i === n ? -1 : i)),
     sums = new Map(),
+    lines = [],
     skipped = []
   for (const r of rows.slice(head + 1)) {
     const name = head < 0 ? text(r.find((c) => text(c) && amount(c) === null)) : text(r[n]),
-      value = head < 0 ? (r.map(amount).findLast((x) => x !== null) ?? null) : amount(r[s])
+      [title, qty, uom, price, supplier, when, group] = more.map((i) => (i < 0 ? null : r[i])),
+      q = amount(qty),
+      each = amount(price),
+      typed = head < 0 ? (r.map(amount).findLast((x) => x !== null) ?? null) : s < 0 ? null : amount(r[s]),
+      made = q > 0 && each > 0 ? round2(q * each) : null,
+      value = typed ?? (s >= 0 && head >= 0 && text(r[s]) ? null : made) // quantity times price, when the sum was left empty
     if (!name || TOTAL.test(name)) continue
     if (!value || value < 0) {
-      if (value !== 0 && (head < 0 ? r.length > 1 : text(r[s]))) skipped.push(name)
+      if (value !== 0 && (head < 0 ? r.length > 1 : s >= 0 && text(r[s]))) skipped.push(name)
       continue
     }
     const key = canonical(name),
       had = sums.get(key),
-      notes = o >= 0 ? text(r[o]) : ''
+      notes = o >= 0 ? text(r[o]) : '',
+      fits = made !== null && Math.abs(made - value) < 0.011 // a sum typed by hand no longer comes from quantity times price
+    lines.push({
+      category: key, raw: name, group: text(group), title: text(title), amount: round2(value), qty: q > 0 ? q : null, uom: text(uom), unit_price: fits ? each : null, supplier: text(supplier), notes,
+      planned_date: when instanceof Date ? when.toISOString().slice(0, 10) : when ? parseDay(text(when), today) : null,
+    })
     sums.set(key, { name: key, amount: Math.round(((had?.amount ?? 0) + value) * 100) / 100, notes: [had?.notes, notes].filter(Boolean).join(', ') })
   }
-  return { items: [...sums.values()], skipped }
+  return { items: [...sums.values()], lines, skipped }
 }
 
 export function parseCsv(src) {

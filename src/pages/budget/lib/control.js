@@ -137,15 +137,15 @@ export function alertsOf(db, p, c, today, value) {
   else if (c.original > 0 && c.deviation > 0.5)
     say(c.devPct >= 3 ? 'bad' : 'warn', 'forecast', `התחזית גבוהה מ${than} ב-${money(c.deviation)} (${c.devPct.toFixed(1)}%)`, `${money(c.registered)} כבר נרשמו ועוד ${money(c.remaining)} צפויים, ${c.manual ? 'לפי האומדן שהזנתם' : 'לפי התקציב שנותר בקטגוריות'}.`, 'forecast', { n: c.deviation })
   for (const r of c.over) say('bad', 'over', `${r.name}: חריגה של ${money(-r.left)}`, `${money(r.used)} מתוך ${money(r.planned)}, ${pct(r.pct)} מהתקציב.`, `expenses&cat=${r.id}`, { row: r, n: -r.left })
-  for (const r of c.unplanned) say('warn', 'unplanned', `${r.name}: ${money(r.used)} בלי תקציב`, 'נרשמו הוצאות בקטגוריה שאין לה תקציב. אפשר להוסיף תקציב או להעביר אותן לקטגוריה אחרת.', `expenses&cat=${r.id}`, { row: r, n: r.used })
+  for (const r of c.unplanned) say('warn', 'unplanned', `${r.name}: ${money(r.used)} בלי תקציב`, 'שולם או חויב בקטגוריה שלא תוכננה. אפשר להוסיף אותה לתקציב או לשייך לקטגוריה אחרת.', 'budget', { row: r, n: r.used })
   for (const r of c.near)
-    say('warn', r.left <= 0.5 ? 'full' : 'near', r.left <= 0.5 ? `${r.name}: התקציב נוצל במלואו` : `${r.name}: נשארו ${money(r.left)}`, `נוצלו ${pct(r.pct)} מתוך ${money(r.planned)}.`, `expenses&cat=${r.id}`, { row: r, n: r.used * 0.01 })
+    say(r.left <= 0.5 && !r.pending && !r.waiting ? 'info' : 'warn', r.left <= 0.5 ? 'full' : 'near', r.left <= 0.5 ? `${r.name}: התקציב נוצל במלואו` : `${r.name}: נשארו ${money(r.left)}`, `נוצלו ${pct(r.pct)} מתוך ${money(r.planned)}.`, `expenses&cat=${r.id}`, { row: r, n: r.used * 0.01 })
   for (const l of c.lines) {
     if (!l.title) continue
     const used = sum(c.expenses.filter((e) => e.line_id === l.id && !isWaiting(e)), value),
       total = lineTotal(l, new Map(c.units.map((u) => [u.id, u])))
     if (total > 0 && used >= total && !c.over.some((r) => r.id === l.category_id) && !c.near.some((r) => r.id === l.category_id))
-      say('warn', `line${l.id}`, `הסעיף ״${l.title}״ נוצל במלואו`, `${money(used)} מתוך ${money(total)}.`, 'budget', { n: used - total })
+      say('warn', `line${l.id}`, `״${l.title}״: התקציב נוצל במלואו`, `${money(used)} מתוך ${money(total)}.`, 'budget', { n: used - total })
   }
   if (c.overdue.length) say('bad', 'late', `${c.overdue.length === 1 ? 'תשלום אחד באיחור' : `${c.overdue.length} תשלומים באיחור`}`, `בסך ${money(sum(c.overdue, (e) => e.gross))} כולל מע״מ. המועד הישן ביותר עבר לפני ${Math.max(...c.overdue.map((e) => daysBetween(e.due_date, today)))} ימים.`, 'expenses&status=late', { n: sum(c.overdue, (e) => e.gross) })
   const waiting = c.expenses.filter(isWaiting)

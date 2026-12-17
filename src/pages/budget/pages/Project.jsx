@@ -16,9 +16,10 @@ import { Inline, useQuick } from '../components/Inline.jsx'
 import { ProjectForm } from '../components/ProjectForm.jsx'
 import { ShareDialog } from '../components/ShareDialog.jsx'
 import { useAddExpense } from '../components/Shell.jsx'
-import { Empty, Money } from '../components/Ui.jsx'
+import { Empty, Menu, Money } from '../components/Ui.jsx'
 import { UnitsTab } from '../components/UnitsTab.jsx'
 import { control } from '../lib/control.js'
+import { gapRows } from '../lib/gap.js'
 import { cashflow } from '../lib/pulse.js'
 import { downloadProjects } from '../lib/excel.js'
 import { money, pct, showDate } from '../lib/format.js'
@@ -104,7 +105,7 @@ function View({ p }) {
     if (
       !(await confirm({
         title: `מחיקת ${p.name}`,
-        body: `יימחקו גם ${s.lines.length} סעיפי תקציב ו-${expenses.length} הוצאות בסך ${money(s.registered)}. אפשר במקום זה להעביר לארכיון.`,
+        body: `יימחקו גם ${s.lines.length} הוצאות מתוכננות ו-${expenses.length} הוצאות שנרשמו, בסך ${money(s.registered)}. אפשר במקום זה להעביר לארכיון.`,
         action: 'מחיקת הפרויקט',
       }))
     )
@@ -183,6 +184,7 @@ function View({ p }) {
           {tabs.map(([t, text]) => (
             <button key={t} id={`tab-${t}`} role="tab" aria-selected={t === tab} aria-controls="panel" tabIndex={t === tab ? 0 : -1} onClick={() => go(t)}>
               {text}
+              {t === 'budget' && gapRows(s).length > 0 && <span className="dot dot--care" title="יש הוצאות מחוץ לתקציב" />}
               {t === 'expenses' && s.expenses.length > 0 && <span className="badge">{s.expenses.length}</span>}
             </button>
           ))}
@@ -220,34 +222,6 @@ function View({ p }) {
   )
 }
 
-/* a small menu: closes after a choice, on Escape and when the focus leaves */
-function Menu({ children }) {
-  const box = useRef(null)
-  useEffect(() => {
-    const out = (e) => {
-      if (box.current?.open && !box.current.contains(e.target)) box.current.open = false
-    }
-    document.addEventListener('pointerdown', out)
-    return () => document.removeEventListener('pointerdown', out)
-  }, [])
-  return (
-    <details
-      ref={box}
-      className="menu"
-      onClick={(e) => {
-        if (e.target.closest('.menu__pop')) e.currentTarget.open = false
-      }}
-      onKeyDown={(e) => {
-        if (e.key !== 'Escape' || !e.currentTarget.open) return
-        e.currentTarget.open = false
-        e.currentTarget.querySelector('summary').focus()
-      }}
-    >
-      {children}
-    </details>
-  )
-}
-
 function Overview({ p, s, expenses, go, onEdit }) {
   const { today } = useStore(),
     quick = useQuick(),
@@ -265,8 +239,8 @@ function Overview({ p, s, expenses, go, onEdit }) {
             <button className="btn btn--main" onClick={onEdit}>
               הכנסת תקציב
             </button>
-            <button className="btn" onClick={() => go('budget')}>
-              פילוח לקטגוריות
+            <button className="btn" onClick={() => go('budget&start=build')}>
+              בניית תקציב לפי קטגוריות
             </button>
           </div>
         </Empty>

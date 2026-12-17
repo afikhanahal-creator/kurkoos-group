@@ -2,6 +2,7 @@ import { divide, groupBy, isOpen, isWaiting, lineTotal, round2, sum, vatRateFor 
 import { alertsOf, monthJump } from './control.js'
 import { hasDates, planLine } from './evm.js'
 import { addDays, addMonths, daysBetween, money, pct } from './format.js'
+import { gapOf, stateOf } from './gap.js'
 
 /* What the dashboards say about the numbers of control.js and evm.js. Nothing is counted here twice: every figure comes from there. */
 
@@ -109,10 +110,9 @@ export const byRisk = (c) =>
   c.rows
     .filter((r) => r.original || r.planned || r.registered)
     .map((r) => {
-      const level = r.health === 'over' ? 'over' : r.health === 'unplanned' ? 'unplanned' : r.deviation <= 0.5 && Math.abs(r.original - r.paid) <= 0.5 ? 'full' : r.deviation > 0.5 || r.health === 'near' ? 'near' : r.used > 0 ? 'ok' : 'idle'
-      return { ...r, risk: level, share: r.original > 0 ? (r.used / r.original) * 100 : r.used > 0 ? 100 : 0 }
+      return { ...r, risk: stateOf(r), share: r.planned > 0 ? r.pct : r.used > 0 ? 100 : 0 }
     })
-    .sort((a, b) => STEP[b.risk] - STEP[a.risk] || Math.max(0, b.deviation) - Math.max(0, a.deviation) || b.share - a.share || b.original - a.original)
+    .sort((a, b) => STEP[b.risk] - STEP[a.risk] || gapOf(b) - gapOf(a) || b.share - a.share || b.planned - a.planned)
 
 /* ---------- insights: what was found, the number behind it, what it means and what to check ---------- */
 export const SURE = { high: ['גבוהה', 'מחושב ישירות מסכומים שנרשמו במערכת.'], mid: ['בינונית', 'נשען גם על אומדן, תאריכים או אחוזי ביצוע שהוזנו.'], low: ['נמוכה', 'דפוס בנתונים בלבד. יכול להיות לו הסבר פשוט.'] }
@@ -123,7 +123,7 @@ const MORE = {
   unplanned: ['high', 'ההוצאות האלה לא היו בתוכנית ומקטינות את מה שנשאר לשאר העבודות.', 'אם לשייך אותן לקטגוריה קיימת או להוסיף להן תקציב.'],
   near: ['high', 'נשאר מעט כסף לעבודות שעוד לא חויבו בקטגוריה.', 'כמה עבודה נשארה, ואם מה שנותר מספיק לה.'],
   full: ['high', 'כל חשבונית נוספת בקטגוריה תהיה חריגה.', 'אם העבודה הסתיימה או שצפויים עוד חיובים.'],
-  line: ['high', 'כל חשבונית נוספת בסעיף תהיה חריגה ממנו.', 'אם העבודה בסעיף הסתיימה.'],
+  line: ['high', 'כל חשבונית נוספת להוצאה המתוכננת הזו תהיה חריגה ממנה.', 'אם העבודה הזו הסתיימה.'],
   late: ['high', 'ספקים מחכים לכסף, והתזרים של החודש צפוף ממה שנראה.', 'אם התשלום יצא ורק לא סומן, או שצריך לשלם.'],
   waiting: ['high', 'אם יאושרו, הסכום יעבור להתחייבויות ויקטין את היתרה הפנויה.', 'את החשבוניות, ולאשר או לבטל אותן.'],
   undated: ['high', 'הסכום לא מופיע בתזרים החודשי, ולכן החודשים הקרובים נראים קלים מדי.', 'מתי כל תשלום צפוי לצאת.'],

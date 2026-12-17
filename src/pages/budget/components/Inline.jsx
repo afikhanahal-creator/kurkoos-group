@@ -1,10 +1,11 @@
-import { Check, Pencil } from 'lucide-react'
+import { Pencil } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { lineTotal, splitVat, vatRateFor } from '../lib/calc.js'
 import { money } from '../lib/format.js'
 import { moment } from '../lib/moments.js'
 import { REMIND_DAYS } from '../lib/notify.js'
 import { newId, stamp, useStore } from '../lib/store.jsx'
+import { DateField } from './DateField.jsx'
 import { parseAmount, Picker } from './Ui.jsx'
 
 /* one small change to one row, with a way back */
@@ -27,7 +28,8 @@ export function Inline(p) {
     [v, setV] = useState(null),
     box = useRef(null),
     open = useRef(false),
-    back = useRef(false)
+    back = useRef(false),
+    last = useRef('') // the date as it stands in the open calendar
   useEffect(() => {
     if (v === null && back.current) {
       back.current = false
@@ -36,6 +38,7 @@ export function Inline(p) {
   }, [v])
   const start = () => {
     open.current = true
+    last.current = p.value ?? ''
     setV(p.kind === 'amount' ? (p.value ? String(p.value) : '') : (p.value ?? ''))
   }
   const end = (save, now = v) => {
@@ -80,13 +83,6 @@ export function Inline(p) {
       end(false)
     }
   }
-  const pop = (e) => {
-    try {
-      e.currentTarget.showPicker()
-    } catch {
-      /* the field itself is enough */
-    }
-  }
   if (p.kind === 'select')
     return (
       <Picker
@@ -105,26 +101,37 @@ export function Inline(p) {
         onClosed={() => end(false)}
       />
     )
+  if (p.kind === 'date')
+    return (
+      <DateField
+        small
+        autoOpen
+        className="inline"
+        label={p.label}
+        required={p.required}
+        value={v}
+        onChange={(d) => setV((last.current = d))}
+        onClosed={(why) => {
+          back.current = why !== 'out'
+          end(why !== 'escape', last.current)
+        }}
+      />
+    )
   return (
     <span className="inline__box">
       <input
         className={`input input--s inline${p.kind === 'amount' ? ' input--num' : ''}`}
         autoFocus
-        type={p.kind === 'date' ? 'date' : 'text'}
+        type="text"
         inputMode={p.kind === 'amount' ? 'decimal' : undefined}
         autoComplete="off"
         aria-label={p.label}
         value={v}
-        onFocus={(e) => (p.kind === 'date' ? pop(e) : e.target.select())}
+        onFocus={(e) => e.target.select()}
         onChange={(e) => setV(e.target.value)}
         onBlur={() => end(true)}
         onKeyDown={keys}
       />
-      {p.kind === 'date' && (
-        <button type="button" className="icon" aria-label="שמירה" title="שמירה" onClick={() => end(true)}>
-          <Check size={18} />
-        </button>
-      )}
     </span>
   )
 }

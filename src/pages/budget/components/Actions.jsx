@@ -8,6 +8,7 @@ import { moment } from '../lib/moments.js'
 import { newId, stamp, useStore } from '../lib/store.jsx'
 import { useCreate, useOptions } from './ExpenseForm.jsx'
 import { AmountInput, Dialog, Field, parseAmount, Picker, Segments } from './Ui.jsx'
+import { DateField } from './DateField.jsx'
 
 /* one change to many rows, with a way back to what each of them held */
 export function useMany() {
@@ -249,7 +250,7 @@ export function MergeExpenses({ project, list, onClose, onDone }) {
                 <Picker label="ספק" value={supplier} options={options.suppliers} onPick={setSupplier} onCreate={create.supplier} clearable placeholder="בלי ספק" />
               </div>
               <Field label="תאריך ההוצאה">
-                <input type="date" className="input" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} />
+                <DateField required value={date} onChange={setDate} />
               </Field>
               <Field label="הערות" wide>
                 <textarea className="input" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
@@ -314,10 +315,10 @@ export function PartialPayment({ e, onClose }) {
             <AmountInput data-focus value={amount} onChange={setAmount} />
           </Field>
           <Field label="מתי שולם">
-            <input type="date" className="input" value={date} onChange={(x) => x.target.value && setDate(x.target.value)} />
+            <DateField required value={date} onChange={setDate} />
           </Field>
           <Field label="מתי תשולם היתרה">
-            <input type="date" className="input" value={due} onChange={(x) => setDue(x.target.value)} />
+            <DateField value={due} onChange={setDue} />
           </Field>
         </div>
       </div>

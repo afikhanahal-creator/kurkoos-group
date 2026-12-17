@@ -1,4 +1,4 @@
-import { Check, ChevronLeft, ChevronRight, Plus, X } from 'lucide-react'
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Plus, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { LineForm } from '../components/BudgetTab.jsx'
 import { ExpenseForm } from '../components/ExpenseForm.jsx'
@@ -9,6 +9,8 @@ import { useAddExpense } from '../components/Shell.jsx'
 import { isLive, groupBy, lineTotal, sum } from '../lib/calc.js'
 import { addDays, addMonths, money, monthName, showDate } from '../lib/format.js'
 import { useStore } from '../lib/store.jsx'
+import { MonthGrid } from '../components/DateField.jsx'
+import { PopButton } from '../components/Pop.jsx'
 const DAYS = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת']
 const LETTERS = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳']
 const SAYS = { due: 'עוד לא שולם', late: 'באיחור', paid: 'שולם', plan: 'מתוכנן בתקציב', note: 'תזכורת' }
@@ -211,7 +213,28 @@ export default function Calendar() {
       <header className="calhead">
         <h1 className="sr">לוח תשלומים</h1>
         <h2 aria-live="polite">
-          {monthName(month, true).replace(/\s*\d+$/, '')} <span>{month.slice(0, 4)}</span>
+          <PopButton
+            label="מעבר לחודש אחר"
+            className="calhead__month"
+            width={328}
+            room={330}
+            text={
+              <>
+                {monthName(month, true).replace(/\s*\d+$/, '')} <span>{month.slice(0, 4)}</span>
+                <ChevronDown size={24} aria-hidden />
+              </>
+            }
+          >
+            {(shut) => (
+              <MonthGrid
+                value={month}
+                onPick={(m) => {
+                  if (m !== month) go(m)
+                  shut('pick')
+                }}
+              />
+            )}
+          </PopButton>
         </h2>
         <div className="calhead__nav">
           <button aria-label="החודש הקודם" onClick={() => move(-1)}>

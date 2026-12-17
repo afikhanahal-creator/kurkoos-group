@@ -8,7 +8,8 @@ import { breakdown, byMonth, matches, monthEnd, noFilter, order, payments, perio
 import { paymentText } from '../lib/notify.js'
 import { useStore } from '../lib/store.jsx'
 import { ExpenseForm } from './ExpenseForm.jsx'
-import { Money, parseAmount, Segments, Select } from './Ui.jsx'
+import { Field, Money, parseAmount, Segments, Select } from './Ui.jsx'
+import { DateField } from './DateField.jsx'
 
 /* the brand's blues, dark beside light so neighbours stay apart; a category keeps its colour under every filter. Red stays out: it means late or over budget */
 const COLORS = ['#105572', '#8fb6c8', '#07293a', '#2f86ad', '#a3adb8'],
@@ -288,14 +289,12 @@ export function Dashboard({ actions }) {
         </div>
         {more && (
           <div className="dash__fields">
-            <label className="field">
-              <span>מתאריך</span>
-              <input type="date" className="input" value={f.from} max={f.to || undefined} onChange={(e) => set({ from: e.target.value })} />
-            </label>
-            <label className="field">
-              <span>עד תאריך</span>
-              <input type="date" className="input" value={f.to} min={f.from || undefined} onChange={(e) => set({ to: e.target.value })} />
-            </label>
+            <Field label="מתאריך">
+                <DateField value={f.from} max={f.to || undefined} to={f.to} onChange={(d) => set({ from: d })} />
+              </Field>
+            <Field label="עד תאריך">
+                <DateField value={f.to} min={f.from || undefined} from={f.from} onChange={(d) => set({ to: d })} />
+              </Field>
             <label className="field">
               <span>מסכום</span>
               <input className="input input--num" inputMode="decimal" placeholder="0" value={min} onChange={(e) => amount('min', e.target.value)} />

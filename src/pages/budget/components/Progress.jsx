@@ -6,6 +6,7 @@ import { money, pct, showDate } from '../lib/format.js'
 import { changed, newId, stamp, useStore } from '../lib/store.jsx'
 import { useQuick } from './Inline.jsx'
 import { AmountInput, Dialog, Empty, Field, parseAmount } from './Ui.jsx'
+import { DateField } from './DateField.jsx'
 
 export function ProgressTab({ project: p, c }) {
   const { add, del, today } = useStore(),
@@ -238,16 +239,16 @@ function StageForm({ project, stage: g, next, onClose }) {
               <input inputMode="numeric" {...f('planned_pct')} />
             </Field>
             <Field label="התחלה מתוכננת">
-              <input type="date" {...f('planned_start')} />
+              <DateField value={v.planned_start} onChange={(x) => setV({ ...v, planned_start: x })} to={v.planned_end} />
             </Field>
             <Field label="סיום מתוכנן" error={err('planned_end')}>
-              <input type="date" {...f('planned_end')} />
+              <DateField value={v.planned_end} onChange={(x) => setV({ ...v, planned_end: x })} from={v.planned_start} />
             </Field>
             <Field label="התחלה בפועל">
-              <input type="date" {...f('actual_start')} />
+              <DateField value={v.actual_start} onChange={(x) => setV({ ...v, actual_start: x })} to={v.actual_end} />
             </Field>
             <Field label="סיום בפועל">
-              <input type="date" {...f('actual_end')} />
+              <DateField value={v.actual_end} onChange={(x) => setV({ ...v, actual_end: x })} from={v.actual_start} />
             </Field>
             <Field label="תקציב השלב" error={err('budget')}>
               <AmountInput value={v.budget} onChange={(x) => setV({ ...v, budget: x })} />

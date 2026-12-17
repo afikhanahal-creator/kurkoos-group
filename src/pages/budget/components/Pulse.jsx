@@ -12,6 +12,7 @@ import { BudgetBar } from './Bars.jsx'
 import { CurveChart } from './Chart.jsx'
 import { DocButton } from './ExpenseForm.jsx'
 import { HealthTag, Money, Segments } from './Ui.jsx'
+import { DateField } from './DateField.jsx'
 
 const MARK = { ok: Check, warn: Eye, bad: TriangleAlert, idle: CircleHelp, info: Lightbulb, good: Lightbulb }
 const monthsTo = (p, today) => (p.end_date && p.end_date > today ? Math.max(1, Math.ceil(daysBetween(today, p.end_date) / 30.4)) : null)
@@ -260,12 +261,12 @@ export function Performance({ p, c, onEdit }) {
       <div className="sheet__body stack stack--s">
         {span === 'own' && (
           <div className="row noprint">
-            <label className="row">
-              מתאריך <input type="date" className="input input--s" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} />
-            </label>
-            <label className="row">
-              עד תאריך <input type="date" className="input input--s" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} />
-            </label>
+            <span className="row">
+              מתאריך <DateField small value={from} max={to || undefined} to={to} label="מתאריך" onChange={setFrom} />
+            </span>
+            <span className="row">
+              עד תאריך <DateField small value={to} min={from || undefined} from={from} label="עד תאריך" onChange={setTo} />
+            </span>
           </div>
         )}
         {rows.length ? <CurveChart rows={rows} lines={PERF} name={unit === 'week' ? weekName : dayName} today={today} area="ac" label="תכנון מול תשלומים מול ערך העבודה" /> : <p className="muted">אין נתונים בטווח הזה.</p>}

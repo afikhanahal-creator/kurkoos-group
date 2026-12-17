@@ -3,7 +3,8 @@ import { OTHER_GROUP } from '../lib/categories.js'
 import { addDays } from '../lib/format.js'
 import { sameSupplier } from '../lib/suppliers.js'
 import { changed, newId, stamp, useStore } from '../lib/store.jsx'
-import { Dialog, Field, Select } from './Ui.jsx'
+import { Dialog, Field, Select, Suggest } from './Ui.jsx'
+import { DateField } from './DateField.jsx'
 
 export function SupplierForm({ supplier: s, onClose }) {
   const { db, add, edit } = useStore(),
@@ -41,13 +42,8 @@ export function SupplierForm({ supplier: s, onClose }) {
               <input inputMode="numeric" dir="ltr" {...f('vat_id')} />
             </Field>
             <Field label="תחום פעילות">
-              <input list="trades" placeholder="למשל: חשמל" {...f('trade')} />
+              <Suggest value={v.trade} placeholder="למשל: חשמל" onChange={(trade) => setV({ ...v, trade })} list={db.bud_suppliers.map((x) => x.trade)} />
             </Field>
-            <datalist id="trades">
-              {[...new Set(db.bud_suppliers.map((x) => x.trade).filter(Boolean))].map((t) => (
-                <option key={t} value={t} />
-              ))}
-            </datalist>
             <Field label="הערות" wide>
               <textarea {...f('notes')} />
             </Field>
@@ -90,13 +86,8 @@ export function CategoryForm({ category: c, onClose }) {
               <input className="input" data-focus value={name} onChange={(e) => setName(e.target.value)} />
             </Field>
             <Field label="קבוצה" hint="אפשר לבחור קבוצה קיימת או לכתוב חדשה" error={tried && !group.trim() ? 'בחרו קבוצה' : ''}>
-              <input className="input" list="groups" value={group} onChange={(e) => setGroup(e.target.value)} onFocus={(e) => e.target.select()} />
+              <Suggest required value={group} onChange={setGroup} list={db.bud_categories.map((x) => x.group_name)} />
             </Field>
-            <datalist id="groups">
-              {[...new Set(db.bud_categories.map((x) => x.group_name))].map((g) => (
-                <option key={g} value={g} />
-              ))}
-            </datalist>
           </div>
         </div>
         <div className="dialog__foot">
@@ -138,7 +129,7 @@ export function ReminderForm({ reminder: r, onClose }) {
               <input className="input" data-focus value={title} onChange={(e) => setTitle(e.target.value)} />
             </Field>
             <Field label="מתי" error={tried && !date ? 'בחרו תאריך' : ''}>
-              <input type="date" className="input" value={date} onChange={(e) => setDate(e.target.value)} />
+              <DateField value={date} onChange={setDate} />
             </Field>
             <Field label="פרויקט">
               <Select label="פרויקט" value={project} onChange={setProject} options={[{ id: '', name: 'כללי' }, ...db.bud_projects.map((p) => ({ id: p.id, name: p.name }))]} />

@@ -7,6 +7,7 @@ import { lifeline } from '../src/pages/budget/lib/evm.js'
 import { byRisk, cashflow, cashTogether, insightsOf, track } from '../src/pages/budget/lib/pulse.js'
 import { parseCsv } from '../src/pages/budget/lib/import.js'
 import { applySync, doubles, planSync, readSuppliers, sameSupplier } from '../src/pages/budget/lib/suppliers.js'
+import { parseDay, sixWeeks } from '../src/pages/budget/lib/day.js'
 import { ANIMS } from '../src/pages/budget/lib/anims.js'
 import { ARTS, moment } from '../src/pages/budget/lib/moments.js'
 import { weekOf } from '../src/pages/budget/lib/week.js'
@@ -271,5 +272,10 @@ assert.equal(STAGES.reduce((s, [, w]) => s + w, 0), 100)
   assert.equal(weekOf([], '2026-12-19').from, '2026-12-13')
   /* nothing to pay this week: the card names the payment after it */
   assert.equal(weekOf([exp(1, { ...open, due_date: '2027-01-09' }), exp(2, { ...open, due_date: '2026-12-25' })], TODAY).next.due_date, '2026-12-25')
+}
+/* ---------- a date typed by a person, and the month in the calendar ---------- */
+{
+  for (const [typed, day] of [['5.3.26', '2026-03-05'], ['05/03/2026', '2026-03-05'], ['5-3', '2026-03-05'], ['05032026', '2026-03-05'], ['29.2.28', '2028-02-29'], ['31.2.26', null], ['5.13.26', null], ['', null]]) assert.equal(parseDay(typed, '2026-12-17'), day, typed)
+  assert.deepEqual([sixWeeks('2026-12')[0][0], sixWeeks('2026-12').flat().length, sixWeeks('2026-02')[0][0]], ['2026-11-29', 42, '2026-02-01'])
 }
 console.log('budget control: all passed')

@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { money } from '../lib/format.js'
 import { changed, newId, stamp, useStore } from '../lib/store.jsx'
 import { AmountInput, Dialog, Field, parseAmount, Segments, Select } from './Ui.jsx'
+import { DateField } from './DateField.jsx'
 
 export function ProjectForm({ project: p, onClose }) {
   const { db, add, edit } = useStore(),
@@ -111,10 +112,10 @@ export function ProjectForm({ project: p, onClose }) {
               </Field>
             )}
             <Field label="תחילת הפרויקט">
-              <input type="date" className="input" value={start} onChange={(e) => setStart(e.target.value)} />
+              <DateField to={end} value={start} onChange={setStart} />
             </Field>
             <Field label="סיום מתוכנן" error={err('end')} hint="כך המערכת משווה את קצב ההוצאות לזמן שעבר">
-              <input type="date" className="input" value={end} onChange={(e) => setEnd(e.target.value)} />
+              <DateField from={start} value={end} onChange={setEnd} />
             </Field>
             {!p && db.bud_lines.length > 0 && (
               <Field label="פילוח התחלתי" wide>

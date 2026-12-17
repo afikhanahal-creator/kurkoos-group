@@ -1,7 +1,9 @@
 import { AlertTriangle, Check, ChevronDown, CircleDashed, FileText, Plus, Search, TrendingUp, Upload, X } from 'lucide-react'
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { cloneElement, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { money, pct } from '../lib/format.js'
 import { Rings } from './Brand.jsx'
+import { DateField } from './DateField.jsx'
+import { PopBox, usePop } from './Pop.jsx'
 
 export const Money = ({ n, sign }) => <span className={`num${sign && n < -0.5 ? ' red' : ''}`}>{money(n)}</span>
 
@@ -42,11 +44,12 @@ export function Dialog({ title, onClose, wide, children }) {
 }
 
 export function Field({ label, hint, error, wide, children }) {
-  const Box = [Picker, Select, FilePick, Segments].includes(children?.type) ? 'div' : 'label' // a label would press the button inside it again
+  const Box = [Picker, Select, Suggest, DateField, FilePick, Segments].includes(children?.type) ? 'div' : 'label', // a label would press the button inside it again
+    named = [Suggest, DateField].includes(children?.type)
   return (
     <Box className={`field${wide ? ' wide' : ''}`}>
       <span>{label}</span>
-      {children}
+      {named ? cloneElement(children, { label }) : children}
       {error ? (
         <small className="err" role="alert">
           {error}
@@ -78,7 +81,7 @@ export function Picker({ label, value, options, onPick, onCreate, placeholder = 
     [q, setQ] = useState(''),
     [at, setAt] = useState(0),
     [busy, setBusy] = useState(false),
-    [place, setPlace] = useState(null)
+    [still, setStill] = useState(false)
   const box = useRef(null),
     btn = useRef(null),
     pop = useRef(null),
@@ -96,49 +99,18 @@ export function Picker({ label, value, options, onPick, onCreate, placeholder = 
     setQ('')
     onClosed?.()
   }
-  const toggle = () => {
+  const toggle = (keyboard) => {
     if (open) return shut()
+    setStill(keyboard) // what the keyboard opens is simply there
     setAt(Math.max(0, options.findIndex((o) => o.id === value)) + (clearable && value ? 1 : 0))
     setOpen(true)
   }
+  const place = usePop({ open, pop, btn, box, shut: () => shut() })
   useLayoutEffect(() => {
     if (!open) return
-    const p = pop.current
-    if (p.showPopover && !p.matches(':popover-open')) p.showPopover()
-    const put = () => {
-      if (innerWidth <= 820) {
-        // the keyboard of a phone covers the bottom of the page: the sheet stands above it
-        const v = window.visualViewport,
-          under = v ? Math.max(0, Math.round(innerHeight - v.height - v.offsetTop)) : 0
-        return setPlace({ sheet: true, style: under > 60 ? { bottom: under, maxHeight: Math.round(v.height - 12) } : undefined })
-      }
-      const r = btn.current.getBoundingClientRect(),
-        below = innerHeight - r.bottom - 14,
-        above = r.top - 14,
-        up = below < 280 && above > below,
-        width = Math.min(Math.max(r.width, 270), innerWidth - 24)
-      setPlace({ width, left: Math.min(Math.max(12, r.right - width), innerWidth - width - 12), maxHeight: Math.min(400, up ? above : below), ...(up ? { bottom: innerHeight - r.top + 6 } : { top: r.bottom + 6 }) })
-    }
-    put()
     // on a touch screen the list comes first; the keyboard opens only when the search is pressed
-    ;((!matchMedia('(pointer: coarse)').matches && p.querySelector('input')) || list.current)?.focus({ preventScroll: true })
-    const out = (e) => {
-      if (!box.current?.contains(e.target)) shut()
-    }
-    const moved = (e) => !p.contains(e.target) && put()
-    document.addEventListener('pointerdown', out)
-    addEventListener('resize', put)
-    addEventListener('scroll', moved, true)
-    window.visualViewport?.addEventListener('resize', put)
-    window.visualViewport?.addEventListener('scroll', put)
-    return () => {
-      document.removeEventListener('pointerdown', out)
-      removeEventListener('resize', put)
-      removeEventListener('scroll', moved, true)
-      window.visualViewport?.removeEventListener('resize', put)
-      window.visualViewport?.removeEventListener('scroll', put)
-    }
-  }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
+    ;((!matchMedia('(pointer: coarse)').matches && pop.current.querySelector('input')) || list.current)?.focus({ preventScroll: true })
+  }, [open])
   useEffect(() => {
     if (open) document.getElementById(`${id}-${at}`)?.scrollIntoView({ block: 'nearest' })
   }, [at, id, open, place])
@@ -192,11 +164,11 @@ export function Picker({ label, value, options, onPick, onCreate, placeholder = 
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-label={`${label}: ${chosen?.name ?? placeholder}`}
-        onClick={toggle}
+        onClick={(e) => toggle(e.detail === 0)}
         onKeyDown={(e) => {
           if (!open && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
             e.preventDefault()
-            toggle()
+            toggle(true)
           }
         }}
       >
@@ -204,13 +176,7 @@ export function Picker({ label, value, options, onPick, onCreate, placeholder = 
         <ChevronDown size={18} aria-hidden />
       </button>
       {open && (
-        <div ref={pop} popover="manual" className={`picker__pop${place?.sheet ? ' picker__pop--sheet' : ''}`} style={place?.sheet ? place.style : (place ?? undefined)}>
-          <div className="picker__head">
-            <b>{label}</b>
-            <button type="button" className="icon" aria-label="סגירה" onClick={close}>
-              <X size={20} />
-            </button>
-          </div>
+        <PopBox refer={pop} place={place} label={label} shut={close} still={still}>
           {search && (
             <div className="picker__search">
               <Search size={17} aria-hidden />
@@ -257,15 +223,20 @@ export function Picker({ label, value, options, onPick, onCreate, placeholder = 
                 </span>
               </div>
             )}
-            {!total && <div className="picker__g">{onCreate ? 'אין תוצאות. הקלידו שם כדי להוסיף.' : 'אין תוצאות'}</div>}
+            {!total && <div className="picker__g">{onCreate ? 'הקלידו שם כדי להוסיף.' : 'אין תוצאות'}</div>}
           </div>
-        </div>
+        </PopBox>
       )}
     </div>
   )
 }
 /* a closed list: [[value, name]] or [{ id, name, group, note }] */
 export const Select = ({ value, onChange, options, ...rest }) => <Picker {...rest} value={value} onPick={onChange} options={options.map((o) => (Array.isArray(o) ? { id: o[0], name: o[1] } : o))} />
+
+/* free text with the names already in use one press away */
+export const Suggest = ({ value, onChange, list, required, ...rest }) => (
+  <Picker {...rest} value={value || null} clearable={!required} onPick={(x) => onChange(x ?? '')} onCreate={async (t) => t} options={[...new Set([value, ...list].filter(Boolean))].map((x) => ({ id: x, name: x }))} />
+)
 
 /* choosing a file: press it, or drop the file on it */
 export function FilePick({ label, accept, file, text = 'בחירת קובץ או גרירה לכאן', onPick }) {

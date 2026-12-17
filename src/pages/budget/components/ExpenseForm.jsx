@@ -8,6 +8,7 @@ import { REMIND_DAYS } from '../lib/notify.js'
 import { addMonths, money, moneyExact } from '../lib/format.js'
 import { changed, newId, stamp, useStore } from '../lib/store.jsx'
 import { AmountInput, Dialog, Field, FilePick, parseAmount, Picker, Segments, Select } from './Ui.jsx'
+import { DateField } from './DateField.jsx'
 
 const MODE_KEY = 'kurkoos-budget-vat'
 const lastMode = () => {
@@ -261,11 +262,11 @@ export function ExpenseForm({ expense: e, projectId, categoryId, supplierId, due
             </div>
             {paid ? (
               <Field label="תאריך התשלום">
-                <input type="date" className="input" value={paidDate ?? ''} onChange={(x) => setPaidDate(x.target.value)} />
+                <DateField value={paidDate ?? ''} onChange={setPaidDate} />
               </Field>
             ) : (
               <Field label="מתי יורד הכסף" error={err('due')}>
-                <input type="date" className="input" value={due} onChange={(x) => setDue(x.target.value)} />
+                <DateField value={due} onChange={setDue} />
               </Field>
             )}
             {!e && !paid && (
@@ -286,7 +287,7 @@ export function ExpenseForm({ expense: e, projectId, categoryId, supplierId, due
             <div className="fold__body stack">
           <div className="grid2">
             <Field label="תאריך החשבונית" error={err('date')}>
-              <input type="date" className="input" value={date} onChange={(x) => setDate(x.target.value)} />
+              <DateField value={date} onChange={setDate} />
             </Field>
             <Field label="מספר חשבונית" hint={twin ? `כבר קיימת חשבונית כזו של הספק, בסך ${money(twin.gross)}` : undefined}>
               <input className="input" value={invoice} placeholder="לא חובה" onChange={(x) => setInvoice(x.target.value)} />

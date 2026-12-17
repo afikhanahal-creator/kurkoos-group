@@ -11,7 +11,10 @@ import { ImportDialog } from './ImportDialog.jsx'
 import { ExpenseAmount, Inline, lineAmount, PlanAmount, useQuick } from './Inline.jsx'
 import { CategoryForm } from './ListForms.jsx'
 import { useAddExpense } from './Shell.jsx'
-import { AmountInput, Dialog, Empty, Field, HealthTag, Money, parseAmount, Picker, Ruler, Select } from './Ui.jsx'
+import { AmountInput, Dialog, Empty, Field, HealthTag, Money, parseAmount, Picker, Ruler, Select, Suggest } from './Ui.jsx'
+import { DateField } from './DateField.jsx'
+
+const UOMS = ['יח׳', 'מ״ר', 'מ״ק', 'מ״א', 'טון', 'ק״ג', 'יום', 'שעה', 'חודש', 'קומפלט']
 
 const newLine = (project_id, category_id, amount) => ({
   id: newId(),
@@ -412,13 +415,8 @@ export function LineForm({ project, line: l, categoryId, unitId, onClose }) {
               <input className="input input--num" inputMode="decimal" value={qty} placeholder="לא חובה" onChange={(e) => setQty(e.target.value)} />
             </Field>
             <Field label="יחידת מידה">
-              <input className="input" list="uoms" value={uom} placeholder="מ״ר, יח׳, טון" onChange={(e) => setUom(e.target.value)} />
+              <Suggest value={uom} placeholder="לא חובה" onChange={setUom} list={UOMS} />
             </Field>
-            <datalist id="uoms">
-              {['יח׳', 'מ״ר', 'מ״ק', 'מ״א', 'טון', 'ק״ג', 'יום', 'שעה', 'חודש', 'קומפלט'].map((x) => (
-                <option key={x} value={x} />
-              ))}
-            </datalist>
             <Field label="מחיר ליחידה">
               <AmountInput value={price} onChange={setPrice} />
             </Field>
@@ -438,7 +436,7 @@ export function LineForm({ project, line: l, categoryId, unitId, onClose }) {
               <Picker label="ספק" value={supplier} options={options.suppliers} onPick={setSupplier} onCreate={create.supplier} clearable placeholder="לא חובה" />
             </div>
             <Field label="תאריך מתוכנן">
-              <input type="date" className="input" value={date} onChange={(e) => setDate(e.target.value)} />
+              <DateField value={date} onChange={setDate} />
             </Field>
             <Field label="הערות" wide>
               <textarea className="input" value={notes} onChange={(e) => setNotes(e.target.value)} />

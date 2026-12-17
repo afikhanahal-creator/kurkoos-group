@@ -285,7 +285,7 @@ const HEALTH = {
   ok: ['בתקציב', Check],
   near: ['קרוב לתקרה', TrendingUp],
   over: ['חריגה', AlertTriangle],
-  unplanned: ['לא בתקציב', AlertTriangle],
+  unplanned: ['עוד לא הוגדר', AlertTriangle],
   idle: ['טרם התחיל', CircleDashed],
 }
 export function HealthTag({ h, p }) {

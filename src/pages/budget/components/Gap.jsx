@@ -10,7 +10,7 @@ import { AmountInput, Dialog, parseAmount, Select } from './Ui.jsx'
 
 /* one colour, one icon and one word for every state, the same on all the budget screens */
 export const STATE = {
-  unplanned: ['care', 'לא בתקציב', TriangleAlert],
+  unplanned: ['care', 'עוד לא הוגדר', TriangleAlert],
   over: ['bad', 'חריגה', TriangleAlert],
   near: ['near', 'קרוב לתקרה', TrendingUp],
   full: ['good', 'נוצל במלואו', Check],
@@ -67,7 +67,9 @@ export function GapPanel({ c, gap, list }) {
     [all, setAll] = useState(false),
     rows = gapRows(c),
     total = sum(rows, gapOf),
-    none = rows.filter((r) => !r.planned)
+    none = rows.filter((r) => !r.planned),
+    settled = none.length === rows.length && rows.every((r) => !r.pending), // everything here already left the bank, only its budget line is missing
+    covered = c.unallocated >= total
   if (!c.allocated) return null
   if (!rows.length)
     return (
@@ -88,17 +90,25 @@ export function GapPanel({ c, gap, list }) {
       </span>
       <div className="gap__say">
         <h2>
-          <b className="num">{money(total)}</b> מחוץ לתקציב
+          <b className="num">{money(total)}</b> {settled ? 'שולמו ועוד לא הוגדרו בתקציב' : 'מחוץ לתקציב'}
         </h2>
         <p>
           {none.length ? `${none.length === 1 ? 'קטגוריה אחת' : `${none.length} קטגוריות`} עם הוצאות ובלי תקציב` : ''}
           {none.length && rows.length > none.length ? ', ועוד ' : ''}
           {rows.length > none.length ? `${rows.length - none.length === 1 ? 'קטגוריה אחת' : `${rows.length - none.length} קטגוריות`} בחריגה` : ''}.{' '}
-          {c.unallocated > 0.5 ? `נשארו ${money(c.unallocated)} שעוד לא חולקו.` : ''}
+          {c.unallocated > 0.5 && !covered ? `נשארו ${money(c.unallocated)} שעוד לא חולקו.` : ''}
         </p>
+        {covered && (
+          <p className="gap__how">
+            <Check size={18} aria-hidden />
+            <span>
+              יש לזה כיסוי: תקציב הפרויקט נשאר <b className="num">{money(c.budget)}</b>. הסכום ייצא מתוך <b className="num">{money(c.unallocated)}</b> שעוד לא חולקו, ויישארו <b className="num">{money(round2(c.unallocated - total))}</b>.
+            </span>
+          </p>
+        )}
       </div>
       <button className="btn btn--main gap__all" onClick={() => gap.cover(rows)}>
-        סגירת הפער
+        {covered ? 'אישור והכנסה לתקציב' : 'סגירת הפער'}
       </button>
       {list && (
         <ul className="gap__rows">
@@ -172,9 +182,9 @@ function CoverGap({ project, c, rows, onClose, onMove }) {
     if (ok) onClose()
   }
   return (
-    <Dialog title={rows.length === 1 ? `הוספת ${rows[0].name} לתקציב` : 'סגירת הפער'} onClose={onClose}>
+    <Dialog title={rows.length === 1 ? `הוספת ${rows[0].name} לתקציב` : 'אישור והכנסה לתקציב'} onClose={onClose}>
       <div className="dialog__body">
-        <p className="muted">כל סכום נכנס לתקציב של הקטגוריה שלו. בחרו מאיפה הוא מגיע.</p>
+        <p className="muted">כל סכום נכנס לתקציב של הקטגוריה שלו. ההוצאות עצמן לא משתנות. אפשר לשנות מאיפה כל סכום מגיע.</p>
         <ul className="cover">
           {rows.map((r) => {
             const p = picks.find((x) => x.id === r.id),
@@ -274,7 +284,7 @@ function CoverGap({ project, c, rows, onClose, onMove }) {
           ביטול
         </button>
         <button className="btn btn--main" disabled={busy || !good.length || !!bad.length || !!short.size} onClick={() => void go()}>
-          {busy ? 'שומר…' : `הוספת ${money(total)} לתקציב`}
+          {busy ? 'שומר…' : `אישור והכנסת ${money(total)} לתקציב`}
         </button>
       </div>
     </Dialog>

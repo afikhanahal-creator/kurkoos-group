@@ -10,7 +10,7 @@ import { backwards, coverSteps, gapOf, gapRows, GROW, partsOf, shortOf, SPARE, s
 import { readXlsx } from '../src/pages/budget/lib/readXlsx.js'
 import { buildStyledXlsx } from '../src/pages/finance/xlsxPro.js'
 import { compare } from '../src/pages/budget/lib/plan.js'
-import { budgetSheets, lineNotes, templateSheets } from '../src/pages/budget/lib/excel.js'
+import { budgetSheets, lineNotes, projectSheets, templateSheets } from '../src/pages/budget/lib/excel.js'
 import { applySync, doubles, planSync, readSuppliers, sameSupplier } from '../src/pages/budget/lib/suppliers.js'
 import { parseDay, sixWeeks } from '../src/pages/budget/lib/day.js'
 import { ANIMS } from '../src/pages/budget/lib/anims.js'
@@ -346,6 +346,24 @@ assert.equal(STAGES.reduce((s, [, w]) => s + w, 0), 100)
   assert.deepEqual(kinds('add'), { ברזל: ['changed', 3002505], גינון: ['new', 400] })
   /* an empty template is a file with nothing to load, and no row in it is a mistake */
   assert.deepEqual(readItems(templateSheets([{ name: 'ברזל', group: 'שלד' }], db.bud_projects[0])[0].rows.map((r) => r.cells.map((x) => x.v)), TODAY), { items: [], lines: [], skipped: [] })
+}
+/* ---------- the workbook of a project: the same sheets for every project, and the figures of the screens ---------- */
+{
+  const db = make({ bud_expenses: [exp(1000, { category_id: 'c' }), exp(500, { category_id: 'b', status: 'pending', due_date: '2027-01-01' })], bud_suppliers: [{ id: 's', name: 'ספק א' }] })
+  db.bud_categories.push({ id: 'c', name: 'מודד', group_name: 'כללי', sort: 5 })
+  const p = db.bud_projects[0],
+    c = look(db),
+    one = projectSheets(db, [p], TODAY),
+    two = projectSheets(db, [p, { ...p, id: 'q', name: 'פרויקט ריק' }], TODAY),
+    names = ['תקציב משוער', 'תקציב מול ביצוע', 'פירוט התקציב', 'הוצאות', 'לפי ספקים', 'תשלומים קרובים'],
+    row = (sheet, word) => sheet.rows.findLast((r) => r.cells[0]?.v === word).cells.map((x) => x?.v)
+  assert.deepEqual([one.map((s) => s.name), two.map((s) => s.name)], [names, names])
+  assert.deepEqual([row(one[0], 'סה״כ חולק לקטגוריות')[1], row(one[0], 'סה״כ חולק לקטגוריות')[4], row(one[0], 'תקציב הפרויקט')[1]], [c.allocated, c.used, c.budget])
+  assert.deepEqual([row(one[1], 'סה״כ')[2], row(one[1], 'סה״כ')[9]], [c.allocated, c.gross])
+  assert.equal(row(one[3], 'סה״כ')[6], c.gross)
+  assert.equal(row(one[4], 'סה״כ')[5], c.gross)
+  assert.equal(row(two[0], 'סה״כ חולק לקטגוריות')[1], c.allocated) // an empty project adds nothing
+  assert.ok((await readXlsx(await new Blob([buildStyledXlsx(two)]).arrayBuffer())).length > 5)
 }
 /* ---------- spending by supplier and by category: one set of rows behind every number ---------- */
 {

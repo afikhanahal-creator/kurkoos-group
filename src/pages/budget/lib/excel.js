@@ -1,209 +1,14 @@
+import { TAG } from '../../finance/xlsxLook.js'
 import { buildStyledXlsx, colName } from '../../finance/xlsxPro.js'
 import { XLSX_MIME } from '../../finance/xlsx.js'
-import { groupBy, isWaiting, lineTotal, projectStats, sum } from './calc.js'
+import { groupBy, lineTotal, sum } from './calc.js'
 import { showDate } from './format.js'
 import { gapOf, gapRows, stateOf } from './gap.js'
 import { parseCsv } from './import.js'
+import { cell, coloursOf, DATE, INK, LINE, NAVY, PCT, projectSheets, RED, SHEKEL, SOFT, table, tagOfName, TONE } from './projectBook.js'
 import { readXlsx } from './readXlsx.js'
 
-const NAVY = '#07293A',
-  SOFT = '#E7EEF1',
-  RED = '#A90B0C'
-const SHEKEL = '[$₪-40D]#,##0;[Red]-[$₪-40D]#,##0',
-  DATE = 'dd/mm/yyyy',
-  PCT = '0%'
-
-/* a value as a cell: number, text, date of a date column, { f: formula, v: its value }, or { href, v } */
-const cell = (v, fmt) => {
-  if (v === null || v === undefined || v === '') return null
-  if (typeof v === 'object') return { fmt, ...v }
-  return { v, fmt, t: typeof v === 'number' ? 'num' : fmt === DATE ? 'date' : 'text' }
-}
-/* a table sheet: right to left, frozen header, filters, and a total that follows the filter */
-function table(name, cols, rows, totals) {
-  const body = rows.map((r) => ({ cells: r.map((v, i) => cell(v, cols[i].f)) }))
-  const head = { height: 24, cells: cols.map((c) => ({ v: c.h, bold: true, color: '#FFFFFF', fill: NAVY, valign: 'center' })) }
-  const value = (v) => (typeof v === 'number' ? v : (v?.v ?? 0))
-  const total = {
-    cells: cols.map((c, i) => ({
-      ...(i === 0
-        ? { v: 'סה״כ' }
-        : totals.includes(i)
-          ? { f: `SUBTOTAL(109,${colName(i)}2:${colName(i)}${rows.length + 1})`, v: rows.reduce((s, r) => s + value(r[i]), 0), fmt: c.f }
-          : {}),
-      bold: true,
-      fill: SOFT,
-    })),
-  }
-  const filter = rows.length ? `A1:${colName(cols.length - 1)}${rows.length + 1}` : ''
-  return { name, cols: cols.map((c) => c.w), freeze: 1, filter, rows: [head, ...body, ...(rows.length && totals.length ? [total] : [])] }
-}
-
-/* the five sheets of the projects file */
-export function projectSheets(db, projects, today) {
-  const cat = new Map(db.bud_categories.map((c) => [c.id, c.name])),
-    sup = new Map(db.bud_suppliers.map((s) => [s.id, s.name])),
-    unit = new Map(db.bud_units.map((u) => [u.id, u]))
-  const all = projects.map((p) => ({ p, s: projectStats(db, p, today) }))
-  const summary = table(
-    'סיכום',
-    [
-      { h: 'פרויקט', w: 26 },
-      { h: 'התקציב נכתב', w: 16 },
-      { h: 'תקציב', w: 18, f: SHEKEL },
-      { h: 'חולק לקטגוריות', w: 18, f: SHEKEL },
-      { h: 'שולם', w: 18, f: SHEKEL },
-      { h: 'ממתין', w: 18, f: SHEKEL },
-      { h: 'נשאר', w: 18, f: SHEKEL },
-      { h: 'ניצול', w: 10, f: PCT },
-      { h: 'בצ״מ', w: 16, f: SHEKEL },
-      { h: 'מע״מ בהוצאות', w: 16, f: SHEKEL },
-      { h: 'הוצאות כולל מע״מ', w: 18, f: SHEKEL },
-    ],
-    all.map(({ p, s }, i) => {
-      const r = i + 2
-      return [
-        p.name,
-        p.budget_vat === 'incl' ? 'כולל מע״מ' : 'לפני מע״מ',
-        s.budget,
-        s.allocated,
-        s.paid,
-        s.pending,
-        { f: `C${r}-E${r}-F${r}`, v: s.left },
-        { f: `IF(C${r}>0,(E${r}+F${r})/C${r},0)`, v: s.usedPct / 100 },
-        s.contingency,
-        s.vat,
-        s.gross,
-      ]
-    }),
-    [2, 3, 4, 5, 6, 8, 9, 10],
-  )
-  const rows = all.flatMap(({ p, s }) => s.rows.map((r) => ({ p, r })))
-  const budget = table(
-    'תקציב מול ביצוע',
-    [
-      { h: 'פרויקט', w: 24 },
-      { h: 'קבוצה', w: 26 },
-      { h: 'קטגוריה', w: 30 },
-      { h: 'תקציב', w: 18, f: SHEKEL },
-      { h: 'שולם', w: 18, f: SHEKEL },
-      { h: 'ממתין', w: 18, f: SHEKEL },
-      { h: 'נשאר', w: 18, f: SHEKEL },
-      { h: 'ניצול', w: 10, f: PCT },
-      { h: 'מע״מ בהוצאות', w: 16, f: SHEKEL },
-      { h: 'הוצאות כולל מע״מ', w: 18, f: SHEKEL },
-    ],
-    rows.map(({ p, r }, i) => {
-      const n = i + 2
-      return [
-        p.name,
-        r.group,
-        r.name,
-        r.planned,
-        r.paid,
-        r.pending,
-        { f: `D${n}-E${n}-F${n}`, v: r.left },
-        { f: `IF(D${n}>0,(E${n}+F${n})/D${n},0)`, v: r.pct / 100 },
-        r.vat,
-        r.gross,
-      ]
-    }),
-    [3, 4, 5, 6, 8, 9],
-  )
-  rows.forEach(({ r }, i) => {
-    if (r.health === 'over' || r.health === 'unplanned') Object.assign(budget.rows[i + 1].cells[2], { bold: true, color: RED })
-  })
-  const lines = table(
-    'הוצאות מתוכננות',
-    [
-      { h: 'פרויקט', w: 24 },
-      { h: 'קטגוריה', w: 30 },
-      { h: 'תיאור', w: 26 },
-      { h: 'יחידה', w: 20 },
-      { h: 'סכום ליחידה', w: 18, f: SHEKEL },
-      { h: 'כמות', w: 8 },
-      { h: 'סה״כ', w: 18, f: SHEKEL },
-      { h: 'ספק', w: 24 },
-      { h: 'תאריך מתוכנן', w: 14, f: DATE },
-      { h: 'הערות', w: 40 },
-    ],
-    all
-      .flatMap(({ p, s }) => s.lines.map((l) => ({ p, l })))
-      .map(({ p, l }, i) => {
-        const u = unit.get(l.unit_id ?? '')
-        return [
-          p.name,
-          cat.get(l.category_id) ?? '',
-          l.title ?? '',
-          u?.name ?? 'כל הפרויקט',
-          l.amount,
-          u?.quantity ?? 1,
-          { f: `E${i + 2}*F${i + 2}`, v: lineTotal(l, unit) },
-          sup.get(l.supplier_id ?? '') ?? '',
-          l.planned_date,
-          l.notes,
-        ]
-      }),
-    [6],
-  )
-  const expenses = all.flatMap(({ p, s }) => [...s.expenses].sort((a, b) => (a.date < b.date ? -1 : 1)).map((e) => ({ p, e })))
-  const spent = table(
-    'הוצאות',
-    [
-      { h: 'פרויקט', w: 24 },
-      { h: 'תאריך', w: 13, f: DATE },
-      { h: 'קטגוריה', w: 28 },
-      { h: 'ספק', w: 24 },
-      { h: 'יחידה', w: 18 },
-      { h: 'לפני מע״מ', w: 17, f: SHEKEL },
-      { h: 'מע״מ', w: 15, f: SHEKEL },
-      { h: 'סה״כ', w: 17, f: SHEKEL },
-      { h: 'מצב', w: 14 },
-      { h: 'מספר חשבונית', w: 16 },
-      { h: 'אמצעי תשלום', w: 15 },
-      { h: 'מועד תשלום', w: 13, f: DATE },
-      { h: 'שולם בתאריך', w: 13, f: DATE },
-      { h: 'הערות', w: 40 },
-      { h: 'מסמך', w: 14 },
-    ],
-    expenses.map(({ p, e }, i) => [
-      p.name,
-      e.date,
-      cat.get(e.category_id) ?? '',
-      sup.get(e.supplier_id ?? '') ?? '',
-      unit.get(e.unit_id ?? '')?.name ?? '',
-      e.net,
-      e.vat,
-      { f: `F${i + 2}+G${i + 2}`, v: e.gross },
-      e.status === 'paid' ? 'שולם' : isWaiting(e) ? 'ממתין לאישור' : 'לתשלום',
-      e.invoice_no ?? '',
-      e.pay_method ?? '',
-      e.due_date,
-      e.paid_date,
-      e.notes,
-      /^https?:\/\//i.test(e.doc_url) ? { v: 'פתיחה', href: e.doc_url, color: '#105572', underline: true } : e.doc_path ? 'מצורף במערכת' : '',
-    ]),
-    [5, 6, 7],
-  )
-  const next = expenses.filter(({ e }) => e.status === 'pending' && !isWaiting(e)).sort((a, b) => ((a.e.due_date ?? '9') < (b.e.due_date ?? '9') ? -1 : 1))
-  const waiting = table(
-    'תשלומים ממתינים',
-    [
-      { h: 'פרויקט', w: 24 },
-      { h: 'מועד תשלום', w: 14, f: DATE },
-      { h: 'ספק', w: 24 },
-      { h: 'קטגוריה', w: 28 },
-      { h: 'לפני מע״מ', w: 17, f: SHEKEL },
-      { h: 'מע״מ', w: 15, f: SHEKEL },
-      { h: 'לתשלום, כולל מע״מ', w: 20, f: SHEKEL },
-      { h: 'הערות', w: 40 },
-    ],
-    next.map(({ p, e }) => [p.name, e.due_date, sup.get(e.supplier_id ?? '') ?? '', cat.get(e.category_id) ?? '', e.net, e.vat, e.gross, e.notes]),
-    [4, 5, 6],
-  )
-  return [summary, budget, lines, spent, waiting]
-}
-
+export { projectSheets }
 export function saveFile(body, name, type) {
   const url = URL.createObjectURL(new Blob([body], { type })),
     a = document.createElement('a')
@@ -225,7 +30,10 @@ export async function downloadReport(title, report) {
     let name = t.title.replace(/[\\/?*[\]:]/g, ' ').slice(0, 28)
     if (seen.has(name)) name = `${name.slice(0, 25)} ${i + 1}`
     seen.add(name)
-    return table(name, t.cols.map((c) => ({ ...c, f: F[c.f] })), t.rows, t.total)
+    const at = t.cols.findIndex((c) => c.h === 'קבוצה'),
+      groups = coloursOf(at < 0 ? [] : t.rows.map((r) => r[at])),
+      look = (h) => (h === 'ספק' ? { tag: tagOfName } : h === 'קבוצה' ? { tag: (v) => groups.get(v) ?? TAG.grey } : h === 'קטגוריה' || h === 'סה״כ' ? { bold: true } : {})
+    return table(name, t.cols.map((c) => ({ ...c, f: F[c.f], ...look(c.h) })), t.rows, t.total, { title: t.title, note: title, tab: ['#07293A', '#105572', '#2F9E6B', '#EE9A3A', '#5B4B8A'][i % 5] })
   })
   save(sheets, `${title}.xlsx`)
 }
@@ -233,9 +41,6 @@ export async function downloadSupplierTemplate() {
   save([table('ספקים', [['שם ספק', 34], ['ח.פ', 16], ['טלפון', 18], ['מייל', 30], ['תחום', 20], ['הערות', 40]].map(([h, w]) => ({ h, w })), [], [])], 'תבנית רשימת ספקים.xlsx')
 }
 /* ---------- the budget of one project, for people: it opens on the budget itself, and that sheet can be loaded back ---------- */
-const INK = '#4C5563',
-  LINE = '#D5DDE3',
-  TONE = { unplanned: ['#FFF0D6', '#8A4A00', 'לא בתקציב'], over: ['#F7E5E5', RED, 'חריגה'], near: ['#FFF8E6', '#7A5200', 'קרוב לתקרה'], full: ['#E2F4EA', '#14603C', 'נוצל במלואו'], ok: ['#E2F4EA', '#14603C', 'בתקציב'], idle: ['#EEF2F5', INK, 'טרם התחיל'] }
 const heads = (cols) => ({ height: 26, cells: cols.map((c) => ({ v: c.h, bold: true, color: '#FFFFFF', fill: NAVY, valign: 'center', wrap: true })) })
 const top = (title, notes, width) => ({
   rows: [{ height: 34, cells: [{ v: title, bold: true, size: 18, color: NAVY, valign: 'center' }] }, ...notes.map((v) => ({ cells: [{ v, color: INK }] })), { cells: [] }],
@@ -255,10 +60,11 @@ const PLAN = [
 ]
 const HOW = 'אפשר למלא ולערוך כאן, ואז לטעון את הקובץ בעמוד התקציב. שורה לכל הוצאה, ואפשר כמה שורות לאותה קטגוריה. אם יש כמות ומחיר, אפשר להשאיר את הסכום ריק.'
 const planSheet = (title, notes, rows, foot = []) => {
+  const colour = coloursOf(rows.map((r) => r[0]))
   const t = top(title, notes, PLAN.length),
     first = t.rows.length + 2, // the row under the headers, counted from 1
     last = first + rows.length - 1
-  const body = rows.map((r) => ({ cells: r.map((v, i) => ({ ...cell(v, PLAN[i].f), border: LINE, ...(i === 0 ? { color: INK } : i === 1 ? { bold: true } : {}) })) }))
+  const body = rows.map((r) => ({ cells: r.map((v, i) => ({ ...cell(v, PLAN[i].f), border: LINE, ...(i === 0 && r[0] ? { fill: colour.get(r[0])[0], color: colour.get(r[0])[1], bold: true } : i === 1 || i === 6 ? { bold: true } : i === 7 && r[7] ? { fill: tagOfName(r[7])[0], color: tagOfName(r[7])[1], bold: true } : {}) })) }))
   const line = (name, v, bold) => ({ cells: PLAN.map((c, i) => ({ ...(i === 0 ? { v: name } : i === 6 ? cell(v, SHEKEL) : {}), bold, fill: bold ? SOFT : undefined })) })
   return {
     name: 'תקציב', cols: PLAN.map((c) => c.w), freeze: first - 1, merges: t.merges, tab: '#105572',
@@ -289,8 +95,9 @@ export function budgetSheets(db, p, c, today) {
       planned = n('planned')
     return { cells: COLS.map((x, i) => ({ ...(i === 0 ? { v: name } : x.k ? { v: n(x.k), t: 'num', fmt: SHEKEL } : x.h === 'ניצול' && planned > 0 ? { v: (n('paid') + n('pending')) / planned, t: 'num', fmt: PCT } : {}), bold: true, fill: SOFT, ...look })) }
   }
+  const colour = coloursOf(c.rows.map((r) => r.group))
   for (const [name, rows] of groupBy(c.rows, (r) => r.group)) {
-    out.push(totals(name, rows))
+    out.push(totals(name, rows, { fill: colour.get(name)[0], color: colour.get(name)[1] }))
     for (const r of rows) {
       const [fill, color, word] = TONE[stateOf(r)]
       out.push({
@@ -321,7 +128,7 @@ export function budgetSheets(db, p, c, today) {
   return sheets
 }
 export async function downloadBudget(db, p, c, today) {
-  save(budgetSheets(db, p, c, today), `תקציב ${p.name} ${today}.xlsx`)
+  save(budgetSheets(db, p, c, today), `תקציב לעריכה ${p.name} ${today}.xlsx`)
 }
 /* every category, ready to be filled */
 export const templateSheets = (categories, p) => [planSheet(`תקציב ${p.name}`, [`${vatWords(p)}. מלאו סכומים רק איפה שצריך.`, HOW], categories.map((x) => [x.group, x.name, ...Array(8).fill(null)]))]

@@ -1,4 +1,5 @@
 import { supabase } from '../../../lib/supabase.js'
+import { directory } from './contacts.js'
 import { emptyDB, TABLES } from './types.js'
 
 export class DataError extends Error {
@@ -139,19 +140,22 @@ export async function financeDocs() {
     if (page.length < 1000) return all
   }
 }
-export async function financeSuppliers() {
+const every = async (ask) => {
   const all = []
   for (let from = 0; ; from += 1000) {
-    const page = ok(
-      await supabase
-        .from('fin_suppliers')
-        .select('id,name,vat_id,vat_number,phone,email')
-        .or('status.is.null,status.neq.archived')
-        .order('name')
-        .order('id')
-        .range(from, from + 999),
-    )
+    const page = ok(await ask().order('id').range(from, from + 999))
     all.push(...page)
     if (page.length < 1000) return all
   }
+}
+/* every supplier of the finance system with the best way to reach it: its card, and then the phone and mail printed on its approved invoices */
+export async function financeContacts() {
+  const [suppliers, docs, companies] = await Promise.all([
+    every(() => supabase.from('fin_suppliers').select('id,name,vat_id,vat_number,phone,email,address,website,contact_person').or('status.is.null,status.neq.archived')),
+    every(() => supabase.from('fin_documents').select('id,supplier_id,supplier_name,supplier_vat_id,date:issue_date,mail:supplier_email,phone:extraction->>supplier_phone').in('status', ['approved', 'sent'])).catch(() => []),
+    every(() => supabase.from('fin_businesses').select('id,name,vat_id,phone,email')).catch(() => []),
+  ])
+  const dir = directory(suppliers, docs, companies)
+  dir.list.sort((a, b) => String(a.name).localeCompare(String(b.name), 'he'))
+  return dir
 }

@@ -9,6 +9,7 @@ import { useAlerts } from './Alerts.jsx'
 import { pct } from '../lib/format.js'
 import { StoreProvider, useStore } from '../lib/store.jsx'
 import { ExpenseForm } from './ExpenseForm.jsx'
+import { Books } from './Books.jsx'
 import { Towers } from './Brand.jsx'
 import { Dialog } from './Ui.jsx'
 
@@ -35,7 +36,9 @@ export function Shell({ children }) {
   return (
     <Gate>
       <StoreProvider>
-        <Frame>{children}</Frame>
+        <Books>
+          <Frame>{children}</Frame>
+        </Books>
       </StoreProvider>
     </Gate>
   )

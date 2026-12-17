@@ -11,6 +11,19 @@ import { MergeExpenses, MoveExpenses, PartialPayment, useMany, useUnmerge } from
 import { DocButton, ExpenseForm, useOptions } from './ExpenseForm.jsx'
 import { DueDate, ExpenseAmount, Inline, useQuick, withDate } from './Inline.jsx'
 import { Empty, Select } from './Ui.jsx'
+const ORDERS = [
+  ['-date', 'מהחדש לישן'],
+  ['date', 'מהישן לחדש'],
+  ['-gross', 'סכום, גבוה לנמוך'],
+  ['gross', 'סכום, נמוך לגבוה'],
+  ['supplier', 'ספקים, א׳ עד ת׳'],
+  ['-supplier', 'ספקים, ת׳ עד א׳'],
+  ['category', 'קטגוריות, א׳ עד ת׳'],
+  ['-category', 'קטגוריות, ת׳ עד א׳'],
+  ['due', 'מועד תשלום, מהקרוב'],
+  ['-due', 'מועד תשלום, מהרחוק'],
+]
+
 export function StatusButton({ e }) {
   const { today } = useStore(),
     quick = useQuick(),
@@ -78,7 +91,7 @@ export function ExpenseTable({ project, expenses, onAdd }) {
   const units = db.bud_units.filter((u) => u.project_id === project.id)
   const shown = useMemo(() => {
     const t = q.trim()
-    const key = (e) => (sort === 'date' ? e.date : sort === 'due' ? (e.due_date ?? '') : sort === 'gross' ? e.gross : (names.c.get(e.category_id) ?? ''))
+    const key = (e) => (sort === 'date' ? e.date : sort === 'due' ? (e.due_date ?? '') : sort === 'gross' ? e.gross : sort === 'supplier' ? (names.s.get(e.supplier_id ?? '') ?? '') : (names.c.get(e.category_id) ?? ''))
     return expenses
       .filter(
         (e) =>
@@ -104,7 +117,8 @@ export function ExpenseTable({ project, expenses, onAdd }) {
       .sort((a, b) => {
         const x = key(a),
           y = key(b)
-        return ((x < y ? -1 : x > y ? 1 : 0) || (a.created_at < b.created_at ? -1 : 1)) * (up ? 1 : -1)
+        if (!x !== !y) return !x - !y // without a supplier or a date: at the end, whatever the direction
+        return ((typeof x === 'string' && sort !== 'date' && sort !== 'due' ? x.localeCompare(y, 'he') : x < y ? -1 : x > y ? 1 : 0) || (a.created_at < b.created_at ? -1 : 1)) * (up ? 1 : -1)
       })
   }, [expenses, q, status, cat, month, sup, unit, sort, up, names, today, parts])
   const chosen = shown.filter((e) => picked.has(e.id)),
@@ -208,7 +222,7 @@ export function ExpenseTable({ project, expenses, onAdd }) {
           if (sort === k) setUp(!up)
           else {
             setSort(k)
-            setUp(k === 'category')
+            setUp(k === 'category' || k === 'supplier')
           }
         }}
       >
@@ -228,6 +242,16 @@ export function ExpenseTable({ project, expenses, onAdd }) {
         {units.length > 0 && (
           <Select className="picker--fit" label="יחידה" value={unit} onChange={setUnit} options={[{ id: '', name: 'כל היחידות' }, ...units.map((u) => ({ id: u.id, name: u.name }))]} />
         )}
+        <Select
+          className="picker--fit"
+          label="מיון"
+          value={`${up ? '' : '-'}${sort}`}
+          onChange={(v) => {
+            setUp(v[0] !== '-')
+            setSort(v.replace('-', ''))
+          }}
+          options={ORDERS}
+        />
       </div>
       {expenses.length > 0 && <p className="tiphint">לחיצה על כל ערך פותחת אותו לעריכה. סמנו כמה שורות כדי למזג אותן, לשייך לקטגוריה אחרת או לסמן ששולמו.</p>}
       {!expenses.length ? (
@@ -268,7 +292,7 @@ export function ExpenseTable({ project, expenses, onAdd }) {
                 </th>
                 {th('date', 'תאריך')}
                 {th('category', 'על מה')}
-                <th>ספק</th>
+                {th('supplier', 'ספק')}
                 <th className="n">לפני מע״מ</th>
                 <th className="n">מע״מ</th>
                 {th('gross', 'סה״כ', 'n')}

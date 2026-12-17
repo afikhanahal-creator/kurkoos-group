@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronLeft, Download, FileSpreadsheet, ListChecks, Lock, Pencil, Plus, Scale, Shuffle, Trash2, Upload } from 'lucide-react'
+import { ArrowDownWideNarrow, ChevronDown, ChevronLeft, Download, FileSpreadsheet, ListChecks, Lock, Pencil, Plus, Scale, Shuffle, Trash2, Upload } from 'lucide-react'
 import { useSearchParams } from 'react-router-dom'
 import { Fragment, useMemo, useState } from 'react'
 import { insert, patch, remove } from '../lib/backend.js'
@@ -17,6 +17,7 @@ import { DateField } from './DateField.jsx'
 import { GapPanel, StateTag, useGap } from './Gap.jsx'
 import { downloadBudget, downloadTemplate } from '../lib/excel.js'
 import { gapRows, partsOf, stateOf } from '../lib/gap.js'
+import { sortRows } from '../lib/spend.js'
 
 const UOMS = ['יח׳', 'מ״ר', 'מ״ק', 'מ״א', 'טון', 'ק״ג', 'יום', 'שעה', 'חודש', 'קומפלט']
 
@@ -26,6 +27,19 @@ const FILTERS = [
   ['near', 'קרוב לתקרה', ['near']],
   ['ok', 'בתקציב', ['ok', 'full']],
   ['idle', 'טרם התחיל', ['idle']],
+]
+
+const ORDERS = [
+  ['', 'לפי קבוצות'],
+  ['name', 'א׳ עד ת׳'],
+  ['-name', 'ת׳ עד א׳'],
+  ['-planned', 'תקציב, גבוה לנמוך'],
+  ['planned', 'תקציב, נמוך לגבוה'],
+  ['-used', 'הוצאות, גבוה לנמוך'],
+  ['used', 'הוצאות, נמוך לגבוה'],
+  ['-pct', 'ניצול, גבוה לנמוך'],
+  ['left', 'נשאר הכי מעט'],
+  ['-left', 'נשאר הכי הרבה'],
 ]
 
 const newLine = (project_id, category_id, amount) => ({
@@ -64,6 +78,7 @@ export function BudgetTab({ project, stats: s }) {
   ]
   const [q, setQ] = useState(''),
     [only, setOnly] = useState('all'),
+    [sort, setSort] = useState(''),
     [open, setOpen] = useState(new Set())
   const [category, setCategory] = useState(null),
     [line, setLine] = useState(null)
@@ -79,7 +94,9 @@ export function BudgetTab({ project, stats: s }) {
   const fits = (r) =>
     (!q.trim() || r.name.includes(q.trim()) || r.group.includes(q.trim())) &&
     (only === 'all' || FILTERS.find(([id]) => id === only)[2].includes(stateOf(r)))
-  const groups = [...groupBy(s.rows.filter((r) => r.planned || r.registered || r.lines.length || r.expenses.length), (r) => r.group)].map(([name, rows]) => ({ name, rows })).map((g) => ({ ...g, rows: g.rows.filter(fits) })).filter((g) => g.rows.length)
+  const kept = s.rows.filter((r) => (r.planned || r.registered || r.lines.length || r.expenses.length) && fits(r))
+  /* by group, or one list in the order that was chosen */
+  const groups = sort ? (kept.length ? [{ name: '', rows: sortRows(kept, sort) }] : []) : [...groupBy(kept, (r) => r.group)].map(([name, rows]) => ({ name, rows }))
   const toggle = (id) =>
     setOpen((o) => {
       const n = new Set(o)
@@ -171,6 +188,10 @@ export function BudgetTab({ project, stats: s }) {
         <div className="sheet__head filters">
           <input type="search" className="input" placeholder="חיפוש קטגוריה" aria-label="חיפוש קטגוריה" value={q} onChange={(e) => setQ(e.target.value)} />
           <Select className="picker--fit" label="סינון" value={only} onChange={setOnly} options={FILTERS.map(([id, name, states]) => ({ id, name, note: String(states ? s.rows.filter((r) => states.includes(stateOf(r))).length : s.rows.length) }))} />
+          <span className="sortby">
+            <ArrowDownWideNarrow size={18} aria-hidden />
+            <Select className="picker--fit" label="מיון" value={sort} onChange={setSort} options={ORDERS} />
+          </span>
         </div>
         {!s.rows.length ? (
           <Empty title="בואו נבנה את התקציב">
@@ -220,7 +241,7 @@ export function BudgetTab({ project, stats: s }) {
               <tbody>
                 {groups.map((g) => (
                   <Fragment key={g.name}>
-                    <tr className="group">
+                    {g.name && <tr className="group">
                       <td className="full" colSpan={10}>
                         <div className="row row--between">
                           <span>{g.name}</span>
@@ -229,7 +250,7 @@ export function BudgetTab({ project, stats: s }) {
                           </span>
                         </div>
                       </td>
-                    </tr>
+                    </tr>}
                     {g.rows.map((r) => {
                       const is = open.has(r.id)
                       return (

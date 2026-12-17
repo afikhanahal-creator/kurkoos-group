@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
-import { explain, financeSuppliers, insert, patch, remove } from '../lib/backend.js'
+import { explain, financeContacts, insert, patch, remove } from '../lib/backend.js'
 import { downloadSupplierTemplate, fileRows } from '../lib/excel.js'
 import { remember, remembered } from '../lib/remember.js'
 import { applySync, planSync, readSuppliers } from '../lib/suppliers.js'
 import { newId, stamp, useStore } from '../lib/store.jsx'
+import { useBooks } from './Books.jsx'
 import { Dialog, FilePick, Segments, Select } from './Ui.jsx'
 
 /* "ייבוא ספקים", from the finance system or from a file of the accounting program: every run adds only who is missing here.
@@ -16,13 +17,14 @@ export function SupplierSync({ onClose }) {
     [problems, setProblems] = useState({}),
     [off, setOff] = useState(remembered),
     [answer, setAnswer] = useState({}),
-    [busy, setBusy] = useState(false)
+    [busy, setBusy] = useState(false),
+    books = useBooks()
   const isFile = source === 'file',
     list = lists[source],
     problem = problems[source]
   const plan = useMemo(() => list && { ...planSync(list, db.bud_suppliers, { skip: remembered(), file: isFile }), total: list.length }, [list, db.bud_suppliers, isFile])
   useEffect(() => {
-    financeSuppliers().then((l) => setLists((o) => ({ ...o, finance: l })), (e) => setProblems((o) => ({ ...o, finance: explain(e) })))
+    financeContacts().then(({ list: l }) => setLists((o) => ({ ...o, finance: l })), (e) => setProblems((o) => ({ ...o, finance: explain(e) })))
   }, [])
   const fresh0 = (o) => Object.fromEntries(Object.entries(o).filter(([k]) => !k.startsWith('file:'))) // the rows of the last file have the same ids
   const read = async (f) => {
@@ -74,7 +76,10 @@ export function SupplierSync({ onClose }) {
     }
   }
   const none = !!plan && plan.fresh.every((f) => off.has(f.id))
-  const details = (f) => [f.vat_id && `ח״פ ${f.vat_id}`, f.phone].filter(Boolean).join(', ')
+  const details = (f) => {
+    const known = f.phone || !isFile ? null : books?.of({ ...f, fin_supplier_id: null })
+    return [f.vat_id && `ח״פ ${f.vat_id}`, f.phone || (known?.phone && `${known.phone} (מהנהלת החשבונות)`) || 'בלי טלפון'].filter(Boolean).join(', ')
+  }
   return (
     <Dialog title="ייבוא ספקים" wide onClose={onClose}>
       <div className="dialog__body">

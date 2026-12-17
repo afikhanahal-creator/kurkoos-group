@@ -1,12 +1,15 @@
-import { Mail, Pencil, Phone, Plus } from 'lucide-react'
+import { Mail, Pencil, Plus } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { ExpenseForm } from '../components/ExpenseForm.jsx'
 import { StatusButton } from '../components/ExpenseTable.jsx'
+import { PhoneCheck, Reach, useBooks } from '../components/Books.jsx'
+import { useQuick } from '../components/Inline.jsx'
 import { SupplierForm } from '../components/ListForms.jsx'
 import { useAddExpense } from '../components/Shell.jsx'
 import { Empty, Money } from '../components/Ui.jsx'
 import { groupBy, isLive, isOpen, isWaiting, lineTotal, sum } from '../lib/calc.js'
+import { phonesOf } from '../lib/contacts.js'
 import { money, showDate } from '../lib/format.js'
 import { moneyDate } from '../lib/insight.js'
 import { Link } from '../lib/nav.jsx'
@@ -16,6 +19,8 @@ export default function Supplier() {
   const { id } = useParams(),
     { db } = useStore(),
     addExpense = useAddExpense(),
+    quick = useQuick(),
+    books = useBooks(),
     s = db.bud_suppliers.find((x) => x.id === id),
     [form, setForm] = useState(false),
     [editing, setEditing] = useState(null),
@@ -29,6 +34,8 @@ export default function Supplier() {
         </Link>
       </Empty>
     )
+  const book = books?.of(s),
+    site = /^[\w.-]+\.[a-z]{2,}(\/\S*)?$/i.test((book?.website ?? '').replace(/^https?:\/\//i, '')) ? book.website.replace(/^https?:\/\//i, '').replace(/\/$/, '').toLowerCase() : ''
   const gross = (e) => e.gross,
     projects = new Map(db.bud_projects.map((p) => [p.id, p])),
     cats = new Map(db.bud_categories.map((c) => [c.id, c.name])),
@@ -56,17 +63,58 @@ export default function Supplier() {
           <p className="row muted">
             {s.trade && <span className="tag">{s.trade}</span>}
             {s.vat_id && <span>ח״פ {s.vat_id}</span>}
-            {s.phone && (
-              <a href={`tel:${s.phone}`} dir="ltr">
-                <Phone size={15} aria-hidden /> {s.phone}
-              </a>
-            )}
+            {phonesOf(s.phone).map((p) => (
+              <span key={p} className="reachline">
+                <span dir="ltr">{p}</span>
+                <Reach name={s.name} phone={p} />
+              </span>
+            ))}
+            <PhoneCheck s={s} onUse={(phone) => void quick('bud_suppliers', s, { phone }, 'הטלפון עודכן')} />
             {s.email && (
               <a href={`mailto:${s.email}`} dir="ltr">
                 <Mail size={15} aria-hidden /> {s.email}
               </a>
             )}
           </p>
+          {book && (book.more?.length > 0 || book.address || book.website || book.contact_person) && (
+            <dl className="known__more">
+              {book.contact_person && (
+                <div>
+                  <dt>איש קשר</dt>
+                  <dd>{book.contact_person}</dd>
+                </div>
+              )}
+              {book.more?.length > 0 && (
+                <div>
+                  <dt>עוד מספרים מהחשבוניות</dt>
+                  <dd>
+                    {book.more.map((p) => (
+                      <span key={p} className="reachline">
+                        <span dir="ltr">{p}</span>
+                        <Reach name={s.name} phone={p} />
+                      </span>
+                    ))}
+                  </dd>
+                </div>
+              )}
+              {book.address && (
+                <div>
+                  <dt>כתובת</dt>
+                  <dd>{book.address}</dd>
+                </div>
+              )}
+              {site && (
+                <div>
+                  <dt>אתר</dt>
+                  <dd>
+                    <a href={`https://${site}`} target="_blank" rel="noopener noreferrer" dir="ltr">
+                      {site}
+                    </a>
+                  </dd>
+                </div>
+              )}
+            </dl>
+          )}
           {s.notes && <p className="muted">{s.notes}</p>}
         </div>
         <div className="row">

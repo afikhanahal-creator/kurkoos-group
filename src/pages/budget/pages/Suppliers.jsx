@@ -1,5 +1,5 @@
-import { Merge, Pencil, Phone, Plus, RefreshCw, Trash2 } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { Merge, Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react'
+import { useMemo, useState } from 'react'
 import { useOptions } from '../components/ExpenseForm.jsx'
 import { Inline, useQuick } from '../components/Inline.jsx'
 import { SupplierForm } from '../components/ListForms.jsx'
@@ -7,9 +7,10 @@ import { MergeDialog } from '../components/MergeDialog.jsx'
 import { Empty } from '../components/Ui.jsx'
 import { Link } from '../lib/nav.jsx'
 import { SupplierSync } from '../components/SupplierSync.jsx'
-import { financeSuppliers } from '../lib/backend.js'
-import { isLive, isOpen, sum } from '../lib/calc.js'
-import { money } from '../lib/format.js'
+import { PhoneCheck, Reach, useBooks } from '../components/Books.jsx'
+import { SortHead, SpendCharts, SpendExcel, SpendFilters, SpendHero, Used, useSpend } from '../components/Spend.jsx'
+import { groupBy, isLive } from '../lib/calc.js'
+import { money, showDate } from '../lib/format.js'
 import { remember, remembered } from '../lib/remember.js'
 import { useStore } from '../lib/store.jsx'
 import { doubles, pairKey, planSync, supplierKey } from '../lib/suppliers.js'
@@ -18,17 +19,15 @@ export default function Suppliers() {
   const { db, del, confirm, toast } = useStore(),
     quick = useQuick(),
     options = useOptions(),
-    [q, setQ] = useState(''),
+    x = useSpend('supplier'),
+    books = useBooks()?.dir.list,
     [form, setForm] = useState(null),
     [merging, setMerging] = useState(null),
     [syncing, setSyncing] = useState(false),
-    [books, setBooks] = useState([]),
     [answers, setAnswers] = useState(remembered)
   /* who was added to the finance system since the last import. Without access to it there is simply nothing to say */
-  useEffect(() => {
-    financeSuppliers().then(setBooks, () => {})
-  }, [])
   const waiting = useMemo(() => {
+    if (!books) return 0
     const p = planSync(books, db.bud_suppliers, { skip: answers })
     return p.fresh.filter((f) => !answers.has(f.id)).length + p.ask.length
   }, [books, db.bud_suppliers, answers])
@@ -42,30 +41,14 @@ export default function Suppliers() {
     if (twin) toast(`הספק ״${twin.name}״ כבר ברשימה. אפשר לאחד ביניהם.`, { bad: true })
     else void quick('bud_suppliers', s, { name }, 'השם עודכן')
   }
-  const rows = useMemo(
-    () =>
-      db.bud_suppliers
-        .map((s) => {
-          const es = db.bud_expenses.filter((e) => e.supplier_id === s.id && isLive(e))
-          return {
-            s,
-            count: es.length,
-            lines: db.bud_lines.filter((l) => l.supplier_id === s.id).length,
-            net: sum(es, (e) => e.net),
-            vat: sum(es, (e) => e.vat),
-            gross: sum(es, (e) => e.gross),
-            pending: sum(
-              es.filter(isOpen),
-              (e) => e.gross,
-            ),
-          }
-        })
-        .sort((a, b) => b.net - a.net || a.s.name.localeCompare(b.s.name, 'he')),
-    [db],
-  )
-  const uses = (s) => rows.filter((r) => r.s.id === s.id).reduce((n, r) => n + r.count + r.lines, 0)
-  const t = q.trim(),
-    shown = rows.filter(({ s }) => !t || [s.name, s.phone, s.vat_id, s.notes, s.trade].some((x) => x?.includes(t)))
+  const uses = useMemo(() => {
+    const n = groupBy([...db.bud_expenses.filter(isLive), ...db.bud_lines], (r) => r.supplier_id)
+    return (s) => n.get(s.id)?.length ?? 0
+  }, [db])
+  const rows = x.board.rows,
+    planned = rows.some((r) => r.planned > 0),
+    total = db.bud_suppliers.length,
+    silent = useMemo(() => db.bud_suppliers.filter((s) => !s.phone).length, [db.bud_suppliers])
   const erase = async (s, n) => {
     if (!n || (await confirm({ title: `מחיקת ${s.name}`, body: `הספק מופיע ב-${n} רשומות. הן יישארו, בלי שם ספק.`, action: 'מחיקה' })))
       if ((await del('bud_suppliers', [s.id], 'הספק נמחק')) && s.fin_supplier_id) note([s.fin_supplier_id]) // it stays in the finance system, and is not offered again
@@ -75,7 +58,17 @@ export default function Suppliers() {
       <header className="head">
         <div>
           <h1>ספקים</h1>
-          <p className="muted">{rows.length} ספקים. הסכומים מכל הפרויקטים. לחיצה על שם, טלפון או הערה פותחת עריכה.</p>
+          <p className="muted">
+            {total} ספקים, ל-{total - silent} יש טלפון.
+            {silent > 0 && x.f.show !== 'nophone' && (
+              <>
+                {' '}
+                <button type="button" className="asklink" onClick={() => x.set({ show: 'nophone' })}>
+                  {silent === 1 ? 'ספק אחד בלי טלפון' : `${silent} בלי טלפון`}
+                </button>
+              </>
+            )}
+          </p>
         </div>
         <div className="row">
           <button className="btn" onClick={() => setSyncing(true)}>
@@ -119,34 +112,79 @@ export default function Suppliers() {
           </ul>
         </details>
       )}
-      <section className="sheet">
-        <div className="sheet__head filters">
-          <input type="search" className="input" aria-label="חיפוש ספק" placeholder="חיפוש ספק" value={q} onChange={(e) => setQ(e.target.value)} />
+      {total > 0 && (
+        <div className="spend">
+          <SpendHero x={x} />
+          <SpendFilters x={x} placeholder="שם, טלפון, ח״פ או תחום" />
+          <SpendCharts x={x} />
         </div>
-        {!shown.length ? (
-          <Empty title={rows.length ? 'לא נמצא ספק כזה' : 'עוד אין ספקים'}>
-            <p>אפשר להוסיף ספק כאן, או תוך כדי הוספת הוצאה.</p>
+      )}
+      <section className="sheet">
+        <div className="sheet__head row row--between">
+          <h2>
+            רשימת הספקים <span className="badge">{rows.filter((r) => r.id).length}</span>
+          </h2>
+          <SpendExcel x={x} title="ספקים והוצאות" />
+        </div>
+        {!rows.length ? (
+          <Empty title={total ? 'אין ספקים שמתאימים לסינון' : 'עוד אין ספקים'}>
+            {total ? (
+              <button className="btn" onClick={x.clear}>
+                ניקוי הסינון
+              </button>
+            ) : (
+              <p>אפשר להוסיף ספק כאן, או תוך כדי הוספת הוצאה.</p>
+            )}
           </Empty>
         ) : (
           <div className="scroll">
             <table className="table cards suppliers">
               <thead>
                 <tr>
-                  <th>ספק</th>
-                  <th>טלפון</th>
-                  <th className="n">הוצאות</th>
+                  <SortHead x={x} k="name">ספק</SortHead>
+                  <th>יצירת קשר</th>
+                  <SortHead x={x} k="count" className="n">הוצאות</SortHead>
                   <th className="n">לפני מע״מ</th>
                   <th className="n">מע״מ</th>
-                  <th className="n">סה״כ</th>
-                  <th className="n">עוד לא שולם</th>
+                  <SortHead x={x} k="total" className="n">סה״כ</SortHead>
+                  <SortHead x={x} k="open" className="n">עוד לא שולם, כולל מע״מ</SortHead>
+                  {planned && <SortHead x={x} k="planned" className="n">תקציב</SortHead>}
                   <th>
                     <span className="sr">פעולות</span>
                   </th>
                 </tr>
               </thead>
               <tbody>
-                {shown.map(({ s, count, lines, net, vat, gross, pending }) => (
-                  <tr key={s.id}>
+                {rows.map((r) => {
+                  const { id, item: s, count, net, vat, gross, owed, last } = r
+                  if (!s)
+                    return (
+                      <tr key="none">
+                        <td>
+                          <span className="muted">בלי ספק</span>
+                        </td>
+                        <td className="end">
+                          <Link href="/spending?supplier=" className="small">
+                            לפירוט
+                          </Link>
+                        </td>
+                        <td className="n num" data-l="הוצאות">
+                          {count}
+                        </td>
+                        <td className="n num">{money(net)}</td>
+                        <td className="n num">{money(vat)}</td>
+                        <td className="n num strong end" data-l="סה״כ">
+                          {money(gross)}
+                        </td>
+                        <td className="n num" data-l="עוד לא שולם">
+                          {money(owed)}
+                        </td>
+                        {planned && <td className="hide" />}
+                        <td className="hide" />
+                      </tr>
+                    )
+                  return (
+                  <tr key={id}>
                     <td>
                       <Inline kind="text" required className="strong" label="שם הספק" value={s.name} onSave={(name) => rename(s, name)} />
                       {s.trade && <div className="muted small">{s.trade}</div>}
@@ -157,7 +195,7 @@ export default function Suppliers() {
                       )}
                     </td>
                     <td className="end">
-                      <div className="row" style={{ flexWrap: 'nowrap', gap: 0 }}>
+                      <div className="row" style={{ gap: 0 }}>
                         <Inline
                           kind="text"
                           label="טלפון"
@@ -166,17 +204,15 @@ export default function Suppliers() {
                           show={(s.phone && <span dir="ltr">{s.phone}</span>) || undefined}
                           onSave={(phone) => void quick('bud_suppliers', s, { phone }, 'הטלפון עודכן')}
                         />
-                        {s.phone && (
-                          <a className="icon" href={`tel:${s.phone}`} aria-label={`חיוג אל ${s.name}`} title="חיוג">
-                            <Phone size={16} />
-                          </a>
-                        )}
+                        <PhoneCheck s={s} onUse={(phone) => void quick('bud_suppliers', s, { phone }, 'הטלפון עודכן')} />
+                        <Reach name={s.name} phone={s.phone} />
                       </div>
                     </td>
                     <td className="n" data-l="הוצאות">
                       <Link href={`/suppliers/${s.id}`} className="num" aria-label={`${count} הוצאות של ${s.name}, לכל הפעילות`}>
                         {count} לפירוט
                       </Link>
+                      {last && <div className="muted small num" title="תשלום אחרון">{showDate(last)}</div>}
                     </td>
                     <td className="n num end" data-l="לפני מע״מ">
                       {money(net)}
@@ -188,8 +224,14 @@ export default function Suppliers() {
                       {money(gross)}
                     </td>
                     <td className="n num" data-l="עוד לא שולם">
-                      {money(pending)}
+                      {money(owed)}
                     </td>
+                    {planned && (
+                      <td className={r.planned > 0 ? 'n num' : 'n hide'} data-l="תקציב">
+                        {r.planned > 0 && money(r.planned)}
+                        <Used r={r} />
+                      </td>
+                    )}
                     <td className="end">
                       <div className="row row--end" style={{ flexWrap: 'nowrap', gap: 0 }}>
                         <button className="icon" title="איחוד עם ספק אחר" aria-label={`איחוד ${s.name} עם ספק אחר`} onClick={() => setMerging(s)}>
@@ -198,14 +240,38 @@ export default function Suppliers() {
                         <button className="icon" title="עריכה" aria-label={`עריכת ${s.name}`} onClick={() => setForm(s)}>
                           <Pencil size={18} />
                         </button>
-                        <button className="icon" title="מחיקה" aria-label={`מחיקת ${s.name}`} onClick={() => void erase(s, count + lines)}>
+                        <button className="icon" title="מחיקה" aria-label={`מחיקת ${s.name}`} onClick={() => void erase(s, uses(s))}>
                           <Trash2 size={18} />
                         </button>
                       </div>
                     </td>
                   </tr>
-                ))}
+                  )
+                })}
               </tbody>
+              <tfoot>
+                <tr>
+                  <td>סה״כ</td>
+                  <td className="hide" />
+                  <td className="n num" data-l="הוצאות">
+                    {x.board.sum.count}
+                  </td>
+                  <td className="n num">{money(x.board.sum.net)}</td>
+                  <td className="n num">{money(x.board.sum.vat)}</td>
+                  <td className="n num end" data-l="סה״כ">
+                    {money(x.board.sum.gross)}
+                  </td>
+                  <td className="n num" data-l="עוד לא שולם">
+                    {money(x.board.sum.owed)}
+                  </td>
+                  {planned && (
+                    <td className="n num" data-l="תקציב">
+                      {money(x.board.sum.planned)}
+                    </td>
+                  )}
+                  <td className="hide" />
+                </tr>
+              </tfoot>
             </table>
           </div>
         )}

@@ -16,6 +16,8 @@ import { parseDay, sixWeeks } from '../src/pages/budget/lib/day.js'
 import { ANIMS } from '../src/pages/budget/lib/anims.js'
 import { ARTS, moment } from '../src/pages/budget/lib/moments.js'
 import { weekOf } from '../src/pages/budget/lib/week.js'
+import { bookOf, checkPhone, directory, fillPlan, phoneKey, phonesOf } from '../src/pages/budget/lib/contacts.js'
+import { fromParams, heavy, noSpend, SORTS, sortRows, spendBoard, toParams } from '../src/pages/budget/lib/spend.js'
 import { emptyDB } from '../src/pages/budget/lib/types.js'
 
 const TODAY = '2026-12-16'
@@ -344,5 +346,91 @@ assert.equal(STAGES.reduce((s, [, w]) => s + w, 0), 100)
   assert.deepEqual(kinds('add'), { ברזל: ['changed', 3002505], גינון: ['new', 400] })
   /* an empty template is a file with nothing to load, and no row in it is a mistake */
   assert.deepEqual(readItems(templateSheets([{ name: 'ברזל', group: 'שלד' }], db.bud_projects[0])[0].rows.map((r) => r.cells.map((x) => x.v)), TODAY), { items: [], lines: [], skipped: [] })
+}
+/* ---------- spending by supplier and by category: one set of rows behind every number ---------- */
+{
+  const db = make({
+    bud_suppliers: [{ id: 's1', name: 'ברק', phone: '050-1234567' }, { id: 's2', name: 'אלון', phone: '' }, { id: 's3', name: 'גל', phone: '' }],
+    bud_expenses: [
+      exp(1000, { supplier_id: 's1' }),
+      exp(500, { supplier_id: 's1', category_id: 'b', status: 'pending', paid_date: null, due_date: '2026-12-01' }),
+      exp(3000, { supplier_id: 's2', paid_date: '2026-12-05' }),
+      exp(200),
+      exp(999, { supplier_id: 's1', approval: 'cancelled' }),
+      exp(70, { supplier_id: 's2', status: 'pending', paid_date: null, approval: 'waiting' }),
+    ],
+  })
+  const look2 = (by, f = {}, o = {}) => spendBoard(db, by, { ...noSpend, ...f }, { today: TODAY, ...o }),
+    ids = (b) => b.rows.map((r) => r.id)
+  const all = look2('supplier')
+  assert.deepEqual(ids(all), ['s2', 's1', '', 's3']) // the biggest first; who has nothing is last
+  assert.deepEqual([all.sum.total, all.sum.paid, all.sum.open, all.sum.waiting, all.sum.count], [4770, 4200, 500, 70, 5])
+  const of = (rows) => rows.reduce((n, r) => n + r.total, 0)
+  for (const f of [{}, { status: 'paid' }, { project: 'p' }, { from: '2026-12-01' }, { min: 1200 }, { show: 'debt' }, { status: 'late' }, { group: db.bud_categories[0].group_name }])
+    for (const by of ['supplier', 'category']) {
+      const b = look2(by, f)
+      assert.ok(Math.abs(of(b.rows) - b.sum.total) < 0.01 && Math.abs(of(b.mine) - b.sum.total) < 0.01 && Math.abs(of(b.others) - b.sum.total) < 0.01, `${by} ${JSON.stringify(f)}`)
+    }
+  assert.equal(look2('supplier').sum.total, look2('category').sum.total)
+  assert.deepEqual([look2('supplier').sum.planned, look2('supplier').rows.find((r) => !r.id).planned], [0, 0]) // budget lines that name no supplier
+  assert.deepEqual(ids(look2('supplier', { sort: 'total' })), ['', 's1', 's2', 's3']) // low to high still keeps the empty ones at the end
+  assert.deepEqual(ids(look2('supplier', { sort: 'name' })), ['s2', 's1', 's3', ''])
+  assert.deepEqual(ids(look2('supplier', { sort: '-name' })), ['s3', 's1', 's2', ''])
+  assert.deepEqual(ids(look2('supplier', { status: 'late' })), ['s1'])
+  assert.deepEqual(ids(look2('supplier', { show: 'nophone' })), ['s2', 's3'])
+  assert.deepEqual(ids(look2('supplier', {}, { q: '050-12' })), ['s1'])
+  assert.deepEqual(ids(look2('supplier', { category: 'b' })), ['s1'])
+  /* a chosen supplier stays beside the others in its own chart, and narrows the other chart */
+  const one = look2('supplier', { supplier: 's1' })
+  assert.deepEqual([one.rows.length, one.mine.length, one.others.map((r) => [r.id, r.total])], [1, 3, [['a', 1000], ['b', 500]]])
+  assert.deepEqual(look2('supplier', { category: 'b' }).others.map((r) => r.total), look2('supplier').others.map((r) => r.total)) // and its own choice does not change the rest of it
+  /* the page of the project and this page say the same about every category */
+  const cats = look2('category'),
+    c = look(db)
+  for (const r of c.rows) assert.deepEqual([cats.rows.find((x) => x.id === r.id).planned, cats.rows.find((x) => x.id === r.id).paid], [r.planned, r.paid])
+  assert.equal(look2('supplier', {}, { withVat: true }).sum.total, look2('supplier').sum.gross)
+  /* one project over its budget is not hidden by another that has room */
+  const two = make({ bud_projects: [db.bud_projects[0], { ...db.bud_projects[0], id: 'p2' }], bud_lines: [{ id: 'x', project_id: 'p', category_id: 'a', unit_id: null, amount: 100 }, { id: 'y', project_id: 'p2', category_id: 'a', unit_id: null, amount: 900 }], bud_expenses: [exp(150)] })
+  assert.equal(spendBoard(two, 'category', noSpend, { today: TODAY }).rows.find((r) => r.id === 'a').over, 50)
+  /* every order works in both directions, and the address keeps the filters */
+  for (const { id } of SORTS) assert.equal(sortRows(all.rows, id).length, 4)
+  const f = { ...noSpend, project: 'p', min: 0, sort: 'name', from: '2026-01-01' },
+    link = new URLSearchParams(toParams(f))
+  assert.deepEqual(fromParams((k) => link.get(k), 'supplier'), f)
+  assert.deepEqual(fromParams((k) => ({ sort: 'nope', status: 'x', from: 'y', min: 'z' })[k] ?? null, 'supplier'), noSpend)
+  assert.equal(heavy([1, 2]), null)
+  assert.equal(heavy([100, 50, 5, 5, 5, 5, 5].map((total) => ({ total }))).n, 2)
+}
+/* ---------- how to reach a supplier, from the finance system ---------- */
+{
+  assert.equal(phoneKey('+972-50-1234567'), phoneKey('0501234567'))
+  assert.deepEqual(phonesOf('0502511090, 09-7443201'), ['0502511090', '09-7443201'])
+  const doc = (id, name, phone, x = {}) => ({ supplier_id: id, supplier_name: name, supplier_vat_id: '', phone, mail: '', date: '2026-11-01', ...x })
+  const dir = directory(
+    [
+      { id: 'f1', name: 'ברק בע״מ', vat_id: '511111111', phone: '03-1111111' },
+      { id: 'f2', name: 'אלון', vat_number: '522222222' },
+      { id: 'f3', name: 'גל' },
+      { id: 'f4', name: 'החברה שלנו', vat_id: '533333333' },
+    ],
+    [doc('f1', 'ברק', '03-1111111'), doc('f1', 'ברק', '052-7777777'), doc('f2', 'אלון', '09-2222222', { mail: 'sender@invoice-one.com' }), doc('f2', 'אלון', '09-2222222', { mail: 'alon@alon.co.il' }), doc('f2', 'אלון', '09-9999999', { date: '2026-12-01' }), doc('f3', 'גל', '050-0000001'), doc(null, 'דנה', '054-4444444')],
+    [{ id: 'b', name: 'החברה שלנו', vat_id: '533333333', phone: '0500000001', email: 'office@ours.co.il' }],
+  )
+  const by = Object.fromEntries(dir.list.map((f) => [f.id, f]))
+  assert.deepEqual([by.f1.phone, by.f1.more], ['03-1111111', ['052-7777777']]) // the card first, the rest beside it
+  assert.deepEqual([by.f2.phone, by.f2.email], ['09-2222222', 'alon@alon.co.il']) // what repeats, and never the service that sent the invoice
+  assert.equal(by.f3.phone, '') // our own number on their invoice is the customer's
+  assert.equal(by.f4.phone, '0500000001')
+  const s = (id, name, x = {}) => ({ id, name, phone: '', email: '', vat_id: '', fin_supplier_id: null, ...x })
+  const ours = [s('1', 'ברק'), s('2', 'משהו אחר', { vat_id: '522222222', phone: '08-5555555' }), s('3', 'דנה'), s('4', 'ברקת'), s('5', 'ברק', { vat_id: '599999999' })]
+  const plan = fillPlan(dir, ours)
+  assert.deepEqual(plan.map(({ s: x, c }) => [x.id, c]), [
+    ['1', { phone: '03-1111111', vat_id: '511111111', fin_supplier_id: 'f1' }],
+    ['2', { email: 'alon@alon.co.il', fin_supplier_id: 'f2' }], // the number that is written stays
+    ['3', { phone: '054-4444444' }],
+  ]) // a similar name, or the same name with another company number, is not filled
+  assert.deepEqual(fillPlan(dir, [s('3', 'דנה')], new Set(['fill:3:phone'])), []) // emptied by a person: stays empty
+  assert.deepEqual(checkPhone(ours[1], bookOf(ours[1], dir)), { other: '09-2222222' })
+  assert.deepEqual(checkPhone({ phone: '+972 3 1111111' }, by.f1), { same: true })
 }
 console.log('budget control: all passed')

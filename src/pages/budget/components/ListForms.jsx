@@ -3,6 +3,7 @@ import { OTHER_GROUP } from '../lib/categories.js'
 import { addDays } from '../lib/format.js'
 import { sameSupplier } from '../lib/suppliers.js'
 import { changed, newId, stamp, useStore } from '../lib/store.jsx'
+import { useBooks } from './Books.jsx'
 import { Dialog, Field, Select, Suggest } from './Ui.jsx'
 import { DateField } from './DateField.jsx'
 
@@ -11,6 +12,8 @@ export function SupplierForm({ supplier: s, onClose }) {
     [v, setV] = useState({ name: s?.name ?? '', phone: s?.phone ?? '', email: s?.email ?? '', vat_id: s?.vat_id ?? '', trade: s?.trade ?? '', notes: s?.notes ?? '' }),
     [tried, setTried] = useState(false)
   const twin = db.bud_suppliers.find((x) => x.id !== s?.id && sameSupplier(x, v))
+  const known = useBooks()?.of({ ...v, fin_supplier_id: s?.fin_supplier_id }),
+    offer = (k, t) => (!v[k] && t ? <button type="button" className="othernum" onClick={() => setV((o) => ({ ...o, [k]: t }))}>מהנהלת החשבונות: <span dir="ltr">{t}</span></button> : null)
   const submit = async (e) => {
     e.preventDefault()
     setTried(true)
@@ -34,12 +37,15 @@ export function SupplierForm({ supplier: s, onClose }) {
             </Field>
             <Field label="טלפון">
               <input type="tel" dir="ltr" {...f('phone')} />
+              {offer('phone', known?.phone)}
             </Field>
             <Field label="מייל">
               <input type="email" dir="ltr" {...f('email')} />
+              {offer('email', known?.email)}
             </Field>
             <Field label="ח״פ או עוסק מורשה">
               <input inputMode="numeric" dir="ltr" {...f('vat_id')} />
+              {offer('vat_id', known?.vat_number || known?.vat_id)}
             </Field>
             <Field label="תחום פעילות">
               <Suggest value={v.trade} placeholder="למשל: חשמל" onChange={(trade) => setV({ ...v, trade })} list={db.bud_suppliers.map((x) => x.trade)} />

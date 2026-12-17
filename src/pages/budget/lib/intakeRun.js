@@ -61,7 +61,7 @@ export async function open(id) {
 }
 
 /* files -> an intake. `into` goes on with one whose upload was cut off. start(id) is called as soon as it has a page to show */
-export async function take(files, { into, start, newId }) {
+export async function take(files, { into, project = null, start, newId }) {
   const opened = []
   window.addEventListener('beforeunload', leaving)
   const id = into?.id ?? newId()
@@ -78,7 +78,7 @@ export async function take(files, { into, start, newId }) {
       const known = new Set(into.files.map((f) => f.hash))
       if (opened.some((f) => !known.has(f.hash))) throw Object.assign(new Error('other'), { code: 'other' })
     } else {
-      const row = { id, files: opened.map(({ name, pages: n, hash }) => ({ name, pages: n, hash })), pages: pages.length }
+      const row = { id, files: opened.map(({ name, pages: n, hash }) => ({ name, pages: n, hash })), pages: pages.length, project_id: project }
       await api.insert('bud_intakes', [row])
       set({ open: await api.intake(id) })
       start?.(id)
@@ -177,6 +177,18 @@ export async function retry(docs) {
   await api.patch('bud_intake_docs', docs.map((d) => d.id), { state: 'waiting', error: '' })
   putDocs(docs[0].intake_id, docs.map((d) => ({ id: d.id, state: 'waiting', error: '' })))
   void readWaiting(docs[0].intake_id)
+}
+/* the project of the whole scan. null = every document by itself */
+export async function setProject(id, project_id) {
+  const was = state.open.intake.project_id,
+    put = (p) => inOpen(id, (o) => ({ ...o, intake: { ...o.intake, project_id: p } }))
+  put(project_id)
+  try {
+    await api.patch('bud_intakes', [id], { project_id })
+  } catch (e) {
+    put(was)
+    throw e
+  }
 }
 /* what a person corrected. Shown at once, and taken back when it was not saved */
 export async function correct(d, change) {

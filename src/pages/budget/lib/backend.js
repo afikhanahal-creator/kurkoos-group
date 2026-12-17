@@ -165,6 +165,10 @@ export async function takenIn(hashes) {
   for (let i = 0; i < hashes.length; i += 40) for (const d of ok(await supabase.from('bud_intake_docs').select('id,hash').eq('state', 'done').in('hash', hashes.slice(i, i + 40)))) out.set(d.hash, d.id)
   return out
 }
+/* what was written on documents that were approved, for finding the project of the next ones */
+export async function places() {
+  return ok(await supabase.from('bud_intake_docs').select('id,place:reading->>place').eq('state', 'done').neq('reading->>place', '').order('created_at', { ascending: false }).limit(1000))
+}
 export async function commitIntake(id, project, suppliers, expenses) {
   return ok(await supabase.rpc('bud_intake_commit', { p_intake: id, p_project: project, p_suppliers: suppliers, p_expenses: expenses }))
 }

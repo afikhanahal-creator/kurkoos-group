@@ -5,6 +5,7 @@ import { OTHER_GROUP } from '../lib/categories.js'
 import { financeIds } from '../lib/control.js'
 import { docOf, formOf, payOf, sameNo, supplierOfDoc, twins } from '../lib/docs.js'
 import { maybeSame, sameSupplier, supplierKey } from '../lib/suppliers.js'
+import { nameTaken, newProject } from '../lib/places.js'
 import { REMIND_DAYS } from '../lib/notify.js'
 import { addMonths, money, moneyExact } from '../lib/format.js'
 import { Link } from '../lib/nav.jsx'
@@ -34,6 +35,12 @@ const DAYS = [
 export function useCreate() {
   const { db, add, confirm, toast } = useStore()
   return {
+    project: async (name) => {
+      const taken = nameTaken(name, db.bud_projects)
+      if (taken) return toast(taken, { bad: true }), null
+      const id = newId()
+      return (await add('bud_projects', [newProject(id, stamp(), { name })], `הפרויקט ${name} נוצר`)) ? id : null
+    },
     category: async (name) => {
       const id = newId()
       return (await add('bud_categories', [{ id, name, group_name: OTHER_GROUP, sort: 9000, created_at: stamp() }], `הקטגוריה ״${name}״ נוספה`)) ? id : null
@@ -291,10 +298,11 @@ export function ExpenseForm({ expense: e, projectId, categoryId, supplierId, due
           <div className="grid2">
             {(!projectId || e) && (
               <Field label="פרויקט" error={err('project')}>
-                <Select
+                <Picker
                   label="פרויקט"
                   value={project}
-                  onChange={(x) => {
+                  onCreate={create.project}
+                  onPick={(x) => {
                     setProject(x)
                     setUnit('')
                   }}

@@ -14,6 +14,7 @@ import { budgetSheets, lineNotes, projectSheets, templateSheets } from '../src/p
 import { applySync, doubles, planSync, readSuppliers, sameSupplier } from '../src/pages/budget/lib/suppliers.js'
 import { adds, docOf, formOf, matchDocs, payChange, payOf, sameNo, tagChange, tagKey, theirPhones, twins, validVat, whoIs } from '../src/pages/budget/lib/docs.js'
 import { commitRows, groupPages, review, sumsOf, totals, windows } from '../src/pages/budget/lib/intake.js'
+import { nameTaken, projectOf, remember } from '../src/pages/budget/lib/places.js'
 import { parseDay, sixWeeks } from '../src/pages/budget/lib/day.js'
 import { ANIMS } from '../src/pages/budget/lib/anims.js'
 import { ARTS, moment } from '../src/pages/budget/lib/moments.js'
@@ -536,17 +537,48 @@ assert.equal(STAGES.reduce((s, [, w]) => s + w, 0), 100)
     doc('d6', R({ invoice_no: '6', category: '' })), doc('d7', R({ invoice_no: '7', net: 100, vat: 18, gross: 150 })), doc('d8', null),
     doc('d9', R({ invoice_no: '9' }), { edits: { skip: true } }), doc('d10', R({ invoice_no: '10', foreign: true }), { edits: { net: 10, vat: 0, gross: 10 } }),
   ]
-  const rows = review(docs, db, TODAY), level = Object.fromEntries(rows.map((r) => [r.doc.id, r.level]))
+  const rows = review(docs, db, TODAY, { project: 'p' }), level = Object.fromEntries(rows.map((r) => [r.doc.id, r.level]))
   assert.deepEqual(level, { d1: 'ok', d2: 'ok', d3: 'bad', d4: 'bad', d5: 'bad', d6: 'care', d7: 'care', d8: 'busy', d9: 'skip', d10: 'ok' })
   assert.deepEqual(rows.filter((r) => r.dup).map((r) => r.dup.why), ['number', 'number', 'proof'])
-  assert.equal(review([{ ...docs[2], edits: { alone: true } }], db, TODAY)[0].level, 'ok') // a person said it is another one
+  assert.equal(review([{ ...docs[2], edits: { alone: true } }], db, TODAY, { project: 'p' })[0].level, 'ok') // a person said it is another one
   assert.equal(review([doc('d1', R({ invoice_no: 'x' }))], { ...db, bud_expenses: [{ ...db.bud_expenses[0], id: 'old' }] }, TODAY, { hashes: new Map([['d1', 'old']]) })[0].dup.why, 'file')
   let id = 0
-  const ready = rows.filter((r) => r.level === 'ok'), out = commitRows(ready, { project: 'p', db, today: TODAY, now: 'now', make: () => `new${++id}` })
+  const ready = rows.filter((r) => r.level === 'ok'), out = commitRows(ready, { db, today: TODAY, now: 'now', make: () => `new${++id}` })
   assert.equal(out.suppliers.length, 1) // three papers of one new supplier
   assert.deepEqual(out.expenses.map((e) => [e.id, e.project_id, e.supplier_id, e.doc_path]), ['d1', 'd2', 'd10'].map((x) => [x, 'p', 'new1', `${x}.pdf`])) // the document's id, so it can never enter twice
   assert.ok(out.expenses.every((e) => Math.abs(e.net + e.vat - e.gross) < 0.011 && e.status === 'pending'))
   assert.equal(totals(ready).gross, 246)
-  assert.ok(commitRows(ready, { project: 'p', db, pay: 'paid', today: TODAY, now: 'now', make: () => 'z' }).expenses.every((e) => e.status === 'paid' && e.paid_date))
+  assert.ok(commitRows(ready, { db, pay: 'paid', today: TODAY, now: 'now', make: () => 'z' }).expenses.every((e) => e.status === 'paid' && e.paid_date))
+}
+/* which project a document belongs to */
+{
+  const pr = (id, name, address = '', status = 'active') => ({ id, name, address, status }),
+    db = make({ bud_projects: [pr('h4', 'ארזים 4'), pr('h41', 'ארזים 41', 'ארזים 41, תל אביב'), pr('s', 'וילה לדוגמה', 'האלון 12'), pr('old', 'הברוש 17', '', 'completed')], bud_expenses: [exp(1, { supplier_id: 'x', project_id: 's' }), exp(1, { supplier_id: 'x', project_id: 's' }), exp(1, { supplier_id: 'y', project_id: 's' }), exp(1, { supplier_id: 'y', project_id: 'h4' })] }),
+    of = (r, who, m) => {
+      const g = projectOf(r, who, db, m)
+      return g && [g.id, g.why, g.sure]
+    }
+  assert.deepEqual(of({ place: 'אתר: ארזים 41' }), ['h41', 'place', true]) // and not ארזים 4
+  assert.deepEqual(of({ place: 'עבודות בארזים 4' }), ['h4', 'place', true])
+  assert.deepEqual(of({ place: 'רח׳ האלון 12' }), ['s', 'place', true])
+  assert.equal(of({ place: 'ארזים 4, וילה לדוגמה' }), null) // two projects on one paper
+  assert.equal(of({ place: 'הברוש 17' }), null) // not active
+  assert.deepEqual(of({ place: 'המגרש בפינה', project: 's' }), ['s', 'ai', true])
+  assert.deepEqual(of({ site: 'ארזים 41 תל אביב' }), ['h41', 'site', false])
+  assert.deepEqual(of({}, 'x'), ['s', 'supplier', false])
+  assert.equal(of({}, 'y'), null)
+  const m = remember([{ id: 'e1', place: 'אתר גוש 6' }, { id: 'e2', place: 'מחסן' }, { id: 'e3', place: 'מחסן' }], [{ id: 'e1', project_id: 'h4' }, { id: 'e2', project_id: 'h4' }, { id: 'e3', project_id: 's' }])
+  assert.deepEqual(of({ place: 'גוש 6' }, null, m), ['h4', 'before', true]) // approved once, known from now on
+  assert.equal(of({ place: 'מחסן' }, null, m), null)
+  assert.match(nameTaken('פרויקט  ארזים 41', db.bud_projects), /כבר יש/)
+  assert.equal(nameTaken('ארזים 43', db.bud_projects), '')
+  // a scan of several projects, and a paper that names another project than the one that was chosen
+  const R = (place, i) => ({ supplier: { name: 'ספק', vat_id: '', phone: '', email: '', address: '' }, kind: 'tax_invoice', invoice_no: `${i}`, date: '2026-12-01', net: 100, vat: 18, gross: 118, category: 'ברזל', invoice: true, unclear: [], place }),
+    doc = (id, place, edits = {}) => ({ id, sort: 1, pages: [1], hash: id, doc_path: id, state: 'read', error: '', reading: R(place, id.charCodeAt(0)), edits })
+  const mixed = review([doc('a', 'ארזים 41'), doc('b', 'וילה לדוגמה'), doc('c', ''), doc('d', '', { project: 'h4' })], db, TODAY)
+  assert.deepEqual(mixed.map((r) => [r.d.project_id, r.level]), [['h41', 'ok'], ['s', 'ok'], [null, 'care'], ['h4', 'ok']])
+  assert.deepEqual(commitRows(mixed.filter((r) => r.level === 'ok'), { db, today: TODAY, now: 'n', make: () => 'q' }).expenses.map((e) => e.project_id), ['h41', 's', 'h4'])
+  const one = review([doc('a', 'ארזים 41'), doc('b', 'וילה לדוגמה'), doc('c', ''), doc('d', 'ארזים 41', { project: 's' })], db, TODAY, { project: 's' })
+  assert.deepEqual(one.map((r) => [r.d.project_id, r.cares.join()]), [['s', 'place'], ['s', ''], ['s', ''], ['s', '']])
 }
 console.log('budget control: all passed')

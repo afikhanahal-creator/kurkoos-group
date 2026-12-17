@@ -31,8 +31,13 @@ export class ReadError extends Error {
 const HINT = 'If a purchase order number (מספר הזמנה) or tax withheld at source (ניכוי מס במקור) is printed, start notes with [order: the number] and [withheld: the amount]. Only when printed.'
 const tagged = (notes, k) => new RegExp(`\\[${k}:\\s*([^\\]]{1,60})\\]`, 'i').exec(notes ?? '')?.[1].trim() ?? ''
 
+/* the active projects, so a document can be matched to one of them also by a short name, a spelling or handwriting */
+const plain = (t) => String(t ?? '').replace(/[\[\]\s]+/g, ' ').trim().slice(0, 60).trim()
+const places = (projects) =>
+  !projects.length ? '' : ` Our projects: ${projects.map((p) => `"${plain(p.name)}"${p.address ? ` (${plain(p.address)})` : ''}`).join('; ')}. When something printed or handwritten on the document (a site, an address, a job name, a delivery place) shows that it is for one of them, add [project: its name exactly as in this list] to notes. Our own address as the customer is not enough. When it is not clear, add nothing.`
+
 /* only what the form needs, and only values that hold */
-export function keep(x, { ours = [], categories = [] } = {}) {
+export function keep(x, { ours = [], categories = [], projects = [] } = {}) {
   const vat = validVat(x.supplier_vat_id),
     phone = theirPhones(x.supplier_phone, ours),
     email = String(x.supplier_email ?? '').trim().toLowerCase(),
@@ -53,6 +58,9 @@ export function keep(x, { ours = [], categories = [] } = {}) {
     vat_rate: number(x.vat_rate),
     discount: number(x.discount_amount),
     withheld: withheld > 0 ? withheld : null,
+    place: text(x.project_hint, 160), // what is written about the project, word for word
+    site: text(x.customer_address, 200),
+    project: projects.find((p) => plain(p.name) && plain(p.name) === tagged(x.notes, 'project'))?.id ?? '',
     pay_method: text(x.payment_method, 60),
     credit: x.doc_type === 'credit' || x.document_class === 'credit_note',
     paid: ['invoice_receipt', 'receipt', 'payment_confirmation'].includes(x.document_class),
@@ -83,9 +91,9 @@ async function within(ms, work) {
 async function readFile(buf) {
   const mime = mimeOf(buf)
   if (!mime) throw new ReadError(415, 'type')
-  const [cats, companies] = await Promise.all([sb('bud_categories?select=name&order=sort&limit=400'), sb('fin_businesses?select=phone').catch(() => [])])
+  const [cats, companies, projects] = await Promise.all([sb('bud_categories?select=name&order=sort&limit=400'), sb('fin_businesses?select=phone').catch(() => []), sb('bud_projects?select=id,name,address&status=eq.active&limit=80').catch(() => [])])
   const categories = cats.map((c) => c.name),
-    ask = { buf, mime, categories, hint: HINT }
+    ask = { buf, mime, categories, hint: HINT + places(projects ?? []) }
   const read = async () => {
     if (env.tiered()) {
       const first = await extract(ask, { model: env.modelFirst() }).catch((e) => {
@@ -96,7 +104,7 @@ async function readFile(buf) {
     }
     return extract(ask, { model: env.modelExtract() })
   }
-  return keep(await within(LIMIT_MS, read), { ours: companies.map((b) => b.phone), categories })
+  return keep(await within(LIMIT_MS, read), { ours: companies.map((b) => b.phone), categories, projects: projects ?? [] })
 }
 
 export async function readInvoice(data) {

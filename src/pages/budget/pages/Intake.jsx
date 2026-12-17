@@ -1,6 +1,7 @@
 import { Camera, Check, CircleDashed, FileText, Layers, ScanText, Upload, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
+import { ProjectPick } from '../components/ProjectPick.jsx'
 import { Empty } from '../components/Ui.jsx'
 import { explain, intakes } from '../lib/backend.js'
 import { FAULT, take, useRun } from '../lib/intakeRun.js'
@@ -16,9 +17,10 @@ export const filesText = (files) => (files.length === 1 ? files[0].name : `${fil
 export const faultOf = (e) => (FAULT[e?.code] ? `${e.name ? `${e.name}: ` : ''}${FAULT[e.code]}` : explain(e))
 
 /* choosing the papers: files, several at once, or the camera again and again. Nothing starts before the button */
-export function DropPapers({ onGo, busy, go = 'התחלת הסריקה', title = 'כל החשבוניות, בפעם אחת', text = 'העלו PDF אחד עם כל הסריקות, או כמה קבצים ותמונות יחד. כל חשבונית תיקרא בנפרד.' }) {
+export function DropPapers({ onGo, busy, ask, project: first = '', go = 'התחלת הסריקה', title = 'כל החשבוניות, בפעם אחת', text = 'העלו PDF אחד עם כל הסריקות, או כמה קבצים ותמונות יחד. כל חשבונית תיקרא בנפרד.' }) {
   const [files, setFiles] = useState([]),
     [over, setOver] = useState(false),
+    [project, setProject] = useState(first),
     pick = useRef(null),
     cam = useRef(null)
   const put = (list) => setFiles((had) => [...had, ...[...list].filter((f) => !had.some((h) => h.name === f.name && h.size === f.size && h.lastModified === f.lastModified))])
@@ -75,10 +77,16 @@ export function DropPapers({ onGo, busy, go = 'התחלת הסריקה', title =
           ))}
         </ul>
       )}
+      {ask && files.length > 0 && (
+        <div className="drop__where">
+          <h3 id="where">לאיזה פרויקט שייכים המסמכים?</h3>
+          <ProjectPick labelledby="where" value={project} onChange={setProject} disabled={busy} />
+        </div>
+      )}
       <div className="drop__do">
         {files.length > 0 && (
-          <button type="button" className="btn btn--main" disabled={busy} onClick={() => void onGo(files)}>
-            <ScanText size={19} aria-hidden /> {go}
+          <button type="button" className="btn btn--main" disabled={busy || (ask && !project)} onClick={() => void onGo(files, project)}>
+            <ScanText size={19} aria-hidden /> {ask && !project ? 'בחרו פרויקט כדי להתחיל' : go}
           </button>
         )}
         <button type="button" className={files.length ? 'btn' : 'btn btn--main'} disabled={busy} onClick={() => pick.current.click()}>
@@ -125,23 +133,28 @@ export default function Intake() {
   useEffect(() => {
     intakes().then(setList, (e) => setProblem(explain(e)))
   }, [job?.phase])
-  const start = async (files) => {
+  const start = async (files, where) => {
     try {
-      await take(files, { newId, start: (id) => go(`/intake/${id}${project ? `?project=${project}` : ''}`) })
+      await take(files, { newId, project: where === 'mixed' ? null : where, start: (id) => go(`/intake/${id}`) })
     } catch (e) {
       toast(faultOf(e), { bad: true })
     }
   }
-  const names = new Map(db.bud_projects.map((p) => [p.id, p.name]))
+  const names = new Map(db.bud_projects.map((p) => [p.id, p.name])),
+    of = new Map(db.bud_expenses.map((e) => [e.id, e.project_id]))
+  const where = (t) => {
+    const at = new Set(t.docs.filter((d) => d.state === 'done').map((d) => of.get(d.id)).filter(Boolean))
+    return at.size > 1 ? `${at.size} פרויקטים` : names.get([...at][0] ?? t.project_id)
+  }
   return (
     <div className="stack">
       <header className="head" style={{ margin: 0 }}>
         <div>
           <h1>קליטת חשבוניות חכמה</h1>
-          <p className="muted">מעלים, בודקים מה נקרא, בוחרים פרויקט ומאשרים.</p>
+          <p className="muted">מעלים, בוחרים פרויקט, בודקים מה נקרא ומאשרים.</p>
         </div>
       </header>
-      {running ? <Progress {...job} /> : !problem && <DropPapers onGo={start} />}
+      {running ? <Progress {...job} /> : !problem && <DropPapers ask project={db.bud_projects.some((p) => p.id === project && p.status === 'active') ? project : ''} onGo={start} />}
       {running && job.phase !== 'open' && (
         <Link className="btn" href={`/intake/${job.id}`} style={{ justifySelf: 'start' }}>
           לקליטה שרצה עכשיו
@@ -178,7 +191,7 @@ export default function Intake() {
                       </span>
                       <span className="takes__n">
                         {docs.length === 1 ? 'מסמך אחד' : `${docs.length} מסמכים`}, {t.pages === 1 ? 'עמוד אחד' : `${t.pages} עמודים`}
-                        {t.project_id && <small className="muted">{names.get(t.project_id)}</small>}
+                        {where(t) && <small className="muted">{where(t)}</small>}
                       </span>
                       {ended ? (
                         <span className="state state--good">

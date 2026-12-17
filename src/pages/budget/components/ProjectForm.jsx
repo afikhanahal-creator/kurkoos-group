@@ -2,6 +2,7 @@ import { Copy, FileSpreadsheet, ListChecks } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { useState } from 'react'
 import { money } from '../lib/format.js'
+import { nameTaken } from '../lib/places.js'
 import { changed, newId, stamp, useStore } from '../lib/store.jsx'
 import { AmountInput, Dialog, Field, parseAmount, Segments, Select } from './Ui.jsx'
 import { DateField } from './DateField.jsx'
@@ -29,7 +30,7 @@ export function ProjectForm({ project: p, onClose }) {
   const plans = db.bud_projects.filter((o) => db.bud_lines.some((l) => l.project_id === o.id))
   const errors = {
     from: !p && way === 'copy' && !from ? 'בחרו פרויקט' : '',
-    name: name.trim() ? '' : 'תנו שם לפרויקט',
+    name: !name.trim() ? 'תנו שם לפרויקט' : p?.name === name.trim() ? '' : nameTaken(name, db.bud_projects, p?.id),
     budget: b === null || b < 0 ? 'הקלידו סכום' : '',
     extra: x === null || x < 0 || x > 100 ? 'אחוז בין 0 ל-100' : '',
     near: near && !/^([1-9]\d?|100)$/.test(near.trim()) ? 'מספר בין 1 ל-100' : '',

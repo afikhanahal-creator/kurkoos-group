@@ -1,19 +1,21 @@
 import { AlertTriangle, ArrowRight, Ban, CalendarCheck, CalendarClock, Check, ChevronLeft, ChevronRight, CircleAlert, CopyX, Eye, FileStack, ScanText, Scissors, Undo2 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
-import { useParams, useSearchParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 import { useBooks } from '../components/Books.jsx'
 import { DateField } from '../components/DateField.jsx'
 import { Paper } from '../components/DocView.jsx'
 import { ExpenseLine } from '../components/DocRead.jsx'
-import { useOptions } from '../components/ExpenseForm.jsx'
-import { AmountInput, Dialog, Empty, Field, parseAmount, Picker, Segments, Select } from '../components/Ui.jsx'
-import { commitIntake, docBlob, explain, patch, takenIn, undoIntake } from '../lib/backend.js'
+import { useCreate, useOptions } from '../components/ExpenseForm.jsx'
+import { ProjectPick } from '../components/ProjectPick.jsx'
+import { AmountInput, Dialog, Empty, Field, parseAmount, Picker, Segments } from '../components/Ui.jsx'
+import { commitIntake, docBlob, explain, patch, places, takenIn, undoIntake } from '../lib/backend.js'
 import { basis, projectStats, round2, splitVat, vatRateFor } from '../lib/calc.js'
 import { financeIds } from '../lib/control.js'
 import { money, moneyExact, showDate } from '../lib/format.js'
-import { commitRows, DUP, KIND, pagesText, paidBy, review, SAY, totals } from '../lib/intake.js'
-import { correct, divide, join, open, retry, take, useRun } from '../lib/intakeRun.js'
+import { byProject, commitRows, DUP, KIND, pagesText, paidBy, review, SAY, totals } from '../lib/intake.js'
+import { correct, divide, join, open, retry, setProject, take, useRun } from '../lib/intakeRun.js'
 import { payChange } from '../lib/docs.js'
+import { remember, WHY } from '../lib/places.js'
 import { Link } from '../lib/nav.jsx'
 import { newId, stamp, useStore } from '../lib/store.jsx'
 import { DropPapers, faultOf, filesText, Progress, when } from './Intake.jsx'
@@ -34,7 +36,6 @@ const costs = (n) => (n === 1 ? 'הוצאה אחת' : `${n} הוצאות`)
 
 export default function IntakeReview() {
   const { id } = useParams(),
-    [search] = useSearchParams(),
     { db, today, toast, work, confirm } = useStore(),
     { open: at, job } = useRun(),
     books = useBooks(),
@@ -45,9 +46,7 @@ export default function IntakeReview() {
     [seen, setSeen] = useState(null), // the document that is open
     [busy, setBusy] = useState(false),
     [sure, setSure] = useState(false)
-  const active = db.bud_projects.filter((p) => p.status === 'active'),
-    asked = search.get('project'),
-    [project, setProject] = useState(active.some((p) => p.id === asked) ? asked : active.length === 1 ? active[0].id : ''),
+  const [known, setKnown] = useState([]),
     [pay, setPay] = useState('doc')
   const here = at?.intake.id === id ? at : null,
     running = job?.id === id && job.phase !== 'done'
@@ -58,11 +57,16 @@ export default function IntakeReview() {
       (e) => setMissing(explain(e)),
     )
   }, [id])
+  useEffect(() => {
+    places().then(setKnown, () => {}) // without it there is only less to propose
+  }, [id])
+  const memory = useMemo(() => remember(known, db.bud_expenses), [known, db.bud_expenses]),
+    whole = here?.intake.project_id ?? ''
   const prints = here?.docs.map((d) => d.hash).filter(Boolean).sort().join(' ')
   useEffect(() => {
     if (prints) takenIn(prints.split(' ')).then(setHashes, () => {})
   }, [prints])
-  const rows = useMemo(() => (here ? review(here.docs, db, today, { hashes }).filter((r) => r.level !== 'joined') : []), [here, db, today, hashes])
+  const rows = useMemo(() => (here ? review(here.docs, db, today, { hashes, memory, project: whole }).filter((r) => r.level !== 'joined') : []), [here, db, today, hashes, memory, whole])
 
   if (missing)
     return (
@@ -116,17 +120,31 @@ export default function IntakeReview() {
     if (!(await save(r.doc, { who }))) return
     for (const o of same) await save(o.doc, { who })
   }
+  const choose = (p) => act(() => setProject(id, p === 'mixed' ? null : p))
+  const lost = rows.filter((r) => r.needs.includes('project')),
+    groups = byProject(ready),
+    homes = byProject(done.map((r) => ({ ...r, d: { ...r.d, project_id: db.bud_expenses.find((e) => e.id === r.doc.id)?.project_id ?? null } }))).filter(([p]) => p),
+    titleOf = (p) => db.bud_projects.find((x) => x.id === p)?.name ?? '',
+    each = !whole || rows.some((r) => r.level !== 'skip' && r.d.project_id !== whole) // the table says the project of every paper
   const toProject = () => document.getElementById('assign')?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
   const commit = async () => {
     setBusy(true)
-    const set = commitRows(ready, { project, db, pay, today, now: stamp(), make: newId, books: books?.docs ?? [], used: financeIds(db.bud_expenses) })
+    const set = commitRows(ready, { db, pay, today, now: stamp(), make: newId, books: books?.docs ?? [], used: financeIds(db.bud_expenses) })
     const ok = await work(
       async () => {
-        await commitIntake(id, project, set.suppliers, set.expenses)
+        // each project is all or nothing. What is in stays in, and pressing again goes on with the rest
+        let fresh = set.suppliers
+        for (const [p] of groups) {
+          const costsOf = set.expenses.filter((e) => e.project_id === p),
+            mine = fresh.filter((s) => costsOf.some((e) => e.supplier_id === s.id))
+          await commitIntake(id, p, mine, costsOf)
+          fresh = fresh.filter((s) => !mine.includes(s))
+        }
+        if (rows.length > ready.length + done.length) await setProject(id, whole || null) // what waits is not of the last project that was written
         for (const [s, c] of set.fills) await patch('bud_suppliers', [s], c).catch(() => {}) // the expenses are in; a phone can be filled in later
         await open(id)
       },
-      `${costs(ready.length)} נקלטו לפרויקט ${active.find((p) => p.id === project).name}`,
+      groups.length === 1 ? `${costs(ready.length)} נקלטו לפרויקט ${titleOf(groups[0][0])}` : `${costs(ready.length)} נקלטו ל-${groups.length} פרויקטים`,
       undefined,
       { art: 'received', big: true },
     )
@@ -156,7 +174,6 @@ export default function IntakeReview() {
       to = order.filter((r) => r.doc.id !== seen)[i < 0 ? 0 : i] ?? order.find((r) => r.doc.id !== seen)
     setSeen(to?.doc.id ?? null)
   }
-  const target = db.bud_projects.find((p) => p.id === intake.project_id)
   return (
     <div className="stack intake">
       <header className="head" style={{ margin: 0 }}>
@@ -198,18 +215,18 @@ export default function IntakeReview() {
           </span>
           <div>
             <h2>
-              {costs(done.length)} נקלטו{target ? ` לפרויקט ${target.name}` : ''}
+              {costs(done.length)} נקלטו{homes.length === 1 ? ` לפרויקט ${titleOf(homes[0][0])}` : homes.length ? ` ל-${homes.length} פרויקטים` : ''}
             </h2>
             <p>
               <span className="num">{moneyExact(totals(done).gross)}</span> כולל מע״מ. כל חשבונית צמודה להוצאה שלה.
             </p>
           </div>
           <div className="gap__do">
-            {target && (
-              <Link className="btn btn--main gap__all" href={`/projects/${target.id}?tab=expenses`}>
-                לטבלת ההוצאות
+            {homes.map(([p, list]) => (
+              <Link key={p} className={homes.length === 1 ? 'btn btn--main gap__all' : 'btn gap__all'} href={`/projects/${p}?tab=expenses`}>
+                {homes.length === 1 ? 'לטבלת ההוצאות' : `${titleOf(p)} (${list.length})`}
               </Link>
-            )}
+            ))}
             <button className="btn gap__all" onClick={() => void undo()}>
               <Undo2 size={18} aria-hidden /> ביטול הקליטה
             </button>
@@ -250,12 +267,12 @@ export default function IntakeReview() {
           {!running && !wait.length && ready.length + care.length + bad.length > 0 && (
             <div className="nextup">
               {order.length > 0 && (
-                <button className="btn btn--main" onClick={() => setSeen(order[0].doc.id)}>
+                <button className={lost.length > 3 ? 'btn' : 'btn btn--main'} onClick={() => setSeen(order[0].doc.id)}>
                   <Eye size={18} aria-hidden /> {order.length === 1 ? 'בדיקת המסמך שמחכה' : `בדיקה אחד אחד (${order.length})`}
                 </button>
               )}
-              <button className={order.length ? 'btn' : 'btn btn--main'} onClick={toProject}>
-                לבחירת פרויקט
+              <button className={order.length && lost.length <= 3 ? 'btn' : 'btn btn--main'} onClick={toProject}>
+                {lost.length ? 'לבחירת פרויקט' : 'לאישור הקליטה'}
               </button>
             </div>
           )}
@@ -268,7 +285,7 @@ export default function IntakeReview() {
                     <th>מצב</th>
                     <th>ספק</th>
                     <th>מסמך</th>
-                    <th>קטגוריה</th>
+                    <th>{each ? 'קטגוריה ופרויקט' : 'קטגוריה'}</th>
                     <th className="n">לפני מע״מ</th>
                     <th className="n">מע״מ</th>
                     <th className="n">סה״כ</th>
@@ -308,6 +325,7 @@ export default function IntakeReview() {
                         ) : (
                           options.categories.find((c) => c.id === r.d.category_id)?.name
                         )}
+                        {each && r.doc.state === 'read' && r.level !== 'skip' && <Home r={r} save={save} />}
                       </td>
                       <td className="n num end" data-l="לפני מע״מ" style={{ order: 6 }}>
                         {r.d.net != null && moneyExact(r.d.net)}
@@ -334,26 +352,9 @@ export default function IntakeReview() {
 
       {!ended && rows.length > 0 && !running && !wait.length && (
         <section className="assign" aria-labelledby="assign">
-          <h2 id="assign">לאיזה פרויקט לשייך את ההוצאות?</h2>
-          {!active.length ? (
-            <p>
-              אין פרויקט פעיל. <Link href="/">פותחים פרויקט בדף הבית</Link>, וחוזרים לכאן. הסריקה נשמרת.
-            </p>
-          ) : active.length > 8 ? (
-            <Select label="פרויקט" placeholder="בחירת פרויקט" value={project} onChange={setProject} options={active.map((p) => ({ id: p.id, name: p.name }))} />
-          ) : (
-            <div className="assign__list" role="radiogroup" aria-labelledby="assign">
-              {active.map((p) => (
-                <label key={p.id}>
-                  <input type="radio" name="project" className="sr" checked={project === p.id} onChange={() => setProject(p.id)} />
-                  <span>
-                    <b>{p.name}</b>
-                    {p.address && p.address !== p.name && <small>{p.address}</small>}
-                  </span>
-                </label>
-              ))}
-            </div>
-          )}
+          <h2 id="assign">{lost.length ? 'לאיזה פרויקט לשייך את ההוצאות?' : 'לאן ההוצאות נכנסות'}</h2>
+          <ProjectPick labelledby="assign" value={whole || (lost.length && !rows.some((r) => r.d.project_id) ? '' : 'mixed')} onChange={(p) => void choose(p)} disabled={busy} />
+          {whole && each && <p className="small">מסמכים ששייכתם לפרויקט אחר נשארים בו.</p>}
           <div className="assign__pay">
             <span>האם שולמו?</span>
             <Segments label="האם שולמו" value={pay} onChange={setPay} options={[['doc', 'לפי המסמך'], ['paid', 'הכול שולם'], ['open', 'עוד לא שולם']]} />
@@ -362,22 +363,22 @@ export default function IntakeReview() {
             <p>
               {ready.length ? (
                 <>
-                  {costs(ready.length)} מוכנות, <b className="num">{moneyExact(sum.gross)}</b> כולל מע״מ.
+                  {costs(ready.length)} מוכנות{groups.length > 1 && ` ל-${groups.length} פרויקטים`}, <b className="num">{moneyExact(sum.gross)}</b> כולל מע״מ.
                 </>
               ) : (
                 'עוד אין מסמכים שמוכנים לקליטה.'
               )}
               {care.length + bad.length > 0 && <> {papers(care.length + bad.length)} מחכים לבדיקה ולא ייקלטו לפני שתאשרו אותם.</>}
             </p>
-            <button className="btn btn--main" disabled={!ready.length || !project || busy} onClick={() => setSure(true)}>
-              {ready.length && !project ? 'בחרו פרויקט' : 'המשך לאישור'}
+            <button className="btn btn--main" disabled={!ready.length || busy} onClick={() => setSure(true)}>
+              {!ready.length && lost.length ? 'בחרו פרויקט' : 'המשך לאישור'}
             </button>
           </div>
         </section>
       )}
       {skip.length > 0 && ended && !done.length && <p className="notice">כל המסמכים סומנו שלא לקלוט. פותחים מסמך כדי להחזיר אותו.</p>}
 
-      {sure && <Sure pay={pay} rows={ready} sum={sum} rest={care.length + bad.length} project={active.find((p) => p.id === project)} busy={busy} onClose={() => setSure(false)} onGo={commit} />}
+      {sure && <Sure pay={pay} rows={ready} sum={sum} rest={care.length + bad.length} groups={groups} busy={busy} onClose={() => setSure(false)} onGo={commit} />}
       {current && (
         <Check1
           key={current.doc.id + current.doc.doc_path}
@@ -397,10 +398,28 @@ export default function IntakeReview() {
     </div>
   )
 }
+/* the project of one paper, and how it is known */
+function Home({ r, save }) {
+  const { db } = useStore(),
+    create = useCreate(),
+    { d, doc } = r,
+    name = db.bud_projects.find((p) => p.id === d.home?.id)?.name
+  return (
+    <div className="home">
+      <Picker small label="פרויקט" placeholder="בחירת פרויקט" value={d.project_id} options={db.bud_projects.filter((p) => p.status === 'active' || p.id === d.project_id).map((p) => ({ id: p.id, name: p.name }))} onPick={(project) => project && void save(doc, { project })} onCreate={create.project} />
+      {d.home && d.home.id === d.project_id && !doc.edits.project && <small className="muted">{WHY[d.home.why]}</small>}
+      {d.home && d.home.id !== d.project_id && !doc.edits.project && (
+        <button type="button" className="linkish small" onClick={() => void save(doc, { project: d.home.id })}>
+          אולי {name}? {WHY[d.home.why]}
+        </button>
+      )}
+    </div>
+  )
+}
 /* when the money leaves: what goes into the calendar */
 const PayDay = ({ d, pay }) =>
   paidBy(d, pay) ? (
-    <div className="small payday">
+    <div className="small payday payday--paid">
       <CalendarCheck size={15} aria-hidden /> שולם {showDate(d.paid_date)}
     </div>
   ) : d.due_date ? (
@@ -415,19 +434,35 @@ const PayDay = ({ d, pay }) =>
 const nameOf = (r, db) => db.bud_suppliers.find((s) => s.id === r.d.who)?.name ?? r.d.from.name
 
 /* the last look: what is about to be written, and where */
-function Sure({ rows, pay, sum, rest, project: p, busy, onClose, onGo }) {
+function Sure({ rows, pay, sum, rest, groups, busy, onClose, onGo }) {
   const { db, today } = useStore(),
     fresh = new Set(rows.filter((r) => r.d.who === 'new').map((r) => r.d.from.name)).size,
     dated = rows.filter((r) => paidBy(r.d, pay) || r.d.due_date).length,
-    s = projectStats(db, p, today),
-    value = basis(p),
-    after = round2(s.left - rows.reduce((n, r) => n + value(r.d), 0))
+    into = groups.map(([id, list]) => {
+      const p = db.bud_projects.find((x) => x.id === id),
+        s = projectStats(db, p, today),
+        value = basis(p)
+      return { p, list, budget: s.budget, after: round2(s.left - list.reduce((n, r) => n + value(r.d), 0)) }
+    }),
+    one = into.length === 1
   return (
     <Dialog title="אישור הקליטה" onClose={onClose}>
       <div className="dialog__body">
         <p className="sure">
-          {rows.length === 1 ? 'ההוצאה תשויך' : `כל ${rows.length} ההוצאות ישויכו`} לפרויקט <b>{p.name}</b>
+          {rows.length === 1 ? 'ההוצאה תשויך' : `כל ${rows.length} ההוצאות ישויכו`} {one ? 'לפרויקט ' : `ל-${into.length} פרויקטים`}
+          {one && <b>{into[0].p.name}</b>}
         </p>
+        {!one && (
+          <ul className="sure__to">
+            {into.map(({ p, list }) => (
+              <li key={p.id}>
+                <b>{p.name}</b>
+                <span>{costs(list.length)}</span>
+                <span className="num strong">{moneyExact(totals(list).gross)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
         <dl className="sums sums--in">
           <div>
             <dt>סה״כ כולל מע״מ</dt>
@@ -443,12 +478,17 @@ function Sure({ rows, pay, sum, rest, project: p, busy, onClose, onGo }) {
           </div>
         </dl>
         <ul className="sure__list">
-          {s.budget > 0 && (
-            <li className={after < 0 ? 'red' : ''}>
-              {after < 0 ? <AlertTriangle size={18} aria-hidden /> : <Check size={18} aria-hidden />}
-              {after < 0 ? 'אחרי הקליטה הפרויקט יחרוג ב-' : 'אחרי הקליטה יישארו בתקציב '}
-              <b className="num">{money(Math.abs(after))}</b>
-            </li>
+          {into.map(
+            ({ p, budget, after }) =>
+              budget > 0 && (
+                <li key={p.id} className={after < 0 ? 'red' : ''}>
+                  {after < 0 ? <AlertTriangle size={18} aria-hidden /> : <Check size={18} aria-hidden />}
+                  <span>
+                    {after < 0 ? `אחרי הקליטה ${one ? 'הפרויקט' : p.name} יחרוג ב-` : `אחרי הקליטה יישארו בתקציב ${one ? '' : `של ${p.name} `}`}
+                    <b className="num">{money(Math.abs(after))}</b>
+                  </span>
+                </li>
+              ),
           )}
           <li>
             <CalendarCheck size={18} aria-hidden /> {dated === rows.length ? 'מועדי התשלום ייכנסו ללוח השנה ולהוצאות' : dated ? `${dated} מועדי תשלום ייכנסו ללוח השנה ולהוצאות` : 'לא זוהו מועדי תשלום'}
@@ -475,10 +515,10 @@ function Sure({ rows, pay, sum, rest, project: p, busy, onClose, onGo }) {
       </div>
       <div className="dialog__foot">
         <button className="btn" onClick={onClose} disabled={busy}>
-          החלפת פרויקט
+          חזרה
         </button>
         <button className="btn btn--main" onClick={() => void onGo()} disabled={busy}>
-          {busy ? 'קולט…' : rows.length === 1 ? 'קליטת ההוצאה לפרויקט' : 'קליטת כל ההוצאות לפרויקט'}
+          {busy ? 'קולט…' : rows.length === 1 ? 'קליטת ההוצאה לפרויקט' : one ? 'קליטת כל ההוצאות לפרויקט' : 'קליטת כל ההוצאות'}
         </button>
       </div>
     </Dialog>
@@ -578,6 +618,7 @@ function Check1({ r, rows, busy, act, save, setCategory, setWho, go, next, left,
               {r.cares.map((k) => (
                 <li key={k}>
                   <CircleAlert size={17} aria-hidden /> {SAY[k]}
+                  {k === 'place' && `: ${db.bud_projects.find((p) => p.id === d.home.id)?.name}`}
                   {k === 'sum' && `: כתוב ${moneyExact(doc.reading.net)} ועוד ${moneyExact(doc.reading.vat)} מע״מ, וסה״כ ${moneyExact(doc.reading.gross)}`}
                 </li>
               ))}
@@ -613,6 +654,15 @@ function Check1({ r, rows, busy, act, save, setCategory, setWho, go, next, left,
                 {s ? 'במסמך' : 'יישמר עם הספק'}: {[d.from.vat_id && `ח״פ ${d.from.vat_id}`, d.from.phone && `טלפון ${d.from.phone}`].filter(Boolean).join(', ')}
               </p>
             )}
+            <div className="field wide">
+              <span>פרויקט</span>
+              {fixed ? <b>{db.bud_projects.find((p) => p.id === (db.bud_expenses.find((x) => x.id === doc.id)?.project_id ?? d.project_id))?.name ?? ''}</b> : <Home r={r} save={save} />}
+              {error('project') && (
+                <small className="err" role="alert">
+                  {error('project')}
+                </small>
+              )}
+            </div>
             <Field label="קטגוריה" wide error={error('category')}>
               <Picker label="קטגוריה" placeholder="בחירת קטגוריה" value={d.category_id} options={options.categories} onPick={(c) => void setCategory(r, c)} />
             </Field>

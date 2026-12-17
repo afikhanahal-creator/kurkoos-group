@@ -2,6 +2,7 @@ import { round2, splitVat, vatRateFor } from './calc.js'
 import { adds, docOf, payOf, sameNo, supplierOfDoc, twins, whoIs } from './docs.js'
 import { REMIND_DAYS } from './notify.js'
 import { addDays } from './format.js'
+import { projectOf } from './places.js'
 import { sameSupplier } from './suppliers.js'
 
 /* Taking in many documents at once: what each one says, what is wrong with it, and what it becomes.
@@ -65,7 +66,7 @@ function categoryOf(r, who, db) {
 }
 
 /* a document as it would be recorded: what was read, and over it what a person corrected */
-export function draftOf(doc, db, today) {
+export function draftOf(doc, db, today, { project = '', memory } = {}) {
   const r = doc.reading ?? {},
     e = doc.edits ?? {},
     from = { ...NOBODY, ...r.supplier, ...e.from },
@@ -75,9 +76,13 @@ export function draftOf(doc, db, today) {
     date = e.date ?? r.date ?? '',
     sums = e.net != null ? { net: e.net, vat: e.vat, gross: e.gross, vat_rate: rateOf(e.net, e.vat), guess: '' } : sumsOf(r, date || today)
   const pay = payOf({ paid: r.paid, paid_date: r.paid_date, due_date: r.due_date, date }, today)
+  const guess = projectOf(r, who, db, memory),
+    real = (id) => (db.bud_projects.some((p) => p.id === id) ? id : null)
   return {
     from,
     who,
+    home: guess,
+    project_id: real(e.project) ?? real(project) ?? (guess?.sure ? guess.id : null), // a person, the choice for the whole scan, the paper
     near: w.near,
     category_id: e.category_id !== undefined ? e.category_id : categoryOf(r, who, db),
     invoice_no: e.invoice_no ?? r.invoice_no ?? '',
@@ -99,10 +104,10 @@ const daysApart = (a, b) => (a && b ? Math.abs(Date.parse(a) - Date.parse(b)) / 
    cares   can be, after a person looked
    dup     looks like something that is here already; a person says whether it is another expense
    level   ok | care | bad | busy, and done / joined / skip for what was already handled */
-export function review(docs, db, today, { hashes = new Map() } = {}) {
+export function review(docs, db, today, { hashes = new Map(), project = '', memory } = {}) {
   const rows = []
   for (const doc of [...docs].sort((a, b) => a.sort - b.sort)) {
-    const d = draftOf(doc, db, today),
+    const d = draftOf(doc, db, today, { project, memory }),
       r = doc.reading,
       e = doc.edits ?? {},
       row = { doc, d, needs: [], cares: [], dup: null, level: 'busy' }
@@ -119,6 +124,8 @@ export function review(docs, db, today, { hashes = new Map() } = {}) {
       if (!d.date) row.needs.push('date')
       if (!d.who) row.needs.push(d.near.length ? 'who' : 'supplier')
       if (!d.category_id) row.needs.push('category')
+      if (!d.project_id) row.needs.push('project')
+      else if (d.home?.sure && d.home.id !== d.project_id && e.project !== d.project_id) row.cares.push('place') // the paper names another project
       const touched = e.net != null
       if (r && !r.invoice) row.cares.push('paper')
       if (r?.missing_pages) row.cares.push('pages')
@@ -166,6 +173,8 @@ export const SAY = {
   who: 'מי הספק?',
   supplier: 'חסר שם ספק',
   category: 'חסרה קטגוריה',
+  project: 'לאיזה פרויקט?',
+  place: 'במסמך כתוב פרויקט אחר',
   paper: 'לא נראה כמו חשבונית',
   pages: 'אולי חסר עמוד',
   sum: 'הסכומים לא מסתדרים',
@@ -181,9 +190,12 @@ export const totals = (rows) => ['net', 'vat', 'gross'].reduce((o, k) => ({ ...o
 
 export const paidBy = (d, pay) => (pay === 'doc' ? d.paid : pay === 'paid')
 
+/* by project, in the order they appear */
+export const byProject = (rows) => [...rows.reduce((m, r) => m.set(r.d.project_id, [...(m.get(r.d.project_id) ?? []), r]), new Map())]
+
 /* the approved documents -> what is written: the new suppliers (one each, however many papers they have here), the details
    that are missing on suppliers that are here, and one expense for every document */
-export function commitRows(rows, { project, db, pay = 'doc', today, now, make, books = [], used = new Set() }) {
+export function commitRows(rows, { db, pay = 'doc', today, now, make, books = [], used = new Set() }) {
   const suppliers = [],
     fills = new Map(),
     names = new Set(db.bud_suppliers.map((s) => s.name)),
@@ -215,7 +227,7 @@ export function commitRows(rows, { project, db, pay = 'doc', today, now, make, b
     if (book) taken.add(book.id)
     return {
       id: doc.id,
-      project_id: project,
+      project_id: d.project_id,
       category_id: d.category_id,
       unit_id: null,
       supplier_id,

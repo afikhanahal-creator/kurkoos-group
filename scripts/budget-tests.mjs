@@ -99,6 +99,12 @@ assert.doesNotMatch(full, /סודי|הערה פנימית|0500000000/)
   readings.push({ ...good, total_amount: 999 }, { ...good, supplier_vat_id: '514072157', category: 'משהו', supplier_email: 'no-reply@x.com' })
   const second = (await read(pdf)).body
   assert.deepEqual([second.gross, second.supplier.vat_id, second.supplier.email, second.category, asked.length], [118, '', '', '', 3])
+  // what was bought comes back with the document, and the question knows how the supplier was recorded before
+  const rows = { ...good, items: [{ what: 'מוטות פלדה', sum: '1,200.50' }, { what: '', sum: '5' }], payment_terms: 'שוטף + 30', payment_method: 'אשראי', category_why: 'מוטות פלדה' }
+  readings.push({ ...rows, field_confidence: { category: 0.4 } }, rows)
+  const third = (await read(pdf)).body
+  assert.deepEqual([third.items, third.due_date, third.terms, third.pay_method, third.category_sure, asked.length], [[{ what: 'מוטות פלדה', sum: 1200.5 }], '2026-12-30', 'שוטף + 30', 'כרטיס אשראי', true, 5]) // not sure of the category: the stronger model read it again
+  assert.match(asked.at(-1).system[0].text, /Categories: ברזל[\s\S]*ספק לדוגמה: ברזל ×\d/)
   readings.length = 0
   assert.equal((await read(pdf)).status, 500)
 }

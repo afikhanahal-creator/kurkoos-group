@@ -1,6 +1,7 @@
 // Reading invoices for the budget: who it is from (company number, phone, mail), its number, date and sums.
-// The reading itself is the finance system's (server/finance/extract.js): the small model first, and the stronger one only
-// when that reading does not pass its checks.
+// The small model reads first, and the stronger one only when that reading does not pass the checks of the finance system.
+// When the API refuses the question itself (400), the document is read the way the finance system reads (server/finance/extract.js).
+// What is asked is in server/budget-brain.js: the sums, and also what was bought, its category and its project.
 //   readInvoice   a file that was attached to one expense
 //   readStored    one document of an intake (bud_intake_docs). The answer is saved by the server, so it is kept even when
 //                 the page that asked was closed meanwhile
@@ -11,7 +12,8 @@ import { cachedSystem, env } from './finance/env.js'
 import { extract, firstReadOk } from './finance/extract.js'
 import { claudePost, claudeText, FALLBACK_BETA } from './finance/http.js'
 import { goodMail } from '../src/pages/budget/lib/contacts.js'
-import { theirPhones, validVat } from '../src/pages/budget/lib/docs.js'
+import { dueBy, methodOf, theirPhones, validVat } from '../src/pages/budget/lib/docs.js'
+import { knowsWhat, missedHand, recordedBefore, think } from './budget-brain.js'
 
 const KINDS = { '%PDF': 'application/pdf', '\u0089PNG': 'image/png', 'ÿØÿ': 'image/jpeg', RIFF: 'image/webp' }
 const mimeOf = (buf) => Object.entries(KINDS).find(([head]) => buf.subarray(0, head.length).toString('latin1') === head)?.[1] // by the file itself, not by what was said about it
@@ -42,15 +44,20 @@ export function keep(x, { ours = [], categories = [], projects = [] } = {}) {
     phone = theirPhones(x.supplier_phone, ours),
     email = String(x.supplier_email ?? '').trim().toLowerCase(),
     sure = (k, min = 0.7) => (x.field_confidence?.[k] ?? 1) >= min,
-    withheld = Number(tagged(x.notes, 'withheld').replace(/[^\d.]/g, ''))
+    withheld = Number(String(x.withheld || tagged(x.notes, 'withheld')).replace(/[^\d.]/g, '')),
+    date = day(x.issue_date) || day(x.payment_date),
+    inList = (n) => categories.find((c) => c === x[n]) ?? '',
+    category = inList('category'),
+    place = x.project || tagged(x.notes, 'project')
   return {
     supplier: { name: text(x.supplier_trading_name || x.supplier_name, 120), vat_id: vat, phone, email: goodMail(email) ? email : '', address: text(x.supplier_address, 200) },
     kind: x.document_class ?? '',
     customer: text(x.customer_name, 120),
     invoice_no: text(x.doc_number, 60),
-    order_no: tagged(x.notes, 'order'),
-    date: day(x.issue_date) || day(x.payment_date),
-    due_date: day(x.due_date),
+    order_no: text(x.order_no || tagged(x.notes, 'order'), 60),
+    date,
+    due_date: day(x.due_date) || dueBy(x.payment_terms, date),
+    terms: day(x.due_date) ? '' : text(x.payment_terms, 60), // the date of payment was counted from these words
     paid_date: day(x.payment_date),
     net: number(x.amount_before_vat),
     vat: number(x.vat_amount),
@@ -60,13 +67,17 @@ export function keep(x, { ours = [], categories = [], projects = [] } = {}) {
     withheld: withheld > 0 ? withheld : null,
     place: text(x.project_hint, 160), // what is written about the project, word for word
     site: text(x.customer_address, 200),
-    project: projects.find((p) => plain(p.name) && plain(p.name) === tagged(x.notes, 'project'))?.id ?? '',
-    pay_method: text(x.payment_method, 60),
+    project: projects.find((p) => plain(p.name) && plain(p.name) === plain(place))?.id ?? '',
+    pay_method: methodOf(x.payment_method),
     credit: x.doc_type === 'credit' || x.document_class === 'credit_note',
     paid: ['invoice_receipt', 'receipt', 'payment_confirmation'].includes(x.document_class),
     foreign: !!x.currency && !/^(ILS|NIS|₪)$/i.test(x.currency),
     currency: text(x.currency, 6).toUpperCase(),
-    category: (sure('category', 0.6) && categories.find((c) => c === x.category)) || '',
+    category,
+    category_2: inList('category_2') === category ? '' : inList('category_2'),
+    category_sure: !!category && sure('category'),
+    category_why: text(x.category_why, 90),
+    items: (Array.isArray(x.items) ? x.items : []).slice(0, 8).map((i) => ({ what: text(i?.what, 120), sum: number(Number(String(i?.sum ?? '').replace(/[^\d.-]/g, '') || NaN)) })).filter((i) => i.what),
     description: text(x.description, 200),
     invoice: x.is_financial_document !== false,
     unclear: ['total_amount', 'vat_amount', 'supplier_name', 'doc_number', 'issue_date'].filter((k) => x[k] !== null && x[k] !== '' && x[k] !== undefined && !sure(k)),
@@ -91,18 +102,28 @@ async function within(ms, work) {
 async function readFile(buf) {
   const mime = mimeOf(buf)
   if (!mime) throw new ReadError(415, 'type')
-  const [cats, companies, projects] = await Promise.all([sb('bud_categories?select=name&order=sort&limit=400'), sb('fin_businesses?select=phone').catch(() => []), sb('bud_projects?select=id,name,address&status=eq.active&limit=80').catch(() => [])])
+  const [cats, suppliers, costs, companies, projects] = await Promise.all([
+    sb('bud_categories?select=id,name&order=sort&limit=400'),
+    sb('bud_suppliers?select=id,name,vat_id&limit=1000').catch(() => []),
+    sb('bud_expenses?select=supplier_id,category_id&approval=neq.cancelled&supplier_id=not.is.null&order=date.desc&limit=1000').catch(() => []),
+    sb('fin_businesses?select=phone').catch(() => []), sb('bud_projects?select=id,name,address&status=eq.active&limit=80').catch(() => [])])
   const categories = cats.map((c) => c.name),
-    ask = { buf, mime, categories, hint: HINT + places(projects ?? []) }
+    know = { categories, projects: projects ?? [], before: recordedBefore(costs ?? [], suppliers ?? [], cats) }
+  const ask = (model) =>
+    think({ buf, mime, know, model }).catch((e) => {
+      if (e.status !== 400) throw e
+      console.error('budget read, the question was refused', e.message)
+      return extract({ buf, mime, categories, hint: HINT + places(know.projects) }, { model })
+    })
   const read = async () => {
     if (env.tiered()) {
-      const first = await extract(ask, { model: env.modelFirst() }).catch((e) => {
+      const first = await ask(env.modelFirst()).catch((e) => {
         console.error('budget read, first', e.message)
         return null
       })
-      if (first && firstReadOk(first).ok) return first
+      if (first && firstReadOk(first).ok && knowsWhat(first, categories) && !missedHand(first, projects)) return first
     }
-    return extract(ask, { model: env.modelExtract() })
+    return ask(env.modelExtract())
   }
   return keep(await within(LIMIT_MS, read), { ours: companies.map((b) => b.phone), categories, projects: projects ?? [] })
 }

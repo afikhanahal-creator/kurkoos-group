@@ -58,11 +58,15 @@ export function sumsOf(r, date) {
   return { ...splitVat(net, 'excl', vatRateFor(date)), guess: 'vat' }
 }
 
-/* the category: what this supplier is always recorded under, else what was read on the paper. Never a new one, and empty when it is not clear */
+/* the category: what was read on the paper when it is clear there, else what this supplier is always recorded under, else the best guess,
+   which a person looks at. Never a new one, and empty when there is nothing to go by */
 function categoryOf(r, who, db) {
+  const of = (name) => db.bud_categories.find((c) => c.name === name)?.id ?? null,
+    read = of(r.category)
+  if (read && r.category_sure) return { id: read, sure: true }
   const used = new Set(db.bud_expenses.filter((e) => who && who !== 'new' && e.supplier_id === who && e.approval !== 'cancelled').map((e) => e.category_id))
-  if (used.size === 1) return [...used][0]
-  return db.bud_categories.find((c) => c.name === r.category)?.id ?? null
+  if (used.size === 1) return { id: [...used][0], sure: true }
+  return { id: read, sure: read !== null && r.category_sure !== false, other: of(r.category_2) }
 }
 
 /* a document as it would be recorded: what was read, and over it what a person corrected */
@@ -76,6 +80,7 @@ export function draftOf(doc, db, today, { project = '', memory } = {}) {
     date = e.date ?? r.date ?? '',
     sums = e.net != null ? { net: e.net, vat: e.vat, gross: e.gross, vat_rate: rateOf(e.net, e.vat), guess: '' } : sumsOf(r, date || today)
   const pay = payOf({ paid: r.paid, paid_date: r.paid_date, due_date: r.due_date, date }, today)
+  const kind = categoryOf(r, who, db)
   const guess = projectOf(r, who, db, memory),
     real = (id) => (db.bud_projects.some((p) => p.id === id) ? id : null)
   return {
@@ -84,7 +89,8 @@ export function draftOf(doc, db, today, { project = '', memory } = {}) {
     home: guess,
     project_id: real(e.project) ?? real(project) ?? (guess?.sure ? guess.id : null), // a person, the choice for the whole scan, the paper
     near: w.near,
-    category_id: e.category_id !== undefined ? e.category_id : categoryOf(r, who, db),
+    category_id: e.category_id !== undefined ? e.category_id : kind.id,
+    kinds: e.category_id === undefined && kind.id && !kind.sure ? [kind.id, kind.other].filter(Boolean) : null, // a guess, and the next best one
     invoice_no: e.invoice_no ?? r.invoice_no ?? '',
     date,
     due_date: e.due_date ?? pay.due_date,
@@ -92,6 +98,8 @@ export function draftOf(doc, db, today, { project = '', memory } = {}) {
     paid_date: e.paid_date || pay.paid_date || (date && date < today ? date : today),
     notes: e.notes ?? r.description ?? '',
     kind: r.kind ?? '',
+    pay_method: r.pay_method ?? '',
+    terms: !e.due_date && r.terms && pay.due_date ? r.terms : '',
     ...sums,
   }
 }
@@ -124,6 +132,7 @@ export function review(docs, db, today, { hashes = new Map(), project = '', memo
       if (!d.date) row.needs.push('date')
       if (!d.who) row.needs.push(d.near.length ? 'who' : 'supplier')
       if (!d.category_id) row.needs.push('category')
+      else if (d.kinds) row.cares.push('kind')
       if (!d.project_id) row.needs.push('project')
       else if (d.home?.sure && d.home.id !== d.project_id && e.project !== d.project_id) row.cares.push('place') // the paper names another project
       const touched = e.net != null
@@ -173,6 +182,7 @@ export const SAY = {
   who: 'מי הספק?',
   supplier: 'חסר שם ספק',
   category: 'חסרה קטגוריה',
+  kind: 'הקטגוריה היא הצעה',
   project: 'לאיזה פרויקט?',
   place: 'במסמך כתוב פרויקט אחר',
   paper: 'לא נראה כמו חשבונית',
@@ -251,7 +261,7 @@ export function commitRows(rows, { db, pay = 'doc', today, now, make, books = []
       created_at: now,
       approval: 'approved',
       invoice_no: d.invoice_no,
-      pay_method: '',
+      pay_method: paid ? d.pay_method : '',
       line_id: null,
       merged_from: null,
     }

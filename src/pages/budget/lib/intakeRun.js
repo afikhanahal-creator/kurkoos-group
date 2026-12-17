@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import * as api from './backend.js'
 import { groupPages, windows } from './intake.js'
-import { cut, MAX_PAGES, openFile } from './pages.js'
+import { cut, isBlank, MAX_PAGES, openFile } from './pages.js'
 
 /* The work on an intake: cutting, storing, reading. It lives outside the pages, so moving around the system does not stop it.
    Everything is stored before it is read: after a fault, or when the page was closed, open() goes on from what is there. */
@@ -32,14 +32,14 @@ async function pool(list, n, work) {
 const twice = (f) => f().catch(() => new Promise((r) => setTimeout(r, 1500)).then(f))
 const leaving = (e) => e.preventDefault() // "the files are still going up, leave anyway?"
 
-/* reading what still waits, three at a time. Safe to call again and again */
+/* reading what still waits, five at a time. Safe to call again and again */
 const reading = new Set()
 export async function readWaiting(id) {
   if (reading.has(id)) return
   reading.add(id)
   try {
     for (let list; (list = (state.open?.intake.id === id ? state.open.docs : []).filter((d) => d.state === 'waiting')).length; )
-      await pool(list, 3, async (d) => {
+      await pool(list, 5, async (d) => {
         let got = await api.readStored(d.id)
         if (got.state === 'failed' && ['net', 'failed', 'late'].includes(got.error)) got = await api.readStored(d.id)
         // joined or divided meanwhile: it has another file now, and is read again
@@ -60,8 +60,8 @@ export async function open(id) {
   return true
 }
 
-/* files -> an intake. `into` goes on with one whose upload was cut off. start(id) is called as soon as it has a page to show */
-export async function take(files, { into, project = null, start, newId }) {
+/* files -> an intake. `each`: every page is a document of its own, and nothing is guessed about what belongs together. `into` goes on with one whose upload was cut off. start(id) is called as soon as it has a page to show */
+export async function take(files, { into, each = !!into?.files?.[0]?.each, project = null, start, newId }) {
   const opened = []
   window.addEventListener('beforeunload', leaving)
   const id = into?.id ?? newId()
@@ -78,7 +78,7 @@ export async function take(files, { into, project = null, start, newId }) {
       const known = new Set(into.files.map((f) => f.hash))
       if (opened.some((f) => !known.has(f.hash))) throw Object.assign(new Error('other'), { code: 'other' })
     } else {
-      const row = { id, files: opened.map(({ name, pages: n, hash }) => ({ name, pages: n, hash })), pages: pages.length, project_id: project }
+      const row = { id, files: opened.map(({ name, pages: n, hash }) => ({ name, pages: n, hash, ...(each && { each }) })), pages: pages.length, project_id: project }
       await api.insert('bud_intakes', [row])
       set({ open: await api.intake(id) })
       start?.(id)
@@ -87,7 +87,13 @@ export async function take(files, { into, project = null, start, newId }) {
     /* which pages belong together */
     phase(id, { phase: 'split', done: 0, total: pages.length })
     let note = ''
-    if (pages.length > 1)
+    if (each) {
+      await pool(pages, 3, async (p) => {
+        p.blank = !p.file.photo && (await isBlank(p.file, p.n))
+        phase(id, { done: state.job.done + 1 })
+      })
+      if (pages.every((p) => p.blank)) pages.forEach((p) => (p.blank = false))
+    } else if (pages.length > 1)
       await pool(windows(pages.length, 12), 3, async ([from, to]) => {
         const small = []
         for (const p of pages.slice(from, to)) small.push(await p.file.small(p.n))

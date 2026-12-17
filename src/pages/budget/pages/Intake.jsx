@@ -2,7 +2,7 @@ import { Camera, Check, CircleDashed, FileText, Layers, ScanText, Upload, X } fr
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { ProjectPick } from '../components/ProjectPick.jsx'
-import { Empty } from '../components/Ui.jsx'
+import { Empty, Segments } from '../components/Ui.jsx'
 import { explain, intakes } from '../lib/backend.js'
 import { FAULT, take, useRun } from '../lib/intakeRun.js'
 import { Link } from '../lib/nav.jsx'
@@ -21,6 +21,7 @@ export function DropPapers({ onGo, busy, ask, project: first = '', go = 'התח�
   const [files, setFiles] = useState([]),
     [over, setOver] = useState(false),
     [project, setProject] = useState(first),
+    [each, setEach] = useState('each'),
     pick = useRef(null),
     cam = useRef(null)
   const put = (list) => setFiles((had) => [...had, ...[...list].filter((f) => !had.some((h) => h.name === f.name && h.size === f.size && h.lastModified === f.lastModified))])
@@ -81,11 +82,18 @@ export function DropPapers({ onGo, busy, ask, project: first = '', go = 'התח�
         <div className="drop__where">
           <h3 id="where">לאיזה פרויקט שייכים המסמכים?</h3>
           <ProjectPick labelledby="where" value={project} onChange={setProject} disabled={busy} />
+          {files.some((f) => /pdf$/i.test(f.type || f.name)) && (
+            <div className="drop__each">
+              <h3>איך בנוי הקובץ?</h3>
+              <Segments label="איך בנוי הקובץ" value={each} onChange={setEach} options={[['each', 'כל עמוד הוא הוצאה'], ['guess', 'יש חשבוניות של כמה עמודים']]} />
+              <small>{each === 'each' ? 'כל עמוד ייקרא בנפרד ויהפוך להוצאה משלו. עמודים ריקים מדולגים.' : 'המערכת תזהה אילו עמודים שייכים לאותה חשבונית.'}</small>
+            </div>
+          )}
         </div>
       )}
       <div className="drop__do">
         {files.length > 0 && (
-          <button type="button" className="btn btn--main" disabled={busy || (ask && !project)} onClick={() => void onGo(files, project)}>
+          <button type="button" className="btn btn--main" disabled={busy || (ask && !project)} onClick={() => void onGo(files, project, each === 'each')}>
             <ScanText size={19} aria-hidden /> {ask && !project ? 'בחרו פרויקט כדי להתחיל' : go}
           </button>
         )}
@@ -133,9 +141,9 @@ export default function Intake() {
   useEffect(() => {
     intakes().then(setList, (e) => setProblem(explain(e)))
   }, [job?.phase])
-  const start = async (files, where) => {
+  const start = async (files, where, each) => {
     try {
-      await take(files, { newId, project: where === 'mixed' ? null : where, start: (id) => go(`/intake/${id}`) })
+      await take(files, { newId, each, project: where === 'mixed' ? null : where, start: (id) => go(`/intake/${id}`) })
     } catch (e) {
       toast(faultOf(e), { bad: true })
     }

@@ -31,6 +31,7 @@ const State = ({ r }) => {
   )
 }
 const whyOf = (r) => [...(r.dup ? [DUP[r.dup.why]] : []), ...r.needs.map((k) => SAY[k]), ...r.cares.map((k) => SAY[k])]
+const UNCLEAR = { total_amount: 'הסכום', vat_amount: 'המע״מ', supplier_name: 'שם הספק', doc_number: 'מספר החשבונית', issue_date: 'התאריך' }
 const papers = (n) => (n === 1 ? 'מסמך אחד' : `${n} מסמכים`)
 const costs = (n) => (n === 1 ? 'הוצאה אחת' : `${n} הוצאות`)
 
@@ -89,6 +90,7 @@ export default function IntakeReview() {
     counted = rows.filter((r) => ['ok', 'care', 'done'].includes(r.level)),
     all = totals(counted),
     sum = totals(ready),
+    blanks = intake.files[0]?.each ? intake.files.reduce((n, f) => n + f.pages, 0) - intake.pages : 0,
     stored = docs.filter((d) => d.state !== 'joined').reduce((n, d) => n + d.pages.length, 0),
     cut = !running && intake.status === 'open' && stored < intake.pages,
     shown = only === 'all' ? rows : of(only),
@@ -109,7 +111,7 @@ export default function IntakeReview() {
   const save = (doc, change) => act(() => correct(doc, change))
   /* a category chosen for one paper is right for the others of that supplier that have none */
   const setCategory = async (r, category_id) => {
-    const same = !category_id || !r.d.who ? [] : rows.filter((o) => o !== r && o.needs.includes('category') && o.d.who === r.d.who && (r.d.who !== 'new' || o.d.from.name === r.d.from.name))
+    const same = !category_id || !r.d.who ? [] : rows.filter((o) => o !== r && (o.needs.includes('category') || o.cares.includes('kind')) && o.d.who === r.d.who && (r.d.who !== 'new' || o.d.from.name === r.d.from.name))
     if (!(await save(r.doc, { category_id }))) return
     for (const o of same) await save(o.doc, { category_id })
     if (same.length) toast(`הקטגוריה הוחלה על עוד ${papers(same.length)} של הספק`, { art: 'save' })
@@ -120,12 +122,18 @@ export default function IntakeReview() {
     if (!(await save(r.doc, { who }))) return
     for (const o of same) await save(o.doc, { who })
   }
-  const choose = (p) => act(() => setProject(id, p === 'mixed' ? null : p))
   const lost = rows.filter((r) => r.needs.includes('project')),
+    partly = !whole && lost.length > 0 && rows.some((r) => r.d.project_id && r.level !== 'skip'), // some say their project on the paper: a choice is for the rest
     groups = byProject(ready),
     homes = byProject(done.map((r) => ({ ...r, d: { ...r.d, project_id: db.bud_expenses.find((e) => e.id === r.doc.id)?.project_id ?? null } }))).filter(([p]) => p),
     titleOf = (p) => db.bud_projects.find((x) => x.id === p)?.name ?? '',
     each = !whole || rows.some((r) => r.level !== 'skip' && r.d.project_id !== whole) // the table says the project of every paper
+  const choose = (p) =>
+    act(async () => {
+      if (!partly || p === 'mixed') return setProject(id, p === 'mixed' ? null : p)
+      for (let i = 0; i < lost.length; i += 6) await Promise.all(lost.slice(i, i + 6).map((r) => correct(r.doc, { project: p })))
+      toast(`${papers(lost.length)} שויכו לפרויקט ${titleOf(p)}`, { art: 'save' })
+    })
   const toProject = () => document.getElementById('assign')?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
   const commit = async () => {
     setBusy(true)
@@ -186,6 +194,7 @@ export default function IntakeReview() {
           </h1>
           <p className="muted">
             {intake.pages === 1 ? 'עמוד אחד' : `${intake.pages} עמודים`}, הועלה <span className="num">{when(intake.created_at)}</span>
+            {!running && blanks > 0 && (blanks === 1 ? ', עמוד ריק אחד דולג' : `, ${blanks} עמודים ריקים דולגו`)}
             {intake.actor && (
               <>
                 {' '}
@@ -321,7 +330,10 @@ export default function IntakeReview() {
                       </td>
                       <td style={{ order: 5 }} className="full">
                         {['ok', 'care', 'bad'].includes(r.level) && r.doc.state === 'read' ? (
-                          <Picker small label="קטגוריה" placeholder="בחירת קטגוריה" value={r.d.category_id} options={options.categories} onPick={(c) => void setCategory(r, c)} />
+                          <>
+                            <Picker small label="קטגוריה" placeholder="בחירת קטגוריה" value={r.d.category_id} options={options.categories} onPick={(c) => void setCategory(r, c)} />
+                            {r.d.notes && <div className="small takes__what">{r.d.notes}</div>}
+                          </>
                         ) : (
                           options.categories.find((c) => c.id === r.d.category_id)?.name
                         )}
@@ -352,8 +364,9 @@ export default function IntakeReview() {
 
       {!ended && rows.length > 0 && !running && !wait.length && (
         <section className="assign" aria-labelledby="assign">
-          <h2 id="assign">{lost.length ? 'לאיזה פרויקט לשייך את ההוצאות?' : 'לאן ההוצאות נכנסות'}</h2>
-          <ProjectPick labelledby="assign" value={whole || (lost.length && !rows.some((r) => r.d.project_id) ? '' : 'mixed')} onChange={(p) => void choose(p)} disabled={busy} />
+          <h2 id="assign">{partly ? (lost.length === 1 ? 'לאיזה פרויקט שייך המסמך שנשאר?' : `לאיזה פרויקט שייכים ${lost.length} המסמכים שנשארו?`) : lost.length ? 'לאיזה פרויקט לשייך את ההוצאות?' : 'לאן ההוצאות נכנסות'}</h2>
+          {partly && <p className="small">בשאר המסמכים הפרויקט כבר זוהה, והבחירה כאן לא תשנה אותו.</p>}
+          <ProjectPick labelledby="assign" value={whole || (lost.length ? '' : 'mixed')} onChange={(p) => void choose(p)} disabled={busy} />
           {whole && each && <p className="small">מסמכים ששייכתם לפרויקט אחר נשארים בו.</p>}
           <div className="assign__pay">
             <span>האם שולמו?</span>
@@ -558,6 +571,7 @@ function Check1({ r, rows, busy, act, save, setCategory, setWho, go, next, left,
     if (n === null || n === d.vat || d.gross == null || Math.abs(n) > Math.abs(d.gross)) return setVat(text(d.vat))
     void save(doc, { net: round2(d.gross - n), vat: n, gross: d.gross })
   }
+  const why = e.category_id === undefined && doc.reading?.category_why && doc.reading.category === options.categories.find((c) => c.id === d.category_id)?.name ? `לפי: ${doc.reading.category_why}` : undefined
   const error = (...k) => r.needs.filter((x) => k.includes(x)).map((x) => SAY[x])[0]
   const attach = async () => {
     const x = dup.e
@@ -617,12 +631,25 @@ function Check1({ r, rows, busy, act, save, setCategory, setWho, go, next, left,
             <ul className="cares">
               {r.cares.map((k) => (
                 <li key={k}>
-                  <CircleAlert size={17} aria-hidden /> {SAY[k]}
+                  <CircleAlert size={17} aria-hidden /> {k === 'unclear' && doc.reading?.unclear?.length ? `לא ברור במסמך: ${doc.reading.unclear.map((f) => UNCLEAR[f]).filter(Boolean).join(', ')}` : SAY[k]}
                   {k === 'place' && `: ${db.bud_projects.find((p) => p.id === d.home.id)?.name}`}
                   {k === 'sum' && `: כתוב ${moneyExact(doc.reading.net)} ועוד ${moneyExact(doc.reading.vat)} מע״מ, וסה״כ ${moneyExact(doc.reading.gross)}`}
                 </li>
               ))}
             </ul>
+          )}
+          {doc.reading?.items?.length > 0 && (
+            <section className="bought">
+              <h3>על מה ההוצאה</h3>
+              <ul>
+                {doc.reading.items.map((x, n) => (
+                  <li key={n}>
+                    <span>{x.what}</span>
+                    {x.sum != null && <b className="num">{moneyExact(x.sum)}</b>}
+                  </li>
+                ))}
+              </ul>
+            </section>
           )}
           <fieldset className="duo__form" disabled={fixed}>
             <Field label="ספק" wide error={error('who', 'supplier')}>
@@ -663,9 +690,18 @@ function Check1({ r, rows, busy, act, save, setCategory, setWho, go, next, left,
                 </small>
               )}
             </div>
-            <Field label="קטגוריה" wide error={error('category')}>
+            <Field label="קטגוריה" wide error={error('category')} hint={why}>
               <Picker label="קטגוריה" placeholder="בחירת קטגוריה" value={d.category_id} options={options.categories} onPick={(c) => void setCategory(r, c)} />
             </Field>
+            {!fixed && d.kinds && (
+              <div className="wide near">
+                {d.kinds.map((k) => (
+                  <button key={k} type="button" className="btn btn--s" disabled={busy} onClick={() => void setCategory(r, k)}>
+                    {options.categories.find((c) => c.id === k)?.name}
+                  </button>
+                ))}
+              </div>
+            )}
             <Field label="סה״כ כולל מע״מ" error={error('amount', 'foreign')}>
               <AmountInput value={gross} onChange={setGross} label="סה״כ כולל מע״מ" onDone={(ok) => (ok ? saveGross() : setGross(text(d.gross)))} />
             </Field>
@@ -680,7 +716,7 @@ function Check1({ r, rows, busy, act, save, setCategory, setWho, go, next, left,
                 <DateField value={d.paid_date} onChange={(x) => void save(doc, { paid: true, paid_date: x ?? '' })} />
               </Field>
             ) : (
-              <Field label="מועד תשלום">
+              <Field label="מועד תשלום" hint={d.terms ? `חושב לפי ${d.terms}` : undefined}>
                 <DateField value={d.due_date} onChange={(due_date) => void save(doc, { due_date: due_date ?? '' })} />
               </Field>
             )}

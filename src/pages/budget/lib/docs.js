@@ -21,6 +21,22 @@ export function twins({ supplier_id, invoice_no, gross, date }, expenses, { exce
 
 /* when the money leaves, as the document says it. A printed payment day that passed means paid on that day;
    one that is still ahead (a postdated cheque, a transfer that was ordered) is the day to expect it */
+/* "שוטף + 30" -> the day to pay: the end of the month of the document, and the days after it. "30 יום" counts from the document itself */
+export function dueBy(terms, date) {
+  const t = String(terms ?? '').replace(/["'׳״]/g, '')
+  if (!date || !t) return ''
+  const days = Number(/\d{1,3}/.exec(t)?.[0] ?? 0),
+    end = /שוטף|ש\s*\+/.test(t)
+  if (days > 180 || (!end && !/\d\s*(יום|ימים|ימי)/.test(t))) return ''
+  const [y, m, d] = date.split('-').map(Number)
+  return new Date(Date.UTC(y, end ? m : m - 1, (end ? 0 : d) + days)).toISOString().slice(0, 10)
+}
+/* how it was paid, in the words of the expense form */
+export const METHODS = ['העברה בנקאית', 'צ׳ק', 'כרטיס אשראי', 'הוראת קבע', 'מזומן']
+export function methodOf(t) {
+  const s = String(t ?? '').replace(/["'׳״]/g, '')
+  return [[/קבע/, 3], [/אשראי|ויזה|מסטרקארד|ישראכרט|credit|visa/i, 2], [/העברה|bank/i, 0], [/צק|שיק|המחאה/, 1], [/מזומן|cash/i, 4]].filter(([re]) => re.test(s)).map(([, i]) => METHODS[i])[0] ?? ''
+}
 export function payOf({ paid, paid_date, due_date, date }, today) {
   if (paid_date && paid_date > today) return { paid: false, paid_date: '', due_date: paid_date }
   if (paid_date) return { paid: true, paid_date, due_date: due_date || '' }

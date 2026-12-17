@@ -82,6 +82,26 @@ export async function openFile(file) {
     close: () => void task.destroy(),
   }
 }
+/* an empty page: almost no ink, away from the edges, where a scanner leaves shadows. A faint receipt is not empty */
+export async function isBlank(file, n) {
+  const c = await draw(file.view, n, 700),
+    x = Math.round(c.width * 0.06),
+    y = Math.round(c.height * 0.06),
+    { data } = c.getContext('2d').getImageData(x, y, c.width - 2 * x, c.height - 2 * y)
+  return inkOf(data) < 0.0006
+}
+/* the part of the pixels that are clearly darker than the paper. rgba */
+export function inkOf(data) {
+  const light = new Uint32Array(256),
+    all = data.length / 4
+  for (let i = 0; i < data.length; i += 4) light[(data[i] * 3 + data[i + 1] * 6 + data[i + 2]) / 10 | 0]++
+  let paper = 255,
+    seen = 0
+  while (paper > 0 && (seen += light[paper]) < all / 2) paper--
+  let ink = 0
+  for (let v = 0; v < paper - 45; v++) ink += light[v]
+  return ink / all
+}
 export function base64(bytes) {
   let s = ''
   for (let i = 0; i < bytes.length; i += 32768) s += String.fromCharCode(...bytes.subarray(i, i + 32768))

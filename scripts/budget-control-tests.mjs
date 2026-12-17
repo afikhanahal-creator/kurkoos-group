@@ -581,4 +581,30 @@ assert.equal(STAGES.reduce((s, [, w]) => s + w, 0), 100)
   const one = review([doc('a', 'ארזים 41'), doc('b', 'וילה לדוגמה'), doc('c', ''), doc('d', 'ארזים 41', { project: 's' })], db, TODAY, { project: 's' })
   assert.deepEqual(one.map((r) => [r.d.project_id, r.cares.join()]), [['s', 'place'], ['s', ''], ['s', ''], ['s', '']])
 }
+/* what a document says about its payment and its category, so that nobody types it */
+{
+  const { dueBy, methodOf } = await import('../src/pages/budget/lib/docs.js'),
+    { inkOf } = await import('../src/pages/budget/lib/pages.js'),
+    { review, commitRows } = await import('../src/pages/budget/lib/intake.js')
+  assert.deepEqual(['שוטף + 30', 'שוטף+60', 'ש + 30', 'שוטף', '30 יום', 'מיידי', '', 'שוטף + 999'].map((t) => dueBy(t, '2026-11-08')), ['2026-12-30', '2027-01-29', '2026-12-30', '2026-11-30', '2026-12-08', '', '', ''])
+  assert.equal(dueBy('שוטף + 30', ''), '')
+  assert.deepEqual(['צ"ק 80021', "צ'ק", 'אשראי ****4410', 'העברה בנקאית', 'הוראת קבע', 'מזומן', 'אחר', ''].map(methodOf), ['צ׳ק', 'צ׳ק', 'כרטיס אשראי', 'העברה בנקאית', 'הוראת קבע', 'מזומן', '', ''])
+  const page = (dark) => Uint8ClampedArray.from({ length: 40000 }, (_, i) => (i < dark * 4 ? 40 : 240))
+  assert.ok(inkOf(page(0)) < 0.0006 && inkOf(page(30)) > 0.0006)
+  const db = make({ bud_suppliers: [{ id: 's', name: 'ספק א', vat_id: '', phone: '', email: '' }], bud_expenses: [exp(700, { supplier_id: 's', category_id: 'b', date: '2026-03-01' })] }),
+    R = (x) => ({ supplier: { name: 'ספק א', vat_id: '', phone: '', email: '', address: '' }, kind: 'tax_invoice', invoice_no: '1', date: '2026-05-01', net: 100, vat: 18, gross: 118, category: 'ברזל', category_2: 'ריצוף', category_sure: true, description: 'רשת פלדה', invoice: true, ...x }),
+    look = (x, e = {}) => review([{ id: 'n', sort: 1, pages: [1], state: 'read', hash: '', reading: R(x), edits: e }], db, TODAY, { project: 'p' })[0]
+  assert.deepEqual([look({}).d.category_id, look({}).level], ['a', 'ok']) // what is clear on the paper wins over the habit of the supplier
+  assert.deepEqual([look({ category_sure: false }).d.category_id, look({ category_sure: false }).level], ['b', 'ok']) // not clear: the habit
+  const guess = look({ category_sure: false, supplier: { name: 'אחר לגמרי', vat_id: '', phone: '', email: '', address: '' } })
+  assert.deepEqual([guess.d.category_id, guess.d.kinds, guess.cares, guess.level], ['a', ['a', 'b'], ['kind'], 'care']) // a proposal, and a person looks
+  assert.deepEqual(look({ category_sure: false }, { category_id: 'a' }).cares, [])
+  const paid = look({ paid: true, paid_date: '2026-05-02', pay_method: 'צ׳ק' })
+  assert.deepEqual(commitRows([paid], { db, today: TODAY, now: '', make: () => 'x' }).expenses.map((e) => [e.notes, e.pay_method, e.category_id]), [['רשת פלדה', 'צ׳ק', 'a']])
+}
+{
+  const { knowsWhat, missedHand } = await import('../server/budget-brain.js'), homes = [{ id: 'p', name: 'מגרש 5' }]
+  if (!missedHand({ quality: { handwritten: true }, project: '' }, homes) || missedHand({ quality: { handwritten: true }, project: 'מגרש 5' }, homes) || missedHand({ quality: { handwritten: false }, project: '' }, homes) || missedHand({ quality: { handwritten: true } }, [])) throw new Error('handwriting without a project is read again')
+  if (knowsWhat({ category: 'אחר' }, ['ברזל']) || !knowsWhat({ category: 'ברזל' }, ['ברזל']) || knowsWhat({ category: 'ברזל', field_confidence: { category: 0.5 } }, ['ברזל'])) throw new Error('knowsWhat')
+}
 console.log('budget control: all passed')

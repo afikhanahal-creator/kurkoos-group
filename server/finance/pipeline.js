@@ -284,6 +284,7 @@ export async function analyze(x, { selfId = null, selfCreated = null, mailbox = 
   else if (rel.verdict === 'unsure') fields.issues.unshift({ level: 'warn', code: 'unsure_class', field: null, message: `לא בטוח שזה מסמך הוצאה${what ? ` (אולי ${what})` : ''}. בדקו לפני האישור` })
   if (runs) { runs.validation.stat.processed++; if (fields.issues.some((i) => i.level === 'error')) runs.validation.stat.details.flagged = (runs.validation.stat.details.flagged || 0) + 1 }
 
+  if (cls.flow === 'income') fields.issues = fields.issues.filter((i) => !['supplier_pending', 'not_financial', 'unsure_class'].includes(i.code))   // our own company is no supplier to approve
   fields.status = duplicateOf ? 'duplicate' : cls.flow === 'income' ? 'archived' : 'review'   // issued by us: kept apart, never an expense
   fields.processed_at = new Date().toISOString()
   if (fields.status === 'archived') fields.archived_at = fields.processed_at

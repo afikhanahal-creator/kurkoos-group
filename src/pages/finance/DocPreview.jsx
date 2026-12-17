@@ -69,6 +69,11 @@ export function HtmlPreview({ html }) {
     d.addEventListener('touchend', end, { passive: false }); d.addEventListener('touchcancel', end, { passive: false })
   }, [])
   const fitRef = useRef(fit); fitRef.current = fit
+  useEffect(() => {
+    const on = (e) => { const m = e.detail?.mode; if (m === 'width' || m === 'page') setScale(null); else if (m === 'close') setScale(ZOOMS.reduce((a, b) => (Math.abs(b - fitRef.current * 2) < Math.abs(a - fitRef.current * 2) ? b : a), ZOOMS[0])) }
+    window.addEventListener('fin-view', on); return () => window.removeEventListener('fin-view', on)
+  }, [])
+  useEffect(() => { window.dispatchEvent(new CustomEvent('fin-view-state', { detail: { mode: scale === null ? 'width' : scale >= fit * 1.8 ? 'close' : '' } })) }, [scale, fit])
   const step = (d) => {
     const cur = z
     const next = d > 0 ? ZOOMS.find((x) => x > cur + 0.001) : [...ZOOMS].reverse().find((x) => x < cur - 0.001)

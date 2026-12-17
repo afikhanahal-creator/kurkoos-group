@@ -197,6 +197,14 @@ export default function DocumentPanel({ doc, onClose, onSaved, onDeleted, onPrev
     setFocusHint(true); const t = setTimeout(() => setFocusHint(false), 3500); return () => clearTimeout(t)
   }, [focus])
   const focusPushed = useRef(false)
+  const isMail = String(doc.file_mime || '').startsWith('text/')
+  const [viewMode, setViewMode] = useState('')
+  useEffect(() => { const on = (e) => setViewMode(e.detail?.mode || ''); window.addEventListener('fin-view-state', on); return () => window.removeEventListener('fin-view-state', on) }, [])
+  // the phone's own viewer (Files / the browser's PDF reader): the window opens inside the tap, so no browser blocks it
+  const openOutside = async () => {
+    const w = window.open('', '_blank')
+    try { const url = URL.createObjectURL(await api.fileBlob(doc)); if (w) w.location.href = url; else window.location.assign(url); setTimeout(() => URL.revokeObjectURL(url), 60000) } catch (e) { if (w) w.close(); setErr(e.message) }
+  }
   const openFocus = () => { setSheet(phone ? 'peek' : 'open'); setFocus(true); try { window.history.pushState({ ...(window.history.state || {}), finFocus: 1 }, ''); focusPushed.current = true } catch { /* no history */ } }
   const closeFocus = () => { if (focusPushed.current) { focusPushed.current = false; window.history.back() } setFocus(false) }
   useEffect(() => {
@@ -681,6 +689,14 @@ export default function DocumentPanel({ doc, onClose, onSaved, onDeleted, onPrev
           <div className="fin-focus__top">
             <button type="button" className="fin-btn fin-btn--ghost fin-focus__close" onClick={closeFocus} data-testid="doc-focus-close"><Icon name="close" size={18} /> סגירה</button>
             <span className="fin-focus__title"><strong>{doc.supplier_name || doc.file_name || 'מסמך'}</strong><small>{DOC_TYPE[doc.doc_type] || ''}{doc.doc_number ? ` ${doc.doc_number}` : ''}</small></span>
+            {/* the ways to open it (owner, 2026-12-17: "several ways to open documents") */}
+            <div className="fin-focus__views" role="group" aria-label="איך לראות את המסמך">
+              {[['width', 'רוחב המסך', 'expand'], ...(isMail ? [] : [['page', 'כל העמוד', 'fitpage']]), ['close', 'קריאה מקרוב', 'plus']].map(([m, label, icon]) => (
+                <button key={m} type="button" className={`fin-focus__view ${viewMode === m ? 'is-on' : ''}`} aria-pressed={viewMode === m} data-view={m} onClick={() => window.dispatchEvent(new CustomEvent('fin-view', { detail: { mode: m } }))}><Icon name={icon} size={15} /> {label}</button>
+              ))}
+              {!isMail && <button type="button" className="fin-focus__view" onClick={openOutside} data-view="outside"><Icon name="external" size={15} /> {phone ? 'באפליקציית הקבצים' : 'בחלון חדש'}</button>}
+              <button type="button" className="fin-focus__view" onClick={async () => saveBlob(await api.fileBlob(doc), doc.file_name || 'document')} data-view="download"><Icon name="download" size={15} /> הורדה</button>
+            </div>
           </div>
           <div className="fin-focus__doc"><Preview doc={doc} onSaved={onSaved} canEdit={false} />{phone && focusHint && <p className="fin-focus__hint" aria-hidden="true">צביטה בשתי אצבעות או הקשה כפולה להגדלה</p>}</div>
           <section className="fin-focus__sheet" aria-label="הפרטים החשובים">

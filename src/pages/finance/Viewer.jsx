@@ -25,6 +25,12 @@ export default function Viewer({ blobUrl, mime, name, doc, onSaved }) {
   const [zoom, setZoom] = useState(() => { const raw = readPref('fin.view.zoom'); const v = raw === null || raw === '' ? NaN : Number(raw); return Number.isInteger(v) && v >= 0 && v < STEPS.length ? v : 2 })
   const [fitPage, setFitPage] = useState(false)   // "the whole page" is a one-time look, not kept
   useEffect(() => { writePref('fin.view.zoom', String(zoom)) }, [zoom])
+  // the full-screen view's ways to look at the page ("fin-view": width · page · close); it hears back which one is on
+  useEffect(() => {
+    const on = (e) => { const m = e.detail?.mode; if (m === 'width') { setFitPage(false); setZoom(2) } else if (m === 'page') setFitPage(true); else if (m === 'close') { setFitPage(false); setZoom(5) } }
+    window.addEventListener('fin-view', on); return () => window.removeEventListener('fin-view', on)
+  }, [])
+  useEffect(() => { window.dispatchEvent(new CustomEvent('fin-view-state', { detail: { mode: fitPage ? 'page' : zoom === 2 ? 'width' : zoom === 5 ? 'close' : '' } })) }, [zoom, fitPage])
   const [width, setWidth] = useState(0)
   const [height, setHeight] = useState(0)
   const [imgRatio, setImgRatio] = useState(1.414)

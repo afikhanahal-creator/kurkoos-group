@@ -3923,6 +3923,16 @@ await page.getByRole('button', { name: 'מצב בהיר' }).click()
   for (let i = 1; i <= 6; i++) { await touch('touchMove', [[cx - 40 - i * 15, cy], [cx + 40 + i * 15, cy]]); await f.waitForTimeout(30) }
   await touch('touchEnd', []); await f.waitForTimeout(600)
   const zPinch = await pct.innerText()
+  // the ways to open it: the whole page fits the screen, "close" is 200%, "width" is 100%; the chosen one is marked
+  await f.locator('.fin-focus__view[data-view=page]').tap(); await f.waitForTimeout(500)
+  const pageFit = await f.evaluate(() => { const sc = document.querySelector('[data-testid=doc-focus] .fin-viewer__scroll'); const fr = sc?.querySelector('.fin-viewer__frame'); return !!fr && fr.getBoundingClientRect().height <= sc.getBoundingClientRect().height })
+  const pageOn = await f.locator('.fin-focus__view[data-view=page]').getAttribute('aria-pressed')
+  await f.locator('.fin-focus__view[data-view=close]').tap(); await f.waitForTimeout(400); const zClose = await pct.innerText()
+  await f.locator('.fin-focus__view[data-view=width]').tap(); await f.waitForTimeout(400); const zWidth = await pct.innerText()
+  const views = await f.locator('.fin-focus__view').count()
+  await touch('touchStart', [[cx - 40, cy], [cx + 40, cy]])
+  for (let i = 1; i <= 6; i++) { await touch('touchMove', [[cx - 40 - i * 15, cy], [cx + 40 + i * 15, cy]]); await f.waitForTimeout(30) }
+  await touch('touchEnd', []); await f.waitForTimeout(600)
   const peekShot = await shot('140-focus-phone', f)
   await f.locator('[data-testid=doc-focus-sheet]').tap(); await f.waitForTimeout(400)
   const fields = await f.locator('[data-testid=doc-focus] .fin-field').count()
@@ -3938,9 +3948,9 @@ await page.getByRole('button', { name: 'מצב בהיר' }).click()
   const z2 = await f.locator('[data-testid=doc-focus] .fin-viewer__pct').first().innerText()
   sql(`update fin_documents set doc_number='${before.replace(/'/g, "''")}' where id='${fd}'`)
   await fctx.close()
-  record('FOCUS', 'המסמך על כל המסך בטלפון, עם הפרטים לעריכה', 'לחיצה על המסמך פותחת אותו על כל המסך; הקשה כפולה עוברת ל-200% וחזרה; צביטה מגדילה; הגדלה נשמרת לפתיחה הבאה; הפרטים החשובים נערכים ונשמרים מתחת למסמך; "חזרה" של הטלפון סוגרת ומשאירה את המסמך פתוח; שום דבר לא גולש הצידה',
-    `גובה המסמך: ${Math.round(box?.height || 0)}px; גודל: ${z0} → ${z1}, בפתיחה הבאה ${z2}; הקשה כפולה: ${zDbl}, שוב: ${zBack}; צביטה: ${zPinch}; שדות: ${fields}; נשמר: ${saved}; אחרי חזרה: ${closed} חלונות, הפאנל ${panel}; גלישה: ${sideways}`,
-    (box?.height || 0) > 500 && z1 !== z0 && zDbl === '200%' && zBack === '100%' && parseInt(zPinch, 10) > parseInt(zBack, 10) && z2 === zPinch && fields >= 7 && saved === `${before}-F` && closed === 0 && panel === 1 && sideways <= 0, [peekShot, openShot])
+  record('FOCUS', 'המסמך על כל המסך בטלפון, עם הפרטים לעריכה', 'לחיצה על המסמך פותחת אותו על כל המסך; כמה דרכי פתיחה (רוחב, כל העמוד, מקרוב, בחלון חדש, הורדה); הקשה כפולה עוברת ל-200% וחזרה; צביטה מגדילה; הגדלה נשמרת לפתיחה הבאה; הפרטים החשובים נערכים ונשמרים מתחת למסמך; "חזרה" של הטלפון סוגרת ומשאירה את המסמך פתוח; שום דבר לא גולש הצידה',
+    `גובה המסמך: ${Math.round(box?.height || 0)}px; גודל: ${z0} → ${z1}, בפתיחה הבאה ${z2}; הקשה כפולה: ${zDbl}, שוב: ${zBack}; צביטה: ${zPinch}; דרכי פתיחה: ${views}, כל העמוד נכנס: ${pageFit} (${pageOn}), מקרוב ${zClose}, רוחב ${zWidth}; שדות: ${fields}; נשמר: ${saved}; אחרי חזרה: ${closed} חלונות, הפאנל ${panel}; גלישה: ${sideways}`,
+    (box?.height || 0) > 500 && z1 !== z0 && zDbl === '200%' && zBack === '100%' && parseInt(zPinch, 10) > parseInt(zBack, 10) && z2 === zPinch && views >= 5 && pageFit && pageOn === 'true' && zClose === '200%' && zWidth === '100%' && fields >= 7 && saved === `${before}-F` && closed === 0 && panel === 1 && sideways <= 0, [peekShot, openShot])
 }
 
 record('UI', 'אין שגיאות JavaScript בדפדפן', '0 שגיאות', consoleErrors.length ? consoleErrors.slice(0, 5).join(' || ') : '0', consoleErrors.length === 0)

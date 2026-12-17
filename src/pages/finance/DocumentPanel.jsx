@@ -691,11 +691,12 @@ export default function DocumentPanel({ doc, onClose, onSaved, onDeleted, onPrev
             <span className="fin-focus__title"><strong>{doc.supplier_name || doc.file_name || 'מסמך'}</strong><small>{DOC_TYPE[doc.doc_type] || ''}{doc.doc_number ? ` ${doc.doc_number}` : ''}</small></span>
             {/* the ways to open it (owner, 2026-12-17: "several ways to open documents") */}
             <div className="fin-focus__views" role="group" aria-label="איך לראות את המסמך">
-              {[['width', 'רוחב המסך', 'expand'], ...(isMail ? [] : [['page', 'כל העמוד', 'fitpage']]), ['close', 'קריאה מקרוב', 'plus']].map(([m, label, icon]) => (
-                <button key={m} type="button" className={`fin-focus__view ${viewMode === m ? 'is-on' : ''}`} aria-pressed={viewMode === m} data-view={m} onClick={() => window.dispatchEvent(new CustomEvent('fin-view', { detail: { mode: m } }))}><Icon name={icon} size={15} /> {label}</button>
+              {[['width', 'רוחב המסך', 'expand', 'רוחב'], ...(isMail ? [] : [['page', 'כל העמוד', 'fitpage', 'עמוד']]), ['close', 'קריאה מקרוב', 'plus', 'מקרוב']]
+                .map(([m, label, icon, short]) => (
+                <button key={m} type="button" className={`fin-focus__view ${viewMode === m ? 'is-on' : ''}`} aria-pressed={viewMode === m} data-view={m} title={label} onClick={() => window.dispatchEvent(new CustomEvent('fin-view', { detail: { mode: m } }))}><Icon name={icon} size={15} /> {phone ? short : label}</button>
               ))}
-              {!isMail && <button type="button" className="fin-focus__view" onClick={openOutside} data-view="outside"><Icon name="external" size={15} /> {phone ? 'באפליקציית הקבצים' : 'בחלון חדש'}</button>}
-              <button type="button" className="fin-focus__view" onClick={async () => saveBlob(await api.fileBlob(doc), doc.file_name || 'document')} data-view="download"><Icon name="download" size={15} /> הורדה</button>
+              {!isMail && <button type="button" className="fin-focus__view" onClick={openOutside} data-view="outside" aria-label={phone ? 'פתיחה בתצוגה של הטלפון' : 'פתיחה בחלון חדש'} title={phone ? 'פתיחה בתצוגה של הטלפון' : 'פתיחה בחלון חדש'}><Icon name="external" size={15} /><span className="fin-focus__vlabel"> בחלון חדש</span></button>}
+              <button type="button" className="fin-focus__view" onClick={async () => saveBlob(await api.fileBlob(doc), doc.file_name || 'document')} data-view="download" aria-label="הורדת הקובץ" title="הורדת הקובץ"><Icon name="download" size={15} /><span className="fin-focus__vlabel"> הורדה</span></button>
             </div>
           </div>
           <div className="fin-focus__doc"><Preview doc={doc} onSaved={onSaved} canEdit={false} />{phone && focusHint && <p className="fin-focus__hint" aria-hidden="true">צביטה בשתי אצבעות או הקשה כפולה להגדלה</p>}</div>

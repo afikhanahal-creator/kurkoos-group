@@ -5585,11 +5585,14 @@ button.fin-trend2__col:focus-visible { outline: 2px solid var(--ocean); outline-
 @media (prefers-reduced-motion: reduce) { .fin-focus__hint { animation: none; } }
 
 /* the full-screen view's ways to open the document: one row of chips under the title, scrolls sideways on a narrow phone */
-.fin-focus__top { flex-wrap: wrap; }
-.fin-focus__views { flex-basis: 100%; display: flex; gap: var(--s-2); overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+@media (max-width: 700px) { .fin-focus { grid-template-columns: minmax(0, 1fr); } }
+.fin-focus__top { flex-wrap: wrap; min-width: 0; }
+.fin-focus__top > *, .fin-focus__sheet, .fin-focus__doc { min-width: 0; }
+.fin-focus__views { flex-basis: 100%; min-width: 0; max-width: 100%; display: flex; gap: var(--s-2); overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
 .fin-focus__views::-webkit-scrollbar { display: none; }
 .fin-focus__view { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 var(--s-3); border: 1px solid var(--line-2); border-radius: 999px; background: var(--sheet); color: var(--text); font: inherit; font-size: var(--t-sm); cursor: pointer; }
 .fin-focus__view:hover { border-color: var(--ocean); }
 .fin-focus__view.is-on { background: var(--ocean-wash); border-color: var(--ocean); color: var(--ocean-2); font-weight: 700; }
 .fin-focus__view:focus-visible { outline: none; box-shadow: var(--ring); }
 @media (min-width: 701px) { .fin-focus__views { flex-basis: auto; margin-inline-start: auto; } }
+@media (max-width: 700px) { .fin-focus__vlabel { display: none; } .fin-focus__view:has(.fin-focus__vlabel) { min-width: 44px; justify-content: center; padding: 0 var(--s-2); } .fin-focus__views { gap: 6px; } .fin-focus__view { padding: 0 10px; } }

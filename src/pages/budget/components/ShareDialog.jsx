@@ -54,7 +54,7 @@ export function ShareDialog({ project: p, stats: s, onClose }) {
   const copy = async (t, said) => {
     try {
       await navigator.clipboard.writeText(t)
-      toast(said)
+      toast(said, { art: 'approve' })
     } catch {
       toast('ההעתקה נחסמה. סמנו את הטקסט והעתיקו ידנית.', { bad: true })
     }

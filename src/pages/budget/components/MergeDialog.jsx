@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import * as api from '../lib/backend.js'
+import { moment } from '../lib/moments.js'
 import { supplierKey } from '../lib/suppliers.js'
 import { useStore } from '../lib/store.jsx'
 import { Dialog, Field, Picker } from './Ui.jsx'
@@ -29,7 +30,7 @@ export function MergeDialog({ table, from, options, start = null, onDone, onClos
     const ok = await work(async () => {
       await api.merge(table, gone.id, stays.id)
       if (final !== stays.name) await api.patch(table, [stays.id], { name: final })
-    }, `אוחדו תחת השם ״${final}״`)
+    }, `אוחדו תחת השם ״${final}״`, undefined, moment('merge', table))
     setBusy(false)
     if (ok) {
       onDone?.(gone.id)

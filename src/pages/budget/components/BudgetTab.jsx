@@ -511,6 +511,7 @@ function Breakdown({ project, stats: s, onClose }) {
       () => apply(fresh, gone, 'now'),
       'הפילוח נשמר',
       () => apply(gone, fresh, 'was'),
+      { art: 'divide', big: true },
     )
     setBusy(false)
     if (ok) onClose()

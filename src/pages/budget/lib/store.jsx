@@ -1,8 +1,10 @@
 import { createPortal } from 'react-dom'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { loadArt, Toasts } from '../components/Toasts.jsx'
 import * as api from './backend.js'
 import { groupBy } from './calc.js'
 import { israelToday } from './format.js'
+import { moment } from './moments.js'
 import { emptyDB, TABLES } from './types.js'
 
 export const newId = () => crypto.randomUUID()
@@ -69,11 +71,27 @@ export function StoreProvider({ children }) {
     const t = tray.current
     if (t?.isConnected && t.showPopover && !t.matches(':popover-open')) t.showPopover()
   }, [toasts, host])
-  const toast = useCallback((text, o = {}) => {
-    const id = ++n.current
-    setToasts((l) => [...l.slice(-1), { id, text, ...o }])
-    setTimeout(() => setToasts((l) => l.filter((t) => t.id !== id)), o.undo ? 10_000 : o.bad ? 8000 : 3500)
+  const drop = useCallback((id) => {
+    setToasts((l) => l.map((t) => (t.id === id ? { ...t, leaving: true } : t)))
+    setTimeout(() => setToasts((l) => l.filter((t) => t.id !== id)), 200)
   }, [])
+  /* a big one is shown in the middle for a moment, and what can be undone then stays as a small card */
+  const toast = useCallback(
+    (text, o = {}) => {
+      const id = ++n.current,
+        ms = o.undo ? 10_000 : o.bad ? 8000 : 3500,
+        big = !!o.big && !o.bad
+      setToasts((l) => [...l.filter((t) => !t.bad).slice(-1), { art: o.bad ? 'fail' : 'approve', ...o, id, text, ms, big }])
+      if (big && o.undo) setTimeout(() => setToasts((l) => l.map((t) => (t.id === id ? { ...t, big: false } : t))), 2500)
+      setTimeout(() => drop(id), big ? (o.undo ? 2500 + ms : 2700) : ms)
+    },
+    [drop],
+  )
+  useEffect(() => {
+    if (state !== 'ready') return
+    const t = setTimeout(() => loadArt().catch(() => {}), 1500)
+    return () => clearTimeout(t)
+  }, [state])
   const reload = useCallback(async () => {
     try {
       let w, fresh
@@ -106,12 +124,12 @@ export function StoreProvider({ children }) {
     return () => document.removeEventListener('visibilitychange', back)
   }, [reload])
   const value = useMemo(() => {
-    const run = async (f, said, undo) => {
+    const run = async (f, said, undo, look) => {
       writes.current++
       try {
         await f()
         writes.current++
-        if (said) toast(said, { undo })
+        if (said) toast(said, { ...look, undo })
         return true
       } catch (e) {
         writes.current++
@@ -120,7 +138,7 @@ export function StoreProvider({ children }) {
         return false
       }
     }
-    const work = (f, said, undo) =>
+    const work = (f, said, undo, look = { art: 'save' }) =>
       run(
         async () => {
           await f()
@@ -128,7 +146,8 @@ export function StoreProvider({ children }) {
           await reload()
         },
         said,
-        undo && (() => void work(undo, 'הוחזר')),
+        undo && (() => void work(undo, 'הוחזר', undefined, { art: 'undo' })),
+        look,
       )
     /* a deleted project or unit returns with what was inside it; rows that only lost the link get the link back and nothing else */
     const putBack = async (t, rows) => {
@@ -161,17 +180,17 @@ export function StoreProvider({ children }) {
         run(async () => {
           await api.insert(t, rows)
           setDb((d) => ({ ...d, [t]: [...d[t], ...rows] }))
-        }, said),
-      edit: (t, ids, change, said) => {
+        }, said, undefined, moment('add', t, rows)),
+      edit: (t, ids, change, said, look = moment('edit', t, change)) => {
         const set = new Set(ids)
         if (!Object.keys(change).length) {
-          if (said) toast(said)
+          if (said) toast(said, { art: 'save' })
           return Promise.resolve(true)
         }
         return run(async () => {
           await api.patch(t, ids, change)
           setDb((d) => ({ ...d, [t]: d[t].map((r) => (set.has(r.id) ? { ...r, ...change } : r)) }))
-        }, said)
+        }, said, undefined, look)
       },
       del: (t, ids, said) => {
         let kept = withChildren(ref.current, t, ids)
@@ -182,17 +201,19 @@ export function StoreProvider({ children }) {
           },
           said,
           () => putBack(t, kept),
+          moment('remove', t),
         )
       },
-      merge: (t, from, into, said) => work(() => api.merge(t, from, into), said),
+      merge: (t, from, into, said) => work(() => api.merge(t, from, into), said, undefined, moment('merge', t)),
       replace: (old, rows, said) =>
         work(
           () => api.replaceExpenses(old, rows),
           said,
           () => api.replaceExpenses(rows, old),
+          moment('replace', 'bud_expenses', rows, old),
         ),
       work,
-      restore: (b) => work(() => api.restoreAll(b), 'הנתונים נטענו'),
+      restore: (b) => work(() => api.restoreAll(b), 'הנתונים נטענו', undefined, { art: 'received', big: true }),
     }
   }, [db, today, state, error, reload, toast])
   const answer = (yes) => {
@@ -226,28 +247,7 @@ export function StoreProvider({ children }) {
           </div>
         </dialog>
       )}
-      {host &&
-        toasts.length > 0 &&
-        createPortal(
-          <div ref={tray} popover="manual" className="toasts" role="status" aria-live="polite">
-            {toasts.map((t) => (
-              <div key={t.id} className={`toast${t.bad ? ' toast--bad' : ''}`}>
-                <span>{t.text}</span>
-                {t.undo && (
-                  <button
-                    onClick={() => {
-                      setToasts((l) => l.filter((x) => x.id !== t.id))
-                      t.undo()
-                    }}
-                  >
-                    ביטול הפעולה
-                  </button>
-                )}
-              </div>
-            ))}
-          </div>,
-          host,
-        )}
+      {host && toasts.length > 0 && createPortal(<Toasts tray={tray} list={toasts} over={host !== document.body} drop={drop} />, host)}
     </Ctx.Provider>
   )
 }

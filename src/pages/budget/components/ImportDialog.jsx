@@ -79,6 +79,7 @@ export function ImportDialog({ project, onClose }) {
                 'bud_lines',
                 lines.map((l) => l.id),
               ),
+        { art: 'received', big: true },
       ))
     setBusy(false)
     if (ok) onClose()

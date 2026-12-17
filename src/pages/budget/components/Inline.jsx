@@ -2,6 +2,7 @@ import { Check, Pencil } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { lineTotal, splitVat, vatRateFor } from '../lib/calc.js'
 import { money } from '../lib/format.js'
+import { moment } from '../lib/moments.js'
 import { REMIND_DAYS } from '../lib/notify.js'
 import { newId, stamp, useStore } from '../lib/store.jsx'
 import { parseAmount, Picker } from './Ui.jsx'
@@ -13,7 +14,10 @@ export function useQuick() {
     const keys = Object.keys(change)
     if (keys.every((k) => change[k] === row[k])) return
     const back = Object.fromEntries(keys.map((k) => [k, row[k]]))
-    if (await edit(t, [row.id], change)) toast(said, { undo: () => void edit(t, [row.id], back, 'הוחזר') })
+    if (await edit(t, [row.id], change)) {
+      const look = moment('edit', t, change)
+      toast(said, { ...look, big: look.big && t === 'bud_stages', undo: () => void edit(t, [row.id], back, 'הוחזר', { art: 'undo' }) })
+    }
   }
 }
 

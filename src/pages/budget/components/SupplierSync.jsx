@@ -50,7 +50,7 @@ export function SupplierSync({ onClose }) {
     const keep = () => !isFile && remember(todo.skip, plan.fresh.filter((f) => !off.has(f.id)).map((f) => f.id))
     if (!adds && !fills) {
       keep()
-      toast('הבחירה נשמרה')
+      toast('הבחירה נשמרה', { art: 'save' })
       onClose()
       return
     }
@@ -65,6 +65,7 @@ export function SupplierSync({ onClose }) {
         if (adds) await remove('bud_suppliers', todo.rows.map((r) => r.id))
         for (const { s, c } of todo.changes) await patch('bud_suppliers', [s.id], Object.fromEntries(Object.keys(c).map((k) => [k, s[k] ?? null])))
       },
+      { art: 'received', big: true },
     )
     setBusy(false)
     if (ok) {

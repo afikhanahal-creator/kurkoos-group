@@ -4,6 +4,7 @@ import { insert, patch, remove } from '../lib/backend.js'
 import { basis, divideExpense, groupBy, isLive, round2, sum } from '../lib/calc.js'
 import { cannotMerge, control, mergeExpenses, unmerge } from '../lib/control.js'
 import { money, moneyExact, showDate } from '../lib/format.js'
+import { moment } from '../lib/moments.js'
 import { newId, stamp, useStore } from '../lib/store.jsx'
 import { useCreate, useOptions } from './ExpenseForm.jsx'
 import { AmountInput, Dialog, Field, parseAmount, Picker, Segments } from './Ui.jsx'
@@ -19,6 +20,7 @@ export function useMany() {
       async () => {
         for (const rows of back.values()) await patch(table, rows.map((r) => r.id), Object.fromEntries(Object.keys(change).map((k) => [k, rows[0][k] ?? null])))
       },
+      moment('edit', table, change),
     )
   }
 }
@@ -67,7 +69,7 @@ export function FixCategory({ project, row, start, onClose }) {
     let ok
     if (mode === 'budget') {
       const line = { id: newId(), project_id: project.id, category_id: row.id, unit_id: null, supplier_id: null, amount: n, planned_date: null, notes: '', title: '', created_at: stamp() }
-      ok = n > 0 && (await work(() => insert('bud_lines', [line]), `נוסף תקציב של ${money(n)} ל${row.name}`, () => remove('bud_lines', [line.id])))
+      ok = n > 0 && (await work(() => insert('bud_lines', [line]), `נוסף תקציב של ${money(n)} ל${row.name}`, () => remove('bud_lines', [line.id]), { art: 'add' }))
     } else if (all && lines && row.lines.length) {
       const ids = moving.map((e) => e.id),
         ls = row.lines.map((l) => l.id),
@@ -77,7 +79,7 @@ export function FixCategory({ project, row, start, onClose }) {
         if (ids.length) await patch('bud_expenses', ids, { category_id: to })
         for (const [line, es] of tied) await patch('bud_expenses', es.map((e) => e.id), { line_id: line })
       }
-      ok = await work(shift(into), `${row.name} מוזגה לתוך ${name}, עם התקציב שלה`, shift(row.id))
+      ok = await work(shift(into), `${row.name} מוזגה לתוך ${name}, עם התקציב שלה`, shift(row.id), moment('merge'))
     } else ok = await many('bud_expenses', moving, { category_id: into, line_id: null }, `${moving.length === 1 ? 'ההוצאה עברה' : `${moving.length} הוצאות עברו`} ל${name}`)
     setBusy(false)
     if (ok) onClose()

@@ -43,7 +43,7 @@ export default function SettingsPage() {
       const { data } = await supabase.auth.getSession(),
         r = await fetch('/api/budget?action=test', { method: 'POST', headers: { Authorization: `Bearer ${data.session?.access_token}` } }),
         j = await r.json()
-      if (r.ok) toast(j.delivered === j.total ? 'הודעת הבדיקה נשלחה' : `נשלחה ל-${j.delivered} מתוך ${j.total}`)
+      if (r.ok) toast(j.delivered === j.total ? 'הודעת הבדיקה נשלחה' : `נשלחה ל-${j.delivered} מתוך ${j.total}`, { art: 'send', big: true })
       else toast(PROBLEMS[j.error] ?? 'ההודעה לא נשלחה. בדקו שחשבון הוואטסאפ מחובר ב-Green API.', { bad: true })
     } catch {
       toast('ההודעה לא נשלחה. בדקו את החיבור ונסו שוב.', { bad: true })

@@ -7,6 +7,8 @@ import { lifeline } from '../src/pages/budget/lib/evm.js'
 import { byRisk, cashflow, cashTogether, insightsOf, track } from '../src/pages/budget/lib/pulse.js'
 import { parseCsv } from '../src/pages/budget/lib/import.js'
 import { applySync, doubles, planSync, readSuppliers, sameSupplier } from '../src/pages/budget/lib/suppliers.js'
+import { ANIMS } from '../src/pages/budget/lib/anims.js'
+import { ARTS, moment } from '../src/pages/budget/lib/moments.js'
 import { emptyDB } from '../src/pages/budget/lib/types.js'
 
 const TODAY = '2026-12-16'
@@ -215,5 +217,36 @@ assert.equal(STAGES.reduce((s, [, w]) => s + w, 0), 100)
   assert.deepEqual([both.r.rows.length, both.r.changes.map((c) => c.c.fin_supplier_id)], [0, ['f7']])
   assert.deepEqual(readSuppliers([['קטגוריה', 'סכום'], ['ברזל', 5]]), [])
   assert.equal(doubles([{ id: 'a', name: 'דנה אינסטלציה' }, { id: 'b', name: 'דנה עבודות אינסטלציה' }, { id: 'c', name: 'רמי אינסטלציה' }]).length, 1)
+}
+{
+  // every action answers with an animation that exists, and only what is worth it gets the big card
+  for (const a of ARTS) assert.ok(ANIMS[a]?.().layers.length, a)
+  // the player writes into the data, so nothing may be shared between two parts of it or between two plays
+  for (const a of ARTS) {
+    const seen = new Set(), walk = (x) => {
+      if (!x || typeof x !== 'object') return
+      if ('ty' in x) assert.ok(!seen.has(x), `${a}: shared part`), seen.add(x)
+      Object.values(x).forEach(walk)
+    }
+    walk(ANIMS[a]()), walk(ANIMS[a]())
+  }
+  const open = { status: 'pending' }, paid = { status: 'paid' }
+  for (const [m, art, big] of [
+    [moment('add', 'bud_expenses', [paid]), 'paid', true],
+    [moment('add', 'bud_expenses', [open, paid]), 'add', true],
+    [moment('add', 'bud_projects', [{}]), 'house', true],
+    [moment('add', 'bud_lines', [{}]), 'add'],
+    [moment('edit', 'bud_expenses', { notes: 'x' }), 'save'],
+    [moment('edit', 'bud_expenses', paid), 'paid', true],
+    [moment('edit', 'bud_stages', { progress: 100 }), 'house', true],
+    [moment('edit', 'bud_reminders', { done: true }), 'approve'],
+    [moment('replace', 'bud_expenses', [paid, open], [open]), 'paid', true],
+    [moment('replace', 'bud_expenses', [paid, paid], [paid]), 'divide', true],
+    [moment('replace', 'bud_expenses', [paid], [paid, paid]), 'merge', true],
+    [moment('remove', 'bud_projects'), 'remove'],
+  ]) {
+    assert.deepEqual([m.art, m.big], [art, big])
+    assert.ok(ARTS.includes(m.art))
+  }
 }
 console.log('budget control: all passed')

@@ -149,7 +149,14 @@ export default async function handler(req, res) {
         if (r.ok) rows = await r.json()
       } catch { /* ה-CMS לא זמין — מחזירים סייטמאפ ריק ותקין */ }
     }
-    const urls = rows
+    /* the articles with photos (cover and in-body images, from src/content through _content-paths.js) */
+    const today = new Date().toISOString().slice(0, 10)
+    const articleUrls = CONTENT_PATHS
+      .filter((a) => Array.isArray(a.images) && a.images.length && (!a.date || a.date <= today))
+      .map((a) => `  <url><loc>${esc(SITE + a.path)}</loc>\n` +
+        a.images.map((u) => `    <image:image><image:loc>${esc(u)}</image:loc></image:image>`).join('\n') +
+        `\n  </url>`)
+    const urls = [...articleUrls, ...rows
       .filter((p) => p && p.slug)
       .map((p) => {
         const imgs = [...collectImages(p)].slice(0, 1000)
@@ -158,7 +165,7 @@ export default async function handler(req, res) {
           imgs.map((u) => `    <image:image><image:loc>${esc(u)}</image:loc></image:image>`).join('\n') +
           `\n  </url>`
       })
-      .filter(Boolean)
+      .filter(Boolean)]
     const xml = `<?xml version="1.0" encoding="UTF-8"?>\n` +
       `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n` +
       urls.join('\n') + (urls.length ? '\n' : '') + `</urlset>\n`

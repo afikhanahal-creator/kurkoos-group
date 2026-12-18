@@ -234,6 +234,9 @@ const SITE_LINKS =
   ].map(([href, label]) => `<li><a href="${href}">${esc(label)}</a></li>`).join('') +
   `</ul></nav>`
 
+/* a local image path as a full URL, for og:image */
+const absImg = (src) => (!src ? '' : /^https?:/.test(src) ? src : SITE + src)
+
 function renderPage({ path, title, description, ogType = 'website', jsonLd = [], bodyHtml = '', image = '' }) {
   const fullTitle = composeTitle(title)
   description = clampDescription(description)
@@ -410,6 +413,7 @@ for (const [dirName, col] of Object.entries(COLUMNS)) {
       `<p><a href="/contact">השארת פרטים</a> · <a href="/projects">הפרויקטים שלנו</a></p>`
     done.push(renderPage({
       path,
+      image: absImg(d.hero?.image),
       title: d.seoTitle || d.menuTitle.he,
       description: d.seoDescription || d.intro.he,
       jsonLd: [
@@ -552,6 +556,7 @@ for (const [dirName, col] of Object.entries(COLUMNS)) {
       const guidesTitle = pg.copy?.guidesTitle || 'מדריכים שכדאי לקרוא לפני שמחליטים'
       done.push(renderPage({
         path: pg.path,
+        image: absImg(pg.heroImage),
         title: pg.title,
         description: pg.description,
         jsonLd: houseJsonLd(pg),

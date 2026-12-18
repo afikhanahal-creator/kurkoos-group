@@ -5632,3 +5632,32 @@ button.fin-trend2__col:focus-visible { outline: 2px solid var(--ocean); outline-
   .fin-table tr.is-fresh td.fin-td-main { flex-wrap: wrap; }
   .fin-table tr.is-fresh td.fin-td-main::after { margin-inline-start: 0; flex-basis: auto; }
 }
+
+/* Nothing in the document window or a page may be wider than the phone (owner, 2026-12-18: the form of a document sent to the
+   accountant slid sideways on an iPhone). A grid track or a list item grows to its widest content unless its minimum is 0:
+   every column of the document window and the guide's code samples are held to the width they get. */
+.fin-panel .fin-form, .fin-panel .fin-form__grid { grid-template-columns: minmax(0, 1fr); min-width: 0; }
+@media (min-width: 701px) { .fin-panel .fin-form__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.fin-panel .fin-form > *, .fin-panel .fin-form__grid > *, .fin-panel__side > *, .fin-panel__split > * { min-width: 0; }
+.fin-panel .fin-field input, .fin-panel .fin-field select, .fin-panel .fin-field textarea { min-width: 0; max-width: 100%; }
+.fin-guide__steps, .fin-guide__steps > li { min-width: 0; max-width: 100%; }
+.fin-guide__steps .fin-code { max-width: 100%; overflow-x: auto; }
+@media (max-width: 700px) {
+  .fin-panel__split { overflow-x: hidden; }
+  .fin-und-strip > span, .fin-und-strip__text { white-space: normal; overflow-wrap: anywhere; }
+}
+
+/* The document window's header on a phone, like an app's navigation bar (owner, 2026-12-18): the actions in one row on top, ✕ at
+   its far end; under it the supplier's whole name in large type (it was clipped at both ends behind six icons), then the facts. */
+.fin-panel__head h2 .fin-suplink { display: block; white-space: nowrap; }
+@media (max-width: 700px) {
+  .fin-panel__head { grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 6px 8px 10px 12px; }
+  .fin-panel__nav { grid-row: 1; grid-column: 1; justify-content: flex-start; gap: 0; margin-inline: -4px; }
+  .fin-panel__nav > :last-child { margin-inline-start: auto; }
+  .fin-panel__nav .fin-panel__focusbtn { display: none; }   /* the document itself opens on the whole screen with a tap */
+  .fin-panel__head .fin-panel__title > h2 { grid-row: 2; grid-column: 1; font-size: 22px; line-height: 1.25; padding-inline: 4px; }
+  .fin-panel__head .fin-panel__meta { grid-row: 3; padding-inline: 4px; row-gap: 8px; }
+  .fin-panel__head .fin-fixedbtn { grid-row: 4; margin-inline-start: 0; padding-inline: 4px; min-height: 36px; }
+  .fin-panel__meta > .fin-nowrap { white-space: nowrap; }
+}
+@media (max-width: 700px) { .fin-panel__head .fin-panel__meta > .fin-nowrap { border-inline-start: 0; padding-inline-start: 0; } }

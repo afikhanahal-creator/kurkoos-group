@@ -3998,6 +3998,28 @@ await page.getByRole('button', { name: 'מצב בהיר' }).click()
     /^ארגמן נכסים בע״מ\|name\|false$/.test(a) && /^שלומי קורקוס\|document\|false$/.test(s2) && /^ארגמן נכסים בע״מ\|name\|false$/.test(o), [nameShot])
 }
 
+// no document window wider than a phone, in any state (owner, 2026-12-18: a document sent to the accountant slid sideways on an
+// iPhone: its form grew past the screen), and the supplier's whole name shows in the header
+{
+  const ids = sql("select string_agg(id::text, ',') from (select distinct on (status) id from fin_documents order by status, created_at desc) x").split(',').filter(Boolean)
+  const wctx = await browser.newContext({ viewport: { width: 360, height: 780 }, locale: 'he-IL', hasTouch: true, isMobile: true })
+  const w = await wctx.newPage(); w.on('pageerror', (e) => consoleErrors.push(`wide: ${e.message}`))
+  await w.goto(APP); await w.fill('input[type=email]', 'admin@kurkoos.test'); await w.fill('input[type=password]', 'Passw0rd!x'); await w.click('button[type=submit]'); await w.waitForSelector('.fin__main')
+  const wide = []
+  let nameCut = ''
+  for (const id of ids) {
+    await w.goto(`${APP}/documents/${id}`); await w.waitForSelector('.fin-panel__split'); await w.waitForTimeout(900)
+    const m = await w.evaluate(() => { const s = document.querySelector('.fin-panel__split'); const h = document.querySelector('.fin-panel__head h2'); const btn = h?.querySelector('.fin-suplink') || h
+      return { sw: s.scrollWidth, cw: s.clientWidth, doc: document.scrollingElement.scrollWidth, vw: innerWidth, cut: btn ? btn.scrollWidth > btn.clientWidth + 1 : false } })
+    if (m.sw > m.cw + 1 || m.doc > m.vw + 1) wide.push(`${sql(`select status from fin_documents where id='${id}'`)}: ${m.sw}/${m.cw}`)
+    if (m.cut) nameCut += `${id.slice(0, 8)} `
+  }
+  const wideShot = await shot('144-phone-doc-width', w)
+  await wctx.close()
+  record('WIDE', 'חלון המסמך לא רחב מהטלפון, בכל מצב', 'בכל סטטוס של מסמך, במסך של 360px: שום חלק של החלון לא גולש הצידה, ושם הספק לא נחתך באמצע',
+    `מסמכים: ${ids.length}; גולשים: ${wide.join(', ') || 'אין'}; שם חתוך: ${nameCut || 'אין'}`, ids.length >= 3 && !wide.length && !nameCut, [wideShot])
+}
+
 record('UI', 'אין שגיאות JavaScript בדפדפן', '0 שגיאות', consoleErrors.length ? consoleErrors.slice(0, 5).join(' || ') : '0', consoleErrors.length === 0)
 fs.writeFileSync(`${OUT}/results.json`, JSON.stringify({ at: new Date().toISOString(), results, extra: { companiesShot, projectsShot, agentsShot, autoShot, dataShot, settingsShot } }, null, 1))
 console.log(`\n${results.filter((r) => r.pass).length}/${results.length} passed`)

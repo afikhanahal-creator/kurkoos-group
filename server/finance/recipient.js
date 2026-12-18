@@ -14,6 +14,10 @@ const GENERIC = new Set(['חברה', 'חברת', 'חב', 'לבננ', 'בננ', '
 /* one spelling for Hebrew words: the vowel letters ו and י go (בניין = בנין, ייזום = יזום), final letters become regular */
 const FINAL = { 'ך': 'כ', 'ם': 'מ', 'ן': 'נ', 'ף': 'פ', 'ץ': 'צ' }
 const hebWord = (w) => (/[\u05d0-\u05ea]/.test(w) ? w.replace(/[ךםןףץ]/g, (c) => FINAL[c]).replace(/[וי]/g, '') : w)
+/* a given name and the name people call him by are one name (owner, 2026-12-18: four invoices to "שלמה קורקוס" waited
+   because the company is "שלומי קורקוס"). As words() spells them; only pairs that can't be read as anything else. */
+const NICK = { 'שלמה': 'שלמ' }
+const nick = (w) => NICK[w] || w
 export function words(text) {
   return String(text || '')
     .replace(/\$\d/g, '')                           // "בע$1מ" from a broken template
@@ -22,9 +26,16 @@ export function words(text) {
     .split(/[^\p{L}\p{N}]+/u)
     .filter(Boolean)
     .map(hebWord)
+    .map(nick)
     .filter((w) => w && !GENERIC.has(w))
 }
 export const nameKey = (text) => words(text).join(' ')
+/** one ID number, however it was printed: 059591412 = 59591412 = 059-591-412 (an Israeli ID loses its leading zero on many invoices) */
+export function sameId(a, b) {
+  const n = (s) => String(s || '').replace(/\D/g, '').replace(/^0+/, '')
+  const x = n(a), y = n(b)
+  return x.length >= 7 && x === y
+}
 
 // the words that are this company's own (numbers are kept for the key, not required for a match)
 const own = (name) => words(name).filter((w) => !/^\d+$/.test(w))
@@ -59,7 +70,7 @@ export function matchRecipient(printed, companies = [], aliases = new Map()) {
 
 const COMPANY_WORD = /בע["'״׳$\d]{0,3}מ|בעמ|חברה|חברת|\bltd\b|limited|company|\binc\b/i
 // a company with no company word in any of its names is a person ("שלומי קורקוס"): only the full name counts
-const isPerson = (c) => ![c.name, c.commercial_name, c.name_en].some((n) => n && COMPANY_WORD.test(n))
+export const isPerson = (c) => ![c.name, c.commercial_name, c.name_en].some((n) => n && COMPANY_WORD.test(n))
 const PREFIX = /^[בכלמהש]/
 /** the words that belong to one company only: "ראיתה", "רוניר", "הנרייטה", "סאלד", "אפיק", "הנחל". Shared ones ("קורקוס") never count. */
 export function markers(companies = []) {
@@ -124,7 +135,7 @@ export function aliasMap(rows = []) {
 export function issuedByGroup(x = {}, companies = []) {
   const live = companies.filter((c) => c.active !== false)
   const dig = (s) => String(s || '').replace(/\D/g, '')
-  const ours = (vat) => { const v = dig(vat); return v.length >= 8 ? live.find((c) => dig(c.vat_id) === v || dig(c.reg_number) === v) : null }
+  const ours = (vat) => { const v = dig(vat); return v.length >= 8 ? live.find((c) => sameId(c.vat_id, v) || sameId(c.reg_number, v)) : null }
   let issuer = ours(x.supplier_vat_id)
   if (!issuer && !dig(x.supplier_vat_id)) {
     const hit = findCompanies(x.supplier_name, live)

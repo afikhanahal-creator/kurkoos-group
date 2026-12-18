@@ -1,5 +1,5 @@
 // The recipient's printed name → the company (server/finance/recipient.js). Names are the ones read from real documents.
-import { aliasMap, issuedByGroup, matchInText, matchRecipient, markers, nameKey } from '../server/finance/recipient.js'
+import { aliasMap, issuedByGroup, matchInText, matchRecipient, markers, nameKey, sameId } from '../server/finance/recipient.js'
 let pass = 0; let fail = 0
 const ok = (c, name, got = '') => { if (c) { pass++; console.log('ok', name) } else { fail++; console.log('FAIL', name, got) } }
 const C = [
@@ -52,5 +52,23 @@ ok(iss({ supplier_name: 'ראיתה חברה לבניין', customer_name: '' })
 ok(iss({ supplier_name: 'אביאלי טייג 2008 בע"מ', customer_name: 'הנרייטה סאלד 24 יזמות בע"מ' }) === null, 'a supplier\'s invoice to us: an expense')
 ok(iss({ supplier_name: 'מרכז ריפוי והעצמה', customer_name: 'חלי קורקוס' }) === null, 'neither side ours: nothing')
 ok(iss({ supplier_name: 'רמות הנגר 24 בע"מ', supplier_vat_id: '512345678', customer_name: 'רוניר קורקוס' }) === null, 'a supplier with its own ID that has our street in it: an expense')
+
+// 2026-12-18: four invoices to "שלמה קורקוס", ID 59591412 (the company "שלומי קורקוס", 059591412) waited without a company
+ok(sameId('059591412', '59591412') && sameId('059-591-412', '59591412'), 'one ID with or without the leading zero')
+ok(!sameId('', '') && !sameId('12', '012') && !sameId('514230101', '514987361'), 'short or different IDs are not the same')
+ok(matchRecipient('שלמה קורקוס', C)?.id === 'shlomi', 'שלמה קורקוס is שלומי קורקוס')
+ok(matchRecipient('שלמה כהן', C) === null, 'another שלמה is not Shlomi')
+ok(iss({ supplier_name: 'אמפא קפיטל בע"מ', supplier_vat_id: '513000000', customer_name: 'שלמה קורקוס', customer_vat_id: '59591412' }) === null, 'a loan invoice to Shlomi is his expense, not income')
+
+// a company added later is recognized the same way, with nothing written in the code for it (owner, 2026-12-18)
+const NEW = { id: 'galil', name: 'גליל צפון נכסים בע"מ', commercial_name: 'גליל צפון נכסים בע"מ', name_en: 'Galil Tzafon Assets Ltd', active: true }
+const C2 = [...C, NEW]
+ok(matchRecipient('גליל צפון נכסים בע"מ', C2)?.id === 'galil', 'new company: its full name')
+ok(matchRecipient('לכבוד גליל צפון נכסים בעמ', C2)?.id === 'galil', 'new company: another spelling')
+ok(matchRecipient('Galil Tzafon Assets Ltd.', C2)?.id === 'galil', 'new company: its English name')
+ok(matchInText('חשבונית מס\nעבור: גליל צפון\nסה"כ 1,200', C2, 'אביאלי טייג')?.id === 'galil', 'new company: named in the text')
+ok(matchRecipient('ראיתה חברה לבנין', C2)?.id === 'raita', 'the old ones still work next to a new one')
+const NEWP = { id: 'yaakov', name: 'יעקב קורקוס', commercial_name: 'יעקב קורקוס', name_en: 'Yaakov Kurkoos', active: true }
+ok(matchRecipient('יעקב קורקוס', [...C2, NEWP])?.id === 'yaakov' && matchRecipient('קורקוס', [...C2, NEWP]) === null, 'a new person: the whole name only')
 console.log(`recipient: ${pass} passed, ${fail} failed`)
 process.exit(fail ? 1 : 0)

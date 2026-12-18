@@ -9,7 +9,7 @@
 //             supplier works on one project) › approved history (only if one project) › project keywords (suggestion only)
 // Conflicts between strong signals are flagged for review, never resolved silently.
 import { sb, one, insert, patch, q, rpc } from './db.js'
-import { aliasMap, issuedByGroup, matchInText, matchRecipient } from './recipient.js'
+import { aliasMap, isPerson, issuedByGroup, matchInText, matchRecipient, sameId } from './recipient.js'
 
 // the database's fin_norm() is the one normalizer, so a lookup here matches the unique index there
 const norm = async (t) => (await rpc('fin_norm', { t: String(t || '') }).catch(() => null)) || ''
@@ -84,9 +84,14 @@ export async function assign({ fields, x, mailbox, fromEmail, text, supplier, cf
   // ---- company: the printed recipient ID is the strongest signal there is ----
   const custVat = digits(x.customer_vat_id)
   const companies = (await sb('fin_businesses?select=id,name,commercial_name,name_en,address,vat_id,reg_number,active')) || []
+  // the owner's personal ID printed next to a company's name ("אפיק הנחל … ת.ז. 059591412": twelve קורל-תל invoices, every one
+  // assigned to Afik by hand, owner 2026-12-18): the company the paper names wins, the ID only backs it
+  const namedCo = x.customer_name ? matchRecipient(x.customer_name, companies.filter((c) => c.active !== false)) : null
   if (custVat) {
-    const b = companies.find((c) => c.vat_id === custVat || c.reg_number === custVat)
-    if (b) consider('business_id', b.id, 1, 'document', `ח.פ הנמען במסמך (${b.name})`)
+    const b = companies.find((c) => sameId(c.vat_id, custVat) || sameId(c.reg_number, custVat))
+    const named = namedCo && companies.find((c) => c.id === namedCo.id)
+    if (b && isPerson(b) && named && named.id !== b.id && !isPerson(named)) consider('business_id', b.id, 0.6, 'document', `ת.ז. של ${b.name} מודפסת על מסמך של ${named.name}`)
+    else if (b) consider('business_id', b.id, 1, 'document', `ח.פ הנמען במסמך (${b.name})`)
     else issues.push({ level: 'warn', code: 'unknown_recipient', field: 'business_id', message: `ח.פ הנמען ${custVat} לא שייך לאף חברה בקבוצה` })
   }
 
@@ -115,7 +120,7 @@ export async function assign({ fields, x, mailbox, fromEmail, text, supplier, cf
     const m = r.match || {}; const a = r.action || {}
     const supplierHit = (m.supplier_id && supplier?.id === m.supplier_id) || (m.supplier_name && like(fields.supplier_name, m.supplier_name))
     switch (r.kind) {
-      case 'recipient_company': if (custVat && m.reg_number && digits(m.reg_number) === custVat) consider('business_id', a.business_id, 0.99, 'rule', `כלל: ${r.name}`, r.id); break
+      case 'recipient_company': if (custVat && m.reg_number && sameId(m.reg_number, custVat)) consider('business_id', a.business_id, 0.99, 'rule', `כלל: ${r.name}`, r.id); break
       case 'sender_company': if (m.sender && like(fromEmail, m.sender)) consider('business_id', a.business_id, 0.9, 'rule', `כלל: ${r.name}`, r.id); break
       case 'supplier_company': if (supplierHit) consider('business_id', a.business_id, 0.9, 'rule', `כלל: ${r.name}`, r.id); break
       case 'supplier_category': if (supplierHit) consider('category', a.category, 0.97, 'rule', `כלל: ${r.name}`, r.id); break

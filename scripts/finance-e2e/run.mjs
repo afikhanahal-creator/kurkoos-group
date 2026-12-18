@@ -3977,6 +3977,27 @@ await page.getByRole('button', { name: 'מצב בהיר' }).click()
     (box?.height || 0) > 500 && z1 !== z0 && zDbl === '200%' && zBack === '100%' && parseInt(zPinch, 10) > parseInt(zBack, 10) && z2 === zPinch && views >= 5 && pageFit && pageOn === 'true' && zClose === '200%' && zWidth === '100%' && fields >= 7 && saved === `${before}-F` && closed === 0 && panel === 1 && sideways <= 0, [peekShot, openShot])
 }
 
+// a company added later is recognized with nothing written in the code for it; a given name and its nickname are one person;
+// an ID printed without its leading zero is the same ID; the owner's personal ID on a company's invoice doesn't move it (2026-12-18)
+{
+  sql(`insert into fin_businesses (name, commercial_name, name_en, vat_id) values ('ארגמן נכסים בע״מ', 'ארגמן נכסים בע״מ', 'Argaman Assets Ltd', '516555554'), ('שלומי קורקוס', 'שלומי קורקוס', 'Shlomi Kurkoos', '059591412')`)
+  const files = ['newco-argaman.pdf', 'shlomo-loan.pdf', 'argaman-owner-id.pdf']
+  await go(''); await page.waitForTimeout(600)
+  await page.locator('.fin__upload').click(); await page.waitForTimeout(400)
+  await page.locator('.fin-modal [data-testid=upload-input]').setInputFiles(files.map((f) => `${FIX}/${f}`)); await page.waitForTimeout(400)
+  await page.locator('.fin-modal [data-testid=upload-go]').click()
+  await waitProcessed(files); await page.keyboard.press('Escape')
+  const got = (f) => sql(`select coalesce(b.name,'-')||'|'||coalesce(d.suggestions->'business_id'->>'source','-')||'|'||(d.issues @> '[{"code":"business_id_conflict"}]')::text from fin_documents d left join fin_businesses b on b.id=d.business_id where d.file_name='${f}'`)
+  const [a, s2, o] = files.map(got)
+  const sId = sql(`select id from fin_documents where file_name='shlomo-loan.pdf'`)
+  await go(`/documents/${sId}`); await page.waitForTimeout(1200)
+  const nameShot = await shot('143-company-by-name')
+  await page.keyboard.press('Escape')
+  record('NEWCO', 'חברה שנוספה עכשיו, שם חיבה ות.ז. בלי 0: משויכים לבד', 'חברה חדשה (ארגמן) מזוהה לפי השם המודפס בכתיב אחר; "שלמה קורקוס" עם ת.ז. 59591412 משויך לשלומי קורקוס; חשבונית לארגמן שעליה ת.ז. של שלומי נשארת בארגמן בלי סתירה',
+    `ארגמן: ${a}; שלמה: ${s2}; ת.ז. של שלומי על חשבונית ארגמן: ${o}`,
+    /^ארגמן נכסים בע״מ\|name\|false$/.test(a) && /^שלומי קורקוס\|document\|false$/.test(s2) && /^ארגמן נכסים בע״מ\|name\|false$/.test(o), [nameShot])
+}
+
 record('UI', 'אין שגיאות JavaScript בדפדפן', '0 שגיאות', consoleErrors.length ? consoleErrors.slice(0, 5).join(' || ') : '0', consoleErrors.length === 0)
 fs.writeFileSync(`${OUT}/results.json`, JSON.stringify({ at: new Date().toISOString(), results, extra: { companiesShot, projectsShot, agentsShot, autoShot, dataShot, settingsShot } }, null, 1))
 console.log(`\n${results.filter((r) => r.pass).length}/${results.length} passed`)

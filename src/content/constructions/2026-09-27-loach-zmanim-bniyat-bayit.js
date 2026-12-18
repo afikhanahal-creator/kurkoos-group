@@ -77,5 +77,7 @@ export default {
 
 מי שרוצה לראות איך אנחנו מנהלים לו״ז לבית פרטי בהוד השרון ימצא את זה [בעמוד בניית וילה בהוד השרון](/villas-sharon). ואם יש שאלה על פרויקט מסוים, [דברו איתנו](/contact).
 
-**בונים בשרון?** חלק גדול מהלו״ז נקבע בוועדה המקומית, ולכל עיר משלה: [בניית בית פרטי ברעננה](/bniyat-bayit-prati/raanana), [בכפר סבא](/bniyat-bayit-prati/kfar-saba), [בהרצליה](/bniyat-bayit-prati/herzliya) ו[ברמת השרון](/bniyat-bayit-prati/ramat-hasharon).`,
+**בונים בשרון?** חלק גדול מהלו״ז נקבע בוועדה המקומית, ולכל עיר משלה: [בניית בית פרטי ברעננה](/bniyat-bayit-prati/raanana), [בכפר סבא](/bniyat-bayit-prati/kfar-saba), [בהרצליה](/bniyat-bayit-prati/herzliya) ו[ברמת השרון](/bniyat-bayit-prati/ramat-hasharon).
+
+**מתחילים לתכנן?** כל השלבים, מהמגרש ועד המפתח, מרוכזים בעמוד [בניית בית פרטי](/bniyat-bayit-prati).`,
 }

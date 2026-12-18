@@ -15,11 +15,12 @@ import { PAY_LABEL, payState } from './ledger.js'
 import Select from './Select.jsx'
 import { supplierHistory } from './links.js'
 import Viewer from './Viewer.jsx'
-import { moments } from './moments.js'
+import { moments, toast } from './moments.js'
 import { categoryConflict, moveImpact, nameIdeas, sayDocs, suggestCategory, supplierUsage } from './categorySuggest.js'
 
 import { rateOn } from './vatRules.js'
 import Understanding from './Understanding.jsx'
+import { Q } from './queues.js'
 import { factSummary, kindLabel, kindOf, understandingOf } from './understand.js'
 const FIELDS = ['supplier_name', 'supplier_vat_id', 'doc_type', 'doc_number', 'issue_date', 'due_date', 'payment_date', 'currency', 'amount_before_vat', 'vat_amount', 'total_amount', 'category_id', 'business_id', 'project_id', 'description', 'payment_method', 'paid', 'notes']
 const blank = (k) => (k === 'paid' ? false : '')
@@ -355,6 +356,12 @@ export default function DocumentPanel({ doc, onClose, onSaved, onDeleted, onPrev
     setBusy('not'); setErr('')
     try { await api.callServer('not-relevant', { document_id: doc.id }); onDeleted?.(doc); onClose() } catch (e) { setErr(e.message); setBusy('') }
   }
+  // the system thought it was an invoice we issued and it is not: back to the expenses, to be checked like any other
+  const incomeDoc = Q.income(doc)
+  const notIncome = async () => {
+    setBusy('income'); setErr('')
+    try { onSaved(await api.updateDocument(doc.id, { status: 'review', archived_at: null, issues: (doc.issues || []).filter((i) => i.code !== 'issued_by_group') })); toast('המסמך חזר לבדיקה כהוצאה') } catch (e) { setErr(e.message) } finally { setBusy('') }
+  }
   const reread = async () => {
     setBusy('extract'); setErr('')
     try {
@@ -410,13 +417,13 @@ export default function DocumentPanel({ doc, onClose, onSaved, onDeleted, onPrev
         <header className="fin-panel__head">
           <div className="fin-panel__title">
             <h2>{doc.supplier_name ? <button type="button" className="fin-suplink" onClick={() => supplierHistory(go, doc, documents)} title={`כל ההיסטוריה עם ${doc.supplier_name}`}>{doc.supplier_name}</button> : (doc.file_name || 'מסמך')}</h2>
-            {doc.supplier_name && can('operate') && (
+            {doc.supplier_name && can('operate') && !incomeDoc && (
               <button type="button" className={`fin-btn fin-btn--sm ${doc.recurring_id ? 'fin-btn--primary' : 'fin-btn--ghost'} fin-fixedbtn`} aria-pressed={!!doc.recurring_id} disabled={fixedBusy}
                 onClick={async () => { setFixedBusy(true); try { await api.markRecurring(doc.id, !doc.recurring_id); await reload() } catch (e) { window.alert(e.message) } finally { setFixedBusy(false) } }}>
                 <Icon name="calendar" size={15} /> {doc.recurring_id ? 'הוצאה קבועה' : 'סימון כהוצאה קבועה'}
               </button>
             )}
-            <p className="fin-muted fin-panel__meta"><StatusPill status={doc.status} /> {payState(doc) !== 'na' && <Pill tone={payState(doc) === 'proof' ? 'ok' : payState(doc) === 'manual' ? 'info' : 'warn'}><Icon name={payState(doc) === 'proof' ? 'check' : payState(doc) === 'manual' ? 'edit' : 'clock'} size={12} /> {payState(doc) === 'open' ? 'לא שולם' : PAY_LABEL[payState(doc)]}</Pill>} <span>{DOC_TYPE[doc.doc_type]}{doc.doc_number ? ` ${doc.doc_number}` : ''}</span> <span>{money(doc.total_amount, doc.currency)}</span> <span className="fin-nowrap">ודאות <Confidence value={doc.confidence} /></span></p>
+            <p className="fin-muted fin-panel__meta">{incomeDoc ? <Pill tone="ok"><Icon name="send" size={12} /> הכנסה · חשבונית שהוצאנו</Pill> : <StatusPill status={doc.status} />} {!incomeDoc && payState(doc) !== 'na' && <Pill tone={payState(doc) === 'proof' ? 'ok' : payState(doc) === 'manual' ? 'info' : 'warn'}><Icon name={payState(doc) === 'proof' ? 'check' : payState(doc) === 'manual' ? 'edit' : 'clock'} size={12} /> {payState(doc) === 'open' ? 'לא שולם' : PAY_LABEL[payState(doc)]}</Pill>} <span>{DOC_TYPE[doc.doc_type]}{doc.doc_number ? ` ${doc.doc_number}` : ''}</span> <span>{money(doc.total_amount, doc.currency)}</span> <span className="fin-nowrap">ודאות <Confidence value={doc.confidence} /></span></p>
           </div>
           <div className="fin-panel__nav">
             {doc.file_path && <button type="button" className="fin-icon-btn fin-panel__focusbtn" onClick={openFocus} aria-label="המסמך על כל המסך, עם הפרטים לעריכה" title="המסמך על כל המסך"><Icon name="expand" /></button>}
@@ -446,6 +453,13 @@ export default function DocumentPanel({ doc, onClose, onSaved, onDeleted, onPrev
             <Icon name="copy" size={16} />
             <span>ייתכן שזה כפול של {original ? <button type="button" className="fin-link" onClick={() => go(`/documents/${original.id}`)}>{original.supplier_name || original.file_name}{original.doc_number ? ` ${original.doc_number}` : ''} ({money(original.total_amount, original.currency)})</button> : 'מסמך אחר'}: אותו ספק, אותו סכום ותאריך קרוב.</span>
             {can('edit') && <span className="fin-panel__banner-actions"><button type="button" className="fin-btn fin-btn--sm" onClick={() => decideDuplicate('duplicate')} disabled={!!busy}>זה כפול</button><button type="button" className="fin-btn fin-btn--sm fin-btn--ghost" onClick={() => decideDuplicate('not')} disabled={!!busy}>לא כפול</button></span>}
+          </div>
+        )}
+        {Q.income(doc) && (
+          <div className="fin-panel__banner fin-panel__banner--income" role="status" data-testid="income-banner">
+            <Icon name="send" size={16} />
+            <span><strong>חשבונית שהוצאתם, הכנסה ולא הוצאה.</strong> {issuesOf(doc).find((i) => i.code === 'issued_by_group')?.message.split(':')[0]}. היא שמורה בנפרד, לא נספרת בהוצאות ולא נשלחת לרו״ח כהוצאה.</span>
+            {editable && <span className="fin-panel__banner-actions"><button type="button" className="fin-btn fin-btn--sm" disabled={!!busy} onClick={notIncome}>זו הוצאה שלנו, להחזיר לבדיקה</button></span>}
           </div>
         )}
         {doc.status === 'duplicate' && original && <p className="fin-panel__banner" role="status"><Icon name="copy" size={16} /> סומן ככפול של <button type="button" className="fin-link" onClick={() => go(`/documents/${original.id}`)}>{original.supplier_name || original.file_name}{original.doc_number ? ` ${original.doc_number}` : ''}</button></p>}
@@ -496,7 +510,7 @@ export default function DocumentPanel({ doc, onClose, onSaved, onDeleted, onPrev
                 <div className="fin-form__grid">
                   <h4 className="fin-form__sec fin-field--wide">ספק</h4>
                   {F({ k: 'supplier_name', wide: true })}
-                  {supplierRow?.status === 'pending' ? (
+                  {supplierRow?.status === 'pending' && !incomeDoc ? (
                     <NewSupplierCallout name={supplierRow.name} canApprove={can('edit')} onOpen={() => go(`/suppliers/${supplierRow.id}`)}
                       onApprove={async () => { try { await api.saveRow('fin_suppliers', { id: supplierRow.id, status: 'active' }); await api.callServer('revalidate', { document_id: doc.id }).then((r) => r?.document && onSaved(r.document)).catch(() => {}); reload(); return true } catch (e) { setErr(e.message); return false } }} />
                   ) : (supplierRow || doc.suggestions?.supplier) && (
@@ -601,8 +615,8 @@ export default function DocumentPanel({ doc, onClose, onSaved, onDeleted, onPrev
                 {err && <p className="fin-error fin-error--block" role="alert">{err}</p>}
                 {editable && (
                   <div className="fin-form__actions">
-                    {!phone && can('approve') && !['approved', 'sent'].includes(doc.status) && <button type="button" className="fin-btn fin-btn--primary" disabled={!!busy || doc.status === 'processing'} onClick={approve}><Icon name="check" size={18} /> {dirty ? 'שמירה ואישור' : 'אישור'}</button>}
-                    <button type="submit" className={`fin-btn ${can('approve') && !['approved', 'sent'].includes(doc.status) ? '' : 'fin-btn--primary'}`} disabled={!!busy || !dirty}>שמירה</button>
+                    {!phone && can('approve') && !incomeDoc && !['approved', 'sent'].includes(doc.status) && <button type="button" className="fin-btn fin-btn--primary" disabled={!!busy || doc.status === 'processing'} onClick={approve}><Icon name="check" size={18} /> {dirty ? 'שמירה ואישור' : 'אישור'}</button>}
+                    <button type="submit" className={`fin-btn ${can('approve') && !incomeDoc && !['approved', 'sent'].includes(doc.status) ? '' : 'fin-btn--primary'}`} disabled={!!busy || !dirty}>שמירה</button>
                     {!['approved', 'sent'].includes(doc.status) && <button type="button" className="fin-btn" disabled={!!busy || !doc.file_path} onClick={reread}><Icon name="sparkle" size={18} /> {busy === 'extract' ? 'קורא…' : 'קריאה מחדש'}</button>}
                     {can('edit') && !['approved', 'sent', 'rejected'].includes(doc.status) && <button type="button" className="fin-btn" disabled={!!busy} onClick={() => save({ status: 'rejected' })}><Icon name="x" size={18} /> דחייה</button>}
                     {can('edit') && !['approved', 'sent', 'duplicate'].includes(doc.status) && <button type="button" className="fin-btn" disabled={!!busy} onClick={() => save({ status: 'duplicate' })}><Icon name="copy" size={18} /> כפול</button>}
@@ -671,7 +685,7 @@ export default function DocumentPanel({ doc, onClose, onSaved, onDeleted, onPrev
             )}
           </div>
         </div>
-        {phone && editable && can('approve') && !['approved', 'sent'].includes(doc.status) && (() => {
+        {phone && editable && can('approve') && !incomeDoc && !['approved', 'sent'].includes(doc.status) && (() => {
           const errs = issues.filter((i) => i.level === 'error' && i.code !== 'ai_note').length
           return (
             <div className="fin-approvebar">
@@ -724,7 +738,7 @@ export default function DocumentPanel({ doc, onClose, onSaved, onDeleted, onPrev
                 {editable && (
                   <div className="fin-focus__acts">
                     <button type="button" className="fin-btn" disabled={!!busy || !dirty} onClick={() => save()}>{busy === 'save' ? 'שומר…' : dirty ? 'שמירה' : 'נשמר'}</button>
-                    {can('approve') && !['approved', 'sent'].includes(doc.status) && <button type="button" className="fin-btn fin-btn--primary" disabled={!!busy || doc.status === 'processing'} onClick={approve}><Icon name="check" size={18} /> {busy === 'approved' ? 'מאשר…' : dirty ? 'שמירה ואישור' : 'אישור'}</button>}
+                    {can('approve') && !incomeDoc && !['approved', 'sent'].includes(doc.status) && <button type="button" className="fin-btn fin-btn--primary" disabled={!!busy || doc.status === 'processing'} onClick={approve}><Icon name="check" size={18} /> {busy === 'approved' ? 'מאשר…' : dirty ? 'שמירה ואישור' : 'אישור'}</button>}
                   </div>
                 )}
               </div>

@@ -3898,6 +3898,30 @@ await page.getByRole('button', { name: 'מצב בהיר' }).click()
       && /קורקוס גרופ/.test(b2msg) && /מצביע על רוניר/.test(b2msg) && /שיוך אחד לכל הקבצים/.test(upasFresh), [heldShot])
 
 }
+// an invoice one of our companies issued to an outside customer: money in, kept apart, never an expense; a person can return it
+{
+  await go(''); await page.waitForTimeout(600)
+  await page.locator('.fin__upload').click(); await page.waitForTimeout(400)
+  await page.locator('.fin-modal [data-testid=upload-input]').setInputFiles([`${FIX}/ronir-sale.pdf`]); await page.waitForTimeout(400)
+  await page.locator('.fin-modal [data-testid=upload-go]').click()
+  await waitProcessed(['ronir-sale.pdf']); await page.keyboard.press('Escape')
+  const sale = sql(`select d.status||'|'||coalesce(b.name,'-')||'|'||(d.issues @> '[{"code":"issued_by_group"}]')::text from fin_documents d left join fin_businesses b on b.id=d.business_id where d.file_name='ronir-sale.pdf'`)
+  const saleId = sql(`select id from fin_documents where file_name='ronir-sale.pdf'`)
+  await go('/documents?status=income'); await page.waitForTimeout(900)
+  const incRows = await page.locator('.fin-table tbody tr, .fin-doclist > li').allInnerTexts()
+  await go('/documents?status=review'); await page.waitForTimeout(700)
+  const inReview = (await page.locator('.fin-table tbody tr, .fin-doclist > li').allInnerTexts()).some((r) => /RN-77/.test(r))
+  await go(`/documents/${saleId}`); await page.waitForSelector('[data-testid=income-banner]', { timeout: 15000 }).catch(() => {})
+  const banner = await page.locator('[data-testid=income-banner]').innerText().catch(() => '')
+  const incShot = await shot('142-issued-invoice')
+  await page.locator('[data-testid=income-banner] .fin-btn').click(); await page.waitForTimeout(1200)
+  const back = sql(`select status||'|'||(issues @> '[{"code":"issued_by_group"}]')::text from fin_documents where id='${saleId}'`)
+  await page.keyboard.press('Escape')
+  record('ISSUED', 'חשבונית שהחברה שלנו הוציאה ללקוח: הכנסה, בנפרד מההוצאות', 'רוניר הוציאה חשבונית ללקוח מחוץ לקבוצה: המסמך משויך לרוניר, נשמר בנפרד (לשונית "חשבוניות שהוצאנו"), לא בתור לבדיקה ולא בהוצאות; בכרטיס הסבר, וכפתור שמחזיר אותו לבדיקה כהוצאה',
+    `מצב: ${sale}; בלשונית: ${incRows.length} (${incRows.some((r) => /RN-77/.test(r))}); בתור לבדיקה: ${inReview}; בכרטיס: "${banner.replace(/\s+/g, ' ').slice(0, 90)}"; אחרי ההחזרה: ${back}`,
+    /^archived\|רוניר[^|]*\|true$/.test(sale) && incRows.some((r) => /RN-77/.test(r)) && !inReview && /הכנסה ולא הוצאה/.test(banner) && back === 'review|false', [incShot])
+}
+
 // the document on the whole screen on a phone: a tap on it opens it, the size is kept, the key fields are edited under it
 {
   const fd = sql("select id from fin_documents where status='review' and file_mime='application/pdf' and file_path is not null order by created_at desc limit 1")
@@ -3951,6 +3975,27 @@ await page.getByRole('button', { name: 'מצב בהיר' }).click()
   record('FOCUS', 'המסמך על כל המסך בטלפון, עם הפרטים לעריכה', 'לחיצה על המסמך פותחת אותו על כל המסך; כמה דרכי פתיחה (רוחב, כל העמוד, מקרוב, בחלון חדש, הורדה); הקשה כפולה עוברת ל-200% וחזרה; צביטה מגדילה; הגדלה נשמרת לפתיחה הבאה; הפרטים החשובים נערכים ונשמרים מתחת למסמך; "חזרה" של הטלפון סוגרת ומשאירה את המסמך פתוח; שום דבר לא גולש הצידה',
     `גובה המסמך: ${Math.round(box?.height || 0)}px; גודל: ${z0} → ${z1}, בפתיחה הבאה ${z2}; הקשה כפולה: ${zDbl}, שוב: ${zBack}; צביטה: ${zPinch}; דרכי פתיחה: ${views}, כל העמוד נכנס: ${pageFit} (${pageOn}), מקרוב ${zClose}, רוחב ${zWidth}; שדות: ${fields}; נשמר: ${saved}; אחרי חזרה: ${closed} חלונות, הפאנל ${panel}; גלישה: ${sideways}`,
     (box?.height || 0) > 500 && z1 !== z0 && zDbl === '200%' && zBack === '100%' && parseInt(zPinch, 10) > parseInt(zBack, 10) && z2 === zPinch && views >= 5 && pageFit && pageOn === 'true' && zClose === '200%' && zWidth === '100%' && fields >= 7 && saved === `${before}-F` && closed === 0 && panel === 1 && sideways <= 0, [peekShot, openShot])
+}
+
+// a company added later is recognized with nothing written in the code for it; a given name and its nickname are one person;
+// an ID printed without its leading zero is the same ID; the owner's personal ID on a company's invoice doesn't move it (2026-12-18)
+{
+  sql(`insert into fin_businesses (name, commercial_name, name_en, vat_id) values ('ארגמן נכסים בע״מ', 'ארגמן נכסים בע״מ', 'Argaman Assets Ltd', '516555554'), ('שלומי קורקוס', 'שלומי קורקוס', 'Shlomi Kurkoos', '059591412')`)
+  const files = ['newco-argaman.pdf', 'shlomo-loan.pdf', 'argaman-owner-id.pdf']
+  await go(''); await page.waitForTimeout(600)
+  await page.locator('.fin__upload').click(); await page.waitForTimeout(400)
+  await page.locator('.fin-modal [data-testid=upload-input]').setInputFiles(files.map((f) => `${FIX}/${f}`)); await page.waitForTimeout(400)
+  await page.locator('.fin-modal [data-testid=upload-go]').click()
+  await waitProcessed(files); await page.keyboard.press('Escape')
+  const got = (f) => sql(`select coalesce(b.name,'-')||'|'||coalesce(d.suggestions->'business_id'->>'source','-')||'|'||(d.issues @> '[{"code":"business_id_conflict"}]')::text from fin_documents d left join fin_businesses b on b.id=d.business_id where d.file_name='${f}'`)
+  const [a, s2, o] = files.map(got)
+  const sId = sql(`select id from fin_documents where file_name='shlomo-loan.pdf'`)
+  await go(`/documents/${sId}`); await page.waitForTimeout(1200)
+  const nameShot = await shot('143-company-by-name')
+  await page.keyboard.press('Escape')
+  record('NEWCO', 'חברה שנוספה עכשיו, שם חיבה ות.ז. בלי 0: משויכים לבד', 'חברה חדשה (ארגמן) מזוהה לפי השם המודפס בכתיב אחר; "שלמה קורקוס" עם ת.ז. 59591412 משויך לשלומי קורקוס; חשבונית לארגמן שעליה ת.ז. של שלומי נשארת בארגמן בלי סתירה',
+    `ארגמן: ${a}; שלמה: ${s2}; ת.ז. של שלומי על חשבונית ארגמן: ${o}`,
+    /^ארגמן נכסים בע״מ\|name\|false$/.test(a) && /^שלומי קורקוס\|document\|false$/.test(s2) && /^ארגמן נכסים בע״מ\|name\|false$/.test(o), [nameShot])
 }
 
 record('UI', 'אין שגיאות JavaScript בדפדפן', '0 שגיאות', consoleErrors.length ? consoleErrors.slice(0, 5).join(' || ') : '0', consoleErrors.length === 0)

@@ -3501,7 +3501,7 @@ body.fin-col-resizing { cursor: col-resize !important; user-select: none; }
 .fin-colguide { position: fixed; width: 2px; margin-inline-start: -1px; background: var(--ocean); z-index: 90; pointer-events: none; box-shadow: 0 0 0 1px color-mix(in srgb, var(--ocean) 25%, transparent); }
 /* a document handed in just now leads every list, with a mark that says so */
 .fin-table tr.is-fresh > td { background: color-mix(in srgb, var(--ocean-wash) 60%, var(--sheet)); }
-.fin-table tr.is-fresh td.fin-td-main::after, .fin-dlist__row.is-fresh strong::after { content: 'הועלה עכשיו'; display: inline-block; margin-inline-start: 8px; padding: 1px 8px; border-radius: 999px; background: var(--ocean); color: #fff; font-size: var(--t-xs); font-weight: 700; vertical-align: middle; }
+.fin-table tr.is-fresh td.fin-td-main::after, .fin-dlist__row.is-fresh strong::after { content: 'הועלה עכשיו'; display: inline-block; margin-inline-start: 8px; padding: 1px 8px; border-radius: 999px; background: var(--ocean); color: #fff; font-size: var(--t-xs); font-weight: 700; vertical-align: middle; white-space: nowrap; line-height: 1.6; }
 .fin-doccard.is-fresh { border-color: var(--ocean); box-shadow: 0 0 0 1px var(--ocean); }
 .fin-doccard.is-fresh::before { content: 'הועלה עכשיו'; position: absolute; top: 10px; inset-inline-start: 10px; z-index: 2; padding: 2px 10px; border-radius: 999px; background: var(--ocean); color: #fff; font-size: var(--t-xs); font-weight: 700; }
 .fin-dlist__row.is-fresh { background: color-mix(in srgb, var(--ocean-wash) 60%, var(--sheet)); }
@@ -5596,3 +5596,39 @@ button.fin-trend2__col:focus-visible { outline: 2px solid var(--ocean); outline-
 .fin-focus__view:focus-visible { outline: none; box-shadow: var(--ring); }
 @media (min-width: 701px) { .fin-focus__views { flex-basis: auto; margin-inline-start: auto; } }
 @media (max-width: 700px) { .fin-focus__vlabel { display: none; } .fin-focus__view:has(.fin-focus__vlabel) { min-width: 44px; justify-content: center; padding: 0 var(--s-2); } .fin-focus__views { gap: 6px; } .fin-focus__view { padding: 0 10px; } }
+
+/* "כל המסמכים" on a phone: two rows of controls instead of five, so the first document is on the first screen.
+   Search + filter on one row; date, sort and the view on the next. Adding documents is the camera in the tab bar. */
+@media (max-width: 700px) {
+  .fin-filters--docs { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto auto; gap: 8px; align-items: center; }
+  .fin-filters--docs > .fin-search { grid-column: 1 / 4; grid-row: 1; min-width: 0; }
+  .fin-filters--docs > .fin-docfilter { grid-column: 4; grid-row: 1; min-width: 48px; justify-content: center; padding-inline: 12px; }
+  .fin-filters--docs .fin-seg .fin-col-md { display: none; }
+  .fin-filters--docs .fin-docfilter__t { display: none; }
+  .fin-filters--docs > .fin-datechip { grid-column: 1; grid-row: 2; min-width: 0; }
+  .fin-filters--docs > .fin-datechip .fin-datechip__main { width: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fin-filters--docs > .fin-docsort { grid-column: 2; grid-row: 2; min-width: 0; width: 100%; max-width: none; flex: none; }
+  .fin-filters--docs > .fin-seg { grid-column: 3 / 5; grid-row: 2; justify-self: end; }
+  .fin-filters--docs > .fin-docadd { display: none; }
+}
+
+/* touch targets on a phone: at least 44px to the finger, without changing how they look */
+@media (pointer: coarse), (max-width: 700px) {
+  .fin-hand__name { display: flex; align-items: center; min-height: 44px; }
+}
+
+/* receipts on a phone: the facts two to a row, the label over its value, so three receipts fit a screen instead of two */
+@media (max-width: 700px) {
+  .fin-table-wrap .fin-receipts__table.fin-table tbody tr { grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 12px; }
+  .fin-receipts__table td.fin-receipts__thumb { grid-column: 1 !important; }
+  .fin-receipts__table td.fin-td-main { grid-column: 2 / 4; grid-row: 1; }
+  .fin-receipts__table td.fin-receipts__st { grid-column: 4; grid-row: 1; justify-self: end; }
+  .fin-receipts__table td[data-label] { grid-column: span 2 !important; flex-direction: column; justify-content: flex-start !important; align-items: flex-start !important; gap: 0 !important; padding: 6px 0 0 !important; }
+  .fin-receipts__table td[data-label]::before { font-size: var(--t-xs); line-height: 1.3; }
+  .fin-receipts__table td.fin-receipts__got > span, .fin-receipts__table td.fin-receipts__got .fin-receipts__via { text-align: start; justify-content: flex-start; }
+}
+@media (max-width: 700px) {
+  /* "הועלה עכשיו": one line, under the name, never squeezed into a two-line block */
+  .fin-table tr.is-fresh td.fin-td-main { flex-wrap: wrap; }
+  .fin-table tr.is-fresh td.fin-td-main::after { margin-inline-start: 0; flex-basis: auto; }
+}

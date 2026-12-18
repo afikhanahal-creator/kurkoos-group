@@ -39,4 +39,6 @@ export const Q = {
   problems: (d) => ['failed', 'duplicate', 'processing'].includes(d.status) || (d.status === 'review' && hasError(d)),
   unassigned: (d) => !d.business_id && !['rejected', 'archived', 'duplicate', 'processing', 'failed'].includes(d.status),
   ready: (d, period) => readyNow(d, period),
+  /* an invoice one of our companies issued to someone outside the group: money in, kept apart, never an expense */
+  income: (d) => d.status === 'archived' && issuesOf(d).some((i) => i.code === 'issued_by_group'),
 }

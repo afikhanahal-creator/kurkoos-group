@@ -32,10 +32,11 @@ const TABS = [
   { id: 'unassigned', label: 'ממתין לשיוך' },
   { id: 'problems', label: 'דורשים טיפול' },
   { id: 'rejected', label: 'נדחו' },
+  { id: 'income', label: 'חשבוניות שהוצאנו' },
   { id: 'archived', label: 'ארכיון' },
 ]
 export { unsureNumbers } from './queues.js'
-const TAB_Q = { new: Q.fresh, numbers: Q.numbers, unassigned: Q.unassigned, problems: Q.problems }
+const TAB_Q = { new: Q.fresh, numbers: Q.numbers, unassigned: Q.unassigned, problems: Q.problems, income: Q.income, archived: (d) => d.status === 'archived' && !Q.income(d) }
 const inTab = (d, tab) => {
   if (!tab) return !['rejected', 'archived'].includes(d.status)
   if (TAB_Q[tab]) return TAB_Q[tab](d)
@@ -111,7 +112,7 @@ export default function Documents({ preset = 'all' }) {
       && (!f.from || String(dateBy === 'received' ? String(d.created_at).slice(0, 10) : docDate(d)) >= f.from) && (!f.to || String(dateBy === 'received' ? String(d.created_at).slice(0, 10) : docDate(d)) <= f.to)
       && (!f.supplier || d.supplier_id === f.supplier) && (!f.biz || (f.biz === 'none' ? !d.business_id : d.business_id === f.biz))
       && (!f.project || (f.project === 'none' ? !d.project_id && !allocations.some((a) => a.document_id === d.id) : d.project_id === f.project || allocations.some((a) => a.document_id === d.id && a.project_id === f.project))) && (!f.cat || d.category === f.cat)
-      && (tab === 'archived' || d.status !== 'archived')
+      && (tab === 'archived' || tab === 'income' || d.status !== 'archived')
       && (!f.type || d.doc_type === f.type) && (!f.source || d.source === f.source || d.mailbox_id === f.source)
       && (!f.min || Math.abs(Number(d.total_amount) || 0) >= Number(f.min)) && (!f.max || Math.abs(Number(d.total_amount) || 0) <= Number(f.max))
       && (!needle || [d.supplier_name, d.doc_number, d.description, d.file_name, d.email_subject, d.supplier_vat_id, d.category, nameOf(businesses, d.business_id), nameOf(projects, d.project_id), String(d.total_amount ?? '')].some((v) => String(v || '').toLowerCase().includes(needle))))
@@ -338,7 +339,7 @@ export default function Documents({ preset = 'all' }) {
         </div>
       )}
 
-      <div className="fin-filters">
+      <div className="fin-filters fin-filters--docs">
         <label className="fin-search">
           <Icon name="search" size={18} />
           <input type="search" placeholder="ספק, מספר, חברה, פרויקט, קטגוריה, סכום…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="חיפוש מסמכים" />
@@ -359,8 +360,8 @@ export default function Documents({ preset = 'all' }) {
           <button type="button" className={`fin-col-md ${view === 'table' ? 'is-on' : ''}`} onClick={() => switchView('table')} aria-pressed={view === 'table'} title="טבלה"><Icon name="table" size={17} /><span className="fin-sr">טבלה</span></button>
           <button type="button" className={view === 'cards' ? 'is-on' : ''} onClick={() => switchView('cards')} aria-pressed={view === 'cards'} title="כרטיסים"><Icon name="grid" size={17} /><span className="fin-sr">כרטיסים</span></button>
         </div>
-        <button type="button" className={`fin-btn ${activeFilters ? 'fin-btn--on' : ''}`} onClick={() => setShowFilters((v) => !v)} aria-expanded={showFilters} aria-controls="fin-doc-filters"><Icon name="filter" size={18} /> סינון{activeFilters ? ` (${activeFilters})` : ''}</button>
-        {can('upload') && <button type="button" className="fin-btn fin-btn--primary" onClick={() => setShowUpload((v) => !v)}><Icon name="plus" size={18} /> הוספת מסמכים</button>}
+        <button type="button" className={`fin-btn fin-docfilter ${activeFilters ? 'fin-btn--on' : ''}`} onClick={() => setShowFilters((v) => !v)} aria-expanded={showFilters} aria-controls="fin-doc-filters" aria-label={`סינון${activeFilters ? ` (${activeFilters})` : ''}`}><Icon name="filter" size={18} /> <span className="fin-docfilter__t">סינון</span>{activeFilters ? ` (${activeFilters})` : ''}</button>
+        {can('upload') && <button type="button" className="fin-btn fin-btn--primary fin-docadd" onClick={() => setShowUpload((v) => !v)}><Icon name="plus" size={18} /> הוספת מסמכים</button>}
       </div>
 
       {showFilters && (

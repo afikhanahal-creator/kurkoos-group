@@ -15,6 +15,7 @@ import { matchDocs } from '../lib/docs.js'
 import { money, showDate } from '../lib/format.js'
 import { remember, remembered } from '../lib/remember.js'
 import { useStore } from '../lib/store.jsx'
+import { importable } from '../lib/contacts.js'
 import { doubles, pairKey, planSync, sameSupplier, supplierKey } from '../lib/suppliers.js'
 
 export default function Suppliers() {
@@ -23,7 +24,7 @@ export default function Suppliers() {
     options = useOptions(),
     x = useSpend('supplier'),
     known = useBooks(),
-    books = known?.dir.list,
+    books = useMemo(() => known && importable(known.dir), [known]),
     [form, setForm] = useState(null),
     [merging, setMerging] = useState(null),
     [syncing, setSyncing] = useState(false),

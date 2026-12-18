@@ -1,4 +1,4 @@
-import { supplierKey } from './suppliers.js'
+import { applySync, planSync, supplierKey } from './suppliers.js'
 
 /* How to reach a supplier, from everything the finance system knows: the supplier's card, then the approved invoices
    (the phone and mail printed on them), and for our own companies the company's card. */
@@ -59,12 +59,25 @@ export function directory(suppliers, docs = [], companies = []) {
     }
   }
   return {
-    list: suppliers.map((s) => ({ ...s, ...reach(s, byId.get(s.id) ?? []) })),
+    list: suppliers.map((s) => ({ ...s, ...reach(s, byId.get(s.id) ?? []), paid: (byId.get(s.id) ?? []).length })),
     extra: [...loose.values()].map((mine) => {
       const s = { id: null, name: mine[0].supplier_name ?? '', vat_id: mine.find((d) => d.supplier_vat_id)?.supplier_vat_id ?? '' }
       return { ...s, ...reach(s, mine) }
     }),
   }
+}
+
+/* everyone the import can bring: the cards, and who is only on an approved invoice. Those have no card to stay connected to */
+export const importable = ({ list, extra }) => [...list, ...extra.filter((x) => x.name?.trim()).map((x) => ({ ...x, id: `doc:${idOf(x.vat_id) || supplierKey(x.name)}`, loose: true, paid: 1 }))]
+
+/* The suppliers that enter by themselves: the card was approved in the finance system, or one of its invoices was.
+   Only who is certainly new. A name that looks like someone who is here waits for a person, and so does a card nobody approved yet.
+   skip: what a person answered before (not this one, deleted here) */
+export function autoAdd(dir, ours, skip, make) {
+  const sure = importable(dir).filter((f) => f.loose || f.status === 'active' || f.paid > 0),
+    plan = planSync(sure, ours, { skip }),
+    fresh = plan.fresh.filter((f) => !skip.has(f.id))
+  return { ids: fresh.map((f) => f.id), rows: applySync({ ...plan, fresh, ask: [], link: [] }, ours, { make }).rows }
 }
 
 /* the record of a supplier in the finance system: the connection, the company number, or exactly the same name when only one has it */

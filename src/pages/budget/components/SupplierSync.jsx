@@ -5,7 +5,8 @@ import { financeIds } from '../lib/control.js'
 import { docOf, matchDocs, sameNo, supplierOfDoc, payOf, tagChange, tagKey, twins } from '../lib/docs.js'
 import { showDate } from '../lib/format.js'
 import { remember, remembered } from '../lib/remember.js'
-import { applySync, planSync, readSuppliers, supplierKey } from '../lib/suppliers.js'
+import { importable } from '../lib/contacts.js'
+import { applySync, planSync, readSuppliers } from '../lib/suppliers.js'
 import { newId, stamp, useStore } from '../lib/store.jsx'
 import { useBooks } from './Books.jsx'
 import { DocPick, ExpenseLine, firstWho, useIntake, useReader, Who } from './DocRead.jsx'
@@ -32,7 +33,7 @@ export function SupplierSync({ onClose }) {
     problem = problems[source]
   const plan = useMemo(() => list && { ...planSync(list, db.bud_suppliers, { skip: remembered(), file: isFile }), total: list.length }, [list, db.bud_suppliers, isFile])
   useEffect(() => {
-    financeContacts().then(({ list: l, extra }) => setLists((o) => ({ ...o, finance: [...l, ...onInvoices(extra)] })), (e) => setProblems((o) => ({ ...o, finance: explain(e) })))
+    financeContacts().then((dir) => setLists((o) => ({ ...o, finance: importable(dir) })), (e) => setProblems((o) => ({ ...o, finance: explain(e) })))
     financeDocs().then(setDocs, () => {})
   }, [])
   const fresh0 = (o) => Object.fromEntries(Object.entries(o).filter(([k]) => !k.startsWith('file:'))) // the rows of the last file have the same ids
@@ -271,9 +272,6 @@ export function SupplierSync({ onClose }) {
     </Dialog>
   )
 }
-
-/* who was paid by an approved invoice and has no supplier card in the finance system: offered too, with nothing to stay connected to */
-const onInvoices = (extra) => extra.filter((x) => x.name?.trim()).map((x) => ({ ...x, id: `doc:${String(x.vat_id ?? '').replace(/\D/g, '') || supplierKey(x.name)}`, loose: true }))
 
 /* one invoice: its supplier with the company number and phone, and the expense it belongs to */
 function FromInvoice({ docs, onClose }) {

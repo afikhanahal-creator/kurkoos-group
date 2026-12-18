@@ -1,13 +1,14 @@
 import { BadgeCheck, MessageCircle, Phone } from 'lucide-react'
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
-import { financeContacts, financeDocs, patch } from '../lib/backend.js'
-import { bookOf, checkPhone, fillKey, fillPlan, isMobile, phoneKey, phonesOf, telHref } from '../lib/contacts.js'
+import { financeContacts, financeDocs, insert, patch, remove } from '../lib/backend.js'
+import { autoAdd, bookOf, checkPhone, fillKey, fillPlan, isMobile, phoneKey, phonesOf, telHref } from '../lib/contacts.js'
 import { normalizePhone } from '../lib/format.js'
 import { remember, remembered } from '../lib/remember.js'
-import { useStore } from '../lib/store.jsx'
+import { newId, stamp, useStore } from '../lib/store.jsx'
 
 /* What the finance system knows about the suppliers, for the whole app. Whichever way a supplier got here (typed, imported,
-   or made while adding an expense) the details that are missing are filled in from there right away, with "undo". */
+   or made while adding an expense) the details that are missing are filled in from there right away, with "undo".
+   And a supplier that was approved or paid there is added here by itself, so the two lists never part. */
 const Ctx = createContext(null)
 export const useBooks = () => useContext(Ctx)
 
@@ -31,6 +32,32 @@ export function Books({ children }) {
   }, [])
   useEffect(() => {
     if (!dir || state !== 'ready' || busy.current) return
+    const add = autoAdd(dir, db.bud_suppliers, new Set([...remembered(), ...tried.current]), () => ({ id: newId(), created_at: stamp() }))
+    if (add.rows.length) {
+      busy.current = true
+      add.ids.forEach((k) => tried.current.add(k))
+      const made = []
+      void work(
+        async () => {
+          for (const r of add.rows)
+            await insert('bud_suppliers', [r]).then(
+              () => made.push(r),
+              (e) => {
+                if (e.code !== '23505') throw e // somebody else's screen added it a moment ago
+              },
+            )
+        },
+        add.rows.length === 1 ? `${add.rows[0].name} נוסף לספקים מהנהלת החשבונות` : `${add.rows.length} ספקים נוספו מהנהלת החשבונות`,
+        async () => {
+          remember(add.ids) // taken back by a person: it is not added again by itself
+          await remove('bud_suppliers', made.map((r) => r.id))
+        },
+        { art: 'received' },
+      ).then(() => {
+        busy.current = false
+      })
+      return
+    }
     const plan = fillPlan(dir, db.bud_suppliers, new Set([...remembered(), ...tried.current]))
     if (!plan.length) return
     const keys = plan.flatMap(({ s, c }) => Object.keys(c).map((k) => fillKey(s, k))),

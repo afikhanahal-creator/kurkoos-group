@@ -19,7 +19,7 @@ import { parseDay, sixWeeks } from '../src/pages/budget/lib/day.js'
 import { ANIMS } from '../src/pages/budget/lib/anims.js'
 import { ARTS, moment } from '../src/pages/budget/lib/moments.js'
 import { weekOf } from '../src/pages/budget/lib/week.js'
-import { bookOf, checkPhone, directory, fillPlan, phoneKey, phonesOf } from '../src/pages/budget/lib/contacts.js'
+import { autoAdd, bookOf, checkPhone, directory, fillPlan, importable, phoneKey, phonesOf } from '../src/pages/budget/lib/contacts.js'
 import { fromParams, heavy, noSpend, SORTS, sortRows, spendBoard, toParams } from '../src/pages/budget/lib/spend.js'
 import { emptyDB } from '../src/pages/budget/lib/types.js'
 
@@ -206,6 +206,31 @@ assert.equal(STAGES.reduce((s, [, w]) => s + w, 0), 100)
   const q = planSync(loose, [...ours, ...r.rows])
   assert.deepEqual([q.fresh.length, q.ask.length, q.here], [0, 0, 2])
   assert.ok(applySync(q, [...ours, ...r.rows], { make: () => ({}) }).changes.every((x) => !('fin_supplier_id' in x.c)))
+}
+/* a supplier that was approved or paid in the finance system enters by itself, once. A similar name and a card nobody approved wait for a person */
+{
+  const dir = directory(
+    [
+      { id: 'a', name: 'ספק מאושר בע"מ', status: 'active', vat_id: '511111111', phone: '03-5550001' },
+      { id: 'b', name: 'נגריית הבדיקה', status: 'pending' },
+      { id: 'c', name: 'זגג שרק הוצע', status: 'pending' },
+      { id: 'd', name: 'אינסטלטור דוגמה צפון בע"מ', status: 'active' },
+      { id: 'e', name: 'כבר כאן', status: 'active' },
+      { id: 'g', name: 'נמחק כאן', status: 'active' },
+    ],
+    [
+      { id: 'd1', supplier_id: 'b', supplier_name: 'נגריית הבדיקה', date: '2026-01-01' },
+      { id: 'd2', supplier_id: null, supplier_name: 'בלי כרטיס', supplier_vat_id: '522222222', phone: '04-5550002', date: '2026-01-02' },
+    ],
+  )
+  const ours = [{ id: '1', name: 'אינסטלטור דוגמה', vat_id: '' }, { id: '2', name: 'כבר כאן', vat_id: '', fin_supplier_id: 'e' }]
+  let k = 0
+  const make = () => ({ id: `n${++k}`, created_at: '' })
+  const r = autoAdd(dir, ours, new Set(['g']), make)
+  assert.deepEqual(r.rows.map((x) => [x.name, x.fin_supplier_id, x.vat_id, x.phone]), [['ספק מאושר בע"מ', 'a', '511111111', '03-5550001'], ['נגריית הבדיקה', 'b', '', ''], ['בלי כרטיס', null, '522222222', '04-5550002']])
+  assert.deepEqual(r.ids, ['a', 'b', 'doc:522222222'])
+  assert.equal(autoAdd(dir, [...ours, ...r.rows], new Set(['g']), make).rows.length, 0) // the second time there is nothing to add
+  assert.deepEqual(importable(dir).map((x) => x.id), ['a', 'b', 'c', 'd', 'e', 'g', 'doc:522222222']) // the import screen still offers everyone
 }
 /* running it again and again never doubles anyone, from the finance system or from a file */
 {

@@ -170,7 +170,7 @@ export default function Intake() {
       )}
       {problem && <p className="notice">{problem}</p>}
       {list && (
-        <section className="sheet">
+        <section className={list.length ? 'sheet' : 'sheet sheet--bare'}>
           <div className="sheet__head">
             <h2>קליטות קודמות</h2>
           </div>

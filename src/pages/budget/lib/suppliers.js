@@ -36,7 +36,8 @@ export function maybeSame(a, b) {
    link   certain matches with something to add: the connection, or details that are missing here. Nothing is written over
    ask    looks like someone who is here, or like another one of the same list (then its id starts with "new:"). A person decides
    skip   ids that were answered before: not to add, or the same as a supplier that is connected to another record
-   file   the list came from a file, so there is nothing to stay connected to */
+   file   the list came from a file, so there is nothing to stay connected to. The same for one of `theirs` that is `loose`:
+          a supplier that is only on an approved invoice and has no card there */
 export function planSync(theirs, ours, { skip = new Set(), file = false } = {}) {
   const fresh = [],
     link = [],
@@ -49,7 +50,7 @@ export function planSync(theirs, ours, { skip = new Set(), file = false } = {}) 
   const fill = (into, t) => KEYS.forEach((k) => (into[k] ||= t[k]))
   for (const f of theirs) {
     if (!f.name?.trim() || !supplierKey(f.name)) continue
-    const t = { id: f.id, name: f.name.trim(), vat_id: f.vat_number || f.vat_id || '', phone: f.phone || '', email: f.email || '', trade: f.trade || '', notes: f.notes || '', file }
+    const t = { id: f.id, name: f.name.trim(), vat_id: f.vat_number || f.vat_id || '', phone: f.phone || '', email: f.email || '', trade: f.trade || '', notes: f.notes || '', file: file || !!f.loose }
     const same = (list, of = (x) => x) =>
       list.find((x) => digits(t.vat_id) && digits(of(x).vat_id) === digits(t.vat_id)) ?? list.find((x) => supplierKey(of(x).name) === supplierKey(t.name) && !clash(of(x), t))
     const mine = ours.find((s) => !file && s.fin_supplier_id === t.id) ?? same(ours)
@@ -57,7 +58,7 @@ export function planSync(theirs, ours, { skip = new Set(), file = false } = {}) 
       here++
       const had = link.find((l) => l.into.id === mine.id)
       if (had) fill(had.from, t)
-      else if (open(mine) || KEYS.some((k) => !mine[k] && t[k])) link.push({ from: t, into: mine, join: open(mine) })
+      else if (open(mine) || KEYS.some((k) => !mine[k] && t[k])) link.push({ from: t, into: mine, join: open(mine) && !t.file })
       continue
     }
     const double = same(fresh) ?? same(ask, (a) => a.from)

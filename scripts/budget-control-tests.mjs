@@ -194,6 +194,19 @@ assert.equal(STAGES.reduce((s, [, w]) => s + w, 0), 100)
   assert.deepEqual([q.fresh.length, q.link.length, q.ask.length, q.here], [0, 1, 0, 5])
   assert.ok(!sameSupplier({ name: 'א', vat_id: '' }, { name: 'ב', vat_id: '' }))
 }
+/* who is only on an approved invoice is offered too, is never connected to a card, and is not offered again once it is here */
+{
+  const loose = [{ id: 'doc:333000111', name: 'סטודיו כלשהו', vat_id: '333000111', phone: '03-5550000', loose: true }, { id: 'doc:שרברבלדוגמה', name: 'שרברב לדוגמה', loose: true }]
+  const ours = [{ id: '1', name: 'שרברב לדוגמה בע"מ', vat_id: '', phone: '' }]
+  const p = planSync(loose, ours),
+    r = applySync(p, ours, { make: () => ({ id: 'n1', created_at: '' }) })
+  assert.deepEqual(p.fresh.map((f) => f.id), ['doc:333000111'])
+  assert.deepEqual(r.rows.map((x) => [x.name, x.vat_id, x.phone, x.fin_supplier_id]), [['סטודיו כלשהו', '333000111', '03-5550000', null]])
+  assert.ok(r.changes.every((x) => !('fin_supplier_id' in x.c)))
+  const q = planSync(loose, [...ours, ...r.rows])
+  assert.deepEqual([q.fresh.length, q.ask.length, q.here], [0, 0, 2])
+  assert.ok(applySync(q, [...ours, ...r.rows], { make: () => ({}) }).changes.every((x) => !('fin_supplier_id' in x.c)))
+}
 /* running it again and again never doubles anyone, from the finance system or from a file */
 {
   let k = 0

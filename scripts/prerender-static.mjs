@@ -234,7 +234,7 @@ const SITE_LINKS =
   ].map(([href, label]) => `<li><a href="${href}">${esc(label)}</a></li>`).join('') +
   `</ul></nav>`
 
-function renderPage({ path, title, description, ogType = 'website', jsonLd = [], bodyHtml = '' }) {
+function renderPage({ path, title, description, ogType = 'website', jsonLd = [], bodyHtml = '', image = '' }) {
   const fullTitle = composeTitle(title)
   description = clampDescription(description)
   const url = SITE + path
@@ -246,6 +246,14 @@ function renderPage({ path, title, description, ogType = 'website', jsonLd = [],
   html = html.replace(/(<meta property="og:description" content=")[^"]*(")/, `$1${esc(description)}$2`)
   html = html.replace(/(<meta property="og:url" content=")[^"]*(")/, `$1${esc(url)}$2`)
   html = html.replace(/(<meta property="og:type" content=")[^"]*(")/, `$1${esc(ogType)}$2`)
+  /* תמונת שיתוף של העמוד (כריכת הכתבה), במקום תמונת ברירת המחדל של האתר */
+  if (image) {
+    html = html.replace(/(<meta property="og:image" content=")[^"]*(")/, `$1${esc(image)}$2`)
+    html = html.replace(/(<meta name="twitter:image" content=")[^"]*(")/, `$1${esc(image)}$2`)
+    // the default image's size and alt describe the logo, not this photo
+    html = html.replace(/\s*<meta property="og:image:(width|height)" content="[^"]*" \/>/g, '')
+    html = html.replace(/(<meta property="og:image:alt" content=")[^"]*(")/, `$1${esc(fullTitle)}$2`)
+  }
   html = html.replace(/(<meta name="twitter:title" content=")[^"]*(")/, `$1${esc(fullTitle)}$2`)
   html = html.replace(/(<meta name="twitter:description" content=")[^"]*(")/, `$1${esc(description)}$2`)
   if (jsonLd.length) html = html.replace('</head>', jsonLd.map(ldJson).join('\n') + '\n</head>')
@@ -306,8 +314,11 @@ for (const [dirName, col] of Object.entries(COLUMNS)) {
       `${a.updated && String(a.updated) > String(a.date) ? ` · עודכן לאחרונה: <time datetime="${esc(a.updated)}">${esc(a.updated)}</time>` : ''}` +
       `${a.readingTime ? ` · ${esc(a.readingTime)}` : ''}</em></p>` +
       (a.excerpt ? `<p><strong>${esc(a.excerpt)}</strong></p>` : '') +
+      /* תמונת הכריכה ותמונות הגוף, כמו בעמוד החי (ArticleBody): צילומים אמיתיים מאתרי הקבוצה */
+      (srcOfResponsive(a.cover) ? `<img src="${esc(srcOfResponsive(a.cover))}" alt="${esc(a.coverAlt || a.title)}" width="1200" height="675">` : '') +
       (a.video && a.video.src ? `<video src="${esc(a.video.src)}" poster="${esc(a.video.poster || '')}" controls preload="none" playsinline width="360" height="640" aria-label="${esc(a.video.title || a.title)}"></video>` : '') +
       mdToHtml(a.body) +
+      (Array.isArray(a.images) ? a.images.filter((x) => x && x.url).map((x) => `<figure><img src="${esc(x.url)}" alt="${esc(x.alt || a.title)}" loading="lazy" width="1200" height="675">${x.alt ? `<figcaption>${esc(x.alt)}</figcaption>` : ''}</figure>`).join('') : '') +
       /* "עוד מהמדריך": אותה בחירה כמו בעמוד החי (src/lib/related.js) */
       (() => {
         const rel = relatedArticles(a, articles, 3)
@@ -319,6 +330,7 @@ for (const [dirName, col] of Object.entries(COLUMNS)) {
       title: articleSeoTitle(a, col.label),
       description: articleSeoDescription(a),
       ogType: 'article',
+      image: srcOfResponsive(a.cover) || '',
       jsonLd: [
         articleLd(a, path, srcOfResponsive(a.cover) || undefined),
         breadcrumbLd(articleCrumbs(col, a)),

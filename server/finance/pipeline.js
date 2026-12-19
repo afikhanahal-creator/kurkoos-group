@@ -6,6 +6,7 @@ import { env, costOf, MIME_OK, MAX_FILE, QUOTA_STOP, TIME_BUDGET_MS, DOC_TYPES }
 import { sb, one, insert, patch, q, rpc, upload, download, storageUsage, audit } from './db.js'
 import { noteSpend, overBudget } from './budget.js'
 import { understandingIssues } from '../../src/pages/finance/understand.js'
+import { allocationInText } from '../../src/pages/finance/vatRules.js'
 import { extract, understandDoc, verify, needsVerify, crossCheck, relevanceOf, firstReadOk, CLASS_LABEL, RELEVANT_CLASSES } from './extract.js'
 import { validate, minConfidence } from './validate.js'
 import { assign, identifySupplier, settings, flushHits } from './assign.js'
@@ -214,7 +215,7 @@ export async function analyze(x, { selfId = null, selfCreated = null, mailbox = 
     document_class: x.document_class || null,
     relevance: Number.isFinite(Number(x.relevance_confidence)) ? Math.round(Number(x.relevance_confidence) * 100) / 100 : null,
     confidence: minConfidence(x.field_confidence),
-    extraction: x,
+    extraction: { ...x, allocation_number: allocationInText(x) },
     email_subject: subject || undefined,
   }
   // step 4: the supplier (existing, or a suggestion that waits for approval in controlled mode)

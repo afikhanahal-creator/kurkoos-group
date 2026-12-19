@@ -209,3 +209,16 @@ export function auditVat(documents, ctx = {}) {
 }
 // what the VAT of a document is worth in every older figure of the app (overview, reports, exports): the same answer
 export const claimOf = (doc, categories, documents) => { const a = assessVat(doc, { categories, documents }); return a.eligible + a.potential }
+
+/* The allocation number as printed, wherever the reading put it (owner, 2026-12-19: the reading saw "מספר הקצאה …" on the
+   invoice and wrote it only in its notes, so every invoice above the threshold read as missing one). The field first, then
+   the words next to "מספר הקצאה" / "allocation number" in the reading's notes and understanding. Digits only, 9 or more. */
+export function allocationInText(x) {
+  const own = String(x?.allocation_number || '').replace(/\D/g, '')
+  if (own.length >= 9) return own
+  const text = [x?.notes, JSON.stringify(x?.understanding || ''), x?.totals_text].filter(Boolean).join(' \n ')
+  const m = text.match(/(?:מספר\s*הקצאה|מס['׳"]?\s*הקצאה|allocation\s*(?:number|no\.?|#))\s*[:：#-]?\s*([0-9][0-9\s-]{7,40}[0-9])/i)
+  if (!m) return ''
+  const d = m[1].replace(/\D/g, '')
+  return d.length >= 9 && d.length <= 30 ? d : ''
+}

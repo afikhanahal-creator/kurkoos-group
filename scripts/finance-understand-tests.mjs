@@ -96,6 +96,20 @@ ok(nextSteps(doc({})).every((s) => !['delete', 'pay', 'send'].includes(s.key)), 
   const { UND_SCHEMA } = await import('../server/finance/extract.js')
   const leaves = (x) => { if (!x || typeof x !== 'object') return 0; if (x.properties) return Object.values(x.properties).reduce((a, v) => a + leaves(v), 0); if (x.items) return leaves(x.items); return 1 }
   ok(!('understanding' in SCHEMA.properties) && !SCHEMA.required.includes('understanding'), 'the reading schema has no understanding inside it')
+  // every field the rules read from the reading is one the reading is asked for (owner, 2026-12-19: the compliance rules
+  // read "allocation_number" from the reading, the reading never had that field, and every invoice above the threshold
+  // read as missing one). A new rule that reads a new field fails here until the field is in the reading's schema.
+  {
+    const fs = await import('node:fs'); const path = await import('node:path')
+    const used = new Set()
+    for (const dir of ['src/pages/finance', 'server/finance']) for (const f of fs.readdirSync(dir).filter((x) => /\.(js|jsx)$/.test(x))) {
+      const t = fs.readFileSync(path.join(dir, f), 'utf8')
+      for (const m of t.matchAll(/extraction\?\.([a-z_]+)|extraction->>'?([a-z_]+)/g)) used.add(m[1] || m[2])
+    }
+    const KNOWN_LATER = new Set(['understanding', 'verification', 'error', 'reading', 'model', 'raw'])   // written by the system, not read from the paper
+    const missing = [...used].filter((k) => !KNOWN_LATER.has(k) && !SCHEMA.required.includes(k))
+    ok(used.has('allocation_number') && missing.length === 0, 'every field the rules read is asked of the reading', missing.join(', ') || `${used.size} fields`)
+  }
   ok(leaves(SCHEMA) <= 70 && leaves(UND_SCHEMA) <= 70 && unions(UND_SCHEMA) <= 16, 'each schema stays small', `${leaves(SCHEMA)} / ${leaves(UND_SCHEMA)}`)
   const a = asNumbers({ line_items: [{ description: 'x', quantity: '12', unit_price: '1,200.50', discount: '', total: '-40', page: '2' }], discount_total: '', contract: { balance_due: '414795', retention: '' }, field_pages: { total_amount: '1', doc_number: '' } })
   ok(a.line_items[0].quantity === 12 && a.line_items[0].unit_price === 1200.5 && a.line_items[0].discount === null && a.line_items[0].total === -40 && a.line_items[0].page === 2, 'asNumbers: rows to numbers, empty to null')

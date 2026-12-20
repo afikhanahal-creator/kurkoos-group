@@ -9,6 +9,7 @@ import { understandingIssues } from '../../src/pages/finance/understand.js'
 import { allocationInText } from '../../src/pages/finance/vatRules.js'
 import { extract, understandDoc, verify, needsVerify, crossCheck, relevanceOf, firstReadOk, CLASS_LABEL, RELEVANT_CLASSES } from './extract.js'
 import { validate, minConfidence } from './validate.js'
+import { dateFromEmail } from './emailDate.js'
 import { assign, identifySupplier, settings, flushHits } from './assign.js'
 import { applyUploadChoice, keepMismatch } from './uploadChoice.js'
 import { gate, triage } from './triage.js'
@@ -193,7 +194,7 @@ export async function absorbDuplicate({ originalId, path, name, mime, size, hash
   await audit('document', originalId, 'duplicate_absorbed', { file_name: name || null, from: meta.email_from || null, source: meta.source || null, why }, { email: 'agent' }).catch(() => {})
 }
 
-export async function analyze(x, { selfId = null, selfCreated = null, mailbox = null, fromEmail = '', subject = '', text = '', mime = '', fileName = '' } = {}, runs) {
+export async function analyze(x, { selfId = null, selfCreated = null, mailbox = null, fromEmail = '', subject = '', text = '', mime = '', fileName = '', emailDate = null } = {}, runs) {
   const vat = digits(x.supplier_vat_id)
   const fields = {
     supplier_name: x.supplier_name || null,
@@ -218,6 +219,10 @@ export async function analyze(x, { selfId = null, selfCreated = null, mailbox = 
     extraction: { ...x, allocation_number: allocationInText(x) },
     email_subject: subject || undefined,
   }
+  // no date printed on a document that came by email (Meta's receipts): the date written in the email, else the day it was
+  // sent (owner, 2026-12-20: "you must work out the date from when the invoice was emailed or from the email's body")
+  const fromMail = !fields.issue_date && emailDate ? dateFromEmail({ text: [text, x.notes, x.totals_text, x.description].filter(Boolean).join('\n'), emailDate }) : null
+  if (fromMail) { fields.issue_date = fromMail.date; fields.field_confidence = { ...(fields.field_confidence || {}), issue_date: fromMail.source === 'email_body' ? 0.85 : 0.75 } }
   // step 4: the supplier (existing, or a suggestion that waits for approval in controlled mode)
   const cfg = await settings()
   const sup = await identifySupplier(x, { fromEmail, cfg, documentId: selfId })
@@ -274,6 +279,7 @@ export async function analyze(x, { selfId = null, selfCreated = null, mailbox = 
   fields.issues = [...validate(fields, { duplicateOf, possibleDuplicate: !!possibleDuplicate, flagAmount: thresholds.length ? Math.min(...thresholds) : null, supplierMedian, extractionNotes: x.notes, quality: x.quality, disagree: x.verification?.disagree }), ...cls.issues]
   // the deeper reading: line items against the totals, a contractor claim's arithmetic (warnings only: the paper decides)
   fields.issues.push(...understandingIssues(fields))
+  if (fromMail) fields.issues.push({ level: 'info', code: 'date_from_email', field: 'issue_date', message: fromMail.reason })
   // a suspected duplicate is linked to the original, never dropped: a person confirms or dismisses it
   fields.duplicate_of = duplicateOf || possibleDuplicate || null
   fields.duplicate_state = duplicateOf ? 'confirmed' : possibleDuplicate ? 'suspected' : null
@@ -386,7 +392,7 @@ export async function processStored(doc, runs, trigger = 'upload', started = Dat
     x = await readDocument(isText ? { text: buf.toString('utf8').replace(/<style[\s\S]*?<\/style>/gi, '').replace(/<[^>]+>/g, ' '), categories: await categories() } : { ...readable(mime, buf), categories: await categories(), hint: `${trigger} file ${doc.file_name || ''}` }, runs, { deadline: started + 25_000 })
     runs.ocr.stat.processed++
     const mb = doc.mailbox_id ? await one(`fin_mailboxes?id=eq.${doc.mailbox_id}&select=*`) : null
-    const fields = await analyze(x, { selfId: doc.id, selfCreated: doc.created_at, mailbox: mb, fromEmail: doc.email_from || '', subject: doc.email_subject || '', mime: doc.file_mime || '', fileName: doc.file_name || '' }, runs)
+    const fields = await analyze(x, { selfId: doc.id, selfCreated: doc.created_at, mailbox: mb, fromEmail: doc.email_from || '', subject: doc.email_subject || '', mime: doc.file_mime || '', fileName: doc.file_name || '', emailDate: doc.email_date || null }, runs)
     applyUploadChoice(fields, doc, await companyNames())      // a company (and, on the first reading, a category) chosen at upload wins
     // a person already said "not a duplicate": a new reading does not raise it again
     if (doc.duplicate_state === 'dismissed' && fields.duplicate_state === 'suspected') { fields.duplicate_state = 'dismissed'; fields.issues = fields.issues.filter((i) => i.code !== 'possible_duplicate') }
@@ -535,7 +541,7 @@ export function messageProcessor({ mb, runs, stats, started, gateCtx, tally }) {
       runs.collector.stat.processed++
       const base = { ...meta, file_path: path, file_name: String(name).slice(0, 200), file_mime: mime.startsWith('text/') ? 'text/html' : mime, file_size: buf.length, file_hash: hash, attempts: 1 }
       const fields = x
-        ? await analyze(x, { mailbox: mb, fromEmail: meta.email_from, subject: meta.email_subject, text: msg.text || '', mime, fileName: name }, runs)
+        ? await analyze(x, { mailbox: mb, fromEmail: meta.email_from, subject: meta.email_subject, text: msg.text || '', mime, fileName: name, emailDate: meta.email_date || null }, runs)
         : { status: 'failed', failures: 1, stage: 'failed', stage_at: new Date().toISOString(), next_retry_at: nextRetry(1), issues: [{ level: 'error', code: 'ocr_failed', field: null, message: `הקריאה נכשלה (ניסיון 1): ${explainFailure(failure)}. ניסיון נוסף אוטומטי בסריקת הלילה.` }] }
       if (x) Object.assign(fields, usageFields(x))
       const pendingHits = fields._pendingHits; delete fields._pendingHits

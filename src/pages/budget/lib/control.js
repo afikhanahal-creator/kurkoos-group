@@ -132,7 +132,7 @@ const RANK = { bad: 0, warn: 1, info: 2 }
 export function alertsOf(db, p, c, today, value) {
   const out = [],
     say = (level, kind, title, why, tab, o = {}) => out.push({ id: `${p.id}:${kind}:${o.row?.id ?? ''}`, level, kind, title, why, project: p, href: `/projects/${p.id}${tab ? `?tab=${tab}` : ''}`, n: 0, ...o })
-  const than = c.base ? 'תקציב הבסיס' : 'התקציב'
+  const than = c.base ? 'התקציב המקורי' : 'התקציב'
   if (c.original > 0 && c.used > c.original + 0.005) say('bad', 'total', `ההוצאות עברו את ${than} ב-${money(c.used - c.original)}`, `שולמו ${money(c.paid)} ועוד ${money(c.pending)} מחויבים, מול ${money(c.original)}.`, 'forecast', { n: c.used - c.original })
   else if (c.original > 0 && c.deviation > 0.5)
     say(c.devPct >= 3 ? 'bad' : 'warn', 'forecast', `התחזית גבוהה מ${than} ב-${money(c.deviation)} (${c.devPct.toFixed(1)}%)`, `${money(c.registered)} כבר נרשמו ועוד ${money(c.remaining)} צפויים, ${c.manual ? 'לפי האומדן שהזנתם' : 'לפי התקציב שנותר בקטגוריות'}.`, 'forecast', { n: c.deviation })
@@ -153,7 +153,7 @@ export function alertsOf(db, p, c, today, value) {
   const undated = c.expenses.filter((e) => isOpen(e) && !e.due_date)
   if (undated.length) say('info', 'undated', `${undated.length === 1 ? 'התחייבות אחת' : `${undated.length} התחייבויות`} בלי מועד תשלום`, `בסך ${money(sum(undated, (e) => e.gross))} כולל מע״מ. בלי מועד אין תזכורת.`, 'expenses&status=pending')
   if (c.physicalPlan !== null && c.physicalPlan - c.physicalDated > 10)
-    say('warn', 'slow', `הבנייה מאחור ב-${Math.round(c.physicalPlan - c.physicalDated)} נקודות`, `בוצעו ${pct(c.physicalDated)}, ולפי לוח הזמנים היו אמורים להיות ${pct(c.physicalPlan)}.`, 'progress')
+    say('warn', 'slow', `הבנייה מאחרת ב-${Math.round(c.physicalPlan - c.physicalDated)}% מלוח הזמנים`, `בוצעו ${pct(c.physicalDated)}, ולפי לוח הזמנים היו אמורים להיות ${pct(c.physicalPlan)}.`, 'progress')
   const x = c.evm
   if (x.cpi !== null && x.cpi < 0.9 && -x.cv > x.bac * 0.02) say('warn', 'cpi', `שולמו ${money(-x.cv)} יותר מערך העבודה שבוצעה`, `העבודה שבוצעה שווה ${money(x.ev)} לפי התקציב, ושולמו עליה ${money(x.ac)}.`, 'progress', { n: -x.cv })
   const jump = monthJump(c, value, today)

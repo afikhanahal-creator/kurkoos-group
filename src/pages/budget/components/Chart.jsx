@@ -4,7 +4,7 @@ import { money, monthName } from '../lib/format.js'
 const short = (n) => (n >= 1e6 ? `${+(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${Math.round(n / 1e3)}K` : String(Math.round(n)))
 const nice = (n) => {
   const p = 10 ** Math.floor(Math.log10(n || 1))
-  return [1, 2, 2.5, 5, 10].map((k) => k * p).find((k) => k >= n)
+  return [1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].map((k) => k * p).find((k) => k >= n)
 }
 
 /* Time runs from right to left, like the text and the ruler. One measure, one axis. */

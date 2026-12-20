@@ -290,7 +290,7 @@ export function ExpenseTable({ project, expenses, onAdd }) {
         </Empty>
       ) : (
         <div className="scroll">
-          <table className="table cards">
+          <table className="table cards exp">
             <thead>
               <tr>
                 <th>

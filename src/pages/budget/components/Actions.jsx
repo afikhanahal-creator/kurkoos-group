@@ -351,12 +351,12 @@ export function LockDialog({ project: p, c, onClose }) {
     if (need || busy) return
     setBusy(true)
     const row = lockRow(p, c, reason.trim())
-    const ok = await add('bud_baselines', [row], version === 1 ? 'תקציב הבסיס ננעל' : `נשמרה גרסה ${version} של תקציב הבסיס`)
+    const ok = await add('bud_baselines', [row], version === 1 ? 'התקציב המקורי ננעל' : `נשמרה גרסה ${version} של התקציב המקורי`)
     setBusy(false)
     if (ok) onClose()
   }
   return (
-    <Dialog title={version === 1 ? 'נעילת תקציב הבסיס' : `גרסה ${version} של תקציב הבסיס`} onClose={onClose}>
+    <Dialog title={version === 1 ? 'נעילת התקציב המקורי' : `גרסה ${version} של התקציב המקורי`} onClose={onClose}>
       <div className="dialog__body">
         <p>
           <b className="num">{money(c.budget)}</b> {p.budget_vat === 'incl' ? 'כולל מע״מ' : 'לפני מע״מ'}, ב-{c.rows.filter((r) => r.planned > 0).length} קטגוריות, יהיו נקודת ההשוואה של הפרויקט. שינויים בתקציב אחרי הנעילה יוצגו כשינויים, ולא יזיזו אותה.

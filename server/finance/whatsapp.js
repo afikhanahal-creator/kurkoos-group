@@ -183,7 +183,9 @@ export async function catchUpTick() {
   if (!configured()) return null
   const row = await one('fin_settings?key=eq.whatsapp_catchup_at&select=value').catch(() => null)
   const last = Date.parse(row?.value || '') || 0
-  if (Date.now() - last < 5 * 60_000) return null
+  // the tick comes every five minutes on the minute and the stamp is written a few seconds into it: 4.5 minutes, so every
+  // tick runs (2026-12-20: "< 5 minutes" skipped every other tick, so a missed file waited ten minutes, not five)
+  if (Date.now() - last < 4.5 * 60_000) return null
   const at = { value: new Date().toISOString(), updated_at: new Date().toISOString() }
   const done = await patch('fin_settings?key=eq.whatsapp_catchup_at', at).catch(() => null)
   if (!done || (Array.isArray(done) && !done.length)) await insert('fin_settings', { key: 'whatsapp_catchup_at', ...at }).catch(() => {})

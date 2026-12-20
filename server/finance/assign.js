@@ -10,6 +10,7 @@
 // Conflicts between strong signals are flagged for review, never resolved silently.
 import { sb, one, insert, patch, q, rpc } from './db.js'
 import { aliasMap, isPerson, issuedByGroup, matchInText, matchRecipient, sameId } from './recipient.js'
+import { categoryFromHints } from '../../src/pages/finance/categoryHints.js'
 
 // the database's fin_norm() is the one normalizer, so a lookup here matches the unique index there
 const norm = async (t) => (await rpc('fin_norm', { t: String(t || '') }).catch(() => null)) || ''
@@ -139,13 +140,15 @@ export async function assign({ fields, x, mailbox, fromEmail, text, supplier, cf
     // approved documents, and documents whose company a person set by hand (a correction teaches the next document)
     const past = (await sb(`fin_documents?supplier_id=eq.${supplier.id}&or=(status.in.(approved,sent),business_source.eq.manual)&status=not.in.(rejected,duplicate,archived)&select=business_id,project_id,category&order=updated_at.desc&limit=30`)) || []
     const best = (k) => {
-      const c = {}
-      for (const p of past) if (p[k]) c[p[k]] = (c[p[k]] || 0) + 1
+      const c = {}; let had = 0
+      for (const p of past) if (p[k]) { c[p[k]] = (c[p[k]] || 0) + 1; had++ }
       const [v, n] = Object.entries(c).sort((a, b) => b[1] - a[1])[0] || []
-      return v ? { v, n, share: n / past.length, distinct: Object.keys(c).length } : null
+      return v ? { v, n, of: had, share: n / had, distinct: Object.keys(c).length } : null
     }
     if (supplier.default_category) consider('category', supplier.default_category, 0.95, 'supplier', `ברירת המחדל של ${supplier.name}`)
-    const hc = best('category'); if (hc) consider('category', hc.v, Math.min(0.94, 0.5 + hc.share * 0.45 * Math.min(1, hc.n / 3)), 'history', `${hc.n} מתוך ${past.length} המסמכים המאושרים של הספק`)
+    // what people decided for this supplier teaches the next document (owner, 2026-12-20: "I check and correct you"):
+    // two or more of its documents, all in one category → that category, above anything the reading guesses
+    const hc = best('category'); if (hc) consider('category', hc.v, hc.n >= 2 && hc.share === 1 ? 0.95 : Math.min(0.9, 0.5 + hc.share * 0.45 * Math.min(1, hc.n / 3)), 'history', `${hc.n} מתוך ${hc.of} המסמכים של הספק שאדם אישר`)
     if (supplier.default_business_id) consider('business_id', supplier.default_business_id, 0.85, 'supplier', `ברירת המחדל של ${supplier.name}`)
     // a supplier who works on several projects never decides the project by name alone
     const hp = best('project_id')
@@ -175,6 +178,17 @@ export async function assign({ fields, x, mailbox, fromEmail, text, supplier, cf
   const aiCatConf = (x.field_confidence || {}).category ?? 0.6
   if (x.category && cats.some((c) => c.name === x.category)) consider('category', x.category, Math.min(0.9, aiCatConf), 'ai', `Claude (${Math.round(aiCatConf * 100)}%)`)
   for (const c of cats) if ((c.keywords || []).some((k) => k && k.length > 2 && like(hay, k))) consider('category', c.name, 0.65, 'keywords', `מילת מפתח של "${c.name}"`)
+  // what the document IS: a garage is vehicles, a print shop is printing, a supermarket is refreshments (categoryHints.js).
+  // The supplier's name and the items decide; a category the document can never be (a garage is never building materials)
+  // is dropped when only the reading or a keyword proposed it.
+  const items = [x.description, fields.description, ...(Array.isArray(x.understanding?.line_items) ? x.understanding.line_items.map((r) => r?.description) : [])].filter(Boolean).join(' \n ')
+  const byKind = categoryFromHints({ supplier: [x.supplier_name, x.supplier_trading_name, supplier?.name, supplier?.trading_name].filter(Boolean).join(' \n '), items }, cats, x.category ? { category: x.category } : null)
+  if (byKind?.category) {
+    if (sug.category && ['ai', 'keywords'].includes(sug.category.source) && byKind.ruled_out.includes(sug.category.value)) delete sug.category
+    consider('category', byKind.category, byKind.confidence, 'document', byKind.reason)
+  } else if (byKind && !byKind.category && sug.category && ['ai', 'keywords'].includes(sug.category.source)) {
+    sug.category.confidence = Math.min(sug.category.confidence, 0.8)
+  }
   if (mailbox?.business_id) consider('business_id', mailbox.business_id, 0.6, 'mailbox', `התיבה ${mailbox.email || ''}`)
 
   // a project of company B with a document of company A is a conflict

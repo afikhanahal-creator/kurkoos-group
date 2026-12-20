@@ -3998,6 +3998,27 @@ await page.getByRole('button', { name: 'מצב בהיר' }).click()
     /^ארגמן נכסים בע״מ\|name\|false$/.test(a) && /^שלומי קורקוס\|document\|false$/.test(s2) && /^ארגמן נכסים בע״מ\|name\|false$/.test(o), [nameShot])
 }
 
+// what the document IS decides its category (owner, 2026-12-20: "a car is never building materials, printing goes to
+// printing"): the reading said building materials for a garage and office supplies for a copy shop; both land right
+{
+  sql(`insert into fin_categories (name, vat_deductible_pct, sort) values ('הדפסות', 100, 12) on conflict (name) do update set active = true`)
+  const files = ['garage-service.pdf', 'print-shop.pdf']
+  await go(''); await page.waitForTimeout(600)
+  await page.locator('.fin__upload').click(); await page.waitForTimeout(400)
+  await page.locator('.fin-modal [data-testid=upload-input]').setInputFiles(files.map((f) => `${FIX}/${f}`)); await page.waitForTimeout(400)
+  await page.locator('.fin-modal [data-testid=upload-go]').click()
+  await waitProcessed(files); await page.keyboard.press('Escape')
+  const got = (f) => sql(`select coalesce(d.category,'-')||'|'||coalesce(c.name,'-')||'|'||coalesce(d.suggestions->'category'->>'source','-')||'|'||coalesce(d.suggestions->'category'->>'reason','-') from fin_documents d left join fin_categories c on c.id=d.category_id where d.file_name='${f}'`)
+  const [g, p2] = files.map(got)
+  const gId = sql(`select id from fin_documents where file_name='garage-service.pdf'`)
+  await go(`/documents/${gId}`); await page.waitForTimeout(1200)
+  const catShot = await shot('145-category-by-kind')
+  await page.keyboard.press('Escape')
+  record('CATKIND', 'קטגוריה לפי מה שהמסמך הוא', 'חשבונית של מוסך נכנסת ל"רכב ודלק" גם כשהקריאה אמרה "חומרי בניין"; חשבונית של מכון העתקות נכנסת ל"הדפסות" ולא ל"ציוד משרדי"; ליד כל אחת הסיבה',
+    `מוסך: ${g}; העתקות: ${p2}`,
+    /^רכב ודלק\|רכב ודלק\|document\|שם הספק: מוסך/.test(g) && /^הדפסות\|הדפסות\|document\|שם הספק: העתקות/.test(p2), [catShot])
+}
+
 // no document window wider than a phone, in any state (owner, 2026-12-18: a document sent to the accountant slid sideways on an
 // iPhone: its form grew past the screen), and the supplier's whole name shows in the header
 {

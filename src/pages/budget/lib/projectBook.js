@@ -1,6 +1,6 @@
 import { TAG, tagOfName as tagOf } from '../../finance/xlsxLook.js'
 import { colName } from '../../finance/xlsxPro.js'
-import { groupBy, isOpen, isWaiting, lineTotal, projectStats, round2, sum } from './calc.js'
+import { groupBy, isOpen, isWaiting, lineTotal, projectStats, round2, sum, vatRateFor } from './calc.js'
 import { showDate } from './format.js'
 import { stateOf } from './gap.js'
 
@@ -12,7 +12,8 @@ export const NAVY = '#07293A',
   SOFT = '#E7EEF1',
   BAND = '#F5F8FA',
   LINE = '#D5DDE3',
-  INK = '#4C5563'
+  INK = '#4C5563',
+  MIST = '#8FB6C8'
 /* a zero is a quiet dash, so the figures that are there stand out */
 export const SHEKEL = '[$₪-40D]#,##0;[Red]-[$₪-40D]#,##0;"–"',
   DATE = 'dd/mm/yyyy',
@@ -45,6 +46,24 @@ export const cell = (v, fmt) => {
 const raw = (v) => (v && typeof v === 'object' ? v.v : v)
 const lines = (text, width) => Math.ceil(String(text ?? '').length / Math.max(6, width * 1.05))
 
+/* the dark band on top of a sheet: its name, and under it what it is about */
+export const band = (width, v, look) => Array.from({ length: width }, (_, i) => ({ ...(i === 0 ? { v } : {}), fill: NAVY, valign: 'center', ...look }))
+/* the VAT beside a budget sum. A budget written before VAT gets the VAT and the sum with it; when every project of the file
+   is written with VAT, the VAT inside the sum and the sum before it. In a mixed file the two columns are always the VAT and
+   the sum with it. of() gives the two figures, f() the two formulas for the sum in `ref` and the VAT in `vat` */
+export const vatPair = (ps, today) => {
+  const rate = vatRateFor(today),
+    inside = ps.every((p) => p.budget_vat === 'incl'),
+    k = 1 + rate / 100
+  const vatOf = (p, a) => round2(p.budget_vat === 'incl' ? a - a / k : (a * rate) / 100)
+  return {
+    rate,
+    inside,
+    heads: inside ? ['מתוכו מע״מ', 'לפני מע״מ'] : ['מע״מ', 'כולל מע״מ'],
+    of: (p, a) => [vatOf(p, a), round2(inside ? a - vatOf(p, a) : p.budget_vat === 'incl' ? a : a + vatOf(p, a))],
+    f: (p, ref, vat) => [`ROUND(${p.budget_vat === 'incl' ? `${ref}-${ref}/${k}` : `${ref}*${rate / 100}`},2)`, inside ? `${ref}-${vat}` : p.budget_vat === 'incl' ? `${ref}` : `${ref}+${vat}`],
+  }
+}
 /* a table: colour over the headers by what the column is (head), coloured tags (tag: value -> [fill, text]), light bands,
    filters, and a total that follows the filter. With a title it starts on the third row. */
 export function table(name, cols, rows, totals, { title, note, tab, empty } = {}) {
@@ -84,7 +103,7 @@ export function table(name, cols, rows, totals, { title, note, tab, empty } = {}
     filter: rows.length ? `A${top + 1}:${wide}${last}` : '',
     merges: [...(title ? [`A1:${wide}1`, `A2:${wide}2`] : []), ...(!rows.length && empty ? [`A${first}:${wide}${first}`] : [])],
     rows: [
-      ...(title ? [{ height: 32, cells: [{ v: title, bold: true, size: 17, color: NAVY }] }, { height: 22, cells: [{ v: note ?? '', color: INK }] }] : []),
+      ...(title ? [{ height: 38, cells: band(cols.length, title, { color: '#FFFFFF', bold: true, size: 18 }) }, { height: 22, cells: band(cols.length, note ?? '', { color: MIST }) }] : []),
       head,
       ...body,
       ...(rows.length && totals.length ? [total] : []),
@@ -106,6 +125,8 @@ const PLAN = [
   { h: 'ניצול', w: 10, head: '#2F7D5B' },
   { h: 'כמה נוצל', w: 17, head: '#2F7D5B' },
   { h: 'מצב', w: 17, head: '#7A5200' },
+  { h: 'מע״מ', w: 15, head: '#5F7683' },
+  { h: 'כולל מע״מ', w: 18, head: '#5F7683' },
   { h: 'ספקים', w: 40, head: '#5B4B8A' },
 ]
 function planSheet(all, sup, colour, today) {
@@ -113,32 +134,37 @@ function planSheet(all, sup, colour, today) {
     n = (k) => sum(all, ({ s }) => s[k]),
     spare = n('unallocated'),
     reserve = n('contingency'),
-    ps = all.map(({ p }) => p)
+    ps = all.map(({ p }) => p),
+    vat = vatPair(ps, today),
+    withVat = sum(all, ({ p, s }) => vat.of(p, s.budget)[1])
   const cards = [
     ['תקציב הפרויקט', n('budget'), NAVY, '#FFFFFF'],
     ['חולק לקטגוריות', n('allocated'), '#CFE4EC', NAVY],
     [spare < -0.5 ? 'חולק יותר מהתקציב' : 'עוד לא חולק', Math.abs(spare), ...(spare < -0.5 ? ['#FBDCDC', RED] : ['#FFF1C2', '#7A5200'])],
     ['נוצל עד היום', n('used'), '#CDEBDA', '#14603C'],
     ['נשאר בתקציב', n('left'), '#E2F4EA', n('left') < 0 ? RED : '#14603C'],
+    [vat.inside ? 'התקציב לפני מע״מ' : 'התקציב כולל מע״מ', withVat, SOFT, NAVY],
   ]
   if (many) cards[0][0] = 'תקציב כל הפרויקטים'
   const pair = (look) => cards.flatMap((c) => [look(c), look(c, true)])
   const out = [
-      { height: 36, cells: [{ v: many ? 'תקציב משוער, כל הפרויקטים' : `תקציב משוער, ${ps[0].name}`, bold: true, size: 20, color: NAVY }] },
-      { height: 22, cells: [{ v: [many ? '' : ps[0].address, vatWords(ps), reserve > 0 ? `בנוסף לתקציב יש ${Math.round(reserve).toLocaleString('en-US')} ₪ לבלתי צפוי` : '', `נכון ל-${showDate(today)}`].filter(Boolean).join('  |  '), color: INK }] },
+      { height: 38, cells: band(PLAN.length, many ? 'תקציב משוער, כל הפרויקטים' : `תקציב משוער, ${ps[0].name}`, { color: '#FFFFFF', bold: true, size: 18 }) },
+      { height: 22, cells: band(PLAN.length, [many ? '' : ps[0].address, vatWords(ps), reserve > 0 ? `בנוסף לתקציב יש ${Math.round(reserve).toLocaleString('en-US')} ₪ לבלתי צפוי` : '', `נכון ל-${showDate(today)}`].filter(Boolean).join('  |  '), { color: MIST }) },
       { height: 10, cells: [] },
       { height: 22, cells: pair(([v, , fill, color], blank) => ({ v: blank ? null : v, fill, color, align: 'center' })) },
       { height: 34, cells: pair(([, v, fill, color], blank) => ({ v: blank ? null : v, t: 'num', fmt: SHEKEL.replace('[Red]', ''), fill, color, bold: true, size: 16, align: 'center' })) },
       { height: 12, cells: [] },
-      { height: 30, cells: PLAN.map((c) => ({ v: c.h, bold: true, color: '#FFFFFF', fill: c.head ?? NAVY, border: '#FFFFFF', valign: 'center', wrap: true })) },
+      { height: 30, cells: PLAN.map((c, i) => ({ v: i === 9 ? vat.heads[0] : i === 10 ? vat.heads[1] : c.h, bold: true, color: '#FFFFFF', fill: c.head ?? NAVY, border: '#FFFFFF', valign: 'center', wrap: true })) },
     ],
-    merges = ['A1:J1', 'A2:J2', ...[0, 1, 2, 3, 4].flatMap((i) => [4, 5].map((r) => `${colName(i * 2)}${r}:${colName(i * 2 + 1)}${r}`))],
+    merges = ['A1:L1', 'A2:L2', ...[0, 1, 2, 3, 4, 5].flatMap((i) => [4, 5].map((r) => `${colName(i * 2)}${r}:${colName(i * 2 + 1)}${r}`))],
     whole = n('budget'),
     projects = []
+  const add2 = (refs, c) => (refs.length > 1 && refs.every((x, i) => !i || x === refs[i - 1] + 1) ? `SUM(${c}${refs[0]}:${c}${refs.at(-1)})` : refs.map((x) => `${c}${x}`).join('+'))
   const bar = (r) => ({ f: `REPT("█",MIN(10,ROUND(G${r}*10,0)))` })
   const blocks = (u) => '█'.repeat(Math.min(10, Math.max(0, Math.round(u * 10))))
   /* a line of totals over the rows `refs`: plain sums, so a figure changed by hand changes them too */
   const totals = (name, r, refs, vals, look, extra = {}) => {
+    const taxes = [9, 10].map((i) => ({ f: add2(refs, colName(i)), v: vals.tax[i - 9], fmt: SHEKEL }))
     const add = (c) => (refs.length > 1 && refs.every((x, i) => !i || x === refs[i - 1] + 1) ? `SUM(${c}${refs[0]}:${c}${refs.at(-1)})` : refs.map((x) => `${c}${x}`).join('+')),
       share = vals.planned > 0 ? vals.used / vals.planned : 0
     return {
@@ -153,11 +179,12 @@ function planSheet(all, sup, colour, today) {
         { f: `IF(B${r}>0,E${r}/B${r},0)`, v: share, fmt: PCT },
         { ...bar(r), v: blocks(share) },
         {},
+        ...taxes,
         {},
       ].map((c) => ({ bold: true, border: LINE, ...look, ...c, ...extra })),
     }
   }
-  const valsOf = (rows) => ({ planned: sum(rows, (r) => r.planned), used: sum(rows, (r) => r.used), count: rows.reduce((s, r) => s + r.lines.length, 0) })
+  const valsOf = (rows, p) => ({ planned: sum(rows, (r) => r.planned), used: sum(rows, (r) => r.used), count: rows.reduce((s, r) => s + r.lines.length, 0), tax: [0, 1].map((i) => sum(rows, (r) => vat.of(r.p ?? p, r.planned)[i])) })
   for (const { p, s } of all) {
     const at = many ? out.push(null) : 0, // the project's own line is written once its groups are known
       groups = []
@@ -169,10 +196,12 @@ function planSheet(all, sup, colour, today) {
         const row = out.length + 1,
           [tone, ink, word] = TONE[stateOf(r)],
           used = r.planned > 0 ? r.used / r.planned : 0,
+          tax = vat.of(p, r.planned),
+          taxF = vat.f(p, `B${row}`, `J${row}`),
           names = [...new Set([...r.lines, ...r.expenses].map((x) => sup.get(x.supplier_id ?? '')?.name).filter(Boolean))].join(', ')
         refs.push(row)
         out.push({
-          height: Math.min(66, Math.max(21, 15 * lines(names, PLAN[9].w) + 6)),
+          height: Math.min(66, Math.max(21, 15 * lines(names, PLAN[11].w) + 6)),
           cells: [
             { v: r.name, bold: true },
             { v: r.planned, t: 'num', fmt: SHEKEL, bold: true },
@@ -183,22 +212,24 @@ function planSheet(all, sup, colour, today) {
             { f: `IF(B${row}>0,E${row}/B${row},0)`, v: used, fmt: PCT },
             { ...bar(row), v: blocks(used), color: r.health === 'over' ? RED : r.health === 'near' ? '#D9A516' : '#2F9E6B' },
             { v: word, fill: tone, color: ink, bold: true },
+            { f: taxF[0], v: tax[0], fmt: SHEKEL, color: INK },
+            { f: taxF[1], v: tax[1], fmt: SHEKEL, bold: true },
             { v: names, wrap: true, color: INK },
           ].map((c) => ({ border: LINE, ...c })),
         })
       }
       groups.push(head)
-      out[head - 1] = totals(group, head, refs, valsOf(rows), { fill, color })
+      out[head - 1] = totals(group, head, refs, valsOf(rows, p), { fill, color })
     }
     if (many) {
       projects.push(at)
-      out[at - 1] = totals(p.name, at, groups, valsOf(s.rows), { fill: NAVY, color: '#FFFFFF', size: 12 })
+      out[at - 1] = totals(p.name, at, groups, valsOf(s.rows, p), { fill: NAVY, color: '#FFFFFF', size: 12 })
     }
     if (!groups.length) out.push({ cells: [{ v: 'עוד אין תקציב לקטגוריות', color: INK }] })
     if (!many || !groups.length) projects.splice(0, projects.length, ...(many ? projects.filter((x) => x !== at) : groups))
   }
   if (projects.length) {
-    const rows = all.flatMap(({ s }) => s.rows),
+    const rows = all.flatMap(({ p, s }) => s.rows.map((x) => ({ ...x, p }))),
       r = out.length + 1
     out.push(totals('סה״כ חולק לקטגוריות', r, projects, valsOf(rows), { fill: TEAL, color: '#FFFFFF' }))
     const foot = (name, f, v, look) => out.push({ height: 24, cells: PLAN.map((_, i) => ({ border: LINE, bold: true, ...look, ...(i === 0 ? { v: name } : i === 1 ? { f, v, fmt: SHEKEL } : {}) })) })
@@ -226,7 +257,8 @@ export function projectSheets(db, projects, today) {
       const shift = many ? 1 : 0
       return table(name, many ? [{ h: 'פרויקט', w: 26, tag: (v) => ofProject.get(v), wrap: true }, ...cols] : cols, rows.map(({ p, r }) => (many ? [p.name, ...r(shift)] : r(shift))), totals.map((i) => i + shift), { title: many ? title : `${title}, ${projects[0].name}`, note, tab, empty })
     }
-  const money = vatWords(projects),
+  const vat = vatPair(projects, today),
+    money = vatWords(projects),
     when = `נכון ל-${showDate(today)}`,
     group = { h: 'קבוצה', w: 32, tag: ofGroup, wrap: true },
     name = { h: 'קטגוריה', w: 32, bold: true, wrap: true },
@@ -254,7 +286,7 @@ export function projectSheets(db, projects, today) {
   const planned = all.flatMap(({ p, s }) => [...s.lines].sort((a, b) => order.get(`${p.id} ${a.category_id}`) - order.get(`${p.id} ${b.category_id}`)).map((l) => ({ p, l })))
   const detail = sheet(
     'פירוט התקציב', 'פירוט התקציב', `כל סעיף שתוכנן, ולפי איזה חישוב  |  ${money}`, '#5B4B8A',
-    [group, name, { h: 'תיאור', w: 34, wrap: true }, { h: 'כמות', w: 10, f: '#,##0.##' }, { h: 'יחידה', w: 14 }, cash('מחיר ליחידה', 15, TEAL), cash('סכום', 17, TEAL, { bold: true }), who, { h: 'תאריך מתוכנן', w: 14, f: DATE }, { h: 'הערות', w: 38, wrap: true, color: INK }],
+    [group, name, { h: 'תיאור', w: 34, wrap: true }, { h: 'כמות', w: 10, f: '#,##0.##' }, { h: 'יחידה', w: 14 }, cash('מחיר ליחידה', 15, TEAL), cash('סכום', 17, TEAL, { bold: true }), cash(vat.heads[0], 15, GREY, { color: INK }), cash(vat.heads[1], 17, GREY, { bold: true }), who, { h: 'תאריך מתוכנן', w: 14, f: DATE }, { h: 'הערות', w: 38, wrap: true, color: INK }],
     planned.map(({ p, l }, i) => ({
       p,
       r: (x) => {
@@ -263,11 +295,14 @@ export function projectSheets(db, projects, today) {
           qty = u ? u.quantity : (l.qty ?? null),
           price = u ? l.amount : (l.unit_price ?? null),
           total = lineTotal(l, unit),
-          sums = qty !== null && price !== null && Math.abs(qty * price - total) < 0.01
-        return [c?.group_name ?? '', c?.name ?? '', l.title ?? '', qty, u?.name ?? l.uom ?? '', price, sums ? { f: `${colName(3 + x)}${i + 4}*${colName(5 + x)}${i + 4}`, v: total } : total, nameOf(l.supplier_id), l.planned_date, l.notes]
+          sums = qty !== null && price !== null && Math.abs(qty * price - total) < 0.01,
+          at = (n) => `${colName(n + x)}${i + 4}`,
+          tax = vat.of(p, total),
+          taxF = vat.f(p, at(6), at(7))
+        return [c?.group_name ?? '', c?.name ?? '', l.title ?? '', qty, u?.name ?? l.uom ?? '', price, sums ? { f: `${colName(3 + x)}${i + 4}*${colName(5 + x)}${i + 4}`, v: total } : total, { f: taxF[0], v: tax[0] }, { f: taxF[1], v: tax[1] }, nameOf(l.supplier_id), l.planned_date, l.notes]
       },
     })),
-    [6], 'עוד לא נכתבו סעיפים בתקציב',
+    [6, 7, 8], 'עוד לא נכתבו סעיפים בתקציב',
   )
 
   const expenses = all.flatMap(({ p, s }) => [...s.expenses].sort((a, b) => (a.date < b.date ? -1 : 1)).map((e) => ({ p, e })))

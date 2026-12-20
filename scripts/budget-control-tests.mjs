@@ -459,6 +459,8 @@ assert.equal(STAGES.reduce((s, [, w]) => s + w, 0), 100)
   assert.deepEqual([row(one[0], 'סה״כ חולק לקטגוריות')[1], row(one[0], 'סה״כ חולק לקטגוריות')[4], row(one[0], 'תקציב הפרויקט')[1]], [c.allocated, c.used, c.budget])
   assert.deepEqual([row(one[1], 'סה״כ')[2], row(one[1], 'סה״כ')[9]], [c.allocated, c.gross])
   assert.equal(row(one[3], 'סה״כ')[6], c.gross)
+  /* the VAT of the budget stands in the first sheet and in the detail, and adds up to the same figure */
+  assert.deepEqual([row(one[0], 'סה״כ חולק לקטגוריות').slice(9, 11), row(one[2], 'סה״כ').slice(7, 9)], [[c.allocated * 0.18, c.allocated * 1.18], [c.allocated * 0.18, c.allocated * 1.18]])
   assert.equal(row(one[4], 'סה״כ')[5], c.gross)
   assert.equal(row(two[0], 'סה״כ חולק לקטגוריות')[1], c.allocated) // an empty project adds nothing
   assert.ok((await readXlsx(await new Blob([buildStyledXlsx(two)]).arrayBuffer())).length > 5)

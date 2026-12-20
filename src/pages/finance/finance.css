@@ -5669,3 +5669,15 @@ button.fin-trend2__col:focus-visible { outline: 2px solid var(--ocean); outline-
   .fin-td-main .fin-cell-btn { min-height: 40px; display: inline-flex; align-items: center; }
   .fin-toggle::before { content: ''; position: absolute; inset: -11px -4px; }
 }
+
+/* VAT centre and compliance on a phone (owner, 2026-12-20: "shorten them on mobile"): the main figures, the rest behind
+   "עוד נתונים"; explanations fold. The desktop shows everything as before. */
+.fin-figs-more { display: none; }
+.fin-phone-fold > summary { display: none; }
+@media (max-width: 700px) {
+  .fin-figs-fold:not(.is-open) > .is-more { display: none; }
+  .fin-figs-more { display: inline-flex; align-self: flex-start; gap: 6px; margin-top: -6px; }
+  .fin-phone-hide { display: none; }
+  .fin-phone-fold > summary { display: list-item; cursor: pointer; color: var(--text-2); font-size: var(--t-sm); padding: 6px 0; }
+  .fin-phone-fold[open] > summary { margin-bottom: 6px; }
+}

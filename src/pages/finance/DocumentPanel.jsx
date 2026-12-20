@@ -136,8 +136,8 @@ export default function DocumentPanel({ doc, onClose, onSaved, onDeleted, onPrev
   const [autoCat] = useState(() => {
     if (doc.category_id || !editable || ['approved', 'sent'].includes(doc.status)) return null
     const srv = doc.suggestions?.category
-    const byRule = srv?.value && ['rule', 'supplier'].includes(srv.source) ? categories.find((c) => c.name === srv.value && c.active !== false) : null
-    if (byRule) return { id: byRule.id, why: 'לפי כלל או הקטגוריה הקבועה של הספק' }
+    const byRule = srv?.value && (['rule', 'supplier'].includes(srv.source) || (srv.source === 'document' && srv.confidence >= 0.85)) ? categories.find((c) => c.name === srv.value && c.active !== false) : null
+    if (byRule) return { id: byRule.id, why: srv.source === 'document' ? srv.reason : 'לפי כלל או הקטגוריה הקבועה של הספק' }
     const s = suggestCategory(doc, documents, categories)
     return s ? { id: s.category_id, sug: s } : null
   })

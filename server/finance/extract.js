@@ -1,5 +1,6 @@
 // Agents 3 + 4: classify the document and extract its fields with Claude, as structured output.
 // Claude is told never to guess: a field it cannot read stays empty with a low confidence.
+import { categoryGuide } from '../../src/pages/finance/categoryHints.js'
 import { env, DOC_TYPES, costOf, usageOf, cachedSystem } from './env.js'
 import { claudePost, claudeText, FALLBACK_BETA } from './http.js'
 import { KIND_KEYS, REF_KINDS } from '../../src/pages/finance/understand.js'
@@ -170,8 +171,9 @@ export async function extract({ buf, mime, text, categories, hint }, { model = e
       'First decide document_class. Kept as expenses: tax_invoice (חשבונית מס), invoice_receipt (חשבונית מס/קבלה), receipt (קבלה), transaction_invoice (חשבון עסקה / proforma), credit_note (חשבונית זיכוי), supplier_bill (דרישת תשלום), payment_confirmation (אישור תשלום / העברה).',
       'Not expenses: quote (הצעת מחיר), purchase_order (הזמנה), contract (חוזה / הסכם), legal (מכתב עורך דין, כתב תביעה), marketing (newsletter, advertisement, promotion), correspondence (a letter or email with no invoice), bank_statement, personal, other.',
       'An order confirmation without a tax invoice, a shipping notice or a Word letter is not an expense. When the class is not clear, give relevance_confidence below 0.8.',
-      `category must be one of: ${categories.join(' | ')}.`,
-      'field_confidence: how sure you are that each value is exactly what is printed (1 = printed clearly, below 0.7 = unsure or missing).',
+      `category: what the expense IS, by the supplier's business and the items (never by a word in the letterhead alone). It must be exactly one of these names:\n${categoryGuide(categories)}`,
+      'A garage, fuel, tyres, parking or toll roads are vehicles, never building materials. A print / copy shop is printing, never office supplies. Food and drink are refreshments. When two categories fit, pick the one that names what was bought.',
+      'field_confidence: how sure you are that each value is exactly what is printed (1 = printed clearly, below 0.7 = unsure or missing). For category it is how clearly the supplier and the items fit that category (0.95 = obvious, like fuel → vehicles; below 0.7 = a guess).',
     ].join('\n'))
   content.push({ type: 'text', text: [hint ? `Context: ${hint}` : '', text ? `--- email ---\n${slim(text)}` : '', 'Read the document above and fill the fields.'].filter(Boolean).join('\n') })
   const r = await claudePost({

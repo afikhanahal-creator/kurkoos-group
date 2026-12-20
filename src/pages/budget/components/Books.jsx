@@ -58,7 +58,7 @@ export function Books({ children }) {
       })
       return
     }
-    const plan = fillPlan(dir, db.bud_suppliers, new Set([...remembered(), ...tried.current]))
+    const plan = fillPlan(dir, db.bud_suppliers, new Set([...remembered(), ...tried.current]), db.bud_expenses)
     if (!plan.length) return
     const keys = plan.flatMap(({ s, c }) => Object.keys(c).map((k) => fillKey(s, k))),
       told = plan.filter(({ c }) => c.phone || c.email || c.vat_id).length
@@ -76,7 +76,7 @@ export function Books({ children }) {
       busy.current = false
       if (ok) remember(keys)
     })
-  }, [dir, db.bud_suppliers, state, work])
+  }, [dir, db.bud_suppliers, db.bud_expenses, state, work])
   const value = useMemo(() => dir && { dir, docs, of: (s) => bookOf(s, dir) }, [dir, docs])
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

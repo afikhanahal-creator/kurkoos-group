@@ -239,7 +239,7 @@ const every = async (ask) => {
 export async function financeContacts() {
   const [suppliers, docs, companies] = await Promise.all([
     every(() => supabase.from('fin_suppliers').select('id,name,status,vat_id,vat_number,phone,email,address,website,contact_person').or('status.is.null,status.neq.archived')),
-    every(() => supabase.from('fin_documents').select('id,supplier_id,supplier_name,supplier_vat_id,date:issue_date,mail:supplier_email,phone:extraction->>supplier_phone').in('status', ['approved', 'sent'])).catch(() => []),
+    every(() => supabase.from('fin_documents').select('id,supplier_id,supplier_name,supplier_vat_id,date:issue_date,pay:payment_date,total:total_amount,mail:supplier_email,phone:extraction->>supplier_phone').in('status', ['approved', 'sent'])).catch(() => []),
     every(() => supabase.from('fin_businesses').select('id,name,vat_id,phone,email')).catch(() => []),
   ])
   const dir = directory(suppliers, docs, companies)

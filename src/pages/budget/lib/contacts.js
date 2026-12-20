@@ -1,4 +1,4 @@
-import { applySync, planSync, supplierKey } from './suppliers.js'
+import { applySync, maybeSame, planSync, supplierKey } from './suppliers.js'
 
 /* How to reach a supplier, from everything the finance system knows: the supplier's card, then the approved invoices
    (the phone and mail printed on them), and for our own companies the company's card. */
@@ -59,7 +59,7 @@ export function directory(suppliers, docs = [], companies = []) {
     }
   }
   return {
-    list: suppliers.map((s) => ({ ...s, ...reach(s, byId.get(s.id) ?? []), paid: (byId.get(s.id) ?? []).length })),
+    list: suppliers.map((s) => ({ ...s, ...reach(s, byId.get(s.id) ?? []), paid: (byId.get(s.id) ?? []).length, bills: (byId.get(s.id) ?? []).map((d) => ({ date: d.date, pay: d.pay, total: Number(d.total) })).filter((b) => b.total > 0) })),
     extra: [...loose.values()].map((mine) => {
       const s = { id: null, name: mine[0].supplier_name ?? '', vat_id: mine.find((d) => d.supplier_vat_id)?.supplier_vat_id ?? '' }
       return { ...s, ...reach(s, mine) }
@@ -94,13 +94,26 @@ export function bookOf(s, { list, extra }) {
   return new Set(named.map((f) => vatOf(f) || f.id || 'x')).size === 1 ? named[0] : undefined
 }
 
+/* A similar name alone is not enough to say two records are one supplier. An invoice is: the card there has an invoice of the same day
+   and the same sum as an expense of this supplier here. Only when one card fits, and no other supplier here fits that card. */
+const paidBy = (e, b) => Math.abs(Number(e.gross) - b.total) <= 1 && [e.date, e.paid_date].some((d) => d && (d === b.date || d === b.pay))
+function proven(s, dir, ours, spent) {
+  if (s.fin_supplier_id || !spent.length) return undefined
+  const held = new Set(ours.map((o) => o.fin_supplier_id).filter(Boolean)),
+    vatOf = (f) => idOf(f.vat_number || f.vat_id),
+    shown = (o, f) => spent.some((e) => e.supplier_id === o.id && (f.bills ?? []).some((b) => paidBy(e, b))),
+    fits = (o, f) => !o.fin_supplier_id && maybeSame(o, f) && !(idOf(o.vat_id) && vatOf(f) && idOf(o.vat_id) !== vatOf(f)) && shown(o, f)
+  const hits = dir.list.filter((f) => f.id && !held.has(f.id) && fits(s, f))
+  return hits.length === 1 && !ours.some((o) => o.id !== s.id && fits(o, hits[0])) ? hits[0] : undefined
+}
+
 /* what is missing here and is known there. Nothing that is written here is ever replaced.
    done: "fill:<supplier>:<field>" that was filled before, so what a person emptied stays empty */
-export function fillPlan(dir, ours, done = new Set()) {
+export function fillPlan(dir, ours, done = new Set(), spent = []) {
   const taken = new Set(ours.map((s) => s.fin_supplier_id).filter(Boolean)),
     out = []
   for (const s of ours) {
-    const f = bookOf(s, dir)
+    const f = bookOf(s, dir) ?? proven(s, dir, ours, spent)
     if (!f) continue
     const c = {}
     for (const [k, v] of [['phone', f.phone], ['email', f.email], ['vat_id', f.vat_number || f.vat_id]]) if (!s[k] && v && !done.has(fillKey(s, k))) c[k] = v

@@ -538,6 +538,24 @@ assert.equal(STAGES.reduce((s, [, w]) => s + w, 0), 100)
   assert.deepEqual(checkPhone({ phone: '+972 3 1111111' }, by.f1), { same: true })
 }
 
+/* a similar name is joined by itself only when an invoice there is the same day and sum as an expense here */
+{
+  const bill = (id, total, x = {}) => ({ supplier_id: id, supplier_name: '', date: '2026-11-10', pay: '2026-11-10', total, ...x })
+  const cards = [{ id: 'k1', name: 'צבעי הגליל שיווק בע״מ', vat_id: '544444444', phone: '04-1111111' }, { id: 'k2', name: 'צבעי הגליל צפון' }]
+  const s = (id, name, x = {}) => ({ id, name, phone: '', email: '', vat_id: '', fin_supplier_id: null, ...x })
+  const ours = [s('1', 'צבעי הגליל'), s('2', 'צבעי הגליל חיפה')]
+  const dir = directory(cards, [bill('k1', '1180.00')])
+  assert.deepEqual(fillPlan(dir, ours), []) // the name alone: nothing
+  assert.deepEqual(fillPlan(dir, ours, new Set(), [exp(1000, { supplier_id: '1' })]).map(({ s: x, c }) => [x.id, c]), [['1', { phone: '04-1111111', vat_id: '544444444', fin_supplier_id: 'k1' }]])
+  assert.deepEqual(fillPlan(dir, ours, new Set(), [exp(1000, { supplier_id: '1', date: '2026-11-11', paid_date: '2026-11-11' })]), []) // another day
+  assert.deepEqual(fillPlan(dir, ours, new Set(), [exp(900, { supplier_id: '1' })]), []) // another sum
+  assert.deepEqual(fillPlan(dir, ours, new Set(), [exp(1000, { supplier_id: '1' }), exp(1000, { supplier_id: '2' })]), []) // two here fit the card: a person decides
+  assert.deepEqual(fillPlan(directory(cards, [bill('k1', 1180), bill('k2', 1180)]), ours, new Set(), [exp(1000, { supplier_id: '1' })]), []) // two cards fit
+  assert.deepEqual(fillPlan(dir, [s('1', 'צבעי הגליל', { vat_id: '599999999' })], new Set(), [exp(1000, { supplier_id: '1' })]), []) // another company number
+  assert.deepEqual(fillPlan(dir, [s('1', 'צבעי הגליל'), s('3', 'אחר', { fin_supplier_id: 'k1' })], new Set(), [exp(1000, { supplier_id: '1' })]).map(({ s: x }) => x.id), ['3']) // the card is somebody's already
+  assert.deepEqual(fillPlan(dir, [s('9', 'אינסטלציה כהן')], new Set(), [exp(1000, { supplier_id: '9' })]), []) // the sum fits and the name does not
+}
+
 /* the payment day of a document reaches the expense, and from there the calendar */
 {
   assert.deepEqual(payOf({ paid: false, paid_date: '2026-12-10', due_date: '', date: '2026-11-01' }, TODAY), { paid: true, paid_date: '2026-12-10', due_date: '' })

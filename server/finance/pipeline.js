@@ -193,7 +193,7 @@ export async function absorbDuplicate({ originalId, path, name, mime, size, hash
   await audit('document', originalId, 'duplicate_absorbed', { file_name: name || null, from: meta.email_from || null, source: meta.source || null, why }, { email: 'agent' }).catch(() => {})
 }
 
-export async function analyze(x, { selfId = null, selfCreated = null, mailbox = null, fromEmail = '', subject = '', text = '', mime = '' } = {}, runs) {
+export async function analyze(x, { selfId = null, selfCreated = null, mailbox = null, fromEmail = '', subject = '', text = '', mime = '', fileName = '' } = {}, runs) {
   const vat = digits(x.supplier_vat_id)
   const fields = {
     supplier_name: x.supplier_name || null,
@@ -226,7 +226,7 @@ export async function analyze(x, { selfId = null, selfCreated = null, mailbox = 
   if (x.supplier_email) fields.supplier_email = x.supplier_email
 
   // steps 5-7: company, category, project
-  const cls = await assign({ fields, x, mailbox, fromEmail, text, supplier, cfg, documentId: selfId })
+  const cls = await assign({ fields, x, mailbox, fromEmail, text, supplier, cfg, documentId: selfId, fileName })
   if (runs) runs.classification.stat.processed++
   for (const k of ['business_id', 'project_id', 'category', 'business_source']) if (cls[k]) fields[k] = cls[k]
   fields.suggestions = { ...cls.suggestions, supplier: { value: supplier?.id || null, match: sup.match, confidence: Math.round((sup.confidence || 0) * 100) / 100, pending: !!sup.pending } }
@@ -386,7 +386,7 @@ export async function processStored(doc, runs, trigger = 'upload', started = Dat
     x = await readDocument(isText ? { text: buf.toString('utf8').replace(/<style[\s\S]*?<\/style>/gi, '').replace(/<[^>]+>/g, ' '), categories: await categories() } : { ...readable(mime, buf), categories: await categories(), hint: `${trigger} file ${doc.file_name || ''}` }, runs, { deadline: started + 25_000 })
     runs.ocr.stat.processed++
     const mb = doc.mailbox_id ? await one(`fin_mailboxes?id=eq.${doc.mailbox_id}&select=*`) : null
-    const fields = await analyze(x, { selfId: doc.id, selfCreated: doc.created_at, mailbox: mb, fromEmail: doc.email_from || '', subject: doc.email_subject || '', mime: doc.file_mime || '' }, runs)
+    const fields = await analyze(x, { selfId: doc.id, selfCreated: doc.created_at, mailbox: mb, fromEmail: doc.email_from || '', subject: doc.email_subject || '', mime: doc.file_mime || '', fileName: doc.file_name || '' }, runs)
     applyUploadChoice(fields, doc, await companyNames())      // a company (and, on the first reading, a category) chosen at upload wins
     // a person already said "not a duplicate": a new reading does not raise it again
     if (doc.duplicate_state === 'dismissed' && fields.duplicate_state === 'suspected') { fields.duplicate_state = 'dismissed'; fields.issues = fields.issues.filter((i) => i.code !== 'possible_duplicate') }
@@ -535,7 +535,7 @@ export function messageProcessor({ mb, runs, stats, started, gateCtx, tally }) {
       runs.collector.stat.processed++
       const base = { ...meta, file_path: path, file_name: String(name).slice(0, 200), file_mime: mime.startsWith('text/') ? 'text/html' : mime, file_size: buf.length, file_hash: hash, attempts: 1 }
       const fields = x
-        ? await analyze(x, { mailbox: mb, fromEmail: meta.email_from, subject: meta.email_subject, text: msg.text || '', mime }, runs)
+        ? await analyze(x, { mailbox: mb, fromEmail: meta.email_from, subject: meta.email_subject, text: msg.text || '', mime, fileName: name }, runs)
         : { status: 'failed', failures: 1, stage: 'failed', stage_at: new Date().toISOString(), next_retry_at: nextRetry(1), issues: [{ level: 'error', code: 'ocr_failed', field: null, message: `הקריאה נכשלה (ניסיון 1): ${explainFailure(failure)}. ניסיון נוסף אוטומטי בסריקת הלילה.` }] }
       if (x) Object.assign(fields, usageFields(x))
       const pendingHits = fields._pendingHits; delete fields._pendingHits

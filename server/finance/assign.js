@@ -63,7 +63,7 @@ export async function identifySupplier(x, { fromEmail, cfg, documentId }) {
   return { supplier: created, match: isNew ? 'new' : 'name', created: isNew && !!created, pending: created?.status === 'pending', confidence: conf }
 }
 
-export async function assign({ fields, x, mailbox, fromEmail, text, supplier, cfg, documentId }) {
+export async function assign({ fields, x, mailbox, fromEmail, text, supplier, cfg, documentId, fileName = '' }) {
   const out = { business_id: null, project_id: null, category: null }
   const sug = {}
   const issues = []
@@ -142,7 +142,7 @@ export async function assign({ fields, x, mailbox, fromEmail, text, supplier, cf
   // belongs to one company (owner, 2026-12-20: "the Meta receipt always lands, tied to every campaign"). The map is
   // fin_settings.meta_ad_accounts { account id: company id }; an account not in it is learned from documents of that account a
   // person assigned. Meta's receipts carry no recipient, and the supplier's history (every company advertises) must not decide.
-  const acct = metaAccountId([fields.email_subject, fields.file_name, x.notes, text].filter(Boolean).join(' \n '))
+  const acct = metaAccountId([fields.email_subject, fileName, x.notes, text].filter(Boolean).join(' \n '))
   if (acct) {
     let biz = (cfg.metaAccounts || {})[acct] || null; let why = `חשבון המודעות ${acct}`
     if (!biz) {

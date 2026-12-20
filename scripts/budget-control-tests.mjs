@@ -377,6 +377,19 @@ assert.equal(STAGES.reduce((s, [, w]) => s + w, 0), 100)
   assert.deepEqual(sheets.map((s) => s.name), ['תקציב', 'תקציב מול ביצוע', 'מחוץ לתקציב'])
   const back = readItems(values, TODAY).lines
   assert.deepEqual(back.map((l) => [l.category, l.title, l.amount, l.planned_date, l.supplier]), [['ברזל', '', 3e6, null, ''], ['ריצוף', '', 2e6, null, ''], ['ריצוף', 'מטבח', 3000, '2027-02-01', 'ספק א']])
+  /* the VAT stands beside every sum, and the figures on top follow the table */
+  const at = (rows, name) => rows.find((r) => r[1] === name && !r[2]),
+    headers = values.find((r) => r[1] === 'קטגוריה')
+  assert.deepEqual([headers.slice(6, 9), at(values, 'ברזל').slice(6, 9)], [['סכום', 'מע״מ', 'כולל מע״מ'], [3e6, 540000, 3540000]])
+  const plain = (sh) => sh.rows.map((r) => r.cells.map((x) => x?.v ?? '')),
+    cards = plain(sheets[0])
+  assert.deepEqual([cards[3].filter(Boolean), cards[4].filter((v) => v !== '')], [['תקציב הפרויקט', 'חולק לקטגוריות', 'נשאר לחלק', 'מע״מ 18%', 'סה״כ כולל מע״מ'], [5e6, 5003000, -3000, 900540, 5903540]])
+  assert.equal(sheets[0].rows[4].cells[2].f, 'A5-B5')
+  /* a budget written with VAT: the VAT inside the sum and the sum before it, and the file still comes back as it was typed */
+  const inside = budgetSheets(db, { ...db.bud_projects[0], budget_vat: 'incl' }, c, TODAY)[0],
+    insideRows = plain(inside)
+  assert.deepEqual([insideRows.find((r) => r[1] === 'קטגוריה').slice(6, 9), at(insideRows, 'ברזל').slice(6, 9)], [['סכום', 'מתוכו מע״מ', 'לפני מע״מ'], [3e6, 457627.12, 2542372.88]])
+  assert.deepEqual(readItems(insideRows, TODAY).lines.map((l) => l.amount), [3e6, 2e6, 3000])
   const here = c.rows.map((r) => ({ name: r.name, lines: r.lines.map((l) => ({ ...l, total: l.unit_id ? l.amount * 3 : l.amount, supplier: l.supplier_id ? 'ספק א' : '', notes: lineNotes(l, l.unit_id && c.units[0]) })) }))
   assert.ok(compare(here, back, 'replace').every((r) => r.kind === 'same'))
   const edited = readItems([['קטגוריה', 'תיאור', 'כמות', 'מחיר ליחידה', 'סכום'], ['ברזל', '', 10, 250.5, null], ['גינון', '', '', '', 400], ['חשמל', '', '', '', 'לבדוק'], ['סה״כ', '', '', '', 2905]], TODAY)

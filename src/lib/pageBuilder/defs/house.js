@@ -20,6 +20,7 @@ export default {
     ['proof', 'בקצרה', 'chart'],
     ['jump', 'בעמוד הזה', 'page'],
     ['intro', 'תשובה ישירה ושתי הזרועות', 'text'],
+    ['guide', 'מדריך: שאלות הליבה', 'book'],
     ['steps', 'השלבים', 'chain'],
     ['band', 'קריאה לפעולה', 'cursor'],
     ['projects', 'פרויקטים', 'building'],

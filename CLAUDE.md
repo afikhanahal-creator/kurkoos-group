@@ -15,6 +15,9 @@ daily cron reads `storage_usage()` and texts the office once a day while this pr
 `storage_usage()` before any bulk upload, and stop at 75%. Ad captures are now 1200px webp q70, and a running ad keeps no
 old preview (`prune.cjs --previews`). Engine photos and studio designs are re-encoded in place by
 `scripts/storage/recompress-images.cjs`. Every temporary anon policy (`policies_*_on.sql`) is dropped right after the run.
+2026-12-18: 757 MB → 660 MB. The 18 project videos (Hankin 41, Henrietta Szold, Ben Gurion 17) live on Cloudinary only: the
+site and the engine manifest point there, and the Supabase copies were deleted. A new project video goes to Cloudinary
+(`uploadVideoFile`), never to the `media` bucket. Meta captures and studio designs had nothing left to prune.
 
 ## Database files
 

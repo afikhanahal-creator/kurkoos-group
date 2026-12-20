@@ -1046,7 +1046,7 @@ create table if not exists public.fin_whatsapp_inbox (
   sender_id uuid references public.fin_whatsapp_senders(id) on delete set null,
   kind text,
   file_name text,
-  outcome text not null,                      -- imported | duplicate | refused_unknown_number | unsupported | failed
+  outcome text not null,                      -- imported | duplicate | refused_unknown_number | unsupported | failed | not_financial
   document_id uuid references public.fin_documents(id) on delete set null,
   detail text,
   at timestamptz default now()

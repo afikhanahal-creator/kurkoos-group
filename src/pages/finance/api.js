@@ -255,7 +255,7 @@ export async function replaceMainFile(doc, rawFile) {
   return r?.document || saved
 }
 
-export async function uploadFile(rawFile, { businessId, projectId, source = 'upload', wait = false, prepared = false } = {}) {
+export async function uploadFile(rawFile, { businessId, projectId, categoryId, source = 'upload', wait = false, prepared = false } = {}) {
   const file = prepared ? rawFile : await prepareImage(rawFile)
   if (!OK_TYPES.includes(file.type)) throw new Error(`${file.name}: רק PDF או תמונה`)
   if (file.size > 12 * 1024 * 1024) throw new Error(`${file.name}: הקובץ גדול מ-12MB`)
@@ -276,7 +276,8 @@ export async function uploadFile(rawFile, { businessId, projectId, source = 'upl
   let row
   try {
     row = must(await supabase.from('fin_documents').insert({
-      status: 'processing', source, business_id: businessId || null, project_id: projectId || null, file_path: path, file_name: file.name.slice(0, 200),
+      status: 'processing', source, business_id: businessId || null, project_id: projectId || null, category_id: categoryId || null,
+      ...(businessId ? { business_source: 'manual' } : {}), file_path: path, file_name: file.name.slice(0, 200),
       file_mime: file.type, file_size: file.size, file_hash: hash, created_by: user?.id || null,
     }).select().single())
   } catch (e) {

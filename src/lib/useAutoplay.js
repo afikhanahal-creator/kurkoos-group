@@ -20,16 +20,20 @@ export function useAutoplay(ref, play, src) {
       const p = v.play()
       if (p && p.catch) p.catch(() => {})
     }
-    const gestures = ['pointerdown', 'touchstart', 'keydown', 'scroll', 'click']
-    const onGesture = () => { tryPlay(); gestures.forEach((e) => window.removeEventListener(e, onGesture)) }
-    gestures.forEach((e) => window.addEventListener(e, onGesture, { passive: true }))
+    /* iPhone in Low Power Mode, and some Android browsers, refuse autoplay until the visitor touches the page. A scroll is
+       not a "user activation", so the listeners stay until the video really plays (and touchend is the one iOS counts). */
+    const gestures = ['pointerdown', 'touchstart', 'touchend', 'click', 'keydown', 'scroll']
+    const off = () => gestures.forEach((e) => window.removeEventListener(e, tryPlay))
+    gestures.forEach((e) => window.addEventListener(e, tryPlay, { passive: true }))
+    v.addEventListener('playing', off)
     v.addEventListener('loadeddata', tryPlay)
     v.addEventListener('canplay', tryPlay)
     /* sources that arrive after mount need an explicit load, or the element keeps the empty state */
     if (!v.currentSrc) { try { v.load() } catch (e) { /* ignore */ } }
     tryPlay()
     return () => {
-      gestures.forEach((e) => window.removeEventListener(e, onGesture))
+      off()
+      v.removeEventListener('playing', off)
       v.removeEventListener('loadeddata', tryPlay)
       v.removeEventListener('canplay', tryPlay)
     }

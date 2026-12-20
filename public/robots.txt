@@ -7,6 +7,8 @@ Disallow: /app-shell
 Disallow: /finance-app
 Disallow: /quotes-app
 Disallow: /q/
+Disallow: /budget-app
+Disallow: /b/
 
 Sitemap: https://www.kurkoos-group.co.il/sitemap.xml
 
@@ -33,3 +35,5 @@ Disallow: /app-shell
 Disallow: /finance-app
 Disallow: /quotes-app
 Disallow: /q/
+Disallow: /budget-app
+Disallow: /b/

@@ -222,7 +222,7 @@ const LOCAL = {
           </a>
           <ul className="hh-contact__links">
             <li><Link to="/bniyat-bayit-prati/hod-hasharon">בניית בית פרטי בהוד השרון</Link></li>
-            <li><Link to="/villas-sharon">הווילות שאנחנו מקימים בהוד השרון</Link></li>
+            <li><Link to="/villas-sharon">בניית וילה בהוד השרון</Link></li>
             <li><Link to="/construction-supervision/mefakeach-bniya-bayit-prati">מה בודק מפקח בנייה בבית פרטי</Link></li>
             <li><Link to="/constructions/livchor-chevrat-bniya-bayit-prati">איך בוחרים חברת בנייה לבית פרטי</Link></li>
           </ul>

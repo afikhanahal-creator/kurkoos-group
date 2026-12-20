@@ -1,6 +1,54 @@
 /* קובץ שנוצר אוטומטית ע"י scripts/generate-sitemap-paths.mjs — אל תערכו ידנית */
 export default [
   {
+    "path": "/construction-supervision/contractor-works-insurance-certificate",
+    "date": "2026-12-13",
+    "title": "אישור ביטוח עבודות קבלניות: מה המפקח בודק לפני שהקבלן עולה לשטח",
+    "column": "supervision"
+  },
+  {
+    "path": "/constructions/shelad-bayit-prati-cost",
+    "date": "2026-12-13",
+    "title": "עלות שלד בית פרטי: ממה בנוי המחיר, ולמה שתי הצעות לא מדברות על אותו בית",
+    "column": "constructions"
+  },
+  {
+    "path": "/real-estate-guide/sell-before-buy",
+    "date": "2026-12-13",
+    "title": "מכירה לפני קנייה: למכור קודם או לקנות קודם כשמחליפים דירה",
+    "column": "brokerage"
+  },
+  {
+    "path": "/yazamut-nadlan/construction-labor-shortage-developers",
+    "date": "2026-12-13",
+    "title": "יש תוכניות, יש היתרים, אין ידיים: הצוואר החדש של הבנייה בישראל",
+    "column": "yazamut"
+  },
+  {
+    "path": "/constructions/kablan-shelad-bayit-prati",
+    "date": "2026-12-07",
+    "title": "קבלן שלד לבית פרטי: מה כלול, מה נשאר בחוץ, ומה בודקים לפני שסוגרים",
+    "column": "constructions"
+  },
+  {
+    "path": "/madrich-yazamim/heitel-hashbacha-yazam",
+    "date": "2026-12-06",
+    "title": "היטל השבחה: המספר שמפיל כדאיות אחרי שכבר חתמתם",
+    "column": "mentorguide"
+  },
+  {
+    "path": "/real-estate-guide/apartment-handover-protocol",
+    "date": "2026-12-06",
+    "title": "מסירת דירה: מה חייב להיות בפרוטוקול כדי שלא תסתבכו אחרי המפתח",
+    "column": "brokerage"
+  },
+  {
+    "path": "/yazamut-nadlan/transit-infrastructure-land-value",
+    "date": "2026-12-06",
+    "title": "קו רכבת חדש עובר ליד הקרקע שלך: למה היזם שילם פי שניים לפני שהחפירה בכלל התחילה",
+    "column": "yazamut"
+  },
+  {
     "path": "/construction-supervision/defective-concrete-structure-inspection",
     "date": "2026-11-22",
     "title": "ליקויי שלד בבית חדש: מה בודקים לפני היציקה, כשעוד אפשר לתקן",
@@ -22,54 +70,6 @@ export default [
     "path": "/real-estate-guide/price-negotiation-real-estate",
     "date": "2026-11-22",
     "title": "משא ומתן על מחיר נכס: איך סוגרים פער בלי שהעסקה נופלת",
-    "column": "brokerage"
-  },
-  {
-    "path": "/yazamut-nadlan/price-to-income-gap-israel",
-    "date": "2026-11-22",
-    "title": "15 שנות שכר לדירה: למה הפער הזה הוא בעיה של יזמים, לא רק של קונים",
-    "column": "yazamut"
-  },
-  {
-    "path": "/construction-supervision/pikuach-elyon-o-tzamud",
-    "date": "2026-11-17",
-    "title": "פיקוח עליון או פיקוח צמוד: מה ההבדל, ומה בית פרטי באמת צריך",
-    "column": "supervision"
-  },
-  {
-    "path": "/constructions/breicha-bevila",
-    "date": "2026-11-17",
-    "title": "בריכה בווילה: מתי מתכננים אותה, מה צריך היתר, ואיפה נוצרות הבעיות",
-    "column": "constructions"
-  },
-  {
-    "path": "/constructions/patish-schmidt-bdikat-beton",
-    "date": "2026-11-17",
-    "title": "פטיש שמידט: מה הוא בודק בבטון, מתי הוא עוזר, ומה הוא לא יכול לאשר",
-    "column": "constructions"
-  },
-  {
-    "path": "/real-estate-guide/timchur-migrash-lemchira",
-    "date": "2026-11-17",
-    "title": "כמה שווה המגרש שלכם? איך מתמחרים מגרש למכירה לפני שמפרסמים",
-    "column": "brokerage"
-  },
-  {
-    "path": "/construction-supervision/progress-reporting-home-construction",
-    "date": "2026-11-15",
-    "title": "דיווח פיקוח בנייה: מה בעל בית חייב לקבל בכל שלב, ואיך מזהים דיווח ריק",
-    "column": "supervision"
-  },
-  {
-    "path": "/madrich-yazamim/zikaron-dvarim",
-    "date": "2026-11-15",
-    "title": "זיכרון דברים: למה יזמים צעירים נכווים ממנו דווקא כשהם חושבים שהרוויחו",
-    "column": "mentorguide"
-  },
-  {
-    "path": "/real-estate-guide/nesach-tabu-check",
-    "date": "2026-11-15",
-    "title": "נסח טאבו: מה באמת כתוב בו, ואיך שורה אחת מבטלת עסקה",
     "column": "brokerage"
   }
 ]

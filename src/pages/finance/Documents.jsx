@@ -19,7 +19,7 @@ import Select from './Select.jsx'
 import { Q } from './queues.js'
 import DateRange, { sayRange } from './DateRange.jsx'
 import SendToAccountant from './SendToAccountant.jsx'
-import { moments } from './moments.js'
+import { moments, toast } from './moments.js'
 import { moveImpact, sayDocs } from './categorySuggest.js'
 
 const TABS = [
@@ -32,10 +32,11 @@ const TABS = [
   { id: 'unassigned', label: 'ממתין לשיוך' },
   { id: 'problems', label: 'דורשים טיפול' },
   { id: 'rejected', label: 'נדחו' },
+  { id: 'income', label: 'חשבוניות שהוצאנו' },
   { id: 'archived', label: 'ארכיון' },
 ]
 export { unsureNumbers } from './queues.js'
-const TAB_Q = { new: Q.fresh, numbers: Q.numbers, unassigned: Q.unassigned, problems: Q.problems }
+const TAB_Q = { new: Q.fresh, numbers: Q.numbers, unassigned: Q.unassigned, problems: Q.problems, income: Q.income, archived: (d) => d.status === 'archived' && !Q.income(d) }
 const inTab = (d, tab) => {
   if (!tab) return !['rejected', 'archived'].includes(d.status)
   if (TAB_Q[tab]) return TAB_Q[tab](d)
@@ -111,7 +112,7 @@ export default function Documents({ preset = 'all' }) {
       && (!f.from || String(dateBy === 'received' ? String(d.created_at).slice(0, 10) : docDate(d)) >= f.from) && (!f.to || String(dateBy === 'received' ? String(d.created_at).slice(0, 10) : docDate(d)) <= f.to)
       && (!f.supplier || d.supplier_id === f.supplier) && (!f.biz || (f.biz === 'none' ? !d.business_id : d.business_id === f.biz))
       && (!f.project || (f.project === 'none' ? !d.project_id && !allocations.some((a) => a.document_id === d.id) : d.project_id === f.project || allocations.some((a) => a.document_id === d.id && a.project_id === f.project))) && (!f.cat || d.category === f.cat)
-      && (tab === 'archived' || d.status !== 'archived')
+      && (tab === 'archived' || tab === 'income' || d.status !== 'archived')
       && (!f.type || d.doc_type === f.type) && (!f.source || d.source === f.source || d.mailbox_id === f.source)
       && (!f.min || Math.abs(Number(d.total_amount) || 0) >= Number(f.min)) && (!f.max || Math.abs(Number(d.total_amount) || 0) <= Number(f.max))
       && (!needle || [d.supplier_name, d.doc_number, d.description, d.file_name, d.email_subject, d.supplier_vat_id, d.category, nameOf(businesses, d.business_id), nameOf(projects, d.project_id), String(d.total_amount ?? '')].some((v) => String(v || '').toLowerCase().includes(needle))))
@@ -186,6 +187,10 @@ export default function Documents({ preset = 'all' }) {
   const tax = useCompliance()
   const taxOf = useMemo(() => new Map(tax.rows.map((x) => [x.doc.id, x.c])), [tax])
   const picked = rows.filter((d) => sel.has(d.id))
+  // what the selected documents share: the bulk selects show it (and mark it in their list), so a choice is never blind
+  const catId = (d) => d.category_id || (d.category ? categories.find((c) => c.name === d.category)?.id : '') || ''
+  const commonCat = picked.length && picked.every((d) => catId(d) && catId(d) === catId(picked[0])) ? catId(picked[0]) : ''
+  const commonBiz = picked.length && picked.every((d) => d.business_id && d.business_id === picked[0].business_id) ? picked[0].business_id : ''
   // a search or filter that hides selected documents drops them from the selection: the bar counts what the actions use
   useEffect(() => { setSel((s) => { const keep = new Set(rows.filter((d) => s.has(d.id)).map((d) => d.id)); return keep.size === s.size ? s : keep }) }, [rows])
 
@@ -215,7 +220,14 @@ export default function Documents({ preset = 'all' }) {
       im.same ? `${sayDocs(im.same)} כבר ב"${to}"` : '',
       im.locked.length ? (im.locked.length === 1 ? 'מסמך אחד שכבר אושר או נשלח לרו״ח לא ישתנה' : `${sayDocs(im.locked.length)} שכבר אושרו או נשלחו לרו״ח לא ישתנו`) : '',
     ].filter(Boolean)
-    if (!im.move.length) { setNote(im.same === picked.length ? `כל המסומנים כבר ב"${to}"` : `אין מה לשנות: ${lines.join(', ')}`); return }
+    if (!im.move.length) {
+      // nothing to change is said where it is seen (a line under the bar was missed: owner, 2026-12-16)
+      const all = im.same === picked.length
+      const title = all ? (picked.length === 1 ? `המסמך כבר בקטגוריה "${to}"` : `כל ${picked.length} המסמכים כבר בקטגוריה "${to}"`) : 'אין מה לשנות'
+      setNote(all ? title : `אין מה לשנות: ${lines.join(', ')}`)
+      toast({ title, sub: all ? 'לא היה צריך לשנות כלום' : lines.join(', '), tone: all ? 'ok' : 'attn' })
+      return
+    }
     setConfirm({ label: 'cat', count: im.move.length, skipped: 0, title: `שיוך ל"${to}"`, lines, run: () => runBulk('cat', { category_id: cid }, im.move, picked.length - im.move.length) })
   }
   // suspected duplicates: a pair is "certain" when the original has the same supplier, number and total; those can be merged
@@ -327,7 +339,7 @@ export default function Documents({ preset = 'all' }) {
         </div>
       )}
 
-      <div className="fin-filters">
+      <div className="fin-filters fin-filters--docs">
         <label className="fin-search">
           <Icon name="search" size={18} />
           <input type="search" placeholder="ספק, מספר, חברה, פרויקט, קטגוריה, סכום…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="חיפוש מסמכים" />
@@ -348,8 +360,8 @@ export default function Documents({ preset = 'all' }) {
           <button type="button" className={`fin-col-md ${view === 'table' ? 'is-on' : ''}`} onClick={() => switchView('table')} aria-pressed={view === 'table'} title="טבלה"><Icon name="table" size={17} /><span className="fin-sr">טבלה</span></button>
           <button type="button" className={view === 'cards' ? 'is-on' : ''} onClick={() => switchView('cards')} aria-pressed={view === 'cards'} title="כרטיסים"><Icon name="grid" size={17} /><span className="fin-sr">כרטיסים</span></button>
         </div>
-        <button type="button" className={`fin-btn ${activeFilters ? 'fin-btn--on' : ''}`} onClick={() => setShowFilters((v) => !v)} aria-expanded={showFilters} aria-controls="fin-doc-filters"><Icon name="filter" size={18} /> סינון{activeFilters ? ` (${activeFilters})` : ''}</button>
-        {can('upload') && <button type="button" className="fin-btn fin-btn--primary" onClick={() => setShowUpload((v) => !v)}><Icon name="plus" size={18} /> הוספת מסמכים</button>}
+        <button type="button" className={`fin-btn fin-docfilter ${activeFilters ? 'fin-btn--on' : ''}`} onClick={() => setShowFilters((v) => !v)} aria-expanded={showFilters} aria-controls="fin-doc-filters" aria-label={`סינון${activeFilters ? ` (${activeFilters})` : ''}`}><Icon name="filter" size={18} /> <span className="fin-docfilter__t">סינון</span>{activeFilters ? ` (${activeFilters})` : ''}</button>
+        {can('upload') && <button type="button" className="fin-btn fin-btn--primary fin-docadd" onClick={() => setShowUpload((v) => !v)}><Icon name="plus" size={18} /> הוספת מסמכים</button>}
       </div>
 
       {showFilters && (
@@ -420,12 +432,12 @@ export default function Documents({ preset = 'all' }) {
           {edit && (
             <div className="fin-bulk__row fin-bulk__assign">
               <span className="fin-bulk__label">שיוך<span className="fin-bulk__long"> לכל המסומנים</span>:</span>
-              <Select className="fin-select" value="" onChange={(e) => e.target.value && bulkCategory(e.target.value)} aria-label="שינוי קטגוריה" disabled={!!busy}>
-                <option value="">קטגוריה</option>{categories.filter((c) => c.active !== false).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+              <Select className="fin-select" value={commonCat} onChange={(e) => e.target.value && bulkCategory(e.target.value)} aria-label="שינוי קטגוריה" disabled={!!busy}>
+                <option value="">{picked.length && !commonCat ? 'קטגוריה (שונות)' : 'קטגוריה'}</option>{categories.filter((c) => c.active !== false).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
               </Select>
               {businesses.length > 0 && (
-                <Select className="fin-select" value="" onChange={(e) => e.target.value && bulk('biz', { business_id: e.target.value })} aria-label="שיוך לחברה" disabled={!!busy}>
-                  <option value="">חברה</option>{businesses.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+                <Select className="fin-select" value={commonBiz} onChange={(e) => e.target.value && bulk('biz', { business_id: e.target.value })} aria-label="שיוך לחברה" disabled={!!busy}>
+                  <option value="">{picked.length && !commonBiz ? 'חברה (שונות)' : 'חברה'}</option>{businesses.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
                 </Select>
               )}
               {projects.length > 0 && (

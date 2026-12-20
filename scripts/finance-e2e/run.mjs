@@ -897,7 +897,7 @@ await page.waitForSelector('.fin-modal', { state: 'detached', timeout: 15000 }).
 const capSaved = sql(`select coalesce((select name from fin_projects where id=d.project_id),'-')||'|'||coalesce(d.category,'-')||'|'||d.status from fin_documents d where supplier_vat_id='${meta.IDS.hasharon}'`)
 record('CAP', 'צילום קבלה: הכנה, קריאה, אימות ושיוך', 'התמונה (2400×3200) נחתכת ומיושרת במכשיר לגיליון בלבד (1372×569 JPEG) לפני ההעלאה, והצילום המקורי נשמר כקובץ מצורף; הסוכנים קוראים ספק, מספר, תאריך, לפני מע״מ, מע״מ וסה״כ; צילום מטושטש מקבל קריאה שנייה לאימות ואזהרה; משייכים לפרויקט ולקטגוריה ונשמר כהוצאה לבדיקה',
   `יושרה ונחתכה: ${logC1.claudeDims.includes('1372x569')}, מקור שמור: ${capOrig}, ${capRow[0]} ${Math.round(capRow[1] / 1024)}KB (המקור ${Math.round(origSize / 1024)}KB); במסך: "${capHead}" · ${capFacts}; קריאה שנייה: ${(logC1.verifyCalls || 0) - (logC0.verifyCalls || 0)}, אי-הסכמות: ${capRow[8]}; "${capCheck}"; אזהרה: "${capWarn.replace(/\s+/g, ' ')}"; קריאות AI: ${capRow[10]}, טוקנים: ${capRow[11]}; אחרי שמירה: ${capSaved}`,
-  logC1.claudeDims.includes('1372x569') && capOrig === '1' && capRow[0] === 'image/jpeg' && capRow[2] === 'review' && capRow[3] === 'חומרי בניין השרון' && capRow[4] === '755.20' && capRow[5] === '115.20' && capRow[6] === '24-7781' && capRow[8] === '[]' && capRow[9] === 'true' && Number(capRow[10]) >= 2 && Number(capRow[10]) <= 3 && capRow[11] === 'true'
+  logC1.claudeDims.includes('1372x569') && capOrig === '1' && capRow[0] === 'image/jpeg' && capRow[2] === 'review' && capRow[3] === 'חומרי בניין השרון' && capRow[4] === '755.20' && capRow[5] === '115.20' && capRow[6] === '24-7781' && capRow[8] === '[]' && capRow[9] === 'true' && Number(capRow[10]) >= 2 && Number(capRow[10]) <= 4 && capRow[11] === 'true'
     && (logC1.verifyCalls || 0) - (logC0.verifyCalls || 0) === 1 && /755/.test(capHead) && /24-7781/.test(capFacts) && /תואמים/.test(capCheck) && /מטושטש/.test(capWarn) && capSaved === 'מוהליבר 17|חומרי בניין|review',
   [capStartShot, capShot])
 
@@ -1149,11 +1149,11 @@ const readyNowCount = Number(sql(`select count(*) from fin_documents where statu
 // the report and its sending are one screen: all periods, only what was not sent yet
 await nav('דוח ושליחה לרו״ח'); await page.reload(); await page.waitForSelector('.fin-rep__when'); await page.waitForTimeout(800)
 await page.locator('.fin-rep__period', { hasText: 'כל התקופות' }).click()
-await page.getByRole('button', { name: /סינון נוסף/ }).click(); await page.getByText('רק מה שטרם הועבר לרואה החשבון').click(); await page.waitForTimeout(500)
-const listed = await page.locator('.fin-rep__list > li').count()
+await page.locator('.fin-rep__chip', { hasText: 'טרם הועבר לרו״ח' }).click(); await page.waitForTimeout(500)
+const listed = await page.locator('.fin-rep__list > li:not(.fin-rep__month)').count()
 const badge = await page.locator('.fin__nav-item', { hasText: 'דוח ושליחה לרו״ח' }).locator('.fin__badge').innerText().catch(() => '0')
 const sendCenterShot = await shot('76-send-center')
-if (listed > 1) await page.locator('.fin-rep__list > li input[type=checkbox]').last().uncheck()
+if (listed > 1) await page.locator('.fin-rep__list > li:not(.fin-rep__month) input[type=checkbox]').last().uncheck()
 const barNow = (await page.locator('.fin-rep__bar').innerText()).replace(/\s+/g, ' ')
 await page.locator('.fin-rep__bar').getByRole('button', { name: /שליחה במייל/ }).click(); await page.waitForSelector('.fin-modal'); await page.waitForTimeout(300)
 const markOn = await page.locator('.fin-modal .fin-check', { hasText: 'נשלח לרו״ח' }).locator('input').isChecked().catch(() => false)
@@ -1446,15 +1446,15 @@ const thisMonthKey = new Date().toISOString().slice(0, 7)
 // the old address opens the merged screen; "החודש" in one tap, the documents still waiting let in, only what was not sent
 await page.locator('.fin-rep__period', { hasText: /^החודש/ }).filter({ hasNotText: 'שעבר' }).click(); await page.waitForTimeout(300)
 await page.locator('.fin-rep__ready').getByText('לכלול אותם בכל זאת').click().catch(() => {})
-await page.getByRole('button', { name: /סינון נוסף/ }).click(); await page.getByText('רק מה שטרם הועבר לרואה החשבון').click(); await page.waitForTimeout(500)
+await page.locator('.fin-rep__chip', { hasText: 'טרם הועבר לרו״ח' }).click(); await page.waitForTimeout(500)
 // the fixtures are dated a few days back: in the first days of a month they all belong to the month before, so the
 // test moves on to the reporting period, then the previous one, until the documents are there (it used to fail every 1st)
 for (const label of ['תקופת הדיווח', 'התקופה הקודמת']) {
-  if (await page.locator('.fin-rep__list > li').count()) break
+  if (await page.locator('.fin-rep__list > li:not(.fin-rep__month)').count()) break
   await page.locator('.fin-rep__period', { hasText: label }).first().click(); await page.waitForTimeout(500)
   await page.locator('.fin-rep__ready').getByText('לכלול אותם בכל זאת').click().catch(() => {}); await page.waitForTimeout(300)
 }
-const mRows = await page.locator('.fin-rep__list > li').count()
+const mRows = await page.locator('.fin-rep__list > li:not(.fin-rep__month)').count()
 const mPrev = await page.locator('.fin-rep__summary').innerText().catch(() => '')
 const expectMonth = String(mRows)
 const monthShot = await shot('83-monthly-report')
@@ -1619,7 +1619,8 @@ record('CO', 'ניהול חברות: הוספה ועריכה בלי קוד', 'מ
   `נוספו: ${[raita?.name, ronir?.name, afik?.name].join(', ')}; שם חדש: ${renamed.data?.[0]?.name}; עובד: ${empCo.status}`,
   !!raita?.id && !!ronir?.id && renamed.data?.[0]?.name === 'אפיק הנחל בע״מ' && /ראיתה חברה לבניין/.test(coList) && /רוניר/.test(coList) && /אפיק הנחל בע״מ/.test(coList) && empCo.status >= 400, [coShot])
 
-// the engine: the printed company ID is certain, the printed name is likely (assigned and flagged), anything else waits
+// the engine: the printed company ID or the company's own name printed on the paper is certain (owner, 2026-12-16: "the company is
+// printed on the receipt, fill it in"), anything else waits
 await go('/documents')
 await page.getByRole('button', { name: 'הוספת מסמכים' }).click()
 await page.locator('[data-testid=upload-input]').setInputFiles([`${FIX}/ronir-inv.pdf`, `${FIX}/raita-inv.pdf`, `${FIX}/cast-1.pdf`])
@@ -1643,9 +1644,9 @@ await page.locator('[data-testid=upload-input]').setInputFiles([`${FIX}/cast-2.p
 await page.waitForFunction(() => /הועלו/.test(document.querySelector('.fin-drop__msg')?.textContent || ''), null, { timeout: 30000 }).catch(() => {})
 await waitProcessed(['cast-2.pdf', 'ronir-receipt.pdf'])
 const learned = sql(`select coalesce(business_id::text,'-')||'|'||coalesce(suggestions->'business_id'->>'value','-')||'|'||coalesce(suggestions->'business_id'->>'confidence','-') from fin_documents where file_name='cast-2.pdf'`)
-record('ASSIGN', 'שיוך חשבוניות לחברות בשלוש רמות', 'ח.פ הנמען: שיוך ודאי; שם הנמען בלבד: שיוך עם סימון לבדיקה; חברה לא מוכרת: "ממתין לשיוך"; תיקון ידני נרשם ומלמד, אבל ספק לבד לא משייך אוטומטית',
+record('ASSIGN', 'שיוך חשבוניות לחברות בשלוש רמות', 'ח.פ הנמען: שיוך ודאי; שם החברה מודפס על המסמך (בכל כתיב): שיוך ודאי, בלי לבחור ידנית; חברה לא מוכרת: "ממתין לשיוך"; תיקון ידני נרשם ומלמד, אבל ספק לבד לא משייך אוטומטית',
   `רוניר (ח.פ): ${aRonir}; ראיתה (שם): ${aRaita}; לא מוכרת: ${aCast}; בלשונית: ${unassignedRows.length} שורות; אחרי תיקון: ${corrected} (ביומן ${auditCorr}); מסמך הבא של הספק: ${learned}`,
-  aRonir === 'רוניר|auto|-' && aRaita === 'ראיתה חברה לבניין|auto_likely|company_check' && /^-\|-\|(no_company|company_suggested)$/.test(aCast) && unassignedRows.some((r) => /יציקות גליל/.test(r)) && corrected.startsWith('רוניר|manual') && Number(auditCorr) >= 1 && learned.startsWith(`-|${ronir.id}|`) && Number(learned.split('|')[2]) <= 0.84,
+  aRonir === 'רוניר|auto|-' && aRaita === 'ראיתה חברה לבניין|auto|-' && /^-\|-\|(no_company|company_suggested)$/.test(aCast) && unassignedRows.some((r) => /יציקות גליל/.test(r)) && corrected.startsWith('רוניר|manual') && Number(auditCorr) >= 1 && learned.startsWith(`-|${ronir.id}|`) && Number(learned.split('|')[2]) <= 0.84,
   [unShot])
 
 // the overview: the receipt that pays the Ronir invoice is not a second expense
@@ -2109,6 +2110,7 @@ record('MOBILE11', 'טלפון: סקירה וסרגל ניווט תחתון', '�
   await go(''); await page.waitForTimeout(800)
   await page.locator('.fin__upload').click(); await page.waitForTimeout(400)
   await page.locator('.fin-modal [data-testid=upload-input]').setInputFiles(pdfOf('a'))
+  await page.locator('.fin-modal [data-testid=upload-go]').click()
   let chips = 0
   for (let i = 0; i < 40 && !chips; i++) { chips = await page.locator('.fin-moment__chip').count(); if (!chips) await page.waitForTimeout(50) }
   const flyShot = await shot('113-moment-upload')
@@ -2126,6 +2128,7 @@ record('MOBILE11', 'טלפון: סקירה וסרגל ניווט תחתון', '�
   await go(''); await page.waitForTimeout(800)
   await page.locator('.fin__upload').click(); await page.waitForTimeout(400)
   await page.locator('.fin-modal [data-testid=upload-input]').setInputFiles(pdfOf('b'))
+  await page.locator('.fin-modal [data-testid=upload-go]').click()
   let calmChips = 0; let calmToast = ''
   for (let i = 0; i < 40 && !/התקבל/.test(calmToast); i++) { calmChips += await page.locator('.fin-moment__chip').count(); calmToast = await page.locator('#fin-toasts').innerText().catch(() => ''); await page.waitForTimeout(50) }
   await page.keyboard.press('Escape'); await page.emulateMedia({ reducedMotion: null })
@@ -2260,7 +2263,7 @@ record('MOBILE11', 'טלפון: סקירה וסרגל ניווט תחתון', '�
   const calShot = await shot('139b-report-calendar')
   await page.getByRole('button', { name: 'החל', exact: true }).click(); await page.waitForTimeout(400)
   await page.fill('.fin-rep__search input', 'ZZ-R2'); await page.waitForTimeout(500)
-  const before = await page.locator('.fin-rep__list > li').count()
+  const before = await page.locator('.fin-rep__list > li:not(.fin-rep__month)').count()
   const split = await page.locator('.fin-rep__split').count()
   // the pencil: the document opens over the report, approved there, it joins the list
   await page.locator('.fin-rep__ready').getByRole('button', { name: /לבדיקה ואישור/ }).click(); await page.waitForSelector('.fin-panel', { timeout: 10000 })
@@ -2270,7 +2273,7 @@ record('MOBILE11', 'טלפון: סקירה וסרגל ניווט תחתון', '�
   await page.evaluate(() => window.dispatchEvent(new CustomEvent('fin:docs-changed', { detail: {} })))
   await page.reload(); await page.waitForSelector('.fin-rep__when')
   await page.locator('.fin-rep__period', { hasText: 'כל התקופות' }).click(); await page.fill('.fin-rep__search input', 'ZZ-R2'); await page.waitForTimeout(600)
-  const after = await page.locator('.fin-rep__list > li').count()
+  const after = await page.locator('.fin-rep__list > li:not(.fin-rep__month)').count()
   const pencils = await page.locator('.fin-rep__edit').count()
   const repShot = await shot('139c-report-merged')
   const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /הפקת דוח/ }).click()])
@@ -3205,11 +3208,11 @@ await page.getByRole('button', { name: 'מצב בהיר' }).click()
     await page.fill('.fin-rep__search input', 'ZZ-REP'); await page.waitForTimeout(500)
   }
   await openReport()
-  const approvedOnly = await page.locator('.fin-rep__list > li').count()
+  const approvedOnly = await page.locator('.fin-rep__list > li:not(.fin-rep__month)').count()
   const waitingNote = (await page.locator('.fin-rep__ready').innerText().catch(() => '')).replace(/\s+/g, ' ')
   await page.locator('.fin-rep__ready').getByText('לכלול אותם בכל זאת').click(); await page.waitForTimeout(400)
   const emptyBar = approvedOnly === 3 && /מסמך אחד בתקופה עוד לא אושר/.test(waitingNote) ? 1 : 0
-  const shownRows = await page.locator('.fin-rep__list > li').count()
+  const shownRows = await page.locator('.fin-rep__list > li:not(.fin-rep__month)').count()
   const bar = `${(await page.locator('.fin-rep__bar').innerText()).replace(/[‎‏]/g, '').replace(/\s+/g, ' ')} ${(await page.locator('.fin-rep__summary').innerText()).replace(/[‎‏]/g, '').replace(/\s+/g, ' ')}`
   const repShot = await shot('139-accountant-report')
   const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /הפקת דוח לרואה החשבון/ }).click()])
@@ -3390,6 +3393,8 @@ await page.getByRole('button', { name: 'מצב בהיר' }).click()
   await page.setViewportSize({ width: 1440, height: 900 })
   const msg = (id, file) => ({ typeWebhook: 'incomingMessageReceived', idMessage: id, senderData: { chatId: '972543049491@c.us', sender: '972543049491@c.us' }, messageData: { typeMessage: 'imageMessage', fileMessageData: { downloadUrl: `${FAKES}/green/file/${file}`, fileName: file, mimeType: 'image/jpeg' } } })
   const out = []
+  // since #509 WhatsApp keeps expense documents only: these new pictures are read as a receipt for this check
+  await fetch(`${FAKES}/__claude_receipt?on=1`)
   for (const k of ['table', 'wood', 'shot']) {
     const file = `sc-${k}-${tag}.jpg`
     const before = (await fetch(`${FAKES}/__log`).then((r) => r.json())).claudeDims || []
@@ -3401,6 +3406,7 @@ await page.getByRole('button', { name: 'מצב בהיר' }).click()
     const sizes = id ? sql(`select d.file_size||'/'||coalesce((select file_size from fin_document_attachments a where a.document_id=d.id and a.note like 'הצילום המקורי%' limit 1)::text, '-') from fin_documents d where d.id='${id}'`) : '?'
     out.push({ k, outcome: r.data.outcome, dims: after[after.length - 1] || dims, att, sizes })
   }
+  await fetch(`${FAKES}/__claude_receipt?on=0`)
   const [t, w, s2] = out
   const wh = (d) => String(d).split('x').map(Number)
   record('SCANCROP', 'צילום קבלה נחתך ומיושר כמו סריקה', 'קבלה אמיתית על שולחן כהה וקבלה בזווית על עץ: נחתכות לנייר בלבד, מיושרות ומולבנות, והצילום המקורי נשמר כקובץ מצורף; צילום מסך שכולו דף נשאר כמו שהוא, בלי קובץ מקור נוסף',
@@ -3518,13 +3524,13 @@ await page.getByRole('button', { name: 'מצב בהיר' }).click()
   const empTok = await login('worker@kurkoos.test', 'W0rker!xx').catch(() => null)
   const empSave = empTok ? (await api(empTok, { action: 'ai-budget-save', day_usd: 99, month_usd: 99 })).status : 'אין עובד'
   fs.writeFileSync(`${FIX}/fixtures.json`, saved)
-  record('ECON', 'קריאה חסכונית: מודל קטן קודם, הגדול רק כשצריך, ותקציב', 'חשבונית נקייה נקראת רק במודל הקטן (קריאה אחת); כשסכומי הקריאה הקטנה לא מסתדרים המודל הגדול קורא מחדש והסכום שלו נשמר; מעל התקציב היומי מסמך מהמייל נשמר בלי קריאה ומחכה ללילה, ו"קריאה מחדש" של אדם קוראת אותו; מסך הסוכנים מראה עלות ותקציב; רק מנהל משנה תקציב; הבדיקות של הקריאה הקטנה',
+  record('ECON', 'קריאה חסכונית: מודל קטן קודם, הגדול רק כשצריך, ותקציב', 'חשבונית נקייה נקראת רק במודל הקטן (קריאה אחת, ועוד קריאת ההבנה); כשסכומי הקריאה הקטנה לא מסתדרים המודל הגדול קורא מחדש והסכום שלו נשמר; מעל התקציב היומי מסמך מהמייל נשמר בלי קריאה ומחכה ללילה, ו"קריאה מחדש" של אדם קוראת אותו; מסך הסוכנים מראה עלות ותקציב; רק מנהל משנה תקציב; הבדיקות של הקריאה הקטנה',
     `בדיקות: ${checks}; נקייה: ${r1.join(',')}; לא מסתדרת: ${r2.join(',')}; מעל התקציב: ${r3.slice(1).join(',')}; אחרי קריאה ידנית: ${r3b}; עלות: ${JSON.stringify(cost.data).slice(0, 160)}; במסך: "${card.replace(/\s+/g, ' ').slice(0, 120)}"; שמירה: ${saveCap.status}, עובד: ${empSave}`,
     checks === 'true | sum_off | true | vat_id_invalid | true | unsure_total_amount | date_out_of_range | no_number | vat_rate_odd | true'
-      && r1[0] === 'small' && r1[2] === '1' && r1[3] === '1180.00'
-      && r2[0] === 'escalated' && /sum_off/.test(r2[1]) && r2[2] === '2' && r2[3] === '2360.00'
+      && r1[0] === 'small' && r1[2] === '2' && r1[3] === '1180.00'
+      && r2[0] === 'escalated' && /sum_off/.test(r2[1]) && r2[2] === '3' && r2[3] === '2360.00'
       && r3[1] === 'failed' && r3[2] === '0' && r3[3] === 'true' && r3[4] === 'true'
-      && /^review\|[12]\|590\.00$/.test(r3b) && cost.status === 200 && cost.data.caps.day_usd === 0 && cost.data.waiting >= 1 && /עלות הקריאה/.test(card) && /ממתינים לתקציב/.test(card)
+      && /^review\|[1-3]\|590\.00$/.test(r3b) && cost.status === 200 && cost.data.caps.day_usd === 0 && cost.data.waiting >= 1 && /עלות הקריאה/.test(card) && /ממתינים לתקציב/.test(card)
       && saveCap.status === 200 && empSave === 403, [costShot])
 }
 
@@ -3556,6 +3562,8 @@ await page.getByRole('button', { name: 'מצב בהיר' }).click()
   // private ids of this run only: the links a person makes are kept in fin_settings, which the reset keeps
   const lidA = `1${String(Date.now()).slice(-10)}1`; const lidB = `1${String(Date.now()).slice(-10)}2`
   // (1a) a private id with the phone in another field of the sender
+  // since #509 WhatsApp keeps expense documents only: these new pictures are read as a receipt for this check
+  await fetch(`${FAKES}/__claude_receipt?on=1`)
   const la = await hook(msg(`wl-a-${tag}`, { chatId: `${lidA}@lid`, sender: `${lidA}@lid`, senderName: 'יוגב', senderPhoneNumber: `${reg}@c.us` }, 'wa-lid-a.png'))
   // (1b) a private id and no phone anywhere
   const lb = await hook(msg(`wl-b-${tag}`, { chatId: `${lidB}@lid`, sender: `${lidB}@lid`, senderName: 'שלומי בדיקה' }, 'wa-lid-b.png'))
@@ -3582,6 +3590,7 @@ await page.getByRole('button', { name: 'מצב בהיר' }).click()
   await pic('wa-lid-c.png', `קבלה ${tag} ה׳`)
   const lc = await hook(msg(`wl-c-${tag}`, { chatId: `${lidB}@lid`, sender: `${lidB}@lid`, senderName: 'שלומי בדיקה' }, 'wa-lid-c.png'))
   await fetch(`${FAKES}/__green_journal`, { method: 'POST', body: '[]' })
+  await fetch(`${FAKES}/__claude_receipt?on=0`)
   record('WAJOURNAL', 'WhatsApp: שום קובץ מטלפון רשום לא הולך לאיבוד', 'שולח עם מזהה פרטי (@lid) והמספר בשדה אחר נקלט; בלי מספר בכלל נרשם "WhatsApp הסתיר את המספר" עם שם השולח, ושיוך לטלפון רשום קולט את הקובץ מהיומן ומכאן כל הודעה ממנו; קובץ שרק ביומן של הספק נקלט פעם אחת; קובץ של זר לא משאיר שורה',
     `@lid עם מספר: ${la.data.outcome}; בלי מספר: ${lb.data.outcome}, שורה ${hiddenRow[1]} "${hiddenRow[2]}"; השלמה: ${JSON.stringify(c1.data)} ואז ${JSON.stringify(c2.data)}; מהיומן: ${journalDoc}; זר: ${strangerRows}; במסך: "${hiddenUi.replace(/\s+/g, ' ').slice(0, 80)}"; שיוך: ${JSON.stringify(link.data).slice(0, 80)}, מסמך ${linkedDoc}, מפה ${mapped}; הודעה הבאה: ${lc.data.outcome}`,
     la.data.outcome === 'imported' && lb.data.outcome === 'hidden_number' && hiddenRow[1] === 'hidden_number' && hiddenRow[2] === 'שלומי בדיקה'
@@ -3849,6 +3858,187 @@ await page.getByRole('button', { name: 'מצב בהיר' }).click()
       && test.sent === 1 && test.recipients === 1 && sched?.status === 'ok' && String(opened.html || '').includes('בדיקת הוצאות') && afterMorning === 0
       && ['יום שני', 'יום שלישי', 'יום רביעי'].every((d) => (daysPrev.subject || '').includes(d)) && !/יום ראשון|יום חמישי/.test(daysPrev.subject || '')   // listed in date order: on a Monday the week before reads Tue, Wed, Mon
       && kpis === 5 && /בדיקת הוצאות/.test(cardText) && histRows >= 2 && steps === 5 && week === 7 && /נמען/.test(blocked), [repShot])
+}
+
+{
+  // last, so the two new receipts change no count of an earlier scenario: one company and one category for a whole upload (owner, 2026-12-16): the choice wins, the paper is still checked
+  await go(''); await page.waitForTimeout(600)
+  await page.locator('.fin__upload').click(); await page.waitForTimeout(400)
+  // the choice can wait until the files are picked: nothing goes up before "העלאה"
+  await page.locator('.fin-modal [data-testid=upload-input]').setInputFiles([`${FIX}/batch-ads-1.pdf`, `${FIX}/batch-ads-2.pdf`])
+  await page.waitForTimeout(600)
+  const heldRows = await page.locator('.fin-modal .fin-drop__qlist li').count()
+  const heldInDb = sql(`select count(*) from fin_documents where file_name in ('batch-ads-1.pdf','batch-ads-2.pdf')`)
+  const heldGo = await page.locator('.fin-modal [data-testid=upload-go]').innerText().catch(() => '')
+  const heldHead = await page.locator('.fin-modal .fin-drop__qhead').innerText().catch(() => '')
+  // the company and the category are chosen now, with the files already in the list
+  const heldOpen = await page.locator('.fin-upas__body').count()
+  await page.getByLabel('חברה לכל הקבצים').selectOption({ label: 'קורקוס גרופ' }); await page.waitForTimeout(200)
+  await page.getByLabel('קטגוריה לכל הקבצים').selectOption({ label: 'פרסום ושיווק' }); await page.waitForTimeout(200)
+  const upasHead = await page.locator('.fin-upas__head').innerText().catch(() => '')
+  const heldHead2 = await page.locator('.fin-modal .fin-drop__qhead').innerText().catch(() => '')
+  const heldShot = await shot('109c-upload-held')
+  await page.locator('.fin-modal [data-testid=upload-go]').click()
+  await page.waitForFunction(() => /הועלו/.test(document.querySelector('.fin-modal .fin-drop__msg')?.textContent || ''), null, { timeout: 30000 }).catch(() => {})
+  const upasMsg = await page.locator('.fin-modal .fin-drop__msg').innerText().catch(() => '')
+  await waitProcessed(['batch-ads-1.pdf', 'batch-ads-2.pdf'])
+  const bat = (f) => sql(`select coalesce(b.name,'-')||'|'||coalesce(d.category,'-')||'|'||coalesce(d.business_source,'-')||'|'||coalesce((select string_agg(i->>'code', ',') from jsonb_array_elements(d.issues) i where i->>'code' in ('upload_company_mismatch','no_company','company_check','company_suggested')),'-') from fin_documents d left join fin_businesses b on b.id=d.business_id where d.file_name='${f}'`)
+  const b1 = bat('batch-ads-1.pdf'); const b2 = bat('batch-ads-2.pdf')
+  const b2msg = sql(`select i->>'message' from fin_documents d, jsonb_array_elements(d.issues) i where d.file_name='batch-ads-2.pdf' and i->>'code'='upload_company_mismatch'`)
+  await page.keyboard.press('Escape')
+  // a second upload in a new window starts without the choice (it never carries over by accident)
+  await page.locator('.fin__upload').click(); await page.waitForTimeout(400)
+  const upasFresh = await page.locator('.fin-upas__head').innerText().catch(() => '')
+  await page.keyboard.press('Escape')
+  record('UPASSIGN', 'העלאה של הרבה קבלות: חברה וקטגוריה אחת לכולן', 'קבצים שנבחרו מחכים ברשימה ולא עולים עד "העלאה"; בזמן הזה בוחרים חברה וקטגוריה ורואים לאן ישויכו; כל הקבצים נשמרים איתן ועם מקור "ידני"; קבלה בלי נמען מקבלת את הבחירה בלי הערות; קבלה שהנמען המודפס עליה הוא חברה אחרת נשארת בחברה שנבחרה עם אזהרה שמציינת את שתיהן; חלון חדש מתחיל בלי בחירה',
+    `ממתינים: ${heldRows} במסך, ${heldInDb} במסד, "${heldGo}", "${heldHead.replace(/\s+/g, ' ')}", בחירה פתוחה: ${heldOpen}, אחרי בחירה: "${heldHead2.replace(/\s+/g, ' ')}"; כותרת: ${upasHead.replace(/\s+/g, ' ')}; הודעה: ${upasMsg.replace(/\s+/g, ' ').slice(0, 60)}; 1: ${b1}; 2: ${b2}; אזהרה: ${b2msg.slice(0, 90)}; חלון חדש: ${upasFresh.replace(/\s+/g, ' ').slice(0, 40)}`,
+    heldRows === 2 && heldInDb === '0' && /העלאת 2 הקבצים/.test(heldGo) && /2 קבצים מוכנים להעלאה/.test(heldHead) && heldOpen === 1 && /ישויכו ל: קורקוס גרופ · פרסום ושיווק/.test(heldHead2)
+      && /קורקוס גרופ/.test(upasHead) && /פרסום ושיווק/.test(upasHead) && /שויכו ל/.test(upasMsg)
+      && b1 === 'קורקוס גרופ|פרסום ושיווק|manual|-' && /^קורקוס גרופ\|פרסום ושיווק\|manual\|upload_company_mismatch$/.test(b2)
+      && /קורקוס גרופ/.test(b2msg) && /מצביע על רוניר/.test(b2msg) && /שיוך אחד לכל הקבצים/.test(upasFresh), [heldShot])
+
+}
+// an invoice one of our companies issued to an outside customer: money in, kept apart, never an expense; a person can return it
+{
+  await go(''); await page.waitForTimeout(600)
+  await page.locator('.fin__upload').click(); await page.waitForTimeout(400)
+  await page.locator('.fin-modal [data-testid=upload-input]').setInputFiles([`${FIX}/ronir-sale.pdf`]); await page.waitForTimeout(400)
+  await page.locator('.fin-modal [data-testid=upload-go]').click()
+  await waitProcessed(['ronir-sale.pdf']); await page.keyboard.press('Escape')
+  const sale = sql(`select d.status||'|'||coalesce(b.name,'-')||'|'||(d.issues @> '[{"code":"issued_by_group"}]')::text from fin_documents d left join fin_businesses b on b.id=d.business_id where d.file_name='ronir-sale.pdf'`)
+  const saleId = sql(`select id from fin_documents where file_name='ronir-sale.pdf'`)
+  await go('/documents?status=income'); await page.waitForTimeout(900)
+  const incRows = await page.locator('.fin-table tbody tr, .fin-doclist > li').allInnerTexts()
+  await go('/documents?status=review'); await page.waitForTimeout(700)
+  const inReview = (await page.locator('.fin-table tbody tr, .fin-doclist > li').allInnerTexts()).some((r) => /RN-77/.test(r))
+  await go(`/documents/${saleId}`); await page.waitForSelector('[data-testid=income-banner]', { timeout: 15000 }).catch(() => {})
+  const banner = await page.locator('[data-testid=income-banner]').innerText().catch(() => '')
+  const incShot = await shot('142-issued-invoice')
+  await page.locator('[data-testid=income-banner] .fin-btn').click(); await page.waitForTimeout(1200)
+  const back = sql(`select status||'|'||(issues @> '[{"code":"issued_by_group"}]')::text from fin_documents where id='${saleId}'`)
+  await page.keyboard.press('Escape')
+  record('ISSUED', 'חשבונית שהחברה שלנו הוציאה ללקוח: הכנסה, בנפרד מההוצאות', 'רוניר הוציאה חשבונית ללקוח מחוץ לקבוצה: המסמך משויך לרוניר, נשמר בנפרד (לשונית "חשבוניות שהוצאנו"), לא בתור לבדיקה ולא בהוצאות; בכרטיס הסבר, וכפתור שמחזיר אותו לבדיקה כהוצאה',
+    `מצב: ${sale}; בלשונית: ${incRows.length} (${incRows.some((r) => /RN-77/.test(r))}); בתור לבדיקה: ${inReview}; בכרטיס: "${banner.replace(/\s+/g, ' ').slice(0, 90)}"; אחרי ההחזרה: ${back}`,
+    /^archived\|רוניר[^|]*\|true$/.test(sale) && incRows.some((r) => /RN-77/.test(r)) && !inReview && /הכנסה ולא הוצאה/.test(banner) && back === 'review|false', [incShot])
+}
+
+// the document on the whole screen on a phone: a tap on it opens it, the size is kept, the key fields are edited under it
+{
+  const fd = sql("select id from fin_documents where status='review' and file_mime='application/pdf' and file_path is not null order by created_at desc limit 1")
+  const fctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'he-IL', hasTouch: true, isMobile: true })
+  const f = await fctx.newPage(); f.on('pageerror', (e) => consoleErrors.push(`focus: ${e.message}`))
+  await f.goto(APP); await f.fill('input[type=email]', 'admin@kurkoos.test'); await f.fill('input[type=password]', 'Passw0rd!x'); await f.click('button[type=submit]'); await f.waitForSelector('.fin__main')
+  await f.goto(`${APP}/documents/${fd}`); await f.waitForSelector('.fin-panel'); await f.waitForSelector('[data-testid=doc-focus-open]', { timeout: 20000 })
+  await f.locator('[data-testid=doc-focus-open]').tap(); await f.waitForSelector('[data-testid=doc-focus]')
+  await f.waitForSelector('[data-testid=doc-focus] .fin-viewer__page:not(.fin-viewer__page--skel), [data-testid=doc-focus] canvas, [data-testid=doc-focus] img', { timeout: 20000 }).catch(() => {})
+  const box = await f.locator('[data-testid=doc-focus] .fin-focus__doc').boundingBox()
+  const pct = f.locator('[data-testid=doc-focus] .fin-viewer__pct').first()
+  const z0 = await pct.innerText(); await f.locator('[data-testid=doc-focus] [aria-label="הגדלה"]').first().tap(); await f.waitForTimeout(300); const z1 = await pct.innerText()
+  // a double tap on the page: 200%, and back; two fingers apart: bigger
+  const sc = f.locator('[data-testid=doc-focus] .fin-viewer__scroll'); const sb = await sc.boundingBox()
+  const cx = Math.round(sb.x + sb.width / 2); const cy = Math.round(sb.y + sb.height / 3)
+  await f.touchscreen.tap(cx, cy); await f.waitForTimeout(80); await f.touchscreen.tap(cx, cy); await f.waitForTimeout(500)
+  const zDbl = await pct.innerText()
+  await f.touchscreen.tap(cx, cy); await f.waitForTimeout(80); await f.touchscreen.tap(cx, cy); await f.waitForTimeout(500)
+  const zBack = await pct.innerText()
+  const cdp = await fctx.newCDPSession(f)
+  const touch = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y], i) => ({ x, y, id: i })) })
+  await touch('touchStart', [[cx - 40, cy], [cx + 40, cy]])
+  for (let i = 1; i <= 6; i++) { await touch('touchMove', [[cx - 40 - i * 15, cy], [cx + 40 + i * 15, cy]]); await f.waitForTimeout(30) }
+  await touch('touchEnd', []); await f.waitForTimeout(600)
+  const zPinch = await pct.innerText()
+  // the ways to open it: the whole page fits the screen, "close" is 200%, "width" is 100%; the chosen one is marked
+  await f.locator('.fin-focus__view[data-view=page]').tap(); await f.waitForTimeout(500)
+  const pageFit = await f.evaluate(() => { const sc = document.querySelector('[data-testid=doc-focus] .fin-viewer__scroll'); const fr = sc?.querySelector('.fin-viewer__frame'); return !!fr && fr.getBoundingClientRect().height <= sc.getBoundingClientRect().height })
+  const pageOn = await f.locator('.fin-focus__view[data-view=page]').getAttribute('aria-pressed')
+  await f.locator('.fin-focus__view[data-view=close]').tap(); await f.waitForTimeout(400); const zClose = await pct.innerText()
+  await f.locator('.fin-focus__view[data-view=width]').tap(); await f.waitForTimeout(400); const zWidth = await pct.innerText()
+  const views = await f.locator('.fin-focus__view').count()
+  await touch('touchStart', [[cx - 40, cy], [cx + 40, cy]])
+  for (let i = 1; i <= 6; i++) { await touch('touchMove', [[cx - 40 - i * 15, cy], [cx + 40 + i * 15, cy]]); await f.waitForTimeout(30) }
+  await touch('touchEnd', []); await f.waitForTimeout(600)
+  const peekShot = await shot('140-focus-phone', f)
+  await f.locator('[data-testid=doc-focus-sheet]').tap(); await f.waitForTimeout(400)
+  const fields = await f.locator('[data-testid=doc-focus] .fin-field').count()
+  const num = f.locator('[data-testid=doc-focus] .fin-field', { hasText: 'מספר מסמך' }).locator('input')
+  const before = await num.inputValue(); await num.fill(`${before}-F`)
+  const sideways = await f.evaluate(() => Math.max(document.documentElement.scrollWidth - innerWidth, ...[...document.querySelectorAll('[data-testid=doc-focus] *')].map((e) => { const r = e.getBoundingClientRect(); return r.width && getComputedStyle(e).position !== 'fixed' && !e.closest('.fin-focus__views, .fin-viewer__scroll, .fin-viewer__bar') ? Math.max(0, Math.round(r.right - innerWidth), Math.round(-r.left)) : 0 })))
+  const openShot = await shot('141-focus-phone-fields', f)
+  await f.locator('.fin-focus__acts .fin-btn', { hasText: 'שמירה' }).first().tap(); await f.waitForTimeout(1500)
+  const saved = sql(`select doc_number from fin_documents where id='${fd}'`)
+  await f.goBack(); await f.waitForTimeout(500)
+  const closed = await f.locator('[data-testid=doc-focus]').count(); const panel = await f.locator('.fin-panel').count()
+  await f.locator('[data-testid=doc-focus-open]').tap(); await f.waitForSelector('[data-testid=doc-focus]'); await f.waitForTimeout(800)
+  const z2 = await f.locator('[data-testid=doc-focus] .fin-viewer__pct').first().innerText()
+  sql(`update fin_documents set doc_number='${before.replace(/'/g, "''")}' where id='${fd}'`)
+  await fctx.close()
+  record('FOCUS', 'המסמך על כל המסך בטלפון, עם הפרטים לעריכה', 'לחיצה על המסמך פותחת אותו על כל המסך; כמה דרכי פתיחה (רוחב, כל העמוד, מקרוב, בחלון חדש, הורדה); הקשה כפולה עוברת ל-200% וחזרה; צביטה מגדילה; הגדלה נשמרת לפתיחה הבאה; הפרטים החשובים נערכים ונשמרים מתחת למסמך; "חזרה" של הטלפון סוגרת ומשאירה את המסמך פתוח; שום דבר לא גולש הצידה',
+    `גובה המסמך: ${Math.round(box?.height || 0)}px; גודל: ${z0} → ${z1}, בפתיחה הבאה ${z2}; הקשה כפולה: ${zDbl}, שוב: ${zBack}; צביטה: ${zPinch}; דרכי פתיחה: ${views}, כל העמוד נכנס: ${pageFit} (${pageOn}), מקרוב ${zClose}, רוחב ${zWidth}; שדות: ${fields}; נשמר: ${saved}; אחרי חזרה: ${closed} חלונות, הפאנל ${panel}; גלישה: ${sideways}`,
+    (box?.height || 0) > 500 && z1 !== z0 && zDbl === '200%' && zBack === '100%' && parseInt(zPinch, 10) > parseInt(zBack, 10) && z2 === zPinch && views >= 5 && pageFit && pageOn === 'true' && zClose === '200%' && zWidth === '100%' && fields >= 7 && saved === `${before}-F` && closed === 0 && panel === 1 && sideways <= 0, [peekShot, openShot])
+}
+
+// a company added later is recognized with nothing written in the code for it; a given name and its nickname are one person;
+// an ID printed without its leading zero is the same ID; the owner's personal ID on a company's invoice doesn't move it (2026-12-18)
+{
+  sql(`insert into fin_businesses (name, commercial_name, name_en, vat_id) values ('ארגמן נכסים בע״מ', 'ארגמן נכסים בע״מ', 'Argaman Assets Ltd', '516555554'), ('שלומי קורקוס', 'שלומי קורקוס', 'Shlomi Kurkoos', '059591412')`)
+  const files = ['newco-argaman.pdf', 'shlomo-loan.pdf', 'argaman-owner-id.pdf']
+  await go(''); await page.waitForTimeout(600)
+  await page.locator('.fin__upload').click(); await page.waitForTimeout(400)
+  await page.locator('.fin-modal [data-testid=upload-input]').setInputFiles(files.map((f) => `${FIX}/${f}`)); await page.waitForTimeout(400)
+  await page.locator('.fin-modal [data-testid=upload-go]').click()
+  await waitProcessed(files); await page.keyboard.press('Escape')
+  const got = (f) => sql(`select coalesce(b.name,'-')||'|'||coalesce(d.suggestions->'business_id'->>'source','-')||'|'||(d.issues @> '[{"code":"business_id_conflict"}]')::text from fin_documents d left join fin_businesses b on b.id=d.business_id where d.file_name='${f}'`)
+  const [a, s2, o] = files.map(got)
+  const sId = sql(`select id from fin_documents where file_name='shlomo-loan.pdf'`)
+  await go(`/documents/${sId}`); await page.waitForTimeout(1200)
+  const nameShot = await shot('143-company-by-name')
+  await page.keyboard.press('Escape')
+  record('NEWCO', 'חברה שנוספה עכשיו, שם חיבה ות.ז. בלי 0: משויכים לבד', 'חברה חדשה (ארגמן) מזוהה לפי השם המודפס בכתיב אחר; "שלמה קורקוס" עם ת.ז. 59591412 משויך לשלומי קורקוס; חשבונית לארגמן שעליה ת.ז. של שלומי נשארת בארגמן בלי סתירה',
+    `ארגמן: ${a}; שלמה: ${s2}; ת.ז. של שלומי על חשבונית ארגמן: ${o}`,
+    /^ארגמן נכסים בע״מ\|name\|false$/.test(a) && /^שלומי קורקוס\|document\|false$/.test(s2) && /^ארגמן נכסים בע״מ\|name\|false$/.test(o), [nameShot])
+}
+
+// what the document IS decides its category (owner, 2026-12-20: "a car is never building materials, printing goes to
+// printing"): the reading said building materials for a garage and office supplies for a copy shop; both land right
+{
+  sql(`insert into fin_categories (name, vat_deductible_pct, sort) values ('הדפסות', 100, 12) on conflict (name) do update set active = true`)
+  const files = ['garage-service.pdf', 'print-shop.pdf']
+  await go(''); await page.waitForTimeout(600)
+  await page.locator('.fin__upload').click(); await page.waitForTimeout(400)
+  await page.locator('.fin-modal [data-testid=upload-input]').setInputFiles(files.map((f) => `${FIX}/${f}`)); await page.waitForTimeout(400)
+  await page.locator('.fin-modal [data-testid=upload-go]').click()
+  await waitProcessed(files); await page.keyboard.press('Escape')
+  const got = (f) => sql(`select coalesce(d.category,'-')||'|'||coalesce(c.name,'-')||'|'||coalesce(d.suggestions->'category'->>'source','-')||'|'||coalesce(d.suggestions->'category'->>'reason','-') from fin_documents d left join fin_categories c on c.id=d.category_id where d.file_name='${f}'`)
+  const [g, p2] = files.map(got)
+  const gId = sql(`select id from fin_documents where file_name='garage-service.pdf'`)
+  await go(`/documents/${gId}`); await page.waitForTimeout(1200)
+  const catShot = await shot('145-category-by-kind')
+  await page.keyboard.press('Escape')
+  record('CATKIND', 'קטגוריה לפי מה שהמסמך הוא', 'חשבונית של מוסך נכנסת ל"רכב ודלק" גם כשהקריאה אמרה "חומרי בניין"; חשבונית של מכון העתקות נכנסת ל"הדפסות" ולא ל"ציוד משרדי"; ליד כל אחת הסיבה',
+    `מוסך: ${g}; העתקות: ${p2}`,
+    /^רכב ודלק\|רכב ודלק\|document\|שם הספק: מוסך/.test(g) && /^הדפסות\|הדפסות\|document\|שם הספק: העתקות/.test(p2), [catShot])
+}
+
+// no document window wider than a phone, in any state (owner, 2026-12-18: a document sent to the accountant slid sideways on an
+// iPhone: its form grew past the screen), and the supplier's whole name shows in the header
+{
+  const ids = sql("select string_agg(id::text, ',') from (select distinct on (status) id from fin_documents order by status, created_at desc) x").split(',').filter(Boolean)
+  const wctx = await browser.newContext({ viewport: { width: 360, height: 780 }, locale: 'he-IL', hasTouch: true, isMobile: true })
+  const w = await wctx.newPage(); w.on('pageerror', (e) => consoleErrors.push(`wide: ${e.message}`))
+  await w.goto(APP); await w.fill('input[type=email]', 'admin@kurkoos.test'); await w.fill('input[type=password]', 'Passw0rd!x'); await w.click('button[type=submit]'); await w.waitForSelector('.fin__main')
+  const wide = []
+  let nameCut = ''
+  for (const id of ids) {
+    await w.goto(`${APP}/documents/${id}`); await w.waitForSelector('.fin-panel__split'); await w.waitForTimeout(900)
+    const m = await w.evaluate(() => { const s = document.querySelector('.fin-panel__split'); const h = document.querySelector('.fin-panel__head h2'); const btn = h?.querySelector('.fin-suplink') || h
+      return { sw: s.scrollWidth, cw: s.clientWidth, doc: document.scrollingElement.scrollWidth, vw: innerWidth, cut: btn ? btn.scrollWidth > btn.clientWidth + 1 : false } })
+    if (m.sw > m.cw + 1 || m.doc > m.vw + 1) wide.push(`${sql(`select status from fin_documents where id='${id}'`)}: ${m.sw}/${m.cw}`)
+    if (m.cut) nameCut += `${id.slice(0, 8)} `
+  }
+  const wideShot = await shot('144-phone-doc-width', w)
+  await wctx.close()
+  record('WIDE', 'חלון המסמך לא רחב מהטלפון, בכל מצב', 'בכל סטטוס של מסמך, במסך של 360px: שום חלק של החלון לא גולש הצידה, ושם הספק לא נחתך באמצע',
+    `מסמכים: ${ids.length}; גולשים: ${wide.join(', ') || 'אין'}; שם חתוך: ${nameCut || 'אין'}`, ids.length >= 3 && !wide.length && !nameCut, [wideShot])
 }
 
 record('UI', 'אין שגיאות JavaScript בדפדפן', '0 שגיאות', consoleErrors.length ? consoleErrors.slice(0, 5).join(' || ') : '0', consoleErrors.length === 0)

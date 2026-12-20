@@ -219,6 +219,18 @@
       "destination": "/quotes-app"
     },
     {
+      "source": "/admin/budget",
+      "destination": "/budget-app"
+    },
+    {
+      "source": "/admin/budget/:path*",
+      "destination": "/budget-app"
+    },
+    {
+      "source": "/b/:token",
+      "destination": "/budget-app"
+    },
+    {
       "source": "/((?!api/|assets/).*)",
       "destination": "/app-shell"
     }
@@ -369,6 +381,40 @@
       ]
     },
     {
+      "source": "/budget-app(.html)?",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow, noarchive"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        }
+      ]
+    },
+    {
+      "source": "/b/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow, noarchive"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        }
+      ]
+    },
+    {
       "source": "/index.html",
       "headers": [
         {
@@ -465,6 +511,10 @@
     {
       "path": "/api/finance?action=morning",
       "schedule": "57 4 * * *"
+    },
+    {
+      "path": "/api/budget?action=cron",
+      "schedule": "7 5 * * *"
     }
   ]
 }

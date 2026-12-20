@@ -234,7 +234,10 @@ const SITE_LINKS =
   ].map(([href, label]) => `<li><a href="${href}">${esc(label)}</a></li>`).join('') +
   `</ul></nav>`
 
-function renderPage({ path, title, description, ogType = 'website', jsonLd = [], bodyHtml = '' }) {
+/* a local image path as a full URL, for og:image */
+const absImg = (src) => (!src ? '' : /^https?:/.test(src) ? src : SITE + src)
+
+function renderPage({ path, title, description, ogType = 'website', jsonLd = [], bodyHtml = '', image = '' }) {
   const fullTitle = composeTitle(title)
   description = clampDescription(description)
   const url = SITE + path
@@ -246,6 +249,14 @@ function renderPage({ path, title, description, ogType = 'website', jsonLd = [],
   html = html.replace(/(<meta property="og:description" content=")[^"]*(")/, `$1${esc(description)}$2`)
   html = html.replace(/(<meta property="og:url" content=")[^"]*(")/, `$1${esc(url)}$2`)
   html = html.replace(/(<meta property="og:type" content=")[^"]*(")/, `$1${esc(ogType)}$2`)
+  /* תמונת שיתוף של העמוד (כריכת הכתבה), במקום תמונת ברירת המחדל של האתר */
+  if (image) {
+    html = html.replace(/(<meta property="og:image" content=")[^"]*(")/, `$1${esc(image)}$2`)
+    html = html.replace(/(<meta name="twitter:image" content=")[^"]*(")/, `$1${esc(image)}$2`)
+    // the default image's size and alt describe the logo, not this photo
+    html = html.replace(/\s*<meta property="og:image:(width|height)" content="[^"]*" \/>/g, '')
+    html = html.replace(/(<meta property="og:image:alt" content=")[^"]*(")/, `$1${esc(fullTitle)}$2`)
+  }
   html = html.replace(/(<meta name="twitter:title" content=")[^"]*(")/, `$1${esc(fullTitle)}$2`)
   html = html.replace(/(<meta name="twitter:description" content=")[^"]*(")/, `$1${esc(description)}$2`)
   if (jsonLd.length) html = html.replace('</head>', jsonLd.map(ldJson).join('\n') + '\n</head>')
@@ -306,8 +317,11 @@ for (const [dirName, col] of Object.entries(COLUMNS)) {
       `${a.updated && String(a.updated) > String(a.date) ? ` · עודכן לאחרונה: <time datetime="${esc(a.updated)}">${esc(a.updated)}</time>` : ''}` +
       `${a.readingTime ? ` · ${esc(a.readingTime)}` : ''}</em></p>` +
       (a.excerpt ? `<p><strong>${esc(a.excerpt)}</strong></p>` : '') +
+      /* תמונת הכריכה ותמונות הגוף, כמו בעמוד החי (ArticleBody): צילומים אמיתיים מאתרי הקבוצה */
+      (srcOfResponsive(a.cover) ? `<img src="${esc(srcOfResponsive(a.cover))}" alt="${esc(a.coverAlt || a.title)}" width="1200" height="675">` : '') +
       (a.video && a.video.src ? `<video src="${esc(a.video.src)}" poster="${esc(a.video.poster || '')}" controls preload="none" playsinline width="360" height="640" aria-label="${esc(a.video.title || a.title)}"></video>` : '') +
       mdToHtml(a.body) +
+      (Array.isArray(a.images) ? a.images.filter((x) => x && x.url).map((x) => `<figure><img src="${esc(x.url)}" alt="${esc(x.alt || a.title)}" loading="lazy" width="1200" height="675">${x.alt ? `<figcaption>${esc(x.alt)}</figcaption>` : ''}</figure>`).join('') : '') +
       /* "עוד מהמדריך": אותה בחירה כמו בעמוד החי (src/lib/related.js) */
       (() => {
         const rel = relatedArticles(a, articles, 3)
@@ -319,6 +333,7 @@ for (const [dirName, col] of Object.entries(COLUMNS)) {
       title: articleSeoTitle(a, col.label),
       description: articleSeoDescription(a),
       ogType: 'article',
+      image: srcOfResponsive(a.cover) || '',
       jsonLd: [
         articleLd(a, path, srcOfResponsive(a.cover) || undefined),
         breadcrumbLd(articleCrumbs(col, a)),
@@ -398,6 +413,7 @@ for (const [dirName, col] of Object.entries(COLUMNS)) {
       `<p><a href="/contact">השארת פרטים</a> · <a href="/projects">הפרויקטים שלנו</a></p>`
     done.push(renderPage({
       path,
+      image: absImg(d.hero?.image),
       title: d.seoTitle || d.menuTitle.he,
       description: d.seoDescription || d.intro.he,
       jsonLd: [
@@ -432,8 +448,9 @@ for (const [dirName, col] of Object.entries(COLUMNS)) {
 
   const { BUYER_FAQS } = await import(pathToFileURL(join(root, 'src/data/buyerFaqs.js')).href)
   const { PRIVATE_HOUSE_GUIDES } = await import(pathToFileURL(join(root, 'src/data/villasPage.js')).href)
-  const { VILLAS_FAQS } = await import(pathToFileURL(join(root, 'src/data/villasPage.js')).href)
+  const { VILLAS_FAQS, VILLA_PATHS, VILLA_PATH_FAQS } = await import(pathToFileURL(join(root, 'src/data/villasPage.js')).href)
   const villaFaqs = [
+    ...VILLA_PATH_FAQS.map((f) => [f.q, f.a]),
     ...VILLAS_FAQS.map((f) => [f.q, f.a]),
     ...BUYER_FAQS.map((f) => [f.q, f.a]),
   ]
@@ -442,8 +459,10 @@ for (const [dirName, col] of Object.entries(COLUMNS)) {
     ...meta('/villas-sharon'),
     jsonLd: [faqLd(villaFaqs, (f) => f), breadcrumbLd([HOME_CRUMB, { name: 'בניית וילות ובתים פרטיים', path: '/villas-sharon' }])],
     bodyHtml:
-      `<h1>בניית וילות ובתים פרטיים בהוד השרון ובאזור המרכז</h1>` +
+      `<h1>בניית וילות ובתים פרטיים בהוד השרון</h1>` +
       `<p>קורקוס גרופ היא קבוצת נדל"ן מהוד השרון הבונה וילות ובתים פרטיים באזור השרון. הקבוצה מקימה כיום את יורדי הים 3 בשכונת גרינברג, את הנרייטה סאלד 22-24 במערב הוד השרון ואת חנקין 41 במגדיאל. הביצוע נעשה על ידי ראיתה, זרוע הביצוע של הקבוצה, והפיקוח על ידי שכינתא.</p>` +
+      `<h2>לקנות או לבנות וילה בהוד השרון?</h2>` +
+      VILLA_PATHS.map((x) => `<h3>${esc(x.title)}</h3><p>${esc(x.desc)} <a href="${esc(x.to)}">${esc(x.cta)}</a></p>`).join('') +
       `<h2>יורדי הים 3, שכונת גרינברג</h2>` +
       `<p>שתי וילות פרטיות על מגרשים של למעלה מחצי דונם לכל יחידה. כל בית כ-300 מ"ר בנוי בשלושה מפלסים, עם קומת מרתף הכוללת שתי סוויטות פרטיות, חדר גג, וגינה פרטית רחבה עם בריכת שחייה מאושרת 4x9 מטר. אדריכל: רמי שחר. סטטוס: בתכנון.</p>` +
       `<h2>הנרייטה סאלד 22-24, מערב הוד השרון</h2>` +
@@ -537,6 +556,7 @@ for (const [dirName, col] of Object.entries(COLUMNS)) {
       const guidesTitle = pg.copy?.guidesTitle || 'מדריכים שכדאי לקרוא לפני שמחליטים'
       done.push(renderPage({
         path: pg.path,
+        image: absImg(pg.heroImage),
         title: pg.title,
         description: pg.description,
         jsonLd: houseJsonLd(pg),
@@ -544,6 +564,10 @@ for (const [dirName, col] of Object.entries(COLUMNS)) {
           `<h1>${esc(pg.h1)}</h1>` +
           `<p>${esc(pg.lead)}</p>` +
           `<h2>${esc(pg.intro.q)}</h2><p>${esc(pg.intro.a)}</p>` +
+          /* המדריך בעמודי הכסף, כמו בעמוד החי (סקשן guide) */
+          (pg.guide ? `<h2>${esc(pg.guide.title)}</h2><p>${esc(pg.guide.lead)}</p>` +
+            pg.guide.sections.map((g) => `<h3>${esc(g.h)}</h3>` + g.p.map((t) => `<p>${esc(t)}</p>`).join('') +
+              (g.link ? `<p><a href="${esc(g.link.to)}">${esc(g.link.label)}</a></p>` : '')).join('') : '') +
           `<h2>${esc(pg.stepsTitle)}</h2><ol>` +
           steps.map((st) => `<li><strong>${esc(st.t)}</strong> (${esc(st.who)}): ${esc(st.d)}</li>`).join('') + `</ol>` +
           `<h2>${esc(pg.projectsTitle)}</h2><ul>` +

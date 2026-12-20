@@ -10,7 +10,7 @@ import HandReceipts from './HandReceipts.jsx'
 import { normalizePhone, validMobile, prettyPhone as pretty, localPhone } from './phone.js'
 
 export { normalizePhone, validMobile }
-const OUTCOME = { unauthorized: ['attn', 'נדחה: קוד אימות שגוי'], imported: ['ok', 'נקלט'], duplicate: ['muted', 'כבר קיים'], refused_unknown_number: ['attn', 'מספר לא רשום'], hidden_number: ['warn', 'WhatsApp הסתיר את המספר'], unsupported: ['warn', 'אין קובץ מצורף'], failed: ['bad', 'נכשל'] }
+const OUTCOME = { unauthorized: ['attn', 'נדחה: קוד אימות שגוי'], imported: ['ok', 'נקלט'], duplicate: ['muted', 'כבר קיים'], refused_unknown_number: ['attn', 'מספר לא רשום'], hidden_number: ['warn', 'WhatsApp הסתיר את המספר'], unsupported: ['warn', 'אין קובץ מצורף'], failed: ['bad', 'נכשל'], not_financial: ['muted', 'לא מסמך כספי · לא נשמר'] }
 // a number that is not registered leaves no trace in this system; a line an older version logged for one is never shown
 const STRANGER = 'refused_unknown_number'
 const initials = (t) => String(t || '?').trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase()
@@ -81,7 +81,7 @@ export default function Scanners() {
     }
   }, [phones, inbox.data]) // eslint-disable-line react-hooks/exhaustive-deps
   // messages of registered phones that brought no document (not a file, a duplicate, a failed read): worth a look, and clearable
-  const missed = (inbox.data || []).filter((r) => r.outcome !== STRANGER && !r.document_id && r.outcome !== 'imported')
+  const missed = (inbox.data || []).filter((r) => r.outcome !== STRANGER && !r.document_id && r.outcome !== 'imported' && r.outcome !== 'not_financial')
 
   const openAdd = (phone = '') => { setErr(''); setAdd({ phone: phone ? localPhone(phone) : '', label: '', business_id: '', user_id: me?.id || '' }) }
   const save = async (e) => {

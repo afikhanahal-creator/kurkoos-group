@@ -2,7 +2,7 @@
 // Run: node scripts/finance-guardian-tests.mjs
 import assert from 'node:assert/strict'
 process.env.SUPABASE_URL = 'https://db.test'; process.env.SUPABASE_SERVICE_ROLE_KEY = 'service'
-const { findProblems, fillFromHistory, whatToSend, OUTAGE, outageKind } = await import('../server/finance/guardian.js')
+const { findProblems, fillFromHistory, whatToSend, OUTAGE, outageKind, pickRecipients } = await import('../server/finance/guardian.js')
 const { isOutage, explainFailure } = await import('../server/finance/pipeline.js')
 
 let n = 0
@@ -52,4 +52,13 @@ t('G6 the supplier history fills a gap only when it is unanimous, and never over
   assert.equal(fillFromHistory({ ...doc, business_id: 'Q', category: 'ביטוח' }, hist), null)
   assert.equal(fillFromHistory({ ...doc, supplier_id: 's9' }, hist), null)
 })
-console.log(`${n}/6 passed`)
+t('G7 the control alerts go only to the people in guardian_to, else every admin and the report numbers', () => {
+  const members = [{ email: 'Yogev@x.co' }, { email: 'shlomi@x.co' }, { email: 'yaacov@x.co' }]
+  const senders = [{ id: 'S1', phone: '9721' }, { id: 's2', phone: '9722' }, { id: 's3', phone: '9723' }]
+  const all = pickRecipients({ members, senders, reportIds: ['S1', 's2', 's3'] })
+  assert.deepEqual(all, { emails: ['Yogev@x.co', 'shlomi@x.co', 'yaacov@x.co'], phones: ['9721', '9722', '9723'] })
+  assert.deepEqual(pickRecipients({ members, senders, reportIds: ['S1', 's2', 's3'], only: { emails: ['yogev@x.co'], senders: ['s1'] } }), { emails: ['Yogev@x.co'], phones: ['9721'] })
+  // a name in the setting who is no longer an active member gets nothing; an empty list sends nothing that way
+  assert.deepEqual(pickRecipients({ members, senders, reportIds: [], only: { emails: ['gone@x.co'], senders: [] } }), { emails: [], phones: [] })
+})
+console.log(`${n}/7 passed`)

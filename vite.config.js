@@ -12,8 +12,8 @@ export default defineConfig({
   },
   build: {
     rollupOptions: {
-      /* three pages: the public site, and two that load none of its code: the finance system and the price quotes */
-      input: { main: 'index.html', finance: 'finance-app.html', quotes: 'quotes-app.html' },
+      /* four pages: the public site, and three that load none of its code: the finance system, the price quotes and the project budgets */
+      input: { main: 'index.html', finance: 'finance-app.html', quotes: 'quotes-app.html', budget: 'budget-app.html' },
       output: {
         /* קוד-ספליטינג מפורש:
            - ספריות-ליבה משותפות (React/Router, framer-motion, Supabase) יוצאות

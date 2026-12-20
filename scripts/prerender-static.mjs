@@ -564,6 +564,10 @@ for (const [dirName, col] of Object.entries(COLUMNS)) {
           `<h1>${esc(pg.h1)}</h1>` +
           `<p>${esc(pg.lead)}</p>` +
           `<h2>${esc(pg.intro.q)}</h2><p>${esc(pg.intro.a)}</p>` +
+          /* המדריך בעמודי הכסף, כמו בעמוד החי (סקשן guide) */
+          (pg.guide ? `<h2>${esc(pg.guide.title)}</h2><p>${esc(pg.guide.lead)}</p>` +
+            pg.guide.sections.map((g) => `<h3>${esc(g.h)}</h3>` + g.p.map((t) => `<p>${esc(t)}</p>`).join('') +
+              (g.link ? `<p><a href="${esc(g.link.to)}">${esc(g.link.label)}</a></p>` : '')).join('') : '') +
           `<h2>${esc(pg.stepsTitle)}</h2><ol>` +
           steps.map((st) => `<li><strong>${esc(st.t)}</strong> (${esc(st.who)}): ${esc(st.d)}</li>`).join('') + `</ol>` +
           `<h2>${esc(pg.projectsTitle)}</h2><ul>` +

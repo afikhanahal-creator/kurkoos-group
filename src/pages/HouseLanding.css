@@ -859,3 +859,12 @@
   .hl-trust__body { padding: 6rem 1.1rem 1.25rem; }
   .hl-trust__name { font-size: 1.45rem; }
 }
+
+/* ---------- מדריך (סקשן guide) ---------- */
+.hl-guide__inner { max-width: 980px; }
+.hl-guide__lead { color: var(--color-text-muted); font-size: 1.05rem; max-width: 60ch; margin-bottom: 2rem; }
+.hl-guide__list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2.25rem 3rem; }
+.hl-guide__item h3 { font-family: var(--font-heading); color: var(--hl-navy); font-size: 1.25rem; margin: 0 0 0.6rem; }
+.hl-guide__item p { margin: 0 0 0.75rem; line-height: 1.75; }
+.hl-guide__item .hl-textlink { margin-top: 0.25rem; }
+@media (max-width: 760px) { .hl-guide__list { grid-template-columns: 1fr; gap: 1.75rem; } }

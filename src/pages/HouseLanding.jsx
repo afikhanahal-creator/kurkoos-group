@@ -117,6 +117,7 @@ const LOCAL = {
       <span className="hl-jump__label">בעמוד הזה</span>
       <ul>
         <li><a href="#hl-intro-title">{page.intro.q}</a></li>
+        {page.guide && <li><a href="#hl-guide-title">{page.guide.title}</a></li>}
         <li><a href="#hl-steps-title">{C.jumpSteps}</a></li>
         <li><a href="#hl-check-title">{C.jumpCheck}</a></li>
         <li><a href="#hl-faq-title">שאלות נפוצות</a></li>
@@ -151,6 +152,30 @@ const LOCAL = {
       </div>
     </section>
   ),
+  /* ---------- מדריך: שאלות הליבה בתשובה קצרה וקישור לכתבה המלאה ----------
+     רק בעמודים שיש להם page.guide (ראו GUIDE_BAYIT ב-data/houseLanding.js). */
+  guide: ({ ctx: { page } }) => (page.guide ? (
+    <section className="hl-section hl-guide" aria-labelledby="hl-guide-title">
+      <div className="container hl-guide__inner">
+        <h2 className="hl-h2" id="hl-guide-title">{page.guide.title}</h2>
+        <p className="hl-guide__lead">{page.guide.lead}</p>
+        <div className="hl-guide__list">
+          {page.guide.sections.map((g) => (
+            <article key={g.h} className="hl-guide__item">
+              <h3>{g.h}</h3>
+              {g.p.map((t) => <p key={t.slice(0, 24)}>{t}</p>)}
+              {g.link && (
+                <Link to={g.link.to} className="hl-textlink">
+                  {g.link.label}
+                  <Icon name="arrowLeft" size={16} />
+                </Link>
+              )}
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+  ) : null),
   /* ---------- התהליך ---------- */
   steps: ({ ctx: { page, timelineRef, C } }) => (
     <section className="hl-section hl-steps" aria-labelledby="hl-steps-title">

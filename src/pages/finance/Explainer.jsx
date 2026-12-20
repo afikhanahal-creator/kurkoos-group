@@ -10,7 +10,9 @@ import { Icon } from './ui.jsx'
    Automated browsers (the test suite signs in dozens of times) do not get it unless a test asks for it with
    window.__finExplainer = true. */
 export const explainerOn = () => typeof window !== 'undefined' && (!navigator.webdriver || window.__finExplainer === true)
-export const EXPLAINER_SRC = '/finance/explainer.mp4'
+// The film lives in Cloudinary, the same file as it was rendered and served untransformed: at 10.6 MB it was a quarter of
+// every deploy. The poster stays here, so the frame is there before the first byte of the film.
+export const EXPLAINER_SRC = 'https://res.cloudinary.com/hb7875r8/video/upload/v1797776072/kurkoos/site/videos/finance-explainer.mp4'
 export const EXPLAINER_POSTER = '/finance/explainer-poster.jpg'
 const POSTER = EXPLAINER_POSTER
 

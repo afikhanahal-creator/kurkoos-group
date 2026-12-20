@@ -70,7 +70,7 @@ not get it unless a test sets `window.__finExplainer = true` (scenario EXPLAINER
 ## The files
 | File | What |
 |---|---|
-| `public/finance/explainer.mp4`, `explainer-poster.jpg` | the web copy (1920x1080 HD, 30 fps, H.264 CRF 18 + AAC 160k, ~11 MB; it was 720p at 0.18 Mbps until 2026-12-03 and looked smeared) and its first frame |
+| Cloudinary `kurkoos/site/videos/finance-explainer` (`EXPLAINER_SRC` in `Explainer.jsx`; out of the deploy since 2026-12-20, served as uploaded), `public/finance/explainer-poster.jpg` | the web copy (1920x1080 HD, 30 fps, H.264 CRF 18 + AAC 160k, ~11 MB; it was 720p at 0.18 Mbps until 2026-12-03 and looked smeared) and its first frame |
 | `video/studio/finance-explainer/index.html` | the picture (animation studio contract: everything from `seek(t)`) |
 | `video/studio/finance-explainer/timeline.js` | the clock |
 | `video/studio/finance-explainer/mix.cjs`, `bed.py` | the sound |
@@ -78,7 +78,7 @@ not get it unless a test sets `window.__finExplainer = true` (scenario EXPLAINER
 | `video/projects/finance-explainer/script.json` | the narrator's lines, with spellings for words the voice reads wrong |
 
 The screens come from the local test system with made-up suppliers and amounts, never from production; the screen's
-top bar says "המספרים במסכים להדגמה בלבד" and the window repeats it. The deploy size budget is 32 MB for the web copy.
+top bar says "המספרים במסכים להדגמה בלבד" and the window repeats it. The film is not part of the deploy, so it does not count against the deploy size budget.
 
 ## Making it again
 ```
@@ -88,9 +88,11 @@ cd video && node engine/anim_render.cjs studio/finance-explainer/index.html --co
 node engine/anim_render.cjs studio/finance-explainer/index.html --config out/finance-explainer-config.json --stills -o out/finance-explainer.mp4   # look at the stills
 node engine/anim_render.cjs studio/finance-explainer/index.html --config out/finance-explainer-config.json --fps 30 --sub 2 -o out/finance-explainer-picture.mp4
 ffmpeg -i out/finance-explainer-picture.mp4 -i out/finance-explainer-sound.wav -map 0:v -map 1:a -c:v libx264 -preset slow -crf 18 \
-  -tune animation -profile:v high -level 4.1 -pix_fmt yuv420p -r 30 -c:a aac -b:a 160k -movflags +faststart -shortest ../public/finance/explainer.mp4
-ffmpeg -i ../public/finance/explainer.mp4 -frames:v 1 -q:v 3 ../public/finance/explainer-poster.jpg
+  -tune animation -profile:v high -level 4.1 -pix_fmt yuv420p -r 30 -c:a aac -b:a 160k -movflags +faststart -shortest out/finance-explainer-web.mp4
+ffmpeg -i out/finance-explainer-web.mp4 -frames:v 1 -q:v 3 ../public/finance/explainer-poster.jpg
 ```
+Then upload `out/finance-explainer-web.mp4` to Cloudinary (folder `kurkoos/site/videos`) and put its URL in `EXPLAINER_SRC`.
+Do not put the film back in `public/`: it was a quarter of the deploy.
 The Gemini key lives in the cloud environment "Kurkoos Group - Social Media Posts" (a network secret), not in this
 repository and not in the finance environment. It is on the free tier: a handful of lines a day per model.
 Screens that changed: `bash scripts/finance-e2e/services.sh`, `python3 demo-data.py` + psql on the local database only,

@@ -70,5 +70,13 @@ ok(matchInText('חשבונית מס\nעבור: גליל צפון\nסה"כ 1,200'
 ok(matchRecipient('ראיתה חברה לבנין', C2)?.id === 'raita', 'the old ones still work next to a new one')
 const NEWP = { id: 'yaakov', name: 'יעקב קורקוס', commercial_name: 'יעקב קורקוס', name_en: 'Yaakov Kurkoos', active: true }
 ok(matchRecipient('יעקב קורקוס', [...C2, NEWP])?.id === 'yaakov' && matchRecipient('קורקוס', [...C2, NEWP]) === null, 'a new person: the whole name only')
+// a Meta ads receipt names its ad account; the account decides the company (server/finance/assign.js)
+{
+  const { metaAccountId } = await import('../server/finance/assign.js')
+  ok(metaAccountId('Your Meta ads receipt (Account ID: 1895193714805232)') === '1895193714805232', 'Meta receipt subject → its ad account')
+  ok(metaAccountId('Your Meta ads receipt (Account ID: 1895193714805232).html') === '1895193714805232', 'the saved file name too')
+  ok(metaAccountId('מזהה חשבון: 1642065424227645') === '1642065424227645', 'Hebrew receipt → its ad account')
+  ok(metaAccountId('קבלה 37427, טלפון 0543049491') === null && metaAccountId('') === null, 'no account → nothing')
+}
 console.log(`recipient: ${pass} passed, ${fail} failed`)
 process.exit(fail ? 1 : 0)

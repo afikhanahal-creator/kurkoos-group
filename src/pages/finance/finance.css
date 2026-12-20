@@ -2818,9 +2818,10 @@ button.fin-doccard__supplier:hover { color: var(--ocean); }
   .fin-x-trend { min-width: 0; gap: 3px; height: 196px; }
   .fin-x-trend__col { grid-template-rows: 150px auto; }
   .fin-x-plot, .fin-x-axis { height: 150px; }
-  .fin-x-trend__col em { font-size: 0.66rem; letter-spacing: -0.02em; }
-  .fin-x-trend__col em small { font-size: 0.6rem; }
-  .fin-x-val { font-size: 0.6rem; }
+  /* never under 12px: the month under each column, its year and the chosen month's sum are read on a phone */
+  .fin-x-trend__col em { font-size: 0.75rem; letter-spacing: -0.02em; }
+  .fin-x-trend__col em small { font-size: 0.75rem; }
+  .fin-x-val { font-size: 0.75rem; }
   .fin-x-trend[style*="--n: 12"] .fin-x-val, .fin-x-trend[style*="--n:12"] .fin-x-val { display: none; }
   .fin-x-trend__col.is-on .fin-x-val { display: block !important; }
   .fin-x-hint { display: none; }
@@ -3208,7 +3209,7 @@ button.fin-doccard__supplier:hover { color: var(--ocean); }
 .fin-x-val { font-size: 0.84rem; font-weight: 700; padding: 1px 6px; border-radius: 6px; background: color-mix(in srgb, var(--sheet) 92%, transparent); z-index: 3; line-height: 1.35; }
 .fin-x-trend__col.is-dim .fin-x-val { color: var(--ink); }
 .fin-x-avg { z-index: 2; }
-@media (max-width: 760px) { .fin-x-val { font-size: 0.68rem; padding: 0 3px; } }
+@media (max-width: 760px) { .fin-x-val { font-size: 0.75rem; padding: 0 3px; } }
 
 /* ---------- selection bar: the total of what is checked is the first thing the eye meets ---------- */
 .fin .fin-bulk__count { flex-direction: column; align-items: flex-start; gap: 0; padding: 8px 16px; min-width: 11rem; background: var(--ink); color: var(--sheet); border-radius: var(--r-m); }
@@ -5086,7 +5087,7 @@ button.fin-trend2__col:focus-visible { outline: 2px solid var(--ocean); outline-
 .fin-donut__center span { font-size: var(--t-xs, 12px); color: var(--text-2); }
 .fin-lines svg { width: 100%; height: auto; display: block; }
 .fin-lines__grid { stroke: var(--line); stroke-width: 1; }
-.fin-lines__tick { fill: var(--text-2); font-size: 11px; font-family: inherit; }
+.fin-lines__tick { fill: var(--text-2); font-size: 12px; font-family: inherit; }
 .fin-lines__prev { fill: none; stroke: var(--text-2); stroke-width: 1.5; stroke-dasharray: 5 5; opacity: 0.6; }
 .fin-lines__cross { stroke: var(--line-2); stroke-width: 1; stroke-dasharray: 3 3; }
 .fin-lines rect { cursor: crosshair; outline: none; }
@@ -5434,7 +5435,7 @@ button.fin-trend2__col:focus-visible { outline: 2px solid var(--ocean); outline-
 .fin-rep .fin-rep__row { grid-template-columns: auto auto minmax(0, 1fr) auto auto auto; }
 .fin-rep__date { display: grid; place-items: center; align-content: center; width: 58px; min-height: 52px; padding: 4px 2px; border-radius: 10px; background: var(--wash); border: 1px solid var(--line); color: var(--ink); text-align: center; line-height: 1.05; font-variant-numeric: lining-nums tabular-nums; }
 .fin-rep__date b { font-size: 1.35rem; font-weight: 700; }
-.fin-rep__date small { font-size: 11px; color: var(--text-2); white-space: nowrap; }
+.fin-rep__date small { font-size: 12px; color: var(--text-2); white-space: nowrap; }
 .fin-rep__date.is-none small { white-space: normal; color: var(--warn); font-weight: 600; }
 .fin-rep__list > li.is-on .fin-rep__date { background: var(--sheet); border-color: color-mix(in srgb, var(--ocean) 35%, var(--line)); }
 .fin-rep__list > li.fin-rep__month { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; border: 0; background: transparent; padding: 14px 4px 2px; position: sticky; top: 0; z-index: 1; background: var(--sheet); }
@@ -5661,3 +5662,10 @@ button.fin-trend2__col:focus-visible { outline: 2px solid var(--ocean); outline-
   .fin-panel__meta > .fin-nowrap { white-space: nowrap; }
 }
 @media (max-width: 700px) { .fin-panel__head .fin-panel__meta > .fin-nowrap { border-inline-start: 0; padding-inline-start: 0; } }
+
+/* a finger needs a bigger target than a mouse (owner, 2026-12-20: "everything must work and be clear on a phone"): the name
+   that opens a row and every on/off switch answer a 44px touch, without changing how they look */
+@media (pointer: coarse) {
+  .fin-td-main .fin-cell-btn { min-height: 40px; display: inline-flex; align-items: center; }
+  .fin-toggle::before { content: ''; position: absolute; inset: -11px -4px; }
+}

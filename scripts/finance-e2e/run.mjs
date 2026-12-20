@@ -4019,6 +4019,22 @@ await page.getByRole('button', { name: 'מצב בהיר' }).click()
     /^רכב ודלק\|רכב ודלק\|document\|שם הספק: מוסך/.test(g) && /^הדפסות\|הדפסות\|document\|שם הספק: העתקות/.test(p2), [catShot])
 }
 
+// a Meta ads receipt names its ad account, and the account belongs to one company (owner, 2026-12-20): Raita's account goes to
+// Raita even though every earlier receipt of that supplier was another company's
+{
+  const raita = sql(`select id from fin_businesses where name like 'ראיתה%' limit 1`)
+  sql(`insert into fin_settings (key, value) values ('meta_ad_accounts', '{"1895193714805232":"${raita}"}'::jsonb) on conflict (key) do update set value = excluded.value`)
+  const f = 'Meta ads receipt (Account ID: 1895193714805232).pdf'
+  await go(''); await page.waitForTimeout(600)
+  await page.locator('.fin__upload').click(); await page.waitForTimeout(400)
+  await page.locator('.fin-modal [data-testid=upload-input]').setInputFiles([`${FIX}/${f}`]); await page.waitForTimeout(400)
+  await page.locator('.fin-modal [data-testid=upload-go]').click()
+  await waitProcessed([f]); await page.keyboard.press('Escape')
+  const got = sql(`select coalesce(b.name,'-')||'|'||coalesce(d.business_source,'-')||'|'||coalesce(d.suggestions->'business_id'->>'reason','-') from fin_documents d left join fin_businesses b on b.id=d.business_id where d.file_name='${f}'`)
+  record('METAACCT', 'קבלת Meta משויכת לפי חשבון המודעות', 'קבלה של Meta בלי נמען, שמספר חשבון המודעות שלה שייך לראיתה, נכנסת לראיתה לבד, עם הסיבה',
+    got, /^ראיתה[^|]*\|auto\|חשבון המודעות 1895193714805232/.test(got))
+}
+
 // no document window wider than a phone, in any state (owner, 2026-12-18: a document sent to the accountant slid sideways on an
 // iPhone: its form grew past the screen), and the supplier's whole name shows in the header
 {

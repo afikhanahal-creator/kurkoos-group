@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useFinance } from './FinanceApp.jsx'
+import { moments } from './moments.js'
 import * as api from './api.js'
 import { openIds } from './links.js'
 import { money } from './format.js'
@@ -29,6 +30,7 @@ export function SupplierMerge({ items, stats, onClose, onDone }) {
       let n = 0
       for (const d of drops) n += Number(await api.mergeSuppliers(d.id, keep.id)) || 0
       await reload()
+      moments.merge({ title: drops.length === 1 ? 'הספקים מוזגו' : `${drops.length + 1} ספקים מוזגו`, sub: `הכל נמצא עכשיו תחת "${keep.name}"${n ? ` · ${sayDocs(n)} ${n === 1 ? 'עבר' : 'עברו'}` : ''}` })
       onDone?.(`${drops.length === 1 ? `"${drops[0].name}" מוזג` : `${drops.length} ספקים מוזגו`} לתוך "${keep.name}": ${n ? `${sayDocs(n)} ${n === 1 ? 'עבר' : 'עברו'} אליו` : 'לא היו מסמכים להעביר'}`)
       onClose()
     } catch (e) { setErr(/only finance staff/.test(e.message) ? 'רק מנהל או מנהל כספים יכול למזג ספקים' : e.message); setBusy(false) }

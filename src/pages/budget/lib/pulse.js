@@ -23,7 +23,7 @@ export function track(c, p) {
   // the same two numbers as in the chart: land and fees are paid up front and would look like a fast pace
   const ahead = x.pv > 0 ? (x.ac / x.pv - 1) * 100 : null,
     paced = ahead === null ? '' : Math.abs(ahead) < 5 ? 'קצב התשלומים כמו בתוכנית.' : `שולמו ${pct(Math.abs(ahead))} ${ahead > 0 ? 'יותר' : 'פחות'} מהמתוכנן עד היום.`
-  if (x.cpi !== null) say('pace', 'קצב ההוצאות', x.cpi >= 0.95 ? 'ok' : x.cpi >= 0.85 ? 'warn' : 'bad', `כל שקל ששולם הניב עבודה בשווי ₪${agorot(x.cpi)}. ${paced}`.trim(), 'forecast')
+  if (x.cpi !== null) say('pace', 'קצב ההוצאות', x.cpi >= 0.95 ? 'ok' : x.cpi >= 0.85 ? 'warn' : 'bad', `${x.cpi >= 1.02 ? 'העבודה שבוצעה עלתה פחות מהמתוכנן.' : x.cpi > 0.98 ? 'העבודה שבוצעה עלתה כמו שתוכנן.' : 'העבודה שבוצעה עלתה יותר מהמתוכנן.'} ${paced}`.trim(), 'forecast')
   else if (ahead !== null) say('pace', 'קצב ההוצאות', ahead > 30 ? 'bad' : ahead > 15 ? 'warn' : 'ok', paced, 'forecast')
   else say('pace', 'קצב ההוצאות', 'idle', 'צריך תאריכי התחלה וסיום, או שלבי בנייה.', 'progress', 'השלמה')
   if (x.spi !== null) say('work', 'התקדמות הבנייה', x.spi >= 0.95 ? 'ok' : x.spi >= 0.85 ? 'warn' : 'bad', `בוצעו ${pct(c.physical)}, ולפי ${x.mode === 'stages' ? 'לוח הזמנים' : 'פריסת התקציב'} היו אמורים ${pct(x.planPct)}.`, 'progress')
@@ -146,7 +146,7 @@ function findAll(db, p, c, today, value) {
   const say = (level, kind, key, title, why, tab, sure, means, check, n = 0, o = {}) => found.push({ id: `${p.id}:${kind}:${key}`, level, kind, title, why, project: p, href: `/projects/${p.id}?tab=${tab}`, n, sure, means, check, ...o })
   const x = c.evm
   if (x.eacByPace && x.eacByPace > c.forecast * 1.05 && x.eacByPace - c.forecast > c.original * 0.02)
-    say('warn', 'eac', '', `אם הקצב הנוכחי יימשך, העלות הסופית תהיה ${money(x.eacByPace)}`, `כל שקל ששולם הניב עד היום עבודה בשווי ₪${agorot(x.cpi)}. התחזית הרשמית היא ${money(c.forecast)}.`, 'forecast', 'mid', `${money(x.eacByPace - c.forecast)} מעל התחזית שמוצגת כאן.`, 'אם האומדן לעבודות שנותרו עדיין ריאלי.', x.eacByPace - c.forecast)
+    say('warn', 'eac', '', `אם הקצב הנוכחי יימשך, העלות הסופית תהיה ${money(x.eacByPace)}`, `על כל ₪1 ששולם בוצעה עד היום עבודה בשווי ₪${agorot(x.cpi)}. התחזית הרשמית היא ${money(c.forecast)}.`, 'forecast', 'mid', `${money(x.eacByPace - c.forecast)} מעל התחזית שמוצגת כאן.`, 'אם האומדן לעבודות שנותרו עדיין ריאלי.', x.eacByPace - c.forecast)
   /* the three full months behind us against the plan for the same months */
   if (hasDates(p) && !monthJump(c, value, today)) {
     const from = addMonths(`${today.slice(0, 7)}-01`, -3),

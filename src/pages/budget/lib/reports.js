@@ -30,7 +30,7 @@ export function buildReport(kind, db, projects, today) {
       tables: [
         ...all.map(({ p, c }) =>
           t(many ? p.name : 'תמונת מצב', [col('מדד'), col('סכום', 'money'), col('מהתקציב', 'pct', 12)], [
-            [c.base ? `תקציב הבסיס, גרסה ${c.base.version}` : 'תקציב', c.original, null],
+            [c.base ? `התקציב המקורי, גרסה ${c.base.version}` : 'תקציב', c.original, null],
             ...(c.base && Math.abs(c.budget - c.original) > 0.5 ? [['תקציב נוכחי, אחרי שינויים', c.budget, share(c.budget, c.original)]] : []),
             ['שולם', c.paid, share(c.paid, c.original)],
             ['התחייבויות פתוחות', c.pending, share(c.pending, c.original)],

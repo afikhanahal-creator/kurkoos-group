@@ -186,10 +186,10 @@ export default function Suppliers() {
                         </td>
                         <td className="n num">{money(net)}</td>
                         <td className="n num">{money(vat)}</td>
-                        <td className="n num strong end" data-l="סה״כ">
+                        <td className={`n num strong end${gross ? "" : " zero"}`} data-l="סה״כ">
                           {money(gross)}
                         </td>
-                        <td className="n num" data-l="עוד לא שולם">
+                        <td className={`n num${owed ? "" : " zero"}`} data-l="עוד לא שולם">
                           {money(owed)}
                         </td>
                         {planned && <td className="hide" />}
@@ -236,20 +236,20 @@ export default function Suppliers() {
                     </td>
                     <td className="n" data-l="הוצאות">
                       <Link href={`/suppliers/${s.id}`} className="num" aria-label={`${count} הוצאות של ${s.name}, לכל הפעילות`}>
-                        {count} לפירוט
+                        {count ? `${count} לפירוט` : 'לכרטיס'}
                       </Link>
                       {last && <div className="muted small num" title="תשלום אחרון">{showDate(last)}</div>}
                     </td>
-                    <td className="n num end" data-l="לפני מע״מ">
+                    <td className={`n num end${net ? "" : " zero"}`} data-l="לפני מע״מ">
                       {money(net)}
                     </td>
-                    <td className="n num" data-l="מע״מ">
+                    <td className={`n num${vat ? "" : " zero"}`} data-l="מע״מ">
                       {money(vat)}
                     </td>
-                    <td className="n num strong end" data-l="סה״כ">
+                    <td className={`n num strong end${gross ? "" : " zero"}`} data-l="סה״כ">
                       {money(gross)}
                     </td>
-                    <td className="n num" data-l="עוד לא שולם">
+                    <td className={`n num${owed ? "" : " zero"}`} data-l="עוד לא שולם">
                       {money(owed)}
                     </td>
                     {planned && (

@@ -176,7 +176,7 @@ export function OnTrack({ p, c }) {
 
 /* ---------- insights ---------- */
 const WORD = { bad: 'דחוף', warn: 'לבדיקה', info: 'לידיעה', good: 'הזדמנות' }
-export function Insight({ a, showProject }) {
+export function Insight({ a, showProject, grouped }) {
   const { db, today } = useStore(),
     [lock, setLock] = useState(false),
     I = a.level === 'bad' || a.level === 'warn' ? TriangleAlert : Lightbulb,
@@ -188,8 +188,8 @@ export function Insight({ a, showProject }) {
           <I size={17} aria-hidden />
         </span>
         <span className="small">
-          {WORD[a.level]}
-          {showProject && <b>, {a.project.name}</b>}
+          {grouped ? showProject && <b>{a.project.name}</b> : WORD[a.level]}
+          {!grouped && showProject && <b>, {a.project.name}</b>}
         </span>
       </div>
       <h3>{a.title}</h3>

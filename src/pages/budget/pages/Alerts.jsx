@@ -43,7 +43,7 @@ export default function Alerts() {
                 </div>
                 <ul className="insg">
                   {a.map((x) => (
-                    <Insight key={x.id} a={x} showProject={!project && active.length > 1} />
+                    <Insight key={x.id} a={x} grouped showProject={!project && active.length > 1} />
                   ))}
                 </ul>
               </section>

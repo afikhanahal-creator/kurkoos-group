@@ -63,7 +63,7 @@ export function Pace({ c, setup }) {
         <p>
           <span>הבנייה</span>
           <span className="pace__of">
-            {c.physical === null ? '' : plan === null ? 'אין תאריכים לשלבים' : gap < -1 ? `${-gap} נקודות מאחורי לוח הזמנים` : gap > 1 ? `${gap} נקודות לפני לוח הזמנים` : 'לפי לוח הזמנים'}
+            {c.physical === null ? '' : plan === null ? 'אין תאריכים לשלבים' : gap < -1 ? `${-gap}% מאחורי לוח הזמנים` : gap > 1 ? `${gap}% לפני לוח הזמנים` : 'לפי לוח הזמנים'}
           </span>
           {c.physical === null ? setup : <b className="num">{fine(c.physical)}</b>}
         </p>

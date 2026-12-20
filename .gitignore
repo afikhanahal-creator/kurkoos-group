@@ -63,3 +63,6 @@ video/projects/*/vo/
 /scripts/storage/tmp-img
 /scripts/storage/*.done
 /scripts/storage/*.log
+
+# design-taste-frontend ships 112 MB of sample photos and icons: kept locally, never in the repository
+.claude/skills/design-taste-frontend/assets/

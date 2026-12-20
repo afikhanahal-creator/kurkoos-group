@@ -63,6 +63,8 @@ export const checkDoc = shape({
   lines: list(checkLine, 400),
   vatMode,
   vatRate: number(0, 100),
+  /** A column with the price of each row including VAT: the VAT mode to go back to without it, or null when there is no such column. */
+  vatColumn: (v) => (v === undefined ? null : orNull(vatMode)(v)),
   notes: text(4000),
   paymentTerms: text(4000),
   showSignature: oneOf(true, false),
@@ -177,6 +179,10 @@ export const docRef = (number, data) => (data.ref ?? '').trim() || String(number
 export const isNumbered = (ref) => /\d/.test(ref)
 export const isHebrew = (text) => /[\u0590-\u05ff]/.test(text)
 
+/** Prices with VAT in the rows and a total without it would contradict each other, so the column comes with VAT in the total. */
+export const hasVatColumn = (data) => data.vatMode === 'add' && !!data.vatColumn
+export const toggleVatColumn = (data) => (hasVatColumn(data) ? { ...data, vatMode: data.vatColumn, vatColumn: null } : { ...data, vatMode: 'add', vatColumn: data.vatMode })
+
 export function todayIso() {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(new Date())
 }
@@ -194,6 +200,7 @@ export function blankDoc(settings, type) {
     lines: [newLine('item')],
     vatMode: settings.vatMode,
     vatRate: settings.vatRate,
+    vatColumn: null,
     notes: '',
     paymentTerms: settings.paymentTerms,
     showSignature: true,

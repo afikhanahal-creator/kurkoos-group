@@ -1,4 +1,5 @@
 import { ChevronDown } from 'lucide-react'
+import { hasVatColumn, toggleVatColumn } from '../lib/model.js'
 import { computeTotals, finalLabel, formatMoney } from '../lib/money.js'
 import { LineEditor } from './LineEditor.jsx'
 import { Field, GrowingTextarea, NumberInput } from './ui.jsx'
@@ -44,7 +45,7 @@ const AUDIENCE = [
 
 function AudiencePicker({ internal, onChange }) {
   return (
-    <fieldset className="panel p-4 @3xl:px-5 @3xl:py-3.5">
+    <fieldset data-audience className="panel p-4 @3xl:px-5 @3xl:py-3.5">
       <legend className="sr-only">סוג המסמך</legend>
       <div className="@3xl:flex @3xl:items-center @3xl:gap-5">
       <div className="grid shrink-0 grid-cols-2 @3xl:w-80 gap-1 rounded-xl bg-ground p-1">
@@ -118,7 +119,13 @@ export function DocForm({ data, number, onChange }) {
       </section>
 
       <section className="panel space-y-4 p-4 sm:p-5 @3xl:grid @3xl:grid-cols-2 @3xl:items-center @3xl:gap-8 @3xl:space-y-0" aria-label="סיכום כספי">
-        <VatPicker mode={data.vatMode} rate={data.vatRate} onChange={set} />
+        <div>
+          <VatPicker mode={data.vatMode} rate={data.vatRate} onChange={(c) => set(c.vatMode ? { ...c, vatColumn: null } : c)} />
+          <label className="mt-3 flex min-h-11 items-center gap-3 font-semibold">
+            <input type="checkbox" className="size-6 shrink-0 accent-navy" checked={hasVatColumn(data)} onChange={() => onChange(toggleVatColumn)} />
+            עמודה נוספת עם המחיר כולל מע״מ
+          </label>
+        </div>
         <dl className="space-y-1 border-t border-rule pt-4 @3xl:border-0 @3xl:pt-0">
           {data.vatMode === 'add' && (
             <>

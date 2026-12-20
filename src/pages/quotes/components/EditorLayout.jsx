@@ -1,7 +1,7 @@
-import { Copy, Eye, Heading, Image as ImageIcon, MessageSquareText, Pencil, Plus, Redo2, SlidersHorizontal, Trash2, Undo2 } from 'lucide-react'
+import { Copy, Eye, Heading, Image as ImageIcon, MessageSquareText, Pencil, Percent, Plus, Redo2, SlidersHorizontal, Trash2, Undo2 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 
-import { moveBefore, moveLine, newId, newLine } from '../lib/model.js'
+import { hasVatColumn, moveBefore, moveLine, newId, newLine, toggleVatColumn } from '../lib/model.js'
 import { computeTotals, finalLabel, formatMoney } from '../lib/money.js'
 import { useHistory } from '../lib/useHistory.js'
 import { DocForm } from './DocForm.jsx'
@@ -153,7 +153,7 @@ export function EditorLayout({ view, onChange, action, notice, formTop, hasScan 
     </div>
   )
   const page = pages[Math.min(pageAt, pages.length - 1)]
-  const tool = 'flex min-h-11 items-center gap-1.5 rounded-lg border border-rule bg-white px-3 font-semibold text-navy hover:border-navy disabled:opacity-40 disabled:hover:border-rule'
+  const tool = 'flex min-h-11 items-center gap-1.5 rounded-lg border border-rule bg-white px-3 lg:max-xl:px-2 font-semibold text-navy hover:border-navy disabled:opacity-40 disabled:hover:border-rule'
   const keepTyping = (e) => e.preventDefault() // the cell being typed in stays open
 
   return (
@@ -224,7 +224,7 @@ export function EditorLayout({ view, onChange, action, notice, formTop, hasScan 
                   <span className="num text-2xl leading-tight font-bold text-navy">{formatMoney(computeTotals(data).total)}</span>
                 </p>
               </div>
-              <div role="toolbar" aria-label="שורות" className="mt-2 flex flex-wrap items-center gap-2 max-sm:hidden" onMouseDown={keepTyping}>
+              <div role="toolbar" aria-label="שורות" className="mt-2 flex flex-wrap items-center gap-2 max-sm:hidden lg:max-xl:gap-1" onMouseDown={keepTyping}>
                 <button type="button" className={tool} title="מתחת לשורה המסומנת, או בסוף" onClick={() => add('item', activeId)}>
                   <Plus className="size-5" aria-hidden />
                   עבודה
@@ -236,6 +236,10 @@ export function EditorLayout({ view, onChange, action, notice, formTop, hasScan 
                 <button type="button" className={tool} title="מתחת לשורה המסומנת, או בסוף" onClick={() => add('note', activeId)}>
                   <MessageSquareText className="size-5" aria-hidden />
                   הערה
+                </button>
+                <button type="button" className={`${tool} ${hasVatColumn(data) ? 'border-navy bg-navy/10!' : ''}`} aria-pressed={hasVatColumn(data)} title="עמודה נוספת עם המחיר של כל שורה כולל מע״מ" onClick={() => change(toggleVatColumn)}>
+                  <Percent className="size-5" aria-hidden />
+                  <span className="lg:max-[1400px]:sr-only">עמודת מע״מ</span>
                 </button>
                 <span className="ms-auto flex">
                   <IconButton label="ביטול הפעולה האחרונה (Ctrl+Z)" disabled={!canUndo} onClick={undo}>
@@ -250,7 +254,7 @@ export function EditorLayout({ view, onChange, action, notice, formTop, hasScan 
                 </span>
                 <button type="button" className={`${tool} enabled:hover:border-bad enabled:hover:text-bad`} title="מחיקת השורה המסומנת" disabled={activeAt < 0} onClick={remove}>
                   <Trash2 className="size-5" aria-hidden />
-                  <span className="lg:max-xl:sr-only">מחיקת השורה</span>
+                  <span className="lg:max-2xl:sr-only">מחיקת השורה</span>
                 </button>
               </div>
             </div>

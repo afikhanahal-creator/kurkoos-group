@@ -12,6 +12,14 @@ export function lineTotal(line) {
   return multiplyAgorot(line.qty ?? 1, line.price) / 100
 }
 
+/** The same with VAT, rounded like the VAT of the whole document. */
+export function lineWithVat(line, rate) {
+  const total = lineTotal(line)
+  if (total === null) return null
+  const agorot = toAgorot(total)
+  return (agorot + Math.round((agorot * Math.round(rate * 100)) / 10_000)) / 100
+}
+
 export function sumLines(lines) {
   return lines.reduce((sum, l) => sum + toAgorot(lineTotal(l) ?? 0), 0) / 100
 }

@@ -10,6 +10,8 @@ import { RenameDialog } from './DocumentRow.jsx'
 import { EditorLayout } from './EditorLayout.jsx'
 import { SaveBadge } from './SaveBadge.jsx'
 import { SharePanel } from './SharePanel.jsx'
+import { StartChoice } from './StartChoice.jsx'
+import { StepsGuide } from './StepsGuide.jsx'
 import { TopBar } from './TopBar.jsx'
 import { Button, buttonClass, IconButton, Modal, toast } from './ui.jsx'
 import { VersionsPanel } from './VersionsPanel.jsx'
@@ -22,6 +24,10 @@ export function OwnerEditor({ doc, type, blank, branding: startBranding, heading
   const [branding, setBranding] = useState(startBranding)
   const [panel, setPanel] = useState(null)
   const [busy, setBusy] = useState(false)
+  // A new document starts with the choice between external and internal, then a guide of three steps.
+  const [choosing, setChoosing] = useState(doc === null)
+  const [guide, setGuide] = useState(doc === null)
+  const [pulse, setPulse] = useState(false)
   const current = useRef(doc)
   const [scan, setScan] = useState(null) // { pages: [] } when it could not be loaded: the form is shown instead of the photo
   const scanId = record?.scanId
@@ -85,6 +91,19 @@ export function OwnerEditor({ doc, type, blank, branding: startBranding, heading
       if (message) toast(message)
     })
 
+  /** Before anything is written the choice is only shown, not saved: no number is taken for an empty page. */
+  const setInternal = (internal) => {
+    if (current.current) change((d) => ({ ...d, internal }))
+    else replace({ ...data, internal })
+    setPulse(true)
+    setTimeout(() => setPulse(false), 3500)
+  }
+  const switchLink = (
+    <Link className="inline-flex min-h-11 items-center font-semibold text-steel hover:underline" to={type === 'quote' ? '/documents/new?type=work_account' : '/documents/new'}>
+      {type === 'quote' ? 'צריך חשבון עבודה במקום הצעת מחיר?' : 'צריך הצעת מחיר במקום חשבון עבודה?'}
+    </Link>
+  )
+
   const view = { number: record?.number ?? null, data, branding, assets: useAssets(branding) }
   const shareButton = (
     <Button busy={busy && panel === null} onClick={() => withSaved(() => setPanel('share'))}>
@@ -118,7 +137,7 @@ export function OwnerEditor({ doc, type, blank, branding: startBranding, heading
         )}
       >
         <SaveBadge state={state} />
-        <div className="hidden lg:block">{shareButton}</div>
+        {!choosing && <div className="hidden lg:block">{shareButton}</div>}
         {record && (
           <IconButton label="מחיקת המסמך" className="hover:text-bad max-sm:hidden" onClick={() => setPanel('delete')}>
             <Trash2 className="size-5" aria-hidden />
@@ -131,6 +150,17 @@ export function OwnerEditor({ doc, type, blank, branding: startBranding, heading
         )}
       </TopBar>
 
+      {choosing ? (
+        <StartChoice
+          typeLabel={DOC_TYPES[type].label}
+          switchLink={switchLink}
+          onPick={(internal) => {
+            setInternal(internal)
+            setChoosing(false)
+            window.scrollTo(0, 0)
+          }}
+        />
+      ) : (
       <EditorLayout
         view={view}
         onChange={change}
@@ -141,13 +171,8 @@ export function OwnerEditor({ doc, type, blank, branding: startBranding, heading
         onBrand={() => withSaved(() => setPanel('brand'))}
         formTop={
           <>
-            {!record && (
-              <p className="mb-4 text-[0.9375rem]">
-                <Link className="inline-flex min-h-11 items-center font-semibold text-steel hover:underline" to={type === 'quote' ? '/documents/new?type=work_account' : '/documents/new'}>
-                  {type === 'quote' ? 'צריך חשבון עבודה במקום הצעת מחיר?' : 'צריך הצעת מחיר במקום חשבון עבודה?'}
-                </Link>
-              </p>
-            )}
+            {pulse && <span className="q-picked hidden" />}
+            {!record && <p className="mb-4 text-[0.9375rem]">{switchLink}</p>}
             {!data.internal && (
               <Button variant="secondary" className="mb-4 w-full" onClick={() => withSaved(() => setPanel('brand'))}>
                 <PenLine className="size-5" aria-hidden />
@@ -158,6 +183,9 @@ export function OwnerEditor({ doc, type, blank, branding: startBranding, heading
         }
         notice={
           <>
+            {guide && (
+              <StepsGuide data={data} sent={record?.status === 'sent'} onFlip={() => setInternal(!data.internal)} onClose={() => setGuide(false)} action={shareButton} />
+            )}
             {state === 'conflict' && (
               <div role="alert" className="mb-4 rounded-xl border border-check-rule bg-check-bg p-4">
                 <p className="mb-3 font-semibold text-check">המסמך עודכן בינתיים ממכשיר אחר, ולכן השינויים האחרונים כאן לא נשמרו.</p>
@@ -179,6 +207,7 @@ export function OwnerEditor({ doc, type, blank, branding: startBranding, heading
           </>
         }
       />
+      )}
 
       {panel === 'menu' && record && (
         <Modal title="פעולות נוספות" onClose={() => setPanel(null)}>

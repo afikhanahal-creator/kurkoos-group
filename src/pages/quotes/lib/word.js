@@ -18,9 +18,9 @@ import {
   VerticalAlign,
   WidthType,
 } from 'docx'
-import { asShown, docRef, FONTS, isHebrew, isNumbered } from './model.js'
+import { asShown, docRef, FONTS, hasVatColumn, isHebrew, isNumbered } from './model.js'
 import { footerText, NOTES } from './documentHtml.js'
-import { computeTotals, finalLabel, formatDate, formatMoney, formatNumber, lineTotal } from './money.js'
+import { computeTotals, finalLabel, formatDate, formatMoney, formatNumber, lineTotal, lineWithVat } from './money.js'
 
 const PAGE = { width: 11906, height: 16838 } // A4 in twentieths of a point
 const SIDE = 800
@@ -129,13 +129,15 @@ export async function renderWord(view) {
     value.trim() ? [p([...he(`${label}: `, { color: soft }), ...(isLtr ? [en(value, { bold: true })] : he(value, { bold: true }))], { spacing: { after: 40 } })] : []
 
   // Work table
-  const W = [CONTENT - 900 - 1650 - 1750, 900, 1650, 1750]
-  const head = (text, width, alignment) =>
-    cell([p(he(text, { bold: true, size: 18, color: 'FFFFFF' }), { alignment })], width, {
+  const withVat = hasVatColumn(data)
+  const numbers = withVat ? [800, 1450, 1550, 1650] : [900, 1650, 1750]
+  const W = [CONTENT - numbers.reduce((x, y) => x + y, 0), ...numbers]
+  const head = (text, width, alignment, more = []) =>
+    cell([p([...he(text, { bold: true, size: 18, color: 'FFFFFF' }), ...more], { alignment })], width, {
       fill: primary,
       borders: { top: NONE, left: NONE, right: NONE, bottom: strong },
     })
-  const wide = (children, o) => new TableRow({ cantSplit: true, children: [cell([children], CONTENT, { span: 4, ...o })] })
+  const wide = (children, o) => new TableRow({ cantSplit: true, children: [cell([children], CONTENT, { span: W.length, ...o })] })
   const noteFill = tint(accent, 0.07)
   const rows = data.lines
     .filter((l) => l.text.trim() || l.price !== null)
@@ -159,6 +161,7 @@ export async function renderWord(view) {
           cell([p(line.qty === null ? [] : [en(formatNumber(line.qty, 3))], { alignment: AlignmentType.CENTER })], W[1]),
           cell([num(line.price === null ? '' : formatMoney(line.price))], W[2]),
           cell([num(total === null ? '' : formatMoney(total), true)], W[3]),
+          ...(withVat ? [cell([num(total === null ? '' : formatMoney(lineWithVat(line, data.vatRate)), true)], W[4])] : []),
         ],
       })
     })
@@ -283,7 +286,8 @@ export async function renderWord(view) {
                 head('תיאור העבודה', W[0], AlignmentType.START),
                 head('כמות', W[1], AlignmentType.CENTER),
                 head('מחיר ליחידה', W[2], AlignmentType.END),
-                head('סה"כ', W[3], AlignmentType.END),
+                head(withVat ? 'לפני מע"מ' : 'סה"כ', W[3], AlignmentType.END),
+                ...(withVat ? [head('כולל מע"מ ', W[4], AlignmentType.END, [en(`${formatNumber(data.vatRate)}%`, { bold: true, size: 18, color: 'FFFFFF' })])] : []),
               ],
             }),
             ...rows,

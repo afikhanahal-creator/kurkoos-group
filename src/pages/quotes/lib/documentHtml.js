@@ -1,5 +1,5 @@
-import { asShown, docRef, FONTS, isHebrew, isNumbered } from './model.js'
-import { computeTotals, finalLabel, formatDate, formatMoney, formatNumber, lineTotal } from './money.js'
+import { asShown, docRef, FONTS, hasVatColumn, isHebrew, isNumbered } from './model.js'
+import { computeTotals, finalLabel, formatDate, formatMoney, formatNumber, lineTotal, lineWithVat } from './money.js'
 
 /**
  * The one template for the document. The live preview, the customer's link and the PDF all use it,
@@ -97,24 +97,27 @@ const spot = (edit, field, value = 'x', hint = '') => (edit ? ` data-f="${field}
 const hintClass = (edit, value) => (edit && !String(value ?? '').trim() ? ' ph' : '')
 
 function rowsHtml(data, edit) {
+  const withVat = hasVatColumn(data)
+  const all = `colspan="${withVat ? 5 : 4}"`
   const rows = data.lines.filter((l) => edit || l.text.trim() || l.price !== null)
-  if (!rows.length) return `<tr class="empty"><td colspan="4">כאן יופיע פירוט העבודות</td></tr>`
+  if (!rows.length) return `<tr class="empty"><td ${all}>כאן יופיע פירוט העבודות</td></tr>`
   return rows
     .map((line, i) => {
       const id = `data-line="${esc(line.id)}"`
-      if (line.kind === 'heading') return `<tr class="group" ${id}><td colspan="4" class="${hintClass(edit, line.text)}"${spot(edit, 'text', line.text, 'כותרת, למשל: קומה א')}>${multiline(line.text)}</td></tr>`
+      if (line.kind === 'heading') return `<tr class="group" ${id}><td ${all} class="${hintClass(edit, line.text)}"${spot(edit, 'text', line.text, 'כותרת, למשל: קומה א')}>${multiline(line.text)}</td></tr>`
       if (line.kind === 'note') {
         // notes that follow each other are one block with a title of its own
         const first = rows[i - 1]?.kind !== 'note', last = rows[i + 1]?.kind !== 'note'
-        if (first && last) return `<tr class="note first last" ${id}><td colspan="4" class="${hintClass(edit, line.text)}"${spot(edit, 'text', line.text, 'הערה, ללא מחיר')}>${multiline(line.text)}</td></tr>`
-        return `${first ? `<tr class="note title first"><td colspan="4">${NOTES}</td></tr>` : ''}<tr class="note${last ? ' last' : ''}" ${id}><td colspan="4"><div class="point"><span>•</span><span class="${hintClass(edit, line.text)}"${spot(edit, 'text', line.text, 'הערה, ללא מחיר')}>${multiline(line.text)}</span></div></td></tr>`
+        if (first && last) return `<tr class="note first last" ${id}><td ${all} class="${hintClass(edit, line.text)}"${spot(edit, 'text', line.text, 'הערה, ללא מחיר')}>${multiline(line.text)}</td></tr>`
+        return `${first ? `<tr class="note title first"><td ${all}>${NOTES}</td></tr>` : ''}<tr class="note${last ? ' last' : ''}" ${id}><td ${all}><div class="point"><span>•</span><span class="${hintClass(edit, line.text)}"${spot(edit, 'text', line.text, 'הערה, ללא מחיר')}>${multiline(line.text)}</span></div></td></tr>`
       }
       const total = lineTotal(line)
       return `<tr ${id}>
         <td class="${hintClass(edit, line.text)}"${spot(edit, 'text', line.text, 'תיאור העבודה')}>${multiline(line.text)}</td>
         <td class="q"${spot(edit, 'qty')}>${line.qty === null ? '' : ltr(formatNumber(line.qty, 3))}</td>
         <td class="n${hintClass(edit, line.price)}"${spot(edit, 'price', line.price, '₪')}>${line.price === null ? '' : ltr(formatMoney(line.price))}</td>
-        <td class="n total">${total === null ? '' : ltr(formatMoney(total))}</td>
+        <td class="n total">${total === null ? '' : ltr(formatMoney(total))}</td>${withVat ? `
+        <td class="n total">${total === null ? '' : ltr(formatMoney(lineWithVat(line, data.vatRate)))}</td>` : ''}
       </tr>`
     })
     .join('')
@@ -125,6 +128,7 @@ export function bodyHtml(view, edit = null) {
   const { number, data, branding, assets } = asShown(view)
   const totals = computeTotals(data)
   const ref = docRef(number, data)
+  const withVat = hasVatColumn(data)
   const own = edit?.owner // a customer who may edit does not change the number
   const parties = edit && !data.internal
   const field = (key, label, hint, isLtr = false, wide = false) => {
@@ -152,8 +156,8 @@ export function bodyHtml(view, edit = null) {
       ${field('subject', 'הנדון', 'נושא העבודה', false, true)}
     </div>
     <table>
-      <colgroup><col><col style="width:64px"><col style="width:112px"><col style="width:120px"></colgroup>
-      <thead><tr><th>תיאור העבודה</th><th class="q">כמות</th><th class="n">מחיר ליחידה</th><th class="n">סה"כ</th></tr></thead>
+      <colgroup><col>${(withVat ? [54, 100, 108, 112] : [64, 112, 120]).map((w) => `<col style="width:${w}px">`).join('')}</colgroup>
+      <thead><tr><th>תיאור העבודה</th><th class="q">כמות</th><th class="n">מחיר ליחידה</th><th class="n">${withVat ? `לפני מע"מ</th><th class="n">כולל מע"מ ${ltr(`${formatNumber(data.vatRate)}%`)}` : 'סה"כ'}</th></tr></thead>
       <tbody>${rowsHtml(data, edit)}</tbody>
     </table>
     <div class="sums">

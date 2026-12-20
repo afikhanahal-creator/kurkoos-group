@@ -21,7 +21,7 @@ export default function ProjectCard({ project }) {
       <div className="project-card__media">
         <SmartImage
           src={project.cover}
-          alt=""
+          alt={`צילום מהפרויקט ${L(project.name)}`}
           label={L(project.name)}
           className="project-card__img"
         />

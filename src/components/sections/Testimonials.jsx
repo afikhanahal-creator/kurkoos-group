@@ -178,7 +178,7 @@ export default function Testimonials() {
                         onClick={(e) => { e.stopPropagation(); setShot(idx) }}
                         aria-label={`${t('testimonials.photosCtaBack')} ${idx + 1}`}
                       >
-                        <img src={optimizeSrc(url, 640)} alt="" loading="lazy" decoding="async" />
+                        <img src={optimizeSrc(url, 640)} alt={`${L(item.name)}, צילום ${idx + 1}`} loading="lazy" decoding="async" />
                       </button>
                     ))}
                   </div>
@@ -210,7 +210,7 @@ export default function Testimonials() {
                       onClick={() => setShot(idx)}
                       aria-label={`${t('testimonials.photosLabel')} ${idx + 1}`}
                     >
-                      <img src={optimizeSrc(url, 160)} alt="" loading="lazy" decoding="async" />
+                      <img src={optimizeSrc(url, 160)} alt={`${L(item.name)}, צילום ${idx + 1}`} loading="lazy" decoding="async" />
                       {idx === 3 && shots.length > 4 && (
                         <span className="tc-shots__more">+{shots.length - 4}</span>
                       )}

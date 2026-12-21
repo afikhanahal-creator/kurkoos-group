@@ -269,17 +269,20 @@ export function projectSheets(db, projects, today) {
 
   const rows = all.flatMap(({ p, s }) => s.rows.map((r) => ({ p, r })))
   const tones = new Map(Object.values(TONE).map(([fill, color, word]) => [word, [fill, color]]))
+  /* an expense that waits for approval is not money used yet, but its VAT and total are in the last two columns:
+     its own column appears only when there is one, so that a row still adds up */
+  const held = rows.some(({ r }) => r.waiting > 0.005)
   const actual = sheet(
     'תקציב מול ביצוע', 'תקציב מול ביצוע', `${money}, חוץ משתי העמודות האחרונות  |  ${when}`, GREEN,
-    [group, name, cash('תקציב', 17, TEAL, { bold: true }), cash('שולם', 16, GREEN), cash('מחויב, עוד לא שולם', 17, GREEN), cash('נשאר', 17, GREEN), { h: 'ניצול', w: 10, f: PCT, head: GREEN }, { h: 'מצב', w: 17, head: '#7A5200', tag: (v) => tones.get(v) }, cash('מע״מ בהוצאות', 15, GREY), cash('הוצאות כולל מע״מ', 18, GREY)],
+    [group, name, cash('תקציב', 17, TEAL, { bold: true }), cash('שולם', 16, GREEN), cash('מחויב, עוד לא שולם', 17, GREEN), ...(held ? [cash('ממתין לאישור', 16, '#8A4A00')] : []), cash('נשאר', 17, GREEN), { h: 'ניצול', w: 10, f: PCT, head: GREEN }, { h: 'מצב', w: 17, head: '#7A5200', tag: (v) => tones.get(v) }, cash('מע״מ בהוצאות', 15, GREY), cash('הוצאות כולל מע״מ', 18, GREY)],
     rows.map(({ p, r }, i) => ({
       p,
       r: (x) => {
         const c = (n) => `${colName(n + x)}${i + 4}`
-        return [r.group, r.name, r.planned, r.paid, r.pending, { f: `${c(2)}-${c(3)}-${c(4)}`, v: r.left }, { f: `IF(${c(2)}>0,(${c(3)}+${c(4)})/${c(2)},0)`, v: r.planned > 0 ? r.used / r.planned : 0 }, TONE[stateOf(r)][2], r.vat, r.gross]
+        return [r.group, r.name, r.planned, r.paid, r.pending, ...(held ? [r.waiting] : []), { f: `${c(2)}-${c(3)}-${c(4)}`, v: r.left }, { f: `IF(${c(2)}>0,(${c(3)}+${c(4)})/${c(2)},0)`, v: r.planned > 0 ? r.used / r.planned : 0 }, TONE[stateOf(r)][2], r.vat, r.gross]
       },
     })),
-    [2, 3, 4, 5, 8, 9], 'עוד אין תקציב ואין הוצאות',
+    held ? [2, 3, 4, 5, 6, 9, 10] : [2, 3, 4, 5, 8, 9], 'עוד אין תקציב ואין הוצאות',
   )
 
   const order = new Map(rows.map(({ p, r }, i) => [`${p.id} ${r.id}`, i]))

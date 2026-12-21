@@ -267,6 +267,16 @@ export default function Documents({ preset = 'all' }) {
       api.logAction('downloaded_originals', { count: files.length, ids: picked.slice(0, 200).map((d) => d.id) })
     } catch (e) { setNote(e.message) } finally { setBusy('') }
   }
+  // every marked document in one bound PDF: a contents page, then each document from a page of its own (bundlePdf.js)
+  const downloadBundle = async () => {
+    setBusy('bundle')
+    try {
+      const r = await api.callServer('bundle-pdf', { ids: picked.map((d) => d.id), period: sayRange(f.from, f.to) || null })
+      const bin = atob(r.pdf); const bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i)
+      saveBlob(new Blob([bytes], { type: 'application/pdf' }), r.name)
+      setNote(`קובץ PDF אחד עם ${r.included === 1 ? 'מסמך אחד' : `${r.included} מסמכים`} (${r.pages} עמודים) הורד.${r.separate ? ` ${r.separate === 1 ? 'מסמך אחד לא' : `${r.separate} מסמכים לא`} נכנסו לקובץ (Word או PDF מוצפן); הם מופיעים בו כעמוד עם הפרטים.` : ''}`)
+    } catch (e) { setNote(e.message) } finally { setBusy('') }
+  }
   const sheet = (format) => {
     try { exportSheet(picked, format, { businesses, projects }, cloud, P.title || 'מסמכים'); setNote(`${format === 'csv' ? 'קובץ CSV' : 'קובץ Excel'} עם ${picked.length === 1 ? 'מסמך אחד' : `${picked.length} מסמכים`} הורד.`) } catch (e) { setNote(e.message) }
   }
@@ -417,6 +427,7 @@ export default function Documents({ preset = 'all' }) {
             {can('operate') && <button type="button" className="fin-btn" disabled={!!busy} onClick={() => toDrive(picked)}><Icon name="cloud" size={17} /> {busy === 'drive' ? 'שומר…' : <><span className="fin-bulk__long">שמירה ב</span>דרייב</>}</button>}
             {can('upload') && <button type="button" className="fin-btn" disabled={!!busy} onClick={() => setSharing({ docs: picked, mode: 'whatsapp' })}><Icon name="share" size={17} /> שיתוף</button>}
             <MoreMenu label="פעולות נוספות" items={[
+              { label: busy === 'bundle' ? 'מאגד…' : 'קובץ PDF אחד מכל המסומנים', icon: 'file', onClick: downloadBundle },
               { label: busy === 'zip' ? 'מכין…' : 'הורדת הקבצים (ZIP)', icon: 'download', onClick: downloadOriginals },
               { label: 'קובץ CSV', icon: 'download', onClick: () => sheet('csv') },
               can('upload') && { label: 'שליחה במייל', icon: 'mail', onClick: () => setSharing({ docs: picked, mode: 'email' }) },
@@ -621,7 +632,7 @@ export default function Documents({ preset = 'all' }) {
         />
       )}
       {sharing && <ShareDialog docs={sharing.docs} initial={sharing.mode} onClose={() => setSharing(null)} />}
-      {sending && <SendToAccountant docs={sending} period={sayRange(f.from, f.to)} onClose={() => setSending(null)} onSent={(r) => { setSending(null); setSel(new Set()); setNote(`נשלח ל-${r.to.join(', ')}: ${r.sent === 1 ? 'מסמך אחד' : `${r.sent} מסמכים`}, ${r.attached} קבצים מצורפים${r.linked ? `, ${r.linked} בקישור` : ''}.`) }} />}
+      {sending && <SendToAccountant docs={sending} period={sayRange(f.from, f.to)} onClose={() => setSending(null)} onSent={(r) => { setSending(null); setSel(new Set()); setNote(`נשלח ל-${r.to.join(', ')}: ${r.sent === 1 ? 'מסמך אחד' : `${r.sent} מסמכים`}${r.bundled ? ` בקובץ PDF אחד (${r.bundled.pages} עמודים)` : `, ${r.attached} קבצים מצורפים`}${r.linked ? `, ${r.linked} בקישור` : ''}.`) }} />}
     </div>
   )
 }

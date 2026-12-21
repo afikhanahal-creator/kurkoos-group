@@ -24,7 +24,7 @@ import { CLOUD, syncCloud, connectCloud, saveDocsToCloud, testCloud } from './fi
 import { listLinks, fetchLinked, mailSource, mailFile } from './finance/linked.js'
 import whatsappWebhook, { configured as waConfigured, officeNumber, sendDocument, health as waHealth, setup as waSetup, setReplies as waSetReplies, notifyApproved as waNotifyApproved, catchUp as waCatchUp, catchUpTick as waCatchUpTick, linkHidden as waLinkHidden } from './finance/whatsapp.js'
 import { EVENTS, checkUrl, emailOk, flushOutbound, testOutbound } from './finance/outbound.js'
-import { sendToAccountant } from './finance/mailout.js'
+import { sendToAccountant, bundleForIds } from './finance/mailout.js'
 
 const ROLES = {
   'auth-url': ['admin', 'finance_manager', 'employee'],
@@ -86,6 +86,7 @@ const ROLES = {
   'member-end-sessions': ['admin'],
   'member-mfa-reset': ['admin'],
   'send-to-accountant': ['admin', 'finance_manager'],
+  'bundle-pdf': ['admin', 'finance_manager', 'accountant'],
   tick: ['admin', 'finance_manager', 'employee'],
   'retry-doc': ['admin', 'finance_manager', 'employee'],
   'duplicate-decide': ['admin', 'finance_manager'],
@@ -677,8 +678,12 @@ export default async function handler(req, res) {
         return
       }
       case 'send-to-accountant': {
-        const r = await sendToAccountant({ ids: body.ids, to: body.to, note: String(body.note || '').slice(0, 2000), subject: String(body.subject || '').slice(0, 200) || null, ccMe: !!body.cc_me, period: String(body.period || '').slice(0, 60) || null, mark: !!body.mark, user })
+        const r = await sendToAccountant({ ids: body.ids, to: body.to, note: String(body.note || '').slice(0, 2000), subject: String(body.subject || '').slice(0, 200) || null, ccMe: !!body.cc_me, period: String(body.period || '').slice(0, 60) || null, mark: !!body.mark, bundle: body.bundle !== false, user })
         res.status(200).json(r)
+        return
+      }
+      case 'bundle-pdf': {
+        res.status(200).json(await bundleForIds({ ids: body.ids, user, period: String(body.period || '').slice(0, 60) || null }))
         return
       }
       case 'tick': {

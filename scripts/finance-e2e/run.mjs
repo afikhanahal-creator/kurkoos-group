@@ -1213,9 +1213,31 @@ await page.locator('.fin-datechip__x').click(); await page.waitForTimeout(300)
 const cleared = await page.locator('.fin-table tbody tr').count()
 // a person without approval rights cannot send
 const empSend = await api(empToken, { action: 'send-to-accountant', ids: [sql("select id from fin_documents limit 1")], to: 'x@y.test' })
-record('SEND', 'סינון לפי טווח תאריכים ושליחה לרו״ח', 'לוח שנה של שני חודשים: לחיצה ראשונה מתחילה, השנייה מסיימת, הטווח מוצג מראש בריחוף; "החל" מסנן את הרשימה; "שליחה לרו״ח" שולחת מייל אחד עם כל הקבצים המקוריים וקובץ CSV; ניקוי מחזיר הכול; עובד לא יכול לשלוח',
+// the bound PDF (owner, 2026-12-21): every marked document in one file, a contents page and each document from a page of its own
+const bundleIds = sql(`select string_agg(id::text, ',') from (select id from fin_documents where status not in ('archived','rejected','duplicate') and file_path is not null order by created_at limit 4) x`).split(',')
+const bundled = await api(adminToken, { action: 'bundle-pdf', ids: bundleIds })
+const bundleBytes = bundled.status === 200 ? Buffer.from(bundled.data.pdf, 'base64') : Buffer.alloc(0)
+const { PDFDocument: PD } = createRequire(import.meta.url)('pdf-lib')
+const bundlePages = bundleBytes.length ? (await PD.load(bundleBytes)).getPageCount() : 0
+const bundleDl = await (async () => {
+  await go('/documents'); await page.waitForTimeout(900)
+  const boxes = page.locator('.fin-table tbody tr input[type=checkbox]')
+  for (let i = 0; i < 3; i++) await boxes.nth(i).check()
+  await page.locator('.fin-bulk').getByRole('button', { name: 'פעולות נוספות' }).click()
+  const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 30000 }).catch(() => null), page.getByRole('menuitem', { name: /קובץ PDF אחד/ }).click()])
+  const name = dl ? dl.suggestedFilename() : ''
+  await page.keyboard.press('Escape')
+  return name
+})()
+const loose = await api(adminToken, { action: 'send-to-accountant', ids: bundleIds, to: 'cpa@accountants.test', bundle: false, period: 'בלי איגוד' })
+const lgL = await fetch(`${FAKES}/__log`).then((r) => r.json())
+const mailLoose = [...lgL.emails].reverse().find((e) => /בלי איגוד/.test(e.subject || ''))
+record('BUNDLE', 'כל המסמכים המסומנים בקובץ PDF אחד', 'השליחה לרו״ח מצרפת קובץ PDF אחד (תוכן עניינים, וכל מסמך בעמוד משלו) עם Excel ו-CSV; אותו קובץ יורד מהסרגל של המסומנים; בלי איגוד, כל מקור מצורף בנפרד',
+  `שליחה: ${mailS ? mailS.attachments.map((a) => a.filename.replace(/^.*\./, '')).join(',') : '-'}; הורדה מהשרת: ${bundled.status}, ${bundled.data?.included} מסמכים, ${bundlePages} עמודים; מהסרגל: "${bundleDl}"; בלי איגוד: ${mailLoose ? mailLoose.attachments.length : '-'} קבצים`,
+  !!mailS && mailS.attachments.filter((a) => /\.pdf$/.test(a.filename) && /מסמכים-לרוח/.test(a.filename)).length === 1 && bundled.status === 200 && bundled.data.included >= 1 && bundlePages >= bundleIds.length + 1 && /\.pdf$/.test(bundleDl) && !!mailLoose && mailLoose.attachments.length === bundleIds.length + 2)
+record('SEND', 'סינון לפי טווח תאריכים ושליחה לרו״ח', 'לוח שנה של שני חודשים: לחיצה ראשונה מתחילה, השנייה מסיימת, הטווח מוצג מראש בריחוף; "החל" מסנן את הרשימה; "שליחה לרו״ח" שולחת מייל אחד עם קובץ PDF מאוגד, Excel ו-CSV; ניקוי מחזיר הכול; עובד לא יכול לשלוח',
   `חודשים: ${months}; אחרי לחיצה ראשונה: "${midTitle}"; תצוגה מקדימה: ${preview} ימים; צ׳יפ: "${chip}"; שורות: ${inRange}/${totalRows} (צפוי ${expectRange}), בסרגל: "${barCount}"; נמען מוצע: "${prefilled}"; מייל: ${mailS ? `"${mailS.subject}" אל ${mailS.to}, ${mailS.attachments.length} קבצים (${mailS.attachments.filter((a) => /\.csv$/.test(a.filename)).length} CSV, ${mailS.attachments.filter((a) => /\.xlsx$/.test(a.filename)).length} Excel)` : 'לא נשלח'}; הודעה: "${sentNote}"; יומן: ${auditSend}; אחרי ניקוי: ${cleared}; עובד: ${empSend.status}`,
-  months.split(' | ').length === 2 && /\?/.test(midTitle) && preview === 2 && new RegExp(`${dayHe(RANGE[0])}.*${dayHe(RANGE[1])}`).test(chip) && inRange === Number(expectRange) && inRange > 0 && inRange < totalRows && !!mailS && mailS.to.includes('cpa@accountants.test') && mailS.attachments.length === withFiles + 2 && mailS.attachments[0].filename.endsWith('.xlsx') && mailS.attachments[1].filename.endsWith('.csv') && auditSend === '1' && cleared === totalRows && empSend.status === 403 && /נשלח/.test(sentNote),
+  months.split(' | ').length === 2 && /\?/.test(midTitle) && preview === 2 && new RegExp(`${dayHe(RANGE[0])}.*${dayHe(RANGE[1])}`).test(chip) && inRange === Number(expectRange) && inRange > 0 && inRange < totalRows && !!mailS && mailS.to.includes('cpa@accountants.test') && mailS.attachments.length >= 3 && mailS.attachments.length <= withFiles + 3 && mailS.attachments.some((a) => /מסמכים-לרוח.*\.pdf$/.test(a.filename)) && mailS.attachments[0].filename.endsWith('.xlsx') && mailS.attachments[1].filename.endsWith('.csv') && auditSend === '1' && cleared === totalRows && empSend.status === 403 && /נשלח/.test(sentNote),
   [calShot, rangeShot, sendShot])
 
 // ORDER: "כל המסמכים" opens on what arrived last, like the control center (a paper dated last month that came in today

@@ -33,8 +33,9 @@ export const TONE = {
   idle: ['#EEF2F5', INK, 'טרם התחיל'],
 }
 const PAID = { שולם: ['#D6F0E1', '#14603C'], לתשלום: ['#FFF1C2', '#7A5200'], 'ממתין לאישור': ['#FFECD2', '#8A4A00'] }
-/* colours by order and not by name, so two groups of one file never look the same */
-const ORDER = ['sky', 'amber', 'teal', 'purple', 'lime', 'pink', 'indigo', 'orange', 'green', 'rose', 'yellow', 'blue']
+/* colours by order and not by name, so two groups of one file never look the same. No pink and no rose: they read
+   as red, and red says only that something went over */
+const ORDER = ['sky', 'amber', 'teal', 'purple', 'lime', 'indigo', 'orange', 'green', 'yellow', 'blue']
 export const coloursOf = (names) => new Map([...new Set(names)].map((n, i) => [n, TAG[ORDER[i % ORDER.length]]]))
 
 /* a value as a cell: number, text, date of a date column, { f: formula, v: its value }, or { href, v } */
@@ -219,7 +220,11 @@ function planSheet(all, sup, colour, today) {
         })
       }
       groups.push(head)
-      out[head - 1] = totals(group, head, refs, valsOf(rows, p), { fill, color })
+      const sums = valsOf(rows, p),
+        line = totals(group, head, refs, sums, { fill, color })
+      /* the bar of a group says how it stands, like the bar of a category: red only when it went over */
+      line.cells[7].color = sums.used > sums.planned + 0.005 ? RED : sums.planned > 0 && sums.used / sums.planned >= 0.85 ? '#D9A516' : '#2F9E6B'
+      out[head - 1] = line
     }
     if (many) {
       projects.push(at)
@@ -269,17 +274,20 @@ export function projectSheets(db, projects, today) {
 
   const rows = all.flatMap(({ p, s }) => s.rows.map((r) => ({ p, r })))
   const tones = new Map(Object.values(TONE).map(([fill, color, word]) => [word, [fill, color]]))
+  /* an expense that waits for approval is not money used yet, but its VAT and total are in the last two columns:
+     its own column appears only when there is one, so that a row still adds up */
+  const held = rows.some(({ r }) => r.waiting > 0.005)
   const actual = sheet(
     'תקציב מול ביצוע', 'תקציב מול ביצוע', `${money}, חוץ משתי העמודות האחרונות  |  ${when}`, GREEN,
-    [group, name, cash('תקציב', 17, TEAL, { bold: true }), cash('שולם', 16, GREEN), cash('מחויב, עוד לא שולם', 17, GREEN), cash('נשאר', 17, GREEN), { h: 'ניצול', w: 10, f: PCT, head: GREEN }, { h: 'מצב', w: 17, head: '#7A5200', tag: (v) => tones.get(v) }, cash('מע״מ בהוצאות', 15, GREY), cash('הוצאות כולל מע״מ', 18, GREY)],
+    [group, name, cash('תקציב', 17, TEAL, { bold: true }), cash('שולם', 16, GREEN), cash('מחויב, עוד לא שולם', 17, GREEN), ...(held ? [cash('ממתין לאישור', 16, '#8A4A00')] : []), cash('נשאר', 17, GREEN), { h: 'ניצול', w: 10, f: PCT, head: GREEN }, { h: 'מצב', w: 17, head: '#7A5200', tag: (v) => tones.get(v) }, cash('מע״מ בהוצאות', 15, GREY), cash('הוצאות כולל מע״מ', 18, GREY)],
     rows.map(({ p, r }, i) => ({
       p,
       r: (x) => {
         const c = (n) => `${colName(n + x)}${i + 4}`
-        return [r.group, r.name, r.planned, r.paid, r.pending, { f: `${c(2)}-${c(3)}-${c(4)}`, v: r.left }, { f: `IF(${c(2)}>0,(${c(3)}+${c(4)})/${c(2)},0)`, v: r.planned > 0 ? r.used / r.planned : 0 }, TONE[stateOf(r)][2], r.vat, r.gross]
+        return [r.group, r.name, r.planned, r.paid, r.pending, ...(held ? [r.waiting] : []), { f: `${c(2)}-${c(3)}-${c(4)}`, v: r.left }, { f: `IF(${c(2)}>0,(${c(3)}+${c(4)})/${c(2)},0)`, v: r.planned > 0 ? r.used / r.planned : 0 }, TONE[stateOf(r)][2], r.vat, r.gross]
       },
     })),
-    [2, 3, 4, 5, 8, 9], 'עוד אין תקציב ואין הוצאות',
+    held ? [2, 3, 4, 5, 6, 9, 10] : [2, 3, 4, 5, 8, 9], 'עוד אין תקציב ואין הוצאות',
   )
 
   const order = new Map(rows.map(({ p, r }, i) => [`${p.id} ${r.id}`, i]))

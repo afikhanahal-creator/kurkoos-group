@@ -3,6 +3,7 @@
 import { loadBrand, loadFonts, render, exportBlob, toSVG, clone, hex, brand, layoutText, realWeight, analyzeImage } from './core.js'
 import { concepts, vary, combine, reformat, buildReviewed, contentFromPost, analyzePost, photoUrl, DIVISIONS } from './engine.js'
 import { review, CRIT, CRIT_HE, MIN_SCORE } from './qa.js'
+import { viewStrategy, bindStrategy } from './strategy-ui.js'
 
 const $ = (s, r = document) => r.querySelector(s)
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
@@ -42,7 +43,8 @@ async function boot() {
   if (EMBED) $('[data-act="close"]').hidden = false
   loadFonts().then(() => draw())
   loadPhotos(); loadRefs()
-  const want = qs.get('mode') === 'redesign' ? 'redesign' : 'new'
+  const want = qs.get('mode') === 'redesign' ? 'redesign' : qs.get('mode') === 'strategy' ? 'strategy' : 'new'
+  loadPostsForStrategy()
   setTab(want)
   if (qs.get('post')) openPostForRedesign(qs.get('post'))
 }
@@ -109,8 +111,26 @@ function draw() {
   else if (S.tab === 'redesign') main.innerHTML = viewRedesign()
   else if (S.tab === 'refs') main.innerHTML = viewRefs()
   else if (S.tab === 'assets') main.innerHTML = viewAssets()
+  else if (S.tab === 'strategy') { main.innerHTML = viewStrategy(strategyCtx()); bindStrategy(main, strategyCtx(), draw) }
   paintThumbs()
 }
+
+// ------------------------------------------------------------------ strategy tab bridge
+function strategyCtx() {
+  return {
+    photos: () => S.photoList, posts: () => S.posts || [], sample: S.sample, toast,
+    useBrief: (b) => {
+      S.content = { ...blankContent(), headline: b.headline || '', sub: b.sub || '', eyebrow: b.eyebrow || '', cta: b.cta || '', location: b.location || '', project: '', items: b.items || [], division: S.content.division || '', img: S.content.img, img2: null }
+      if (b.fmt) S.fmt = b.fmt
+      S.tab = 'new'; setTab('new'); toast('הבריף נכנס למסך הפוסט החדש')
+    },
+    useImage: (ph) => {
+      S.content.img = { key: ph.key || ph.id, src: ph.url || ph.src, kind: ph.kind, name: ph.name, project: ph.project }
+      S.tab = 'new'; setTab('new'); toast('התמונה נבחרה לבריף')
+    },
+  }
+}
+async function loadPostsForStrategy() { await loadPosts(); if (S.tab === 'strategy') draw() }
 
 // ------------------------------------------------------------------ new post: the brief
 function imgChip(slot, label) {

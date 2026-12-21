@@ -33,8 +33,9 @@ export const TONE = {
   idle: ['#EEF2F5', INK, 'טרם התחיל'],
 }
 const PAID = { שולם: ['#D6F0E1', '#14603C'], לתשלום: ['#FFF1C2', '#7A5200'], 'ממתין לאישור': ['#FFECD2', '#8A4A00'] }
-/* colours by order and not by name, so two groups of one file never look the same */
-const ORDER = ['sky', 'amber', 'teal', 'purple', 'lime', 'pink', 'indigo', 'orange', 'green', 'rose', 'yellow', 'blue']
+/* colours by order and not by name, so two groups of one file never look the same. No pink and no rose: they read
+   as red, and red says only that something went over */
+const ORDER = ['sky', 'amber', 'teal', 'purple', 'lime', 'indigo', 'orange', 'green', 'yellow', 'blue']
 export const coloursOf = (names) => new Map([...new Set(names)].map((n, i) => [n, TAG[ORDER[i % ORDER.length]]]))
 
 /* a value as a cell: number, text, date of a date column, { f: formula, v: its value }, or { href, v } */
@@ -219,7 +220,11 @@ function planSheet(all, sup, colour, today) {
         })
       }
       groups.push(head)
-      out[head - 1] = totals(group, head, refs, valsOf(rows, p), { fill, color })
+      const sums = valsOf(rows, p),
+        line = totals(group, head, refs, sums, { fill, color })
+      /* the bar of a group says how it stands, like the bar of a category: red only when it went over */
+      line.cells[7].color = sums.used > sums.planned + 0.005 ? RED : sums.planned > 0 && sums.used / sums.planned >= 0.85 ? '#D9A516' : '#2F9E6B'
+      out[head - 1] = line
     }
     if (many) {
       projects.push(at)

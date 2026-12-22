@@ -107,8 +107,8 @@ function setTab(t) {
   draw()
 }
 // Lazy stack tab branch for app.js draw().
-// Replaces the static poststack-ui import so the ~7.5 MiB of embedded
-// post images load only when the user opens the post-stack tab.
+// Replaces the static poststack-ui import so the post stack loads only when
+// the user opens its tab. The images themselves are in Cloudinary (stack/images.json).
 let stackModule = null
 function drawStack(main, S, draw) {
   if (stackModule) {

@@ -11,6 +11,7 @@ import { FixButton, LockDialog } from './Actions.jsx'
 import { GapPanel, payees, STATE, useGap } from './Gap.jsx'
 import { gapOf } from '../lib/gap.js'
 import { BudgetBar } from './Bars.jsx'
+import { BarTip, moneyRows } from './BarTip.jsx'
 import { CurveChart } from './Chart.jsx'
 import { DocButton } from './DocView.jsx'
 import { HealthTag, Money, Segments } from './Ui.jsx'
@@ -432,14 +433,14 @@ function HealthRow({ p, r, gap, open, onToggle }) {
           <small>{payees(db, r) || (r.used > 0 ? 'בלי ספק' : 'אין עדיין הוצאות')}</small>
         </span>
         {r.planned > 0 ? (
-          <span className="lrow__bar">
-            <span className="lrow__track" aria-hidden>
-              <i className="is-paid" style={{ width: wide(paid) }} />
-              <i className="is-owed" style={{ width: wide(owed) }} />
-              <i className="is-over" style={{ width: wide(over) }} />
+          <BarTip as="span" className="lrow__bar" title={r.name} rows={moneyRows({ paid: r.paid, pending: r.used - r.paid, budget: r.planned })}>
+            <span className="lrow__track" aria-hidden data-k="free">
+              <i className="is-paid" data-k="paid" style={{ width: wide(paid) }} />
+              <i className="is-owed" data-k="open" style={{ width: wide(owed) }} />
+              <i className="is-over" data-k="over" style={{ width: wide(over) }} />
             </span>
             <b className="num">{pct(r.share)}</b>
-          </span>
+          </BarTip>
         ) : (
           <span className="lrow__bar lrow__none">בלי תקציב</span>
         )}

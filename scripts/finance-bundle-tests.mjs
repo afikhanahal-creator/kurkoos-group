@@ -11,6 +11,7 @@ ok(visual('שלום') === 'םולש', 'Hebrew is drawn right to left')
 ok(visual('מס׳ 37427') === '37427 ׳סמ', 'a number inside Hebrew keeps its own order', visual('מס׳ 37427'))
 ok(visual('סה״כ ₪1,234.50') === '₪1,234.50 כ״הס', 'an amount stays whole', visual('סה״כ ₪1,234.50'))
 ok(visual('תאריך 17.12.2026') === '17.12.2026 ךיראת', 'a date stays whole', visual('תאריך 17.12.2026'))
+ok(visual('הנרייטה סאלד 24 ₪10,384.00') === '₪10,384.00 24 דלאס הטיירנה', 'two numbers with a space between them stay apart', visual('הנרייטה סאלד 24 ₪10,384.00'))
 ok(visual('(ראיתה)') === '(התיאר)', 'brackets are mirrored', visual('(ראיתה)'))
 ok(visual('מסמך 3 · Meta Platforms Ireland · ₪278.46') === '₪278.46 · Meta Platforms Ireland · 3 ךמסמ', 'Latin words keep their order inside a Hebrew line', visual('מסמך 3 · Meta Platforms Ireland · ₪278.46'))
 
@@ -40,6 +41,12 @@ ok(JSON.stringify(r.separate) === '["w","e"]', 'the Word file and the broken PDF
 ok(back.getPage(1).getHeight() > 842 && Math.abs(back.getPage(1).getWidth() - 595) < 1, 'a PDF page keeps its size, with room for the header line')
 ok(back.getTitle() === 'מסמכים לרו״ח · דצמבר 2026', 'the file carries its title')
 if (process.argv[2]) fs.writeFileSync(process.argv[2], r.pdf)
+// bookmarks for every document, and the contents rows jump to their pages
+const { PDFName } = await import('pdf-lib')
+const ol = back.catalog.lookup(PDFName.of('Outlines'))
+ok(ol && ol.get(PDFName.of('Count')).asNumber() === 7, 'a bookmark for the contents and one per document', ol ? String(ol.get(PDFName.of('Count'))) : 'none')
+const annots = back.getPage(0).node.lookup(PDFName.of('Annots'))
+ok(annots && annots.size() === 6, 'every row of the contents is a link to its document', annots ? String(annots.size()) : 'none')
 
 // many documents: the contents run over more than one page, page numbers still right
 const many = Array.from({ length: 30 }, (_, i) => ({ id: `m${i}`, supplier_name: `ספק ${i + 1}`, doc_number: String(i), issue_date: '2026-12-01', total_amount: 100, file_mime: 'image/jpeg', file_name: 'r.jpg', doc_type: 'receipt', buf: jpg }))

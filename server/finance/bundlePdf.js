@@ -7,7 +7,7 @@
 //   3. a document that can't go in (a Word file, an encrypted PDF, a TIFF) gets a page that says so, and its original is
 //      returned in `separate` to be attached on its own.
 // Tested in scripts/finance-bundle-tests.mjs.
-import { PDFDocument, rgb } from 'pdf-lib'
+import { PDFDocument, PDFName, PDFNumber, PDFHexString, PDFNull, rgb } from 'pdf-lib'
 import ttf from '../../src/pages/quotes/lib/ttf.js'
 import { HEBREW_400, HEBREW_700, LATIN_400, LATIN_700 } from './pdfFonts.js'
 
@@ -34,7 +34,9 @@ export function visual(text) {
     if (STRONG_LTR.test(s[i]) || (/[₪$€]/.test(s[i]) && /[0-9]/.test(s[i + 1] || ''))) {
       let j = i + 1
       // a space or a sign between two Latin words / numbers belongs to them ("Meta Platforms Ireland", "Dec 14-17, 2026")
-      while (j < s.length && (STRONG_LTR.test(s[j]) || (/[ .,:/\-_%+₪$€@#()]/.test(s[j]) && /^[ .,:/\-_%+₪$€@#()]*[A-Za-z0-9\u00C0-\u024F]/.test(s.slice(j, j + 6))) || /[%₪$€]/.test(s[j]))) j++
+      // a space joins only words of a Latin phrase; two numbers with a space between them stay apart ("סאלד 24 ₪10,384.00")
+      const joins = (k) => /[A-Za-z\u00C0-\u024F]/.test(s.slice(i, k)) ? /^[ .,:/\-_%+₪$€@#()]*[A-Za-z0-9\u00C0-\u024F]/.test(s.slice(k, k + 6)) : /^[.,:/\-_%+@#]*[0-9]/.test(s.slice(k, k + 4)) && s[k] !== ' '
+      while (j < s.length && (STRONG_LTR.test(s[j]) || (/[ .,:/\-_%+₪$€@#()]/.test(s[j]) && joins(j)) || (/[%₪$€]/.test(s[j]) && s[j - 1] !== ' '))) j++
       runs.push({ ltr: true, t: s.slice(i, j) }); i = j
     } else {
       let j = i + 1
@@ -129,6 +131,30 @@ function header(page, fonts, text, w, h) {
   drawText(page, fonts, text, { x: w - 16, y: h - BAND + 9, size: 8.5, color: INK, max: w - 32 })
 }
 
+// a clickable area that jumps to a page (the contents rows)
+function linkTo(pdf, page, [x1, y1, x2, y2], target) {
+  if (!target) return
+  const ctx = pdf.context
+  const annot = ctx.register(ctx.obj({ Type: 'Annot', Subtype: 'Link', Rect: [x1, y1, x2, y2], Border: [0, 0, 0], Dest: [target.ref, PDFName.of('XYZ'), PDFNull, PDFNull, PDFNull] }))
+  const list = page.node.lookup(PDFName.of('Annots'))
+  if (list) list.push(annot); else page.node.set(PDFName.of('Annots'), ctx.obj([annot]))
+}
+// the file's bookmarks (outline), flat, in order
+function outline(pdf, items) {
+  const ctx = pdf.context
+  const refs = items.map(() => ctx.nextRef())
+  const root = ctx.nextRef()
+  items.forEach((it, i) => {
+    const node = ctx.obj({ Title: PDFHexString.fromText(it.title), Parent: root, Dest: [it.page.ref, PDFName.of('XYZ'), PDFNull, PDFNull, PDFNull] })
+    if (i > 0) node.set(PDFName.of('Prev'), refs[i - 1])
+    if (i < items.length - 1) node.set(PDFName.of('Next'), refs[i + 1])
+    ctx.assign(refs[i], node)
+  })
+  ctx.assign(root, ctx.obj({ Type: 'Outlines', First: refs[0], Last: refs[refs.length - 1], Count: PDFNumber.of(items.length) }))
+  pdf.catalog.set(PDFName.of('Outlines'), root)
+  pdf.catalog.set(PDFName.of('PageMode'), PDFName.of('UseOutlines'))
+}
+
 /**
  * docs: [{ ...document row, buf: Buffer | null }] in the order they go in (by date).
  * → { pdf: Uint8Array, pages, included: [ids], separate: [ids] — originals to attach on their own }
@@ -201,7 +227,11 @@ export async function bundlePdf(docs, { title = 'מסמכים לרו״ח', sub =
     if (pi === 0) {
       drawText(page, fonts, title, { x: w - M, y, size: 18, bold: true }); y -= 22
       drawText(page, fonts, [`${n} מסמכים`, `סה״כ ${money(total)}`, sub].filter(Boolean).join(' · '), { x: w - M, y, size: 10.5, color: GREY }); y -= 14
-      drawText(page, fonts, 'כל מסמך מתחיל בעמוד חדש, עם שורת פרטים מעליו.', { x: w - M, y, size: 9, color: GREY }); y -= 22
+      // by company, when there is more than one: the accountant sees each company's share at a glance
+      const byCo = {}
+      for (const d of docs) if (!d.currency || d.currency === 'ILS') { const k = companies[d.business_id] || 'לא משויך'; byCo[k] = (byCo[k] || 0) + (d.doc_type === 'credit' ? -1 : 1) * Math.abs(Number(d.total_amount) || 0) }
+      if (Object.keys(byCo).length > 1) { drawText(page, fonts, Object.entries(byCo).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${money(v)}`).join(' · '), { x: w - M, y, size: 9.5, color: INK, max: w - M * 2 }); y -= 14 }
+      drawText(page, fonts, 'כל מסמך מתחיל בעמוד חדש. לחיצה על שורה בטבלה עוברת אליו, וכל מסמך מופיע גם בסימניות של הקובץ.', { x: w - M, y, size: 9, color: GREY }); y -= 22
     } else { drawText(page, fonts, `${title} · המשך`, { x: w - M, y, size: 11, bold: true, color: GREY }); y -= 24 }
     let x = w - M
     for (const [label, cw] of COLS) { drawText(page, fonts, label, { x, y, size: 8.5, bold: true, color: GREY }); x -= cw }
@@ -210,10 +240,19 @@ export async function bundlePdf(docs, { title = 'מסמכים לרו״ח', sub =
       const d = docs[i]; let cx = w - M
       const cells = [String(i + 1), day(d.issue_date), d.supplier_name || d.file_name || '', d.doc_number || '', companies[d.business_id] || '', money(d.doc_type === 'credit' ? -Math.abs(Number(d.total_amount) || 0) : d.total_amount, d.currency), String(starts[i])]
       cells.forEach((c, k) => { drawText(page, fonts, c, { x: cx, y, size: 8.5, max: COLS[k][1] - 6 }); cx -= COLS[k][1] })
+      linkTo(pdf, page, [M, y - 5, w - M, y + 11], pdf.getPage(starts[i] - 1))
       y -= 6; page.drawLine({ start: { x: M, y }, end: { x: w - M, y }, thickness: 0.3, color: LINE }); y -= 14
     }
-    drawText(page, fonts, `עמוד ${pi + 1}`, { x: w / 2, y: M - 16, size: 8, color: GREY, align: 'center' })
   })
+  // every page says where it stands; the document pages in their header line, the contents at the foot
+  const all = pdf.getPages(); const T = all.length
+  all.forEach((page, i) => {
+    const { width: w, height: h } = page.getSize()
+    if (i < contents.length) drawText(page, fonts, `עמוד ${i + 1} מתוך ${T}`, { x: w / 2, y: M - 16, size: 8, color: GREY, align: 'center' })
+    else drawText(page, fonts, `עמוד ${i + 1}/${T}`, { x: 16, y: h - BAND + 9, size: 8, color: GREY, align: 'left' })
+  })
+  // bookmarks: the contents, then one per document ("3 · מוסך א.א.א ברק · ₪17,700.00"), in every PDF viewer's side panel
+  outline(pdf, [{ title: 'תוכן עניינים', page: all[0] }, ...docs.map((d, i) => ({ title: [String(i + 1), d.supplier_name || d.file_name || 'מסמך', d.doc_number ? `מס׳ ${d.doc_number}` : '', money(d.total_amount, d.currency)].filter(Boolean).join(' · '), page: all[starts[i] - 1] }))])
   const bytes = await pdf.save({ useObjectStreams: true })
   return { pdf: bytes, pages: pdf.getPageCount(), included, separate }
 }

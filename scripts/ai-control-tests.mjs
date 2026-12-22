@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { costOf, tokensOf, parseCron, cronRunsPerMonth, cronHuman, cronNext, isDue, cleanCadence, cadenceHuman, runsPerMonth, projectChange, aggregate, alertsFor, recommend, monthForecast, israelParts } from '../src/lib/aiControl/logic.js'
 import { REGISTRY, REGISTRY_BY_ID, jobForRequest } from '../src/lib/aiControl/registry.js'
 import { decide, usageRow, withJob, currentJob } from '../server/_ai-usage.js'
-import { cadenceToCron } from '../server/ai-control.js'
+import { cadenceToCron, seedRows } from '../server/ai-control.js'
 import { jobOf, folderOf, readConversation } from './ai-usage-collector.mjs'
 
 let n = 0
@@ -257,6 +257,13 @@ await t('collector: a conversation → job, folder, totals per day and model (st
   assert.equal(jobOf(['hello']), 'PC-CC-SESSIONS')
   assert.equal(jobOf(['You carry out a request from the Marketplace queue of the real-estate office']), 'PC-WIN-MARKETQUEUE')
   assert.equal(folderOf('C--Users-HP-AppData-Roaming-Claude-scratch-workspaces-x'), 'scratch')
+})
+
+await t('seeding: every row has the same keys (PostgREST bulk insert), not-null columns keep their defaults', () => {
+  const rows = seedRows(REGISTRY.map((j) => { const { gap, ...r } = j; return r }))
+  const k0 = Object.keys(rows[0]).sort().join()
+  for (const r of rows) assert.equal(Object.keys(r).sort().join(), k0)
+  for (const r of rows) { assert.equal(typeof r.critical, 'boolean'); assert.ok(r.status); assert.ok(r.kind) }
 })
 
 console.log(process.exitCode ? `failed (${n} passed)` : `ai-control: ${n} tests passed`)

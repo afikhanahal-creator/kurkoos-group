@@ -31,13 +31,18 @@ const rpc = (fn, args = {}) => rest(`rpc/${fn}`, { method: 'POST', body: JSON.st
 
 /* ---------------- seeding: the registry's jobs that the table does not have yet (never overwrites the owner's changes) ---------------- */
 let seededAt = 0
+const JOB_DEFAULTS = { system: 'לא משויך', project: 'לא משויך', kind: 'on_demand', trigger: 'on_demand', cadence: { mode: 'trigger' }, status: 'active', critical: false, monitored: 'yes', alert_factor: 2 }
+export const seedRows = (defs) => { const keys = [...new Set([...Object.keys(JOB_DEFAULTS), ...defs.flatMap(Object.keys)])]; return defs.map((r) => Object.fromEntries(keys.map((k) => [k, k in r ? r[k] : (k in JOB_DEFAULTS ? JOB_DEFAULTS[k] : null)]))) }
 async function seed() {
   if (Date.now() - seededAt < 10 * 60_000) return
   const have = await rest('ai_jobs?select=id,status,trigger')
   if (!Array.isArray(have)) return
   const rows = Object.fromEntries(have.map((r) => [r.id, r]))
   const def = ({ gap, ...j }) => ({ cadence: { mode: 'trigger' }, status: 'active', ...j, description: [j.description, gap ? `לא מנוטר: ${gap}` : ''].filter(Boolean).join(' · ') || null })
-  const missing = REGISTRY.filter((j) => !rows[j.id]).map(def)
+  // PostgREST takes a bulk insert only when every object has the same keys: fill each row up to the union of keys,
+  // with the table's own defaults (a null would break the not-null columns)
+  const defs = REGISTRY.filter((j) => !rows[j.id]).map(def)
+  const missing = seedRows(defs)
   if (missing.length) await rest('ai_jobs?on_conflict=id', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' }, body: JSON.stringify(missing) })
   // a known job whose usage arrived before its first seeding was registered as "unassigned" by the trigger: give it its definition.
   // Only rows the trigger made (trigger 'unknown'); a job the owner assigned or changed is never touched.

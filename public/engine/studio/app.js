@@ -4,6 +4,7 @@ import { loadBrand, loadFonts, render, exportBlob, toSVG, clone, hex, brand, lay
 import { concepts, vary, combine, reformat, buildReviewed, contentFromPost, analyzePost, photoUrl, DIVISIONS } from './engine.js'
 import { review, CRIT, CRIT_HE, MIN_SCORE } from './qa.js'
 import { viewStrategy, bindStrategy } from './strategy-ui.js'
+import { viewBulk, bindBulk } from './bulk-ui.js'
 
 const $ = (s, r = document) => r.querySelector(s)
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
@@ -43,7 +44,7 @@ async function boot() {
   if (EMBED) $('[data-act="close"]').hidden = false
   loadFonts().then(() => draw())
   loadPhotos(); loadRefs()
-  const want = qs.get('mode') === 'redesign' ? 'redesign' : qs.get('mode') === 'strategy' ? 'strategy' : 'new'
+  const want = qs.get('mode') === 'redesign' ? 'redesign' : qs.get('mode') === 'strategy' ? 'strategy' : qs.get('mode') === 'bulk' ? 'bulk' : 'new'
   loadPostsForStrategy()
   setTab(want)
   if (qs.get('post')) openPostForRedesign(qs.get('post'))
@@ -112,6 +113,7 @@ function draw() {
   else if (S.tab === 'refs') main.innerHTML = viewRefs()
   else if (S.tab === 'assets') main.innerHTML = viewAssets()
   else if (S.tab === 'strategy') { main.innerHTML = viewStrategy(strategyCtx()); bindStrategy(main, strategyCtx(), draw) }
+  else if (S.tab === 'bulk') { main.innerHTML = viewBulk(bulkCtx()); bindBulk(main, bulkCtx(), draw) }
   paintThumbs()
 }
 
@@ -130,7 +132,8 @@ function strategyCtx() {
     },
   }
 }
-async function loadPostsForStrategy() { await loadPosts(); if (S.tab === 'strategy') draw() }
+async function loadPostsForStrategy() { await loadPosts(); if (S.tab === 'strategy' || S.tab === 'bulk') draw() }
+function bulkCtx() { return { posts: () => S.posts || [], photos: () => S.photoList || [], db: S.db, sample: S.sample, toast } }
 
 // ------------------------------------------------------------------ new post: the brief
 function imgChip(slot, label) {

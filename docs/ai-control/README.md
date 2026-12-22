@@ -39,7 +39,7 @@ Nothing is changed automatically. Every recommendation has a button, and every c
 2. Add `AI_CONTROL_SECRET` (any long random string) in Vercel and as a GitHub Actions secret. Without it the screen
    works, but the workflows and the collector cannot report.
 3. On the office computer, create `~/.ai-control/config.json`:
-   `{ "url": "https://kurkoos.co.il", "secret": "<the same secret>" }`.
+   `{ "url": "https://www.kurkoos-group.co.il", "secret": "<the same secret>" }`.
    Try `node scripts/ai-usage-collector.mjs --dry`, then run it without `--dry`. Running it on a schedule is optional
    and is the owner's decision.
 

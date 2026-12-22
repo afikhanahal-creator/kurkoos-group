@@ -7,7 +7,7 @@ import { execSync } from 'node:child_process'
 const args = process.argv.slice(2)
 const done = args[0] === '--done'
 const job = done ? args[1] : args[0]
-const base = String(process.env.AI_CONTROL_URL || 'https://kurkoos.co.il').replace(/\/$/, '')
+const base = String(process.env.AI_CONTROL_URL || 'https://www.kurkoos-group.co.il').replace(/\/$/, '')
 const secret = process.env.AI_CONTROL_SECRET
 const out = (k, v) => { if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `${k}=${v}\n`); console.log(`${k}=${v}`) }
 if (!/^[A-Z0-9][A-Z0-9_-]{2,63}$/.test(String(job || ''))) { console.log('no job id'); out('run', 'true'); process.exit(0) }

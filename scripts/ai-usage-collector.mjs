@@ -99,7 +99,7 @@ async function main() {
   mkdirSync(DIR, { recursive: true })
   const state = existsSync(STATE) ? JSON.parse(readFileSync(STATE, 'utf8')) : { files: {}, sentRuns: [] }
   const cfg = existsSync(CONFIG) ? JSON.parse(readFileSync(CONFIG, 'utf8')) : {}
-  const url = String(process.env.AI_CONTROL_URL || cfg.url || 'https://kurkoos.co.il').replace(/\/$/, '')
+  const url = String(process.env.AI_CONTROL_URL || cfg.url || 'https://www.kurkoos-group.co.il').replace(/\/$/, '')
   const secret = process.env.AI_CONTROL_SECRET || cfg.secret
   const since = Date.now() - DAYS * 86400_000
   const files = walk(join(HOME, '.claude', 'projects'), since)

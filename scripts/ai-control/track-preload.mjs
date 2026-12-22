@@ -30,7 +30,7 @@ async function flush() {
   sent = true
   const tokens = events.reduce((s, e) => s + (e.usage?.input_tokens || 0) + (e.usage?.output_tokens || 0) + (e.usage?.cache_read_input_tokens || 0), 0)
   console.log(`[ai-control] ${events.length} calls, ${tokens} tokens (${process.env.AI_JOB || 'no AI_JOB'})`)
-  const base = String(process.env.AI_CONTROL_URL || 'https://kurkoos.co.il').replace(/\/$/, '')
+  const base = String(process.env.AI_CONTROL_URL || 'https://www.kurkoos-group.co.il').replace(/\/$/, '')
   if (!process.env.AI_CONTROL_SECRET) { console.log('[ai-control] AI_CONTROL_SECRET is not set: usage not sent'); return }
   try {
     const r = await orig(`${base}/api/ai-control`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.AI_CONTROL_SECRET}` }, body: JSON.stringify({ action: 'ingest', events }), signal: AbortSignal.timeout(10_000) })

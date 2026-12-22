@@ -5,6 +5,7 @@ import { concepts, vary, combine, reformat, buildReviewed, contentFromPost, anal
 import { review, CRIT, CRIT_HE, MIN_SCORE } from './qa.js'
 import { viewStrategy, bindStrategy } from './strategy-ui.js'
 import { viewBulk, bindBulk } from './bulk-ui.js'
+import { viewStack, bindStack } from './poststack-ui.js'
 
 const $ = (s, r = document) => r.querySelector(s)
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
@@ -113,6 +114,7 @@ function draw() {
   else if (S.tab === 'refs') main.innerHTML = viewRefs()
   else if (S.tab === 'assets') main.innerHTML = viewAssets()
   else if (S.tab === 'strategy') { main.innerHTML = viewStrategy(strategyCtx()); bindStrategy(main, strategyCtx(), draw) }
+  else if (S.tab === 'stack') { main.innerHTML = viewStack(); bindStack(main, draw) }
   else if (S.tab === 'bulk') { main.innerHTML = viewBulk(bulkCtx()); bindBulk(main, bulkCtx(), draw) }
   paintThumbs()
 }

@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { supabase } from '../../lib/supabase.js'
 import { toast } from '../../lib/toast.js'
 import { REGISTRY, SYSTEMS } from '../../lib/aiControl/registry.js'
-import { cronHuman, cronNext, cadenceHuman, cleanCadence, projectChange, runsPerMonth, fmtUsd, fmtInt, DAY_NAMES, PRICE_AS_OF } from '../../lib/aiControl/logic.js'
+import { cronHuman, cronNext, cadenceHuman, cleanCadence, projectChange, runsPerMonth, fmtUsd, fmtInt, DAY_NAMES, PRICE_AS_OF, projectSpend } from '../../lib/aiControl/logic.js'
 import './AiControlTab.css'
 
 /* ============================================================
@@ -67,7 +67,8 @@ function nextRun(j) {
   return n ? new Date(new Date(n).getTime() - off).toISOString() : null
 }
 const isSub = (j) => j.provider === 'claude-code'
-const costOfPeriod = (u, sub) => (u ? (sub ? u.sub : u.cost) : 0)
+// money actually paid in the period. The Claude Code subscription's API value is not money paid: it never sorts or colours a row
+const costOfPeriod = (u) => (u ? u.cost || 0 : 0)
 const efficiency = (j) => {
   const r = j.runs
   if (!r || !r.effect30) return null
@@ -174,12 +175,12 @@ function MonBadge({ m, gap }) {
 function Dashboard({ data, onManage, goRecs }) {
   const { usage, jobs, alerts, recommendations: recs, forecast, saving, unassigned } = data
   const m = usage.total.month
+  const spend = useMemo(() => projectSpend({ jobs, usage: usage.jobs, fixed: data.settings?.fixed_costs || [] }), [jobs, usage, data.settings])
   const byId = Object.fromEntries(jobs.map((j) => [j.id, j]))
   // the quick answers: computed only from what was measured
   const systems = {}
   for (const j of jobs) { const u = usage.jobs[j.id]; if (!u) continue; const s = systems[j.system] || (systems[j.system] = { cost: 0, sub: 0, calls: 0 }); s.cost += u.month.cost; s.sub += u.month.sub; s.calls += u.month.calls }
   const topSystem = Object.entries(systems).sort((a, b) => b[1].cost - a[1].cost)[0]
-  const topSub = Object.entries(systems).sort((a, b) => b[1].sub - a[1].sub)[0]
   const topCalls = jobs.filter((j) => usage.jobs[j.id]).sort((a, b) => usage.jobs[b.id].month.calls - usage.jobs[a.id].month.calls)[0]
   const crit = alerts.filter((a) => a.level === 'crit').length
   const warn = alerts.filter((a) => a.level === 'warn').length
@@ -191,16 +192,18 @@ function Dashboard({ data, onManage, goRecs }) {
     <>
       <section className="aic-kpis">
         <Kpi label="טוקנים החודש" value={fmtInt(m.tokens)} note={m.tokensUnknown ? `+ ${m.tokensUnknown} רשומות בלי טוקנים (היסטוריה)` : 'נמדד בפועל'} />
-        <Kpi label="עלות החודש (חיוב API)" value={fmtUsd(m.cost)} note={<>צפי לסוף החודש: <b>{fmtUsd(forecast.month)}</b> <Basis k="estimate" />{m.sub > 0 && <><br />Claude Code (מנוי): שווה ערך {fmtUsd(m.sub)}</>}</>} />
+        <Kpi label="שולם החודש (בדולרים)" value={fmtUsd(spend.total.total)} note={<>חיוב API <bdi dir="ltr">{fmtUsd(spend.total.api)}</bdi> + מנויים <bdi dir="ltr">{fmtUsd(spend.total.fixed)}</bdi><br />צפי לסוף החודש: <b><bdi dir="ltr">{fmtUsd(spend.total.forecast)}</bdi></b> <Basis k="estimate" /></>} />
         <Kpi label="קריאות API החודש" value={fmtInt(m.calls)} note={m.callsUnknown ? `+ ${m.callsUnknown} רשומות היסטוריות בלי ספירת קריאות` : 'נמדד בפועל'} />
         <Kpi label="חיסכון חודשי אפשרי" value={fmtUsd(saving.month)} tone="save" note={<><button type="button" className="aic-link" onClick={goRecs}>{plural(recs.length, 'המלצה אחת', 'המלצות')}</button> <Basis k="estimate" />{saving.sub > 0 && <><br />+ {fmtUsd(saving.sub)} שווה ערך במנוי</>}</>} />
       </section>
 
+      <ProjectSpend spend={spend} />
+
       <section className="aic-card">
         <div className="aic-card__head"><h2>במבט אחד</h2></div>
         <div className="aic-answers">
-          <Answer q="כמה מוציאים על AI ו-API" a={`${fmtUsd(m.cost)} החודש · ${fmtUsd(usage.total.today.cost)} היום`} />
-          <Answer q="איזו מערכת צורכת הכי הרבה" a={topSystem ? `${topSystem[0]} (${fmtUsd(topSystem[1].cost)})` : '—'} sub={topSub && topSub[1].sub > 0 ? `בטוקנים של המנוי: ${topSub[0]}` : null} />
+          <Answer q="כמה משלמים על AI ו-API" a={`${fmtUsd(spend.total.total)} החודש`} sub={`חיוב לפי שימוש: ${fmtUsd(usage.total.today.cost)} היום`} />
+          <Answer q="איזה פרויקט עולה הכי הרבה" a={spend.rows[0]?.total > 0 ? `${spend.rows[0].project} (${fmtUsd(spend.rows[0].total)})` : '—'} sub={topSystem ? `המערכת היקרה: ${topSystem[0]} (${fmtUsd(topSystem[1].cost)})` : null} />
           <Answer q="מי מייצר הכי הרבה קריאות" a={topCalls ? `${topCalls.name} (${fmtInt(usage.jobs[topCalls.id].month.calls)})` : '—'} onClick={topCalls ? () => onManage(topCalls) : null} />
           <Answer q="מה אפשר להפסיק" a={countOf(recs, 'stop', data.jobs)} onClick={goRecs} />
           <Answer q="מה אפשר להפעיל פחות" a={countOf(recs, 'frequency', data.jobs)} onClick={goRecs} />
@@ -243,6 +246,41 @@ const countOf = (recs, type, jobs = []) => {
 }
 const plural = (n, one, many) => (n === 1 ? one : `${n} ${many}`)
 
+/* the money, per project: what is paid (API + subscriptions), the month forecast, and apart, the subscription's API value */
+function ProjectSpend({ spend }) {
+  const { rows, total } = spend
+  const max = Math.max(...rows.map((r) => r.total), 0.0001)
+  const anyFixed = total.fixed > 0
+  return (
+    <section className="aic-card aic-spend">
+      <div className="aic-card__head">
+        <h2>כמה משלמים, לפי פרויקט <span className="aic-muted">החודש</span></h2>
+        <span className="aic-muted">כסף שיוצא בפועל: חיוב API לפי שימוש + מנויים קבועים</span>
+      </div>
+      {!rows.length ? <p className="aic-empty">אין עדיין הוצאות החודש</p> : (
+        <div className="aic-table-wrap">
+          <table className="aic-table aic-spend__table">
+            <thead><tr><th>פרויקט</th><th>חיוב API</th><th>מנויים</th><th>שולם</th><th>צפי לסוף החודש</th><th title="כמה העבודה ב-Claude Code הייתה עולה לפי מחירון ה-API. לא משולם: משלמים את המנוי">שווי במנוי Claude (לא משולם)</th></tr></thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.project}>
+                  <td className="aic-spend__name">{r.project}{r.fixedItems.length > 0 && <small>{r.fixedItems.map((f) => f.name).join(', ')}</small>}</td>
+                  <td className="aic-num">{r.api > 0 ? fmtUsd(r.api) : '—'}{r.unknown > 0 && r.api > 0 && <span className="aic-muted" title={`${r.unknown} רשומות בלי מחיר ידוע`}>+</span>}</td>
+                  <td className="aic-num">{r.fixed > 0 ? fmtUsd(r.fixed) : '—'}</td>
+                  <td className="aic-num aic-spend__total"><span className="aic-spend__bar" style={{ inlineSize: `${Math.min(100, (r.total / max) * 100)}%` }} aria-hidden="true" /><b>{fmtUsd(r.total)}</b>{r.total === 0 && r.subValue > 0 && <small className="aic-muted"> במנוי</small>}</td>
+                  <td className="aic-num">{fmtUsd(r.forecast)}</td>
+                  <td className="aic-num aic-muted">{r.subValue > 0 ? fmtUsd(r.subValue) : '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot><tr><td>סה״כ</td><td className="aic-num">{fmtUsd(total.api)}</td><td className="aic-num">{fmtUsd(total.fixed)}</td><td className="aic-num"><b>{fmtUsd(total.total)}</b></td><td className="aic-num">{fmtUsd(total.forecast)} <Basis k="estimate" /></td><td className="aic-num aic-muted">{total.subValue > 0 ? fmtUsd(total.subValue) : '—'}</td></tr></tfoot>
+          </table>
+        </div>
+      )}
+      {!anyFixed && <p className="aic-hint">המנויים הקבועים (מנוי Claude, Metricool, Green API ועוד) עוד לא הוזנו, ולכן הם לא בסכום. מוסיפים אותם במסך "תקציב והתראות".</p>}
+    </section>
+  )
+}
 function Kpi({ label, value, note, tone }) {
   return <div className={`aic-kpi ${tone ? 'aic-kpi--' + tone : ''}`}><span className="aic-kpi__label">{label}</span><strong className="aic-kpi__value">{value}</strong><span className="aic-kpi__note">{note}</span></div>
 }
@@ -404,7 +442,7 @@ function JobsTable({ data, onManage }) {
             </tr>
             <tr className="aic-subhead">
               <th /><th /><th />
-              {cols.map((p) => [<th key={p.id + 'c'}>{sortBtn('calls', 'קריאות')}</th>, <th key={p.id + 't'}>{sortBtn('tokens', 'טוקנים')}</th>, <th key={p.id + '$'}>{sortBtn('cost', 'עלות')}</th>])}
+              {cols.map((p) => [<th key={p.id + 'c'}>{sortBtn('calls', 'קריאות')}</th>, <th key={p.id + 't'}>{sortBtn('tokens', 'טוקנים')}</th>, <th key={p.id + '$'}>{sortBtn('cost', 'שולם')}</th>])}
               <th /><th /><th /><th /><th />
             </tr>
           </thead>
@@ -412,7 +450,7 @@ function JobsTable({ data, onManage }) {
             {groups.map(([system, list]) => {
               const sum = list.reduce((s, j) => { const x = usage.jobs[j.id]?.[period]; return { calls: s.calls + (x?.calls || 0), tokens: s.tokens + (x?.tokens || 0), cost: s.cost + (x?.cost || 0), sub: s.sub + (x?.sub || 0) } }, { calls: 0, tokens: 0, cost: 0, sub: 0 })
               return [
-                <tr key={system} className="aic-group"><td colSpan={3 + cols.length * 3 + 5}><b>{system}</b> <span className="aic-muted">{list.length} פעולות · {PERIODS.find((p) => p.id === period).label}: {fmtInt(sum.calls)} קריאות · {fmtInt(sum.tokens)} טוקנים · {fmtUsd(sum.cost)}{sum.sub > 0 ? ` · מנוי ${fmtUsd(sum.sub)}` : ''}</span></td></tr>,
+                <tr key={system} className="aic-group"><td colSpan={3 + cols.length * 3 + 5}><b>{system}</b> <span className="aic-muted">{list.length} פעולות · {PERIODS.find((p) => p.id === period).label}: <b className="aic-paid">שולם {fmtUsd(sum.cost)}</b> · {fmtInt(sum.calls)} קריאות · {fmtInt(sum.tokens)} טוקנים{sum.sub > 0 ? ` · שווי במנוי ${fmtUsd(sum.sub)} (לא משולם)` : ''}</span></td></tr>,
                 ...list.map((j) => <JobRow key={j.id} j={j} usage={usage.jobs[j.id]} cols={cols} maxCost={maxCost} period={period} onManage={onManage} />),
               ]
             })}
@@ -420,7 +458,7 @@ function JobsTable({ data, onManage }) {
           </tbody>
         </table>
       </div>
-      <p className="aic-legend"><Basis k="list_price" /> עלות מחושבת מהטוקנים שנמדדו ומהמחירון ({PRICE_AS_OF}) · <Basis k="subscription" /> Claude Code: שווה הערך במחירון, החיוב בפועל הוא המנוי · "—" = נתון חסר, לא אפס</p>
+      <p className="aic-legend"><Basis k="list_price" /> עלות מחושבת מהטוקנים שנמדדו ומהמחירון ({PRICE_AS_OF}) · <b>במנוי</b>: Claude Code רץ על המנוי. "שווי" הוא כמה זה היה עולה לפי מחירון ה-API, ולא נספר בתשלום · "—" = נתון חסר, לא אפס</p>
     </section>
   )
 }
@@ -446,8 +484,10 @@ function JobRow({ j, usage: u, cols, maxCost, period, onManage }) {
           <td key={p.id + 'c'} className="aic-num">{x ? known(x.calls, x.callsUnknown) : j.monitored === 'no' ? '—' : '0'}</td>,
           <td key={p.id + 't'} className="aic-num">{x ? known(x.tokens, x.tokensUnknown) : j.monitored === 'yes' ? '0' : '—'}</td>,
           <td key={p.id + '$'} className="aic-num aic-cost">
-            {p.id === period && <span className="aic-heat" style={{ inlineSize: `${Math.min(100, (cost / maxCost) * 100)}%` }} aria-hidden="true" />}
-            <span>{x ? (cost || !(x.costUnknown) ? fmtUsd(cost) : '—') : j.monitored === 'no' ? '—' : '$0'}{sub && cost > 0 ? '*' : ''}{x?.costUnknown > 0 && cost > 0 ? '+' : ''}</span>
+            {p.id === period && !sub && <span className="aic-heat" style={{ inlineSize: `${Math.min(100, (cost / maxCost) * 100)}%` }} aria-hidden="true" />}
+            {sub
+              ? <span className="aic-subcell">במנוי{x?.sub > 0 && <small title="כמה זה היה עולה לפי מחירון ה-API. לא משולם: משלמים את המנוי">שווי <bdi dir="ltr">{fmtUsd(x.sub)}</bdi></small>}</span>
+              : <span>{x ? (cost || !(x.costUnknown) ? fmtUsd(cost) : '—') : j.monitored === 'no' ? '—' : '$0'}{x?.costUnknown > 0 && cost > 0 ? '+' : ''}</span>}
           </td>,
         ]
       })}
@@ -768,11 +808,14 @@ function Budget({ data, onSaved }) {
     return Object.entries(m).sort((x, y) => y[1].cost - x[1].cost)
   }, [data])
   const [pb, setPb] = useState({ ...(s.project_budgets || {}) })
+  const [fixed, setFixed] = useState(() => (s.fixed_costs || []).map((f) => ({ ...f, usd: f.usd ?? '' })))
+  const projectNames = useMemo(() => [...new Set(data.jobs.map((j) => j.project).filter(Boolean))].sort(), [data.jobs])
+  const setFx = (i, k, v) => setFixed(fixed.map((f, n) => (n === i ? { ...f, [k]: v } : f)))
   const [busy, setBusy] = useState(false)
   const t = data.usage.total
   const save = async () => {
     setBusy(true)
-    try { await api('settings', { budget: b, alerts: a, projects: pb }); toast.success('ההגדרות נשמרו'); onSaved() } catch (e) { toast.error(e.message) } finally { setBusy(false) }
+    try { await api('settings', { budget: b, alerts: a, projects: pb, fixed }); toast.success('ההגדרות נשמרו'); onSaved() } catch (e) { toast.error(e.message) } finally { setBusy(false) }
   }
   const Bar = ({ spent, cap }) => {
     if (!(cap > 0)) return <span><bdi dir="ltr">{fmtUsd(spent)}</bdi> <span className="aic-muted">· אין תקציב</span></span>
@@ -802,6 +845,20 @@ function Budget({ data, onSaved }) {
           ))}
           <p className="aic-muted">פעולות קריטיות (קליטת חשבוניות, וואטסאפ) לא נעצרות בשום מדיניות.</p>
         </fieldset>
+      </div>
+      <div className="aic-card">
+        <div className="aic-card__head"><h2>מנויים קבועים</h2><span className="aic-muted">כסף שמשלמים כל חודש בלי קשר לשימוש. נכנס ל"שולם" של הפרויקט שבחרתם</span></div>
+        <div className="aic-fixed">
+          {fixed.map((f, i) => (
+            <div key={i} className="aic-fixed__row">
+              <input type="text" value={f.name || ''} onChange={(e) => setFx(i, 'name', e.target.value)} placeholder="שם (למשל מנוי Claude Max)" aria-label="שם המנוי" />
+              <select value={f.project || ''} onChange={(e) => setFx(i, 'project', e.target.value)} aria-label="פרויקט"><option value="">כללי (בלי פרויקט)</option>{projectNames.map((p) => <option key={p}>{p}</option>)}</select>
+              <label className="aic-fixed__usd"><span>$</span><input type="number" min="0" step="1" value={f.usd} onChange={(e) => setFx(i, 'usd', e.target.value)} aria-label="מחיר חודשי בדולרים" /></label>
+              <button type="button" className="aic-btn aic-btn--ghost aic-btn--small" onClick={() => setFixed(fixed.filter((_, n) => n !== i))}>הסרה</button>
+            </div>
+          ))}
+          <button type="button" className="aic-btn aic-btn--small" onClick={() => setFixed([...fixed, { name: '', project: '', usd: '' }])}>+ הוספת מנוי</button>
+        </div>
       </div>
       <div className="aic-card">
         <div className="aic-card__head"><h2>תקציב לפי פרויקט</h2></div>

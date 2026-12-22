@@ -8,7 +8,7 @@
 //   POST { action: 'update-job', id, patch, note }  status / frequency / quotas / budget / project. Applied to the REAL
 //                                                   scheduler where one can be reached: pg_cron jobs through cron.alter_job,
 //                                                   every other automatic job through the gate it passes before it runs.
-//   POST { action: 'settings', budget, alerts }     the global budget, the over-budget policy and alert thresholds
+//   POST { action: 'settings', budget, alerts, projects, fixed }   budgets, the over-budget policy, alert thresholds, monthly subscriptions
 // Other systems (Authorization: Bearer AI_CONTROL_SECRET, else CRON_SECRET):
 //   POST { action: 'ingest', events: [...], runs: [...] }   usage from GitHub Actions, the Afik site, the office computer
 //   GET  ?action=gate&job=ID                                may this automatic job run now? { run, why } (fail open)
@@ -220,11 +220,13 @@ async function updateJob({ id, patch, note, confirm_critical }, user) {
   return { job: saved[0], applied }
 }
 
-async function saveSettings({ budget, alerts, projects }, user) {
+async function saveSettings({ budget, alerts, projects, fixed }, user) {
   const n = (v, max = 1e6) => { const x = Number(v); return Number.isFinite(x) && x >= 0 ? Math.min(max, Math.round(x * 100) / 100) : null }
   const out = {}
   if (budget) out.budget = { day_usd: n(budget.day_usd), week_usd: n(budget.week_usd), month_usd: n(budget.month_usd), policy: ['alert', 'approve', 'pause'].includes(budget.policy) ? budget.policy : 'alert', steps: [70, 85, 100] }
   if (projects && typeof projects === 'object') out.project_budgets = Object.fromEntries(Object.entries(projects).slice(0, 100).map(([k, v]) => [String(k).slice(0, 120), n(v)]).filter(([, v]) => v != null && v > 0))
+  // monthly subscriptions (the Claude plan, Metricool …): money paid whatever the use, shown per project
+  if (Array.isArray(fixed)) out.fixed_costs = fixed.slice(0, 40).map((f) => ({ name: String(f?.name || '').trim().slice(0, 80), usd: n(f?.usd, 1e5), project: String(f?.project || '').trim().slice(0, 120) || null })).filter((f) => f.name && f.usd > 0)
   if (alerts) out.alerts = { spike_factor: Math.max(1.2, n(alerts.spike_factor, 50) || 2), fail_streak: Math.max(1, Math.round(n(alerts.fail_streak, 100) || 3)), calls_spike_factor: Math.max(1.2, n(alerts.calls_spike_factor, 50) || 3) }
   for (const [key, value] of Object.entries(out)) {
     await rest('ai_settings?on_conflict=key', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ key, value, updated_at: new Date().toISOString(), updated_by: user?.email || null }) })

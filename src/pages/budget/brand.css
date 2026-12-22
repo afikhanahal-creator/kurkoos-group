@@ -310,3 +310,18 @@ small.paid, .payday--paid, .paid { color: var(--good); font-weight: 700 }
   .exp tbody td:nth-child(8) { grid-area: 4 / 2 / auto / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; padding-top: 4px } .exp tbody td:nth-child(8) > .small { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px }
   .exp tbody td.papers { grid-area: 5 / 1 / auto / -1; display: flex; align-items: center; justify-content: space-between; gap: var(--s2) } .exp .papers .seedoc { width: auto; flex: 1 1 auto }
 }
+
+/* the card over a bar: what stands behind it, for a mouse, for the keyboard and for a finger */
+.hastip:focus-visible { outline: 2px solid var(--teal); outline-offset: 4px; border-radius: 6px }
+.bartip { position: fixed; inset: auto; margin: 0; border: 0; padding: 11px 13px; display: grid; grid-template-columns: 10px minmax(0, 1fr) auto auto; gap: 5px 9px; align-items: center; min-width: 210px; max-width: calc(100vw - 16px); overflow: visible; border-radius: 12px; background: #fff; color: #4a5863; font: 400 .9375rem/1.35 var(--body); text-align: start; direction: rtl; white-space: nowrap; pointer-events: none; box-shadow: 0 0 0 1px #07293a14, 0 4px 10px -4px #07293a1f, 0 18px 38px -14px #07293a59; transform-origin: var(--ax, 50%) 100% }
+.bartip[data-side=down] { transform-origin: var(--ax, 50%) 0 }
+.bartip:popover-open { transition: opacity .13s var(--ease), transform .13s var(--ease) }
+@starting-style { .bartip:popover-open { opacity: 0; transform: scale(.97) } }
+.bartip::after { content: ''; position: absolute; left: var(--ax, 50%); bottom: -5px; width: 10px; height: 10px; background: #fff; transform: translateX(-50%) rotate(45deg); box-shadow: 1px 1px 0 #07293a14 }
+.bartip[data-side=down]::after { bottom: auto; top: -5px; box-shadow: -1px -1px 0 #07293a14 }
+.bartip__t, .bartip__f { grid-column: 1 / -1 } .bartip .bartip__t { font: 800 1rem/1.3 var(--head); color: var(--navy); white-space: normal; max-width: 280px; margin-bottom: 2px }
+.bartip__r { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center }
+.bartip .bartip__r i { width: 10px; height: 10px; min-width: 0; border: 0; border-radius: 3px; animation: none } .bartip .bartip__r > span { font: inherit; color: inherit } .bartip .bartip__r b { font: 700 .9375rem/1.35 var(--body); color: var(--navy); text-align: end } .bartip .bartip__r small { min-width: 2.4em; text-align: end; font: 400 .8125rem/1.35 var(--body); color: #667080 }
+.bartip .bartip__r.is-on > span, .bartip .bartip__r.is-on b { color: var(--navy); font-weight: 800 }
+.bartip__r.is-sum, .bartip__f { border-top: 1px solid #e2e6ec; padding-top: 6px; margin-top: 2px } .bartip .bartip__f { font: 700 .9375rem/1.35 var(--body); color: var(--navy) }
+@media (prefers-reduced-motion: reduce) { .bartip:popover-open { transition: opacity .13s } @starting-style { .bartip:popover-open { transform: none } } }

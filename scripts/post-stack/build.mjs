@@ -1,0 +1,51 @@
+// Builds public/engine/studio/stack/more.json (120 posts) and originals.json (the first 36 posts, as they were).
+//   node scripts/post-stack/build.mjs
+// posts.json (154 posts) is not generated here and is never rewritten.
+import fs from 'node:fs'
+import a from './a.mjs'
+import b from './b.mjs'
+import c from './c.mjs'
+import first from './originals.mjs'
+
+const OUT = new URL('../../public/engine/studio/stack/', import.meta.url)
+// posts that belong to a season but not to one exact day
+const PIN = { 'אדים': '2027-01-12', 'מילון: גשר קור': '2027-01-19', 'שמש חורף': '2027-01-26', 'כניסה ויציאה': '2027-06-15', 'מקום לזוז': '2027-07-22', 'הגשם שלנו': '2027-11-04', 'הגג הישר': '2027-11-09' }
+// no posts: Pesach, Holocaust day, Memorial day, Tisha B'Av, Rosh Hashana
+const OFF = new Set(['2027-04-22', '2027-05-04', '2027-05-11', '2027-08-12', '2027-10-03'])
+
+const more = [...a, ...b, ...c].map((p, i) => ({ ...p, id: 301 + i, set: 'new', date: p.date || PIN[p.name] }))
+const org = first.map((p) => ({
+  id: 200 + p.id, set: 'org', cat: p.category, name: p.headline, idea: '', head: p.headline,
+  cap: `${p.caption}\n\n${p.cta}`, cta: p.cta, tags: p.hashtags, bg: '#07293a',
+  html: `<div style="position:absolute;left:0px;top:0px;width:1080px;height:1350px;background:url(o/${p.file.split('/').pop()}) 50% 50%/cover;"></div>`,
+  ...([8, 17].includes(p.id) ? { chk: 'לבדוק לפני פרסום: התמונה היא של השקמים 24, והטקסט על הנרייטה סאלד 22־24.' + (p.id === 8 ? ' לוודא גם שעדיין נשארו שתיים.' : '') } : {}),
+}))
+
+// Sunday, Tuesday and Thursday: the days the 154 posts leave free
+const fixed = new Set(more.map((p) => p.date).filter(Boolean)), slots = []
+for (let d = Date.UTC(2026, 11, 24); slots.length + fixed.size < more.length + org.length; d += 864e5) {
+  const x = new Date(d), s = x.toISOString().slice(0, 10)
+  if ([0, 2, 4].includes(x.getUTCDay()) && !OFF.has(s) && !fixed.has(s)) slots.push(s)
+}
+// deal the categories evenly over the year, and avoid the same background twice in a row
+const free = more.filter((p) => !p.date), by = {}
+for (const p of free) (by[p.cat] ||= []).push(p)
+const deal = Object.values(by).flatMap((l) => l.map((p, i) => ({ p, k: (i + 0.5) / l.length }))).sort((x, y) => x.k - y.k).map((x) => x.p)
+for (let i = 1; i < deal.length; i++) if (deal[i].bg === deal[i - 1].bg) { const j = deal.findIndex((p, k) => k > i && p.bg !== deal[i - 1].bg); if (j > 0) deal.splice(i, 0, deal.splice(j, 1)[0]) }
+const lead = slots.length - org.length * 3 - 1, o = [...org]
+slots.forEach((s, i) => { const p = o.length && i >= lead && (i - lead) % 3 === 0 ? o.shift() : deal.shift() || o.shift(); p.date = s })
+
+const all = [...org, ...more], bad = []
+for (const p of more) {
+  const t = p.head + ' ' + p.cap + ' ' + p.html.replace(/<[^>]*>/g, ' ')
+  if (/[–—]|!!!| - |הכי טוב שיש|ללא פשרות|בית החלומות|הזדמנות שלא תחזור|החומש/.test(t)) bad.push(`${p.id} forbidden wording`)
+  if (p.head.split(' ').length > 9) bad.push(`${p.id} headline is long: ${p.head}`)
+  for (const [, f] of p.html.matchAll(/(i\/[\w]+\.\w+)/g)) if (!fs.existsSync(new URL(f, OUT))) bad.push(`${p.id} missing ${f}`)
+}
+if (all.some((p) => !p.date) || new Set(all.map((p) => p.date)).size !== all.length) bad.push('dates are missing or repeat')
+const base = JSON.parse(fs.readFileSync(new URL('posts.json', OUT)))
+const heads = new Map(); for (const p of [...base, ...more]) { if (heads.has(p.head)) bad.push(`headline repeats: ${p.head}`); heads.set(p.head, 1) }
+if (bad.length) { console.error(bad.join('\n')); process.exit(1) }
+const save = (f, l) => fs.writeFileSync(new URL(f, OUT), '[\n' + l.sort((x, y) => x.id - y.id).map((p) => JSON.stringify(p)).join(',\n') + '\n]\n')
+save('originals.json', org); save('more.json', more)
+console.log(`${base.length} + ${org.length} + ${more.length} = ${base.length + org.length + more.length} posts, ${all.map((p) => p.date).sort().at(0)} to ${all.map((p) => p.date).sort().at(-1)}`)

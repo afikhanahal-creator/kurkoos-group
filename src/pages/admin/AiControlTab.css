@@ -270,3 +270,21 @@ button.aic-answer:active { transform: scale(0.98); }
 
 .aic-sticky-save > * { pointer-events: auto; box-shadow: 0 6px 18px -8px rgb(0 0 0 / 0.35); }
 .aic-budget { padding-block-end: 3.5rem; }
+
+/* money per project */
+.aic-spend__table td, .aic-spend__table th { white-space: nowrap; }
+.aic-spend__name { white-space: normal !important; }
+.aic-spend__name small { display: block; color: var(--adm-muted); font-size: 0.72rem; }
+.aic-spend__total { position: relative; min-inline-size: 7.5rem; }
+.aic-spend__bar { position: absolute; inset-block: 0.45rem; inset-inline-start: 0; background: color-mix(in oklab, var(--aic-save, #0f766e) 14%, transparent); border-radius: 4px; }
+.aic-spend__total b { position: relative; }
+.aic-spend__table tfoot td { font-weight: 700; border-block-start: 2px solid var(--adm-border); background: var(--adm-surface-2, #f6f8fb); }
+.aic-hint { margin: 0.6rem 0 0; font-size: 0.8rem; color: var(--adm-muted); }
+.aic-subcell { display: inline-flex; flex-direction: column; align-items: flex-start; line-height: 1.2; color: var(--adm-muted); }
+.aic-subcell small { font-size: 0.7rem; }
+.aic-paid { color: var(--adm-text, inherit); }
+.aic-fixed { display: flex; flex-direction: column; gap: 0.5rem; align-items: flex-start; }
+.aic-fixed__row { display: grid; grid-template-columns: minmax(10rem, 2fr) minmax(9rem, 1.5fr) 7rem auto; gap: 0.5rem; inline-size: 100%; align-items: center; }
+.aic-fixed__usd { display: flex; align-items: center; gap: 0.25rem; direction: ltr; }
+.aic-fixed__usd input { inline-size: 100%; }
+@media (max-width: 640px) { .aic-fixed__row { grid-template-columns: 1fr 1fr; } }

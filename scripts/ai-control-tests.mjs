@@ -1,6 +1,6 @@
 // node scripts/ai-control-tests.mjs — the AI control center's logic (docs/ai-control/README.md). No network, no database.
 import assert from 'node:assert/strict'
-import { costOf, tokensOf, parseCron, cronRunsPerMonth, cronHuman, cronNext, isDue, cleanCadence, cadenceHuman, runsPerMonth, projectChange, aggregate, alertsFor, recommend, monthForecast, israelParts } from '../src/lib/aiControl/logic.js'
+import { costOf, tokensOf, parseCron, cronRunsPerMonth, cronHuman, cronNext, isDue, cleanCadence, cadenceHuman, runsPerMonth, projectChange, aggregate, alertsFor, recommend, monthForecast, israelParts, projectSpend } from '../src/lib/aiControl/logic.js'
 import { REGISTRY, REGISTRY_BY_ID, jobForRequest } from '../src/lib/aiControl/registry.js'
 import { decide, usageRow, withJob, currentJob } from '../server/_ai-usage.js'
 import { cadenceToCron, seedRows } from '../server/ai-control.js'
@@ -264,6 +264,19 @@ await t('seeding: every row has the same keys (PostgREST bulk insert), not-null 
   const k0 = Object.keys(rows[0]).sort().join()
   for (const r of rows) assert.equal(Object.keys(r).sort().join(), k0)
   for (const r of rows) { assert.equal(typeof r.critical, 'boolean'); assert.ok(r.status); assert.ok(r.kind) }
+})
+
+await t('money per project: paid = API + subscriptions; the Claude Code value is shown apart, never added', () => {
+  const jobs = [{ id: 'A', project: 'הנהלת חשבונות' }, { id: 'B', project: 'הנהלת חשבונות' }, { id: 'C', project: 'עבודה ידנית' }, { id: 'D', project: 'SEO' }]
+  const usage = { A: { month: { cost: 2, sub: 0 } }, B: { month: { cost: 0.5, sub: 0 } }, C: { month: { cost: 0, sub: 584 } } }
+  const r = projectSpend({ jobs, usage, fixed: [{ name: 'Claude Max', usd: 100, project: 'עבודה ידנית' }, { name: 'Metricool', usd: 0 }], now: NOW })
+  const fin = r.rows.find((x) => x.project === 'הנהלת חשבונות')
+  near(fin.api, 2.5); near(fin.total, 2.5); assert.ok(fin.forecast > 2.5)
+  const cc = r.rows.find((x) => x.project === 'עבודה ידנית')
+  near(cc.total, 100); near(cc.subValue, 584)
+  assert.equal(r.rows[0].project, 'עבודה ידנית')            // sorted by money paid
+  assert.ok(!r.rows.some((x) => x.project === 'SEO'))         // nothing spent, nothing listed
+  near(r.total.total, 102.5); near(r.total.subValue, 584)
 })
 
 console.log(process.exitCode ? `failed (${n} passed)` : `ai-control: ${n} tests passed`)

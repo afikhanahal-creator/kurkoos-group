@@ -410,3 +410,42 @@ function round6(n) { return Math.round(n * 1e6) / 1e6 }
 function round4(n) { return n == null || !Number.isFinite(n) ? null : Math.round(n * 1e4) / 1e4 }
 function clampInt(v, a, b, d) { const n = parseInt(v, 10); return Number.isFinite(n) ? Math.min(b, Math.max(a, n)) : d }
 function clampNum(v, a, b, d) { const n = Number(v); return Number.isFinite(n) ? Math.min(b, Math.max(a, n)) : d }
+
+/* ---------------- money per project ---------------- */
+/**
+ * What each project costs this month, in dollars actually paid:
+ *   api      the calls billed per use (measured tokens × list price, or the provider's own figure)
+ *   fixed    the monthly subscriptions the owner entered (Claude plan, Metricool …), counted in full
+ *   total    api + fixed: the money that leaves the account
+ *   forecast api projected to the end of the month (an estimate) + fixed
+ *   subValue what the Claude Code work would cost at API prices. NOT paid: shown apart, never added to a total.
+ * fixed: [{ name, usd, project }]. A subscription without a project goes under "כללי".
+ */
+export function projectSpend({ jobs = [], usage = {}, fixed = [], now = Date.now() }) {
+  const m = {}
+  const row = (p) => m[p] || (m[p] = { project: p, api: 0, fixed: 0, fixedItems: [], subValue: 0, jobs: 0, unknown: 0 })
+  for (const j of jobs) {
+    const u = usage[j.id]?.month
+    const r = row(j.project || 'לא משויך')
+    r.jobs++
+    if (!u) continue
+    r.api += u.cost || 0
+    r.subValue += u.sub || 0
+    r.unknown += u.costUnknown || 0
+  }
+  for (const f of fixed || []) {
+    const usd = Number(f?.usd)
+    if (!(usd > 0)) continue
+    const r = row(f.project || 'כללי')
+    r.fixed += usd
+    r.fixedItems.push({ name: f.name || 'מנוי', usd })
+  }
+  const rows = Object.values(m).map((r) => {
+    const api = round4(r.api)
+    const apiForecast = monthForecast(api, now)
+    return { ...r, api, total: round4(api + r.fixed), forecast: round4(apiForecast + r.fixed), subValue: round4(r.subValue) }
+  }).filter((r) => r.total > 0 || r.subValue > 0 || r.fixed > 0)
+    .sort((a, b) => b.total - a.total || b.subValue - a.subValue)
+  const sum = (k) => round4(rows.reduce((s, r) => s + r[k], 0))
+  return { rows, total: { api: sum('api'), fixed: sum('fixed'), total: sum('total'), forecast: sum('forecast'), subValue: sum('subValue') } }
+}

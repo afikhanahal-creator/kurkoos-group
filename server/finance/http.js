@@ -26,8 +26,10 @@ export async function json(r, label) {
 /* ---------- Claude: the one place the finance server calls the Messages API ----------
    opts: beta (an anthropic-beta value), tries (0 = one attempt, no retry), signal.
    Returns the HTTP response; `claudeText(d)` is the text of an answer. */
-export async function claudePost(body, { beta, tries = 3, signal } = {}) {
+export async function claudePost(body, { beta, tries = 3, signal, feature } = {}) {
   const { env } = await import('./env.js')
+  // every call is recorded in the AI control center under the job of the request (server/_ai-usage.js)
+  const { trackFetch } = await import('../_ai-usage.js')
   const req = {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-api-key': env.anthropicKey(), 'anthropic-version': '2023-06-01', ...(beta ? { 'anthropic-beta': beta } : {}) },
@@ -35,7 +37,8 @@ export async function claudePost(body, { beta, tries = 3, signal } = {}) {
     ...(signal ? { signal } : {}),
   }
   const url = `${env.anthropic()}/v1/messages`
-  return tries ? fetchRetry(url, req, tries) : fetch(url, req)
+  const p = tries ? fetchRetry(url, req, tries) : fetch(url, req)
+  return trackFetch(p, { provider: 'anthropic', model: body && body.model, feature, prompt: body && [body.system, body.messages] })
 }
 export const claudeText = (d) => ((d && d.content) || []).filter((c) => c.type === 'text').map((c) => c.text).join('')
 export const FALLBACK_BETA = 'server-side-fallback-2026-07-01'

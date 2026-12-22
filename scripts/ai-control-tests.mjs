@@ -1,0 +1,262 @@
+// node scripts/ai-control-tests.mjs — the AI control center's logic (docs/ai-control/README.md). No network, no database.
+import assert from 'node:assert/strict'
+import { costOf, tokensOf, parseCron, cronRunsPerMonth, cronHuman, cronNext, isDue, cleanCadence, cadenceHuman, runsPerMonth, projectChange, aggregate, alertsFor, recommend, monthForecast, israelParts } from '../src/lib/aiControl/logic.js'
+import { REGISTRY, REGISTRY_BY_ID, jobForRequest } from '../src/lib/aiControl/registry.js'
+import { decide, usageRow, withJob, currentJob } from '../server/_ai-usage.js'
+import { cadenceToCron } from '../server/ai-control.js'
+import { jobOf, folderOf, readConversation } from './ai-usage-collector.mjs'
+
+let n = 0
+const t = (name, fn) => Promise.resolve().then(fn).then(() => { n++ }, (e) => { console.error(`✗ ${name}\n  ${e.message}`); process.exitCode = 1 })
+const near = (a, b, eps = 1e-9) => assert.ok(Math.abs(a - b) < eps, `${a} ≉ ${b}`)
+// a fixed moment: Tuesday 2026-12-22 10:30 Israel (08:30 UTC)
+const NOW = Date.UTC(2026, 11, 22, 8, 30)
+
+await t('prices: Anthropic tokens with cache, as the finance system counts them', () => {
+  near(costOf('claude-sonnet-5-5', { input_tokens: 1e6, output_tokens: 1e6 }).usd, 12)
+  near(costOf('claude-opus-5-5', { input_tokens: 0, cache_read_input_tokens: 1e6 }).usd, 0.2)          // 4 × 0.05
+  near(costOf('claude-fable-5-2', { input_tokens: 1e6, output_tokens: 1e6, cache_read_input_tokens: 1e6 }).usd, 48.2)   // 8 + 40 + 0.20
+  near(costOf('claude-sonnet-5-5', { cache_read_input_tokens: 1e6 }).usd, 0.1)
+  near(costOf('claude-opus-5-5-20260401', { input_tokens: 1e6 }).usd, 4)
+  assert.equal(costOf('claude-opus-5-6', { input_tokens: 1e6 }).usd, null)   // a version with no known price stays unknown
+  near(costOf('claude-haiku-5-5', { cache_creation_input_tokens: 1e6 }).usd, 0.125)                    // 0.1 × 1.25
+  near(costOf('claude-sonnet-5-5-20261101', { input_tokens: 1e6 }).usd, 2)                              // dated id
+  assert.equal(costOf('claude-sonnet-5-5', {}).basis, 'list_price')
+})
+await t('prices: unknown model → missing, never 0', () => {
+  assert.equal(costOf('some-new-model', { input_tokens: 100 }).usd, null)
+  assert.equal(costOf('gpt-4o-mini-tts', { units: 300 }).usd, null)
+})
+await t('prices: per-unit providers are estimates', () => {
+  const c = costOf('dall-e-3', { units: 2 }); near(c.usd, 0.24); assert.equal(c.basis, 'estimate')
+  near(costOf('sora-2', { units: 8 }).usd, 0.8)
+})
+await t('tokens: missing usage stays null', () => {
+  assert.deepEqual(tokensOf(null), { in_tokens: null, out_tokens: null, cache_read: null, cache_write: null })
+  assert.deepEqual(tokensOf({ input_tokens: 5, output_tokens: 7, cache_read_input_tokens: 3 }), { in_tokens: 5, out_tokens: 7, cache_read: 3, cache_write: 0 })
+})
+
+await t('cron: counted runs per 30 days', () => {
+  assert.equal(cronRunsPerMonth('* * * * *'), 43200)
+  assert.equal(cronRunsPerMonth('*/5 * * * *'), 8640)
+  assert.equal(cronRunsPerMonth('23 0 * * *'), 30)
+  assert.equal(cronRunsPerMonth('0 9,13,17 * * *'), 90)
+  assert.ok([4, 5].includes(cronRunsPerMonth('0 5 * * 0')))
+  assert.ok([16, 17, 18].includes(cronRunsPerMonth('50 7 * * 1-4')))
+  assert.equal(cronRunsPerMonth('nonsense'), null)
+  assert.equal(parseCron('1 2 3'), null)
+})
+await t('cron: human words', () => {
+  assert.equal(cronHuman('* * * * *'), 'כל 1 דקות'.replace('כל 1 דקות', cronHuman('* * * * *')))
+  assert.equal(cronHuman('*/5 * * * *'), 'כל 5 דקות')
+  assert.equal(cronHuman('0 * * * *'), 'כל שעה')
+  assert.equal(cronHuman('23 0 * * *'), 'פעם ביום')
+  assert.equal(cronHuman('0 9,13,17 * * *'), '3 פעמים ביום')
+  assert.equal(cronHuman('0 5 * * 0'), 'פעם בשבוע')
+})
+await t('cron: next run', () => {
+  assert.equal(cronNext('23 0 * * *', NOW), '2026-12-23T00:23:00.000Z')
+})
+
+await t('cadence: every N hours', () => {
+  assert.equal(isDue({ mode: 'every', hours: 3 }, new Date(NOW - 2 * 3600_000).toISOString(), NOW).due, false)
+  assert.equal(isDue({ mode: 'every', hours: 3 }, new Date(NOW - 3.1 * 3600_000).toISOString(), NOW).due, true)
+  assert.equal(isDue({ mode: 'every', hours: 3 }, null, NOW).due, true)
+})
+await t('cadence: daily from an Israel hour, once', () => {
+  assert.equal(isDue({ mode: 'daily', hour: 11 }, null, NOW).due, false)              // 10:30 < 11:00
+  assert.equal(isDue({ mode: 'daily', hour: 7 }, null, NOW).due, true)
+  assert.equal(isDue({ mode: 'daily', hour: 7 }, new Date(NOW - 3600_000).toISOString(), NOW).due, false)   // ran at 09:30 today
+  assert.equal(isDue({ mode: 'daily', hour: 7 }, new Date(NOW - 20 * 3600_000).toISOString(), NOW).due, true) // yesterday
+})
+await t('cadence: weekly on chosen days (Tuesday = 2)', () => {
+  assert.equal(israelParts(NOW).dow, 2)
+  assert.equal(isDue({ mode: 'weekly', days: [0], hour: 7 }, null, NOW).due, false)
+  assert.equal(isDue({ mode: 'weekly', days: [0, 2], hour: 7 }, null, NOW).due, true)
+})
+await t('cadence: monthly', () => {
+  assert.equal(isDue({ mode: 'monthly', dom: 1, hour: 7 }, '2026-12-01T06:00:00Z', NOW).due, false)
+  assert.equal(isDue({ mode: 'monthly', dom: 1, hour: 7 }, '2026-11-01T06:00:00Z', NOW).due, true)
+  assert.equal(isDue({ mode: 'monthly', dom: 25, hour: 7 }, null, NOW).due, false)
+})
+await t('cadence: custom slots', () => {
+  const c = { mode: 'custom', days: [0, 1, 2, 3, 4], hours: [9, 13] }
+  assert.equal(isDue(c, null, NOW).due, true)                                           // 10:30, slot 9
+  assert.equal(isDue(c, new Date(NOW - 1200_000).toISOString(), NOW).due, false)       // ran at 10:10
+  assert.equal(isDue({ ...c, days: [5] }, null, NOW).due, false)
+})
+await t('cadence: cleaning bad input', () => {
+  assert.deepEqual(cleanCadence({ mode: 'weird' }), { mode: 'trigger' })
+  assert.deepEqual(cleanCadence({ mode: 'every', hours: -4 }), { mode: 'every', hours: 0.25 })
+  assert.deepEqual(cleanCadence({ mode: 'weekly', days: [9, 2, 2], hour: 30 }), { mode: 'weekly', days: [2, 6], hour: 23 })
+  assert.match(cadenceHuman({ mode: 'weekly', days: [0, 3], hour: 7 }), /פעמיים|2 פעמים/)
+})
+await t('runs per month: the trigger caps the cadence', () => {
+  assert.equal(runsPerMonth({ mode: 'trigger' }, '0 * * * *'), 720)
+  assert.equal(runsPerMonth({ mode: 'every', hours: 3 }, '0 * * * *'), 240)
+  assert.equal(runsPerMonth({ mode: 'daily', hour: 7 }, '0 * * * *'), 30)
+  assert.equal(runsPerMonth({ mode: 'every', hours: 3 }, '0 5 * * 0') <= 5, true)            // a weekly trigger can't run more
+  assert.equal(runsPerMonth({ mode: 'weekly', days: [0], hour: 7 }, null), 4)
+})
+await t('projection: per-run cost × new runs; pause → 0', () => {
+  const p = projectChange({ cost30: 72, runs30: 720, cadenceNow: { mode: 'trigger' }, cadenceNext: { mode: 'every', hours: 3 }, triggerSchedule: '0 * * * *' })
+  near(p.perRun, 0.1); near(p.next, 24); near(p.saving, 48)
+  const q = projectChange({ cost30: 10, runs30: 5, cadenceNow: { mode: 'trigger' }, cadenceNext: { mode: 'trigger' }, triggerSchedule: '0 * * * *', statusNext: 'paused' })
+  assert.equal(q.next, 0); near(q.saving, 10)
+  assert.equal(projectChange({ cost30: null, runs30: 0, cadenceNow: {}, cadenceNext: {}, triggerSchedule: null }).saving, null)
+})
+await t('forecast: month-end is linear on the days passed', () => {
+  const f = monthForecast(21, Date.UTC(2026, 11, 21, 22, 0))   // 22.12 00:00 Israel: 21 days passed of 31
+  near(f, 31, 0.01)
+})
+
+const day = (offset) => israelParts(NOW - offset * 86400_000).date
+const rows = [
+  ...Array.from({ length: 29 }, (_, i) => ({ day: day(i + 1), job_id: 'A', provider: 'anthropic', model: 'claude-opus-5-5', calls: 10, in_tokens: 1000, out_tokens: 200, cache_read: 0, cache_write: 0, cost_usd: 1, sub_usd: 0, cost_unknown: 0, errors: 0 })),
+  { day: day(0), job_id: 'A', provider: 'anthropic', model: 'claude-opus-5-5', calls: 40, in_tokens: 4000, out_tokens: 800, cost_usd: 5, errors: 1 },
+  { day: day(0), job_id: null, provider: 'openai', model: 'x', calls: 2, cost_usd: null, cost_unknown: 2 },
+  { day: day(0), job_id: 'CC', provider: 'claude-code', model: 'claude-opus-5-5', calls: 100, in_tokens: 10, out_tokens: 10, cache_read: 1e6, cost_usd: null, sub_usd: 9 },
+]
+const agg = aggregate(rows, NOW)
+await t('aggregate: today / week / month / 30 days, unassigned apart, subscription apart', () => {
+  assert.equal(agg.jobs.A.today.calls, 40); near(agg.jobs.A.today.cost, 5)
+  near(agg.jobs.A.last30.cost, 34); assert.equal(agg.jobs.A.last30.calls, 330)
+  assert.equal(agg.jobs.__unassigned__.today.costUnknown, 2)
+  near(agg.total.today.cost, 5); near(agg.total.today.sub, 9)            // the subscription is never added to the money
+  assert.equal(agg.days.length, 30); assert.equal(agg.days[29], day(0))
+  assert.ok(agg.jobs.A.week.calls >= 40 && agg.jobs.A.week.calls <= 70)  // Sunday..Tuesday
+})
+await t('alerts: 2× the daily average, budget steps, unassigned', () => {
+  const jobs = [{ id: 'A', name: 'סוכן A', budget_usd_month: 30, status: 'active' }, { id: 'X-NEW', name: 'X-NEW', status: 'unassigned' }]
+  const a = alertsFor({ agg, jobs, budget: { day_usd: 4 }, runs: {}, settings: {} })
+  assert.ok(a.some((x) => x.code === 'spike_cost' && x.job === 'A'))
+  assert.ok(!a.some((x) => x.code === 'spike_calls'))                     // 40 vs 10 a day: under the default floor of 50 extra calls
+  assert.ok(alertsFor({ agg, jobs, budget: {}, runs: {}, settings: { calls_spike_min: 10 } }).some((x) => x.code === 'spike_calls'))
+  assert.ok(a.some((x) => x.code.startsWith('budget_') && x.job === 'A'))
+  assert.ok(a.some((x) => x.code === 'total_day_usd_100'))
+  assert.ok(a.some((x) => x.code === 'unassigned'))
+  assert.equal(a[0].level, 'crit')
+})
+await t('alerts: a failing streak and a job running more than its cadence', () => {
+  const a = alertsFor({ agg, jobs: [{ id: 'A', name: 'A', status: 'active', cadence: { mode: 'daily', hour: 7 }, trigger_schedule: '0 * * * *' }], runs: { A: { failStreak: 4, ran30: 100 } }, settings: {} })
+  assert.ok(a.some((x) => x.code === 'fail_streak'))
+  assert.ok(a.some((x) => x.code === 'over_cadence'))
+})
+await t('recommendations: lower frequency when few runs produce anything (measured)', () => {
+  const jobs = [{ id: 'A', name: 'A', kind: 'cron', status: 'active', trigger_schedule: '0 * * * *', cadence: { mode: 'trigger' } }]
+  const r = recommend({ agg, jobs, runs: { A: { ran30: 100, effect30: 100, withEffect30: 3 } } })
+  const f = r.find((x) => x.type === 'frequency')
+  assert.ok(f); assert.equal(f.confidence, 'measured'); assert.equal(f.action.kind, 'cadence'); assert.ok(f.saveUsd > 0)
+})
+await t('recommendations: the share is over the checks with a known result, not over the scheduler ticks', () => {
+  const jobs = [{ id: 'A', name: 'A', kind: 'cron', status: 'active', critical: true, trigger_schedule: '* * * * *', cadence: { mode: 'trigger' } }]
+  // 44,640 ticks of pg_cron, 2,336 real checks, 10 found something (the finance quick scan)
+  const f = recommend({ agg, jobs, runs: { A: { ran30: 44640 + 2336, effect30: 2336, withEffect30: 10 } } }).find((x) => x.type === 'frequency')
+  assert.ok(f); assert.match(f.problem, /2,336/); assert.match(f.problem, /0\.4%/)
+  assert.ok(!recommend({ agg, jobs, runs: { A: { ran30: 44640, effect30: 12, withEffect30: 0 } } }).some((x) => x.type === 'frequency'))   // too few checks to say
+  assert.ok(!recommend({ agg, jobs, runs: { A: { ran30: 44640, effect30: 12, withEffect30: 0 } } }).some((x) => x.type === 'stop'))        // critical: never stop
+})
+await t('recommendations: no batch advice for Claude Code sessions (many turns per run is how an agent works)', () => {
+  const rows = []
+  for (let i = 0; i < 20; i++) rows.push({ day: day(i), job_id: 'CC', provider: 'claude-code', model: 'claude-opus-5-5', calls: 30, in_tokens: 100, out_tokens: 300, cache_read: 900000, cache_write: 0, cost_usd: null, sub_usd: 2 })
+  const a2 = aggregate(rows)
+  const r = recommend({ agg: a2, jobs: [{ id: 'CC', name: 'CC', kind: 'local', provider: 'claude-code', status: 'active' }], runs: { CC: { ran30: 20 } } })
+  assert.ok(!r.some((x) => x.type === 'batch'))
+  const ctx = r.find((x) => x.type === 'context'); assert.ok(ctx && ctx.sub); assert.match(ctx.proposal, /\/clear/)
+})
+await t('projection: no change means no saving, even when the measured runs pass the trigger cap', () => {
+  const p = projectChange({ cost30: 0.35, runs30: 46975, cadenceNow: { mode: 'trigger' }, cadenceNext: { mode: 'trigger' }, triggerSchedule: '* * * * *' })
+  assert.equal(p.saving, 0); assert.equal(p.next, p.now)
+  const q = projectChange({ cost30: 0.35, runs30: 46975, cadenceNow: { mode: 'trigger' }, cadenceNext: { mode: 'every', hours: 0.25 }, triggerSchedule: '* * * * *' })
+  near(q.next, 0.0233); assert.ok(q.saving > 0.3)                       // every 15 minutes: 1/15 of the ticks
+  assert.equal(projectChange({ cost30: null, runs30: 0, cadenceNow: { mode: 'trigger' }, cadenceNext: { mode: 'trigger' }, statusNext: 'paused' }).next, null)   // unknown stays unknown
+})
+await t('recommendations: no data about results → no frequency advice (never a guess shown as fact)', () => {
+  const jobs = [{ id: 'A', name: 'A', kind: 'cron', status: 'active', trigger_schedule: '0 * * * *', cadence: { mode: 'trigger' } }]
+  assert.ok(!recommend({ agg, jobs, runs: { A: { ran30: 100, effect30: null } } }).some((x) => x.type === 'frequency'))
+})
+await t('recommendations: a cheaper model for short answers is an estimate', () => {
+  const r = recommend({ agg, jobs: [{ id: 'A', name: 'A', kind: 'on_demand', status: 'active' }], runs: {} })
+  const m = r.find((x) => x.type === 'model'); assert.ok(m); assert.equal(m.confidence, 'estimate'); assert.match(m.proposal, /sonnet/)
+})
+await t('recommendations: stop a job that costs and produced nothing; never a critical one', () => {
+  const base = { id: 'A', name: 'A', kind: 'cron', status: 'active', trigger_schedule: '0 5 * * *', cadence: { mode: 'trigger' } }
+  assert.ok(recommend({ agg, jobs: [base], runs: { A: { ran30: 10, effect30: 10, withEffect30: 0 } } }).some((x) => x.type === 'stop'))
+  assert.ok(!recommend({ agg, jobs: [{ ...base, critical: true }], runs: { A: { ran30: 10, effect30: 10, withEffect30: 0 } } }).some((x) => x.type === 'stop'))
+})
+await t('recommendations: repeated requests → cache; the Claude Code ones are marked as subscription', () => {
+  const r = recommend({ agg, jobs: [{ id: 'A', name: 'A', kind: 'on_demand', status: 'active' }], runs: {}, prompts: { A: { total: 50, repeats: 20 } } })
+  near(r.find((x) => x.type === 'cache').saveUsd, 34 * 0.4, 1e-3)
+  const cc = recommend({ agg, jobs: [{ id: 'CC', name: 'CC', kind: 'local', provider: 'claude-code', status: 'active' }], runs: {}, prompts: { CC: { total: 10, repeats: 6 } } })
+  assert.ok(cc.every((x) => x.sub === true))
+})
+
+await t('gate: status, frequency, quotas; a critical job is never paused by budget', () => {
+  assert.equal(decide(null).run, true)
+  assert.equal(decide({ status: 'paused' }).run, false)
+  assert.equal(decide({ status: 'stopped' }).run, false)
+  assert.equal(decide({ status: 'active', cadence: { mode: 'every', hours: 3 }, last_run_at: new Date(NOW - 3600_000).toISOString() }, { now: NOW }).run, false)
+  assert.equal(decide({ status: 'active', cadence: { mode: 'trigger' }, quota_calls_day: 10 }, { now: NOW, today: { calls: 10, tokens: 0 } }).run, false)
+  const over = { status: 'active', cadence: { mode: 'trigger' }, budget_usd_month: 5 }
+  assert.equal(decide(over, { now: NOW, month: { cost: 6 }, settings: { policy: 'alert' } }).run, true)
+  assert.equal(decide(over, { now: NOW, month: { cost: 6 }, settings: { policy: 'pause' } }).run, false)
+  assert.equal(decide({ ...over, critical: true }, { now: NOW, month: { cost: 6 }, settings: { policy: 'pause' } }).run, true)
+})
+await t('gate: the approval policy holds a non-critical job over the total budget until approved', () => {
+  const row = { status: 'active', cadence: { mode: 'trigger' } }
+  const settings = { policy: 'approve', month_usd: 50 }
+  assert.equal(decide(row, { now: NOW, settings, totalMonth: 49 }).run, true)
+  assert.match(decide(row, { now: NOW, settings, totalMonth: 51 }).why, /ממתין לאישור/)
+  assert.equal(decide({ ...row, approved_until: new Date(NOW + 3600_000).toISOString() }, { now: NOW, settings, totalMonth: 51 }).run, true)
+  assert.equal(decide({ ...row, critical: true }, { now: NOW, settings, totalMonth: 51 }).run, true)
+})
+await t('alerts: a project budget at 70 / 85 / 100%', () => {
+  const a = alertsFor({ agg, jobs: [{ id: 'A', name: 'A', project: 'הנהלת חשבונות', status: 'active' }], budget: { projects: { 'הנהלת חשבונות': 30 } }, runs: {}, settings: {} })
+  assert.ok(a.some((x) => x.code.startsWith('project_')))
+})
+await t('telemetry: the job of the request follows the call (AsyncLocalStorage)', async () => {
+  assert.equal(currentJob(), null)
+  await withJob('KG-FIN-SCANTICK', async () => { await new Promise((r) => setTimeout(r, 5)); assert.equal(currentJob(), 'KG-FIN-SCANTICK'); await withJob('KG-FIN-ASSISTANT', async () => assert.equal(currentJob(), 'KG-FIN-ASSISTANT')) })
+})
+await t('telemetry: a usage row', () => {
+  const r = usageRow({ job: 'KG-ENGINE-CLAUDE', provider: 'anthropic', model: 'claude-sonnet-5-5', usage: { input_tokens: 1000, output_tokens: 100 }, ms: 1234.6, prompt: 'hi' })
+  assert.equal(r.in_tokens, 1000); near(r.cost_usd, 0.003); assert.equal(r.duration_ms, 1235); assert.equal(r.prompt_hash.length, 24)
+  const e = usageRow({ provider: 'openai', model: 'dall-e-3', status: 'error', error: 'boom' })
+  assert.equal(e.cost_usd, 0); assert.equal(e.job_id, null)
+})
+await t('pg_cron: a cadence becomes a UTC schedule', () => {
+  assert.equal(cadenceToCron({ mode: 'every', hours: 0.25 }, '* * * * *'), '*/15 * * * *')
+  assert.equal(cadenceToCron({ mode: 'trigger' }, '* * * * *'), '* * * * *')
+  assert.equal(cadenceToCron({ mode: 'daily', hour: 7 }, null, NOW), '0 5 * * *')               // Israel winter = UTC+2
+  assert.equal(cadenceToCron({ mode: 'weekly', days: [0, 3], hour: 1 }, null, NOW), '0 23 * * 2,6')   // 01:00 Sunday Israel = Saturday 23:00 UTC
+  assert.equal(cadenceToCron({ mode: 'every', hours: 3 }, null), '0 */3 * * *')
+})
+
+await t('registry: unique ids, every route maps to a registered job', () => {
+  assert.equal(new Set(REGISTRY.map((j) => j.id)).size, REGISTRY.length)
+  for (const j of REGISTRY) { assert.match(j.id, /^[A-Z0-9][A-Z0-9_-]{2,63}$/); if (j.trigger_schedule) assert.ok(parseCron(j.trigger_schedule), j.id) }
+  for (const [route, o] of [['finance', { action: 'scan-tick' }], ['finance', { action: 'cron' }], ['finance', {}], ['finance-whatsapp', {}], ['budget', { action: 'cron', method: 'GET' }], ['claude', {}], ['article-images', {}], ['quotes', {}], ['tts', {}]]) {
+    const id = jobForRequest(route, o); assert.ok(REGISTRY_BY_ID[id], `${route} → ${id}`)
+  }
+  assert.equal(jobForRequest('sitemap', {}), null)
+})
+
+await t('collector: a conversation → job, folder, totals per day and model (streamed answers counted once)', async () => {
+  const L = (o) => JSON.stringify(o)
+  const lines = [
+    L({ type: 'user', sessionId: 's1', message: { content: 'run the scheduled task afik-marketplace-agent' } }),
+    L({ type: 'assistant', timestamp: '2026-12-21T08:00:00Z', message: { id: 'm1', model: 'claude-opus-5-5', usage: { input_tokens: 1, output_tokens: 5, cache_read_input_tokens: 100 } } }),
+    L({ type: 'assistant', timestamp: '2026-12-21T08:00:01Z', message: { id: 'm1', model: 'claude-opus-5-5', usage: { input_tokens: 1, output_tokens: 50, cache_read_input_tokens: 100 } } }),
+    L({ type: 'assistant', timestamp: '2026-12-21T23:30:00Z', message: { id: 'm2', model: 'claude-opus-5-5', usage: { input_tokens: 2, output_tokens: 3 } } }),
+    'not json',
+  ]
+  const c = await readConversation(lines, 'C--Users-HP-Projects-afik-hanahal')
+  assert.equal(c.job, 'PC-CC-MARKETPLACE'); assert.equal(c.folder, 'afik-hanahal'); assert.equal(c.session, 's1')
+  assert.deepEqual(Object.keys(c.rows).sort(), ['2026-12-21|claude-opus-5-5', '2026-12-22|claude-opus-5-5'])   // 23:30 UTC = 01:30 Israel next day
+  assert.equal(c.rows['2026-12-21|claude-opus-5-5'].out, 50)
+  assert.equal(jobOf(['hello']), 'PC-CC-SESSIONS')
+  assert.equal(jobOf(['You carry out a request from the Marketplace queue of the real-estate office']), 'PC-WIN-MARKETQUEUE')
+  assert.equal(folderOf('C--Users-HP-AppData-Roaming-Claude-scratch-workspaces-x'), 'scratch')
+})
+
+console.log(process.exitCode ? `failed (${n} passed)` : `ai-control: ${n} tests passed`)

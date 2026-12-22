@@ -10,6 +10,7 @@
 
 
 // 120 chunks in 10 minutes per user: about 3 hours of audio
+import { trackFetch } from './_ai-usage.js'
 import { adminUser } from './_auth.js'
 const _rl = new Map()
 function limited(key, max = 120, windowMs = 600_000) {
@@ -47,7 +48,7 @@ export default async function handler(req, res) {
     fd.append('language', lang)
     fd.append('response_format', 'verbose_json')
     fd.append('timestamp_granularities[]', 'segment')
-    const r = await fetch('https://api.openai.com/v1/audio/transcriptions', { method: 'POST', headers: { Authorization: `Bearer ${KEY}` }, body: fd })
+    const r = await trackFetch(fetch('https://api.openai.com/v1/audio/transcriptions', { method: 'POST', headers: { Authorization: `Bearer ${KEY}` }, body: fd }), { provider: 'openai', model: process.env.TRANSCRIBE_MODEL || 'whisper-1', ...(Number(body.dur) > 0 ? { units: Number(body.dur) / 60, unit: 'minute' } : {}) })
     const data = await r.json().catch(() => ({}))
     if (!r.ok) { res.status(r.status === 429 ? 429 : 502).json({ error: (data && data.error && data.error.message) || 'שגיאה משירות התמלול' }); return }
     const segments = (Array.isArray(data.segments) ? data.segments : []).map((s) => ({ t0: +(offset + (+s.start || 0)).toFixed(2), t1: +(offset + (+s.end || 0)).toFixed(2), text: String(s.text || '').trim() })).filter((s) => s.text && s.t1 > s.t0)

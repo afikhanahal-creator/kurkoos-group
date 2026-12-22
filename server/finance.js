@@ -200,6 +200,9 @@ async function oauthCallback(req, res, url) {
   }
 }
 
+/* the AI control center's gate (server/_ai-usage.js): loaded only by the automatic runs */
+const aiGate = (id, opts) => import('./_ai-usage.js').then((m) => m.gate(id, opts)).catch(() => ({ run: true }))
+
 export default async function handler(req, res) {
   if (!env.sbUrl() || !env.sbKey()) { res.status(503).json({ error: 'SUPABASE_SERVICE_ROLE_KEY לא הוגדר ב-Vercel' }); return }
   const url = new URL(req.url, 'http://x')
@@ -218,6 +221,8 @@ export default async function handler(req, res) {
 
   if (req.method === 'GET' && url.searchParams.get('action') === 'cron') {
     if (!process.env.CRON_SECRET || req.headers.authorization !== `Bearer ${process.env.CRON_SECRET}`) { res.status(401).json({ error: 'unauthorized' }); return }
+    const g = await aiGate('KG-FIN-NIGHTLY')
+    if (!g.run) { res.status(200).json({ skipped: g.why }); return }
     try { res.status(200).json({ results: await runDaily(origin(req)) }) } catch (e) { res.status(500).json({ error: String(e.message || e) }) }
     return
   }
@@ -228,6 +233,10 @@ export default async function handler(req, res) {
     // the env secret, or the one the database made for itself in Vault (checked inside the database)
     const ok = (secret && given === secret) || (given.length >= 32 && await rpc('fin_tick_ok', { p_token: given }).catch(() => false) === true)
     if (!ok) { res.status(401).json({ error: 'unauthorized' }); return }
+    // paused or slowed down in the AI control center (pg_cron keeps firing every minute; the frequency is applied here and,
+    // when the owner changes it, in cron.job itself through ai_set_pg_cron)
+    const g = await aiGate('KG-FIN-SCANTICK', { runRow: false })
+    if (!g.run) { res.status(200).json({ skipped: g.why }); return }
     try {
       const started = Date.now()
       // the Drive archive first (short: a few documents a minute is plenty), then the mail scan with the rest of the time
@@ -252,6 +261,8 @@ export default async function handler(req, res) {
   // 07:00 Israel: the morning report, then a short catch-up (retries, stuck documents, a day collection)
   if (req.method === 'GET' && url.searchParams.get('action') === 'morning') {
     if (!process.env.CRON_SECRET || req.headers.authorization !== `Bearer ${process.env.CRON_SECRET}`) { res.status(401).json({ error: 'unauthorized' }); return }
+    const g = await aiGate('KG-FIN-MORNING')
+    if (!g.run) { res.status(200).json({ skipped: g.why }); return }
     try { res.status(200).json({ results: await morningReport(origin(req)) }) } catch (e) { res.status(500).json({ error: String(e.message || e) }) }
     return
   }

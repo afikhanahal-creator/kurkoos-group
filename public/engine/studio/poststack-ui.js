@@ -1,12 +1,8 @@
 // Post stack approval queue UI. Approval only marks status locally; nothing publishes or schedules.
 import { POST_STACK, ANNUAL_CALENDAR, stackSummary } from './poststack.js'
-import { IMAGES_0 } from './poststack-images-0.js'
-import { IMAGES_1 } from './poststack-images-1.js'
-import { IMAGES_2 } from './poststack-images-2.js'
-import { IMAGES_3 } from './poststack-images-3.js'
-import { IMAGES_4 } from './poststack-images-4.js'
-import { IMAGES_5 } from './poststack-images-5.js'
-const POST_IMAGES = Object.assign({}, IMAGES_0, IMAGES_1, IMAGES_2, IMAGES_3, IMAGES_4, IMAGES_5)
+// the post previews are image files next to this module (webp, about 60 KB each), not base64 inside the code:
+// the code stays small and the site keeps under its deploy size cap
+const POST_IMAGES = new Proxy({}, { get: (_, name) => typeof name === 'string' && /\.jpe?g$/i.test(name) ? new URL('./poststack/' + name.replace(/\.jpe?g$/i, '.webp'), import.meta.url).href : undefined })
 
 const KEY = 'kurkoos-poststack-status-v1'
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') } catch { return {} } }

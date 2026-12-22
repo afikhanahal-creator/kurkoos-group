@@ -40,3 +40,16 @@ Navy #07293a, Teal #105572, Mist #8fb6c8, Paper #f7f8fa, Red #a90b0c כהדגש�
 ## מבחן תוצאה
 
 חמישה נושאים נבנו כדוגמאות עיצוב עם תמונות אמיתיות מהאתר: פרויקט הנרייטה סאלד, בית פרטי בשרון, תהליך בנייה, רכישת מגרש כקרוסלה, מאחורי הקלעים. מול הפוסטים הישנים: כותרת אחת חדה, פרט אמיתי אחד, קטגוריה ברורה, טון מתחלף בין נייבי לנייר, בלי משפטי חלום ובלי תבנית אחת שחוזרת.
+
+## Bulk improve all posts
+New studio tab "שיפור כל הפוסטים" (`?mode=bulk`): scans every post, QA scores from defined
+checks (generic phrases, unverified figures, headline length, duplicate opening/headline,
+caption substance, real vs AI image, photo reuse, layout fatigue, hyphens), filters by
+status (draft/review/approved/scheduled/published), weakest first. Improve runs with
+progress and cancel, Claude rewrite through the site route with facts-only prompt and local
+deterministic fallback, swaps reused/missing/AI images for least-used real library photos
+(renders labelled, Humash excluded), redesigns via the studio direction engine rotating
+composition family, tone (paper/navy) and typography so bulk output is not one template.
+Before/after review per post with design preview; approve saves a NEW draft linked via
+`improvedFrom`, originals untouched, nothing published or scheduled.
+Run the 28 needs-review first (filter review, limit 28), then drafts in batches.

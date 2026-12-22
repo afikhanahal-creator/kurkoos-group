@@ -25095,7 +25095,7 @@ function sheetHtml(){const p=postOf(S.it,S.p),title=S.video?S.video.name:p?((p.v
    <div class="v131dow">${DOWS.map(d=>`<span>${d}</span>`).join('')}</div><div class="v131days">${monthHtml()}</div><small class="v131leg"><i>•</i> פוסטים שכבר מתוזמנים באותו יום</small></section>
   <section class="v131times" aria-label="שעה"><div class="v131th"><b>${S.at?esc(nice(S.at.slice(0,10)+'T00:00').split(' · ')[0]):'בחרו יום'}</b><label>שעה מדויקת <input type="time" step="300" data-v131="exact" value="${S.at.slice(11,16)||'10:00'}"></label></div><div class="v131tl">${timesHtml()}</div></section>
  </div>
- ${S.video?'':`<div class="v131nets" role="group" aria-label="רשתות"><span>איפה</span><label><input type="checkbox" data-v131net="fb" ${S.nets.fb?'checked':''}> פייסבוק</label><label><input type="checkbox" data-v131net="ig" ${S.nets.ig?'checked':''}> אינסטגרם</label></div>`}
+ ${`<div class="v131nets" role="group" aria-label="רשתות"><span>איפה</span><label><input type="checkbox" data-v131net="fb" ${S.nets.fb?'checked':''}> פייסבוק</label><label><input type="checkbox" data-v131net="ig" ${S.nets.ig?'checked':''}> אינסטגרם</label>${S.video||(S.it&&S.it.reel)?`<label><input type="checkbox" data-v131net="tt" ${S.nets.tt?'checked':''}> טיקטוק</label>`:`<label><input type="checkbox" data-v131net="gmb" ${S.nets.gmb?'checked':''}> גוגל עסקים</label>`}</div>${S.video?`<label class="v261au"><input type="checkbox" data-v131au ${S.auto===false?'':'checked'}> פרסום אוטומטי במועד</label>`:''}`}
  ${clash.length&&!past?`<p class="v131warn">בשעה הזאת כבר מתוזמן פוסט אחר. אפשר לבחור שעה אחרת, או <button type="button" data-v131="swap">להחליף ביניהם</button>.</p>`:''}
  ${past?'<p class="v131warn">השעה הזאת כבר עברה. בחרו שעה עתידית.</p>':''}
  <footer><div class="v131sum">${S.at?`יפורסם: <b>${esc(nice(S.at))}</b>`:'בחרו יום ושעה'}</div>
@@ -25106,7 +25106,7 @@ function paint(){const r=document.getElementById('v131');if(r){r.innerHTML=sheet
 function open(o){o=o||{};S.it=o.it||null;S.p=o.p||null;S.video=o.video||null;S.swap=null;
  if(!S.it&&S.p){try{S.it=itemOf(S.p)||null}catch(e){}}
  S.at=(S.it&&S.it.at)||o.at||'';if(!S.at){try{S.at=nextSlot(kind(postOf(S.it,S.p)))||''}catch(e){}}
- S.nets=Object.assign({fb:true,ig:true},S.it&&S.it.nets);const base=parse(S.at)||new Date();S.month=new Date(base.getFullYear(),base.getMonth(),1);
+ S.auto=true;S.nets=Object.assign({fb:true,ig:true},S.it&&S.it.nets);const base=parse(S.at)||new Date();S.month=new Date(base.getFullYear(),base.getMonth(),1);
  let r=document.getElementById('v131');if(!r){r=document.createElement('div');r.id='v131';document.body.appendChild(r)}r.className='on';S.open=true;const sn=document.getElementById('v131snack');if(sn)sn.classList.remove('on');paint();
  const f=r.querySelector('.v131save:not([disabled])')||r.querySelector('[data-v131="close"]');f&&f.focus({preventScroll:true})}
 function close(){const r=document.getElementById('v131');if(r)r.remove();S.open=false}
@@ -25121,7 +25121,7 @@ async function scheduleVideo(at){const V=window.__vid,VD=V&&V.VD,v=S.video;let u
  try{if(v.blob){if(!VD||!VD.assets){toastSafe('התזמון של סרטון זמין כשהדף פתוח ב-claude.ai עם הרשאת עריכה');return}
    const sv=document.querySelector('#v131 .v131save');if(sv){sv.disabled=true;sv.textContent='מעלה את הסרטון…'}
    let f=new File([v.blob],v.file||'reel.mp4',{type:v.type||'video/mp4'});if(f.size>19.5*1024*1024&&window.__v128)f=await __v128.shrink(f);const r=await VD.assets.upload(f);url=r.url}
-  const it={id:'s'+uid(),pid:null,key:null,at:'',nets:{fb:true,ig:true},status:'ready',label:v.name||'רילס',reel:{file:url,poster:'',caption:v.name||''}};APP.sched.items.push(it);close();commit(it,at,null,'הסרטון נקבע ל'+nice(at))}
+  const it={id:'s'+uid(),pid:null,key:null,at:'',nets:Object.assign({},S.nets),pub:{on:S.auto!==false},status:'ready',label:v.name||'רילס',reel:{file:url,poster:'',caption:v.name||''}};APP.sched.items.push(it);close();commit(it,at,null,'הסרטון נקבע ל'+nice(at))}
  catch(e){toastSafe('התזמון נכשל: '+(e&&e.message||e))}}
 
 // ---------- events in the sheet
@@ -25140,7 +25140,8 @@ document.addEventListener('click',e=>{const r=document.getElementById('v131');if
  else if(a==='text'){const it=S.it,p=postOf(S.it,S.p);close();try{it?openComposer({it}):openComposer({p,sched:true})}catch(x){}}});
 document.addEventListener('change',e=>{const r=document.getElementById('v131');if(!r||!r.contains(e.target))return;const t=e.target;
  if(t.dataset.v131==='exact'&&t.value){S.at=(S.at.slice(0,10)||dk(new Date()))+'T'+t.value;S.swap=null;paint()}
- if(t.dataset.v131net){S.nets[t.dataset.v131net]=t.checked;if(!S.nets.fb&&!S.nets.ig){S.nets[t.dataset.v131net]=true;t.checked=true;toastSafe('צריך לפחות רשת אחת')}}});
+ if(t.hasAttribute('data-v131au')){S.auto=t.checked;return}
+ if(t.dataset.v131net){S.nets[t.dataset.v131net]=t.checked;if(!['fb','ig','tt','gmb','yt'].some(k=>S.nets[k])){S.nets[t.dataset.v131net]=true;t.checked=true;toastSafe('צריך לפחות רשת אחת')}}});
 document.addEventListener('keydown',e=>{if(!S.open)return;if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close()}},true);
 
 // ---------- entry points
@@ -26232,7 +26233,7 @@ function slots(n){let out=[];try{out=pxFreeSlots(28).map(k=>{const [d,h]=k.split
   return [...new Set(out)].sort().slice(0,n)}
 const S={p:null,at:'',nets:{fb:true,ig:true},fromEditor:false,done:false};
 function itemFor(p){try{return APP.sched.items.find(i=>(p.key&&i.key===p.key)||i.pid===p.id)}catch(e){return null}}
-function open(p,fromEditor){if(!p)return;const it=itemFor(p);const sl=slots(6);S.p=p;S.fromEditor=!!fromEditor;S.done=false;
+function open(p,fromEditor){if(!p)return;const it=itemFor(p);const sl=slots(6);S.p=p;S.link=null;S.fromEditor=!!fromEditor;S.done=false;
   S.at=(it&&it.at)||sl[0]||'';S.nets=it&&it.nets?Object.assign({fb:true,ig:true},it.nets):(window.__v173?__v173.defNets():{fb:true,ig:true});draw();
   setTimeout(()=>{const f=document.querySelector('#v157 .v157chip[aria-pressed="true"],#v157 .v157chip,#v157 input');f&&f.focus()},30)}
 function close(){const el=document.getElementById('v157');if(el)el.remove();document.body.classList.remove('v157on')}
@@ -26242,7 +26243,7 @@ function draw(){let el=document.getElementById('v157');if(!el){el=document.creat
   const step=(n,t,st)=>`<li class="${st}"><i>${st==='ok'?'✓':n}</i><span>${t}</span></li>`;
   if(S.done){el.innerHTML=`<div class="v157bg" data-v157="x"></div><section class="v157" role="dialog" aria-modal="true" aria-labelledby="v157t">
     <ol class="v157steps" aria-label="שלבים">${step(1,'עריכה','ok')}${step(2,'מועד','ok')}${step(3,'בתור','ok')}</ol>
-    <div class="v157ok"><b id="v157t">הפוסט בתור</b><span>${esc2(lbl(S.at))} · ${[S.nets.fb&&'פייסבוק',S.nets.ig&&'אינסטגרם'].filter(Boolean).join(' ו')}</span><small>נשמר כטיוטה מתוזמנת. שום דבר לא מתפרסם בלי אישור.</small></div>
+    <div class="v157ok"><b id="v157t">הפוסט בתור</b><span>${esc2(lbl(S.at))} · ${[S.nets.fb&&'פייסבוק',S.nets.ig&&'אינסטגרם',S.nets.gmb&&'גוגל עסקים',S.nets.tt&&'טיקטוק',S.nets.yt&&'יוטיוב'].filter(Boolean).join(', ')}</span><small>נשמר כטיוטה מתוזמנת. שום דבר לא מתפרסם בלי אישור.</small></div>
     <footer class="v157f"><button type="button" class="px-btn pri" data-v157="cal">פתיחה בלוח</button><button type="button" class="px-btn" data-v157="x">${S.fromEditor?'חזרה לעריכה':'סגירה'}</button></footer></section>`;return}
   const dirty=S.fromEditor&&typeof peDirty==='function'&&peDirty();
   el.innerHTML=`<div class="v157bg" data-v157="x"></div><section class="v157" role="dialog" aria-modal="true" aria-labelledby="v157t">
@@ -26253,13 +26254,17 @@ function draw(){let el=document.getElementById('v157');if(!el){el=document.creat
    <label class="v157exact"><span>או מועד מדויק</span><input type="datetime-local" data-v157="exact" value="${esc2((S.at||'').slice(0,16))}"></label>
    <fieldset class="v157set"><legend>איפה</legend><div class="v157nets">
     <button type="button" class="v157net" data-v157="net" data-n="fb" aria-pressed="${!!S.nets.fb}">פייסבוק</button>
-    <button type="button" class="v157net" data-v157="net" data-n="ig" aria-pressed="${!!S.nets.ig}">אינסטגרם</button>     <button type="button" class="v157net" data-v157="net" data-n="tt" aria-pressed="${!!S.nets.tt}">טיקטוק</button>     <button type="button" class="v157net" data-v157="net" data-n="yt" aria-pressed="${!!S.nets.yt}">יוטיוב</button>${S.nets.yt?'<span class="v157ytn">יוטיוב מקבל רק סרטונים. פוסט תמונה יישלח לשאר הערוצים</span>':''}</div></fieldset>
-   <footer class="v157f"><button type="button" class="px-btn red v157go" data-v157="go" ${S.at&&(S.nets.fb||S.nets.ig||S.nets.tt||S.nets.yt)?'':'disabled'}>${S.at?`${dirty?'שמירה ותזמון':'תזמון'} ל${esc2(lbl(S.at))}`:'בחרו מועד'}</button><button type="button" class="px-btn" data-v157="x">ביטול</button></footer>
+    <button type="button" class="v157net" data-v157="net" data-n="ig" aria-pressed="${!!S.nets.ig}">אינסטגרם</button>     <button type="button" class="v157net" data-v157="net" data-n="tt" aria-pressed="${!!S.nets.tt}">טיקטוק</button>     <button type="button" class="v157net" data-v157="net" data-n="yt" aria-pressed="${!!S.nets.yt}">יוטיוב</button>     <button type="button" class="v157net" data-v157="net" data-n="gmb" aria-pressed="${!!S.nets.gmb}">גוגל עסקים</button>${S.nets.yt?'<span class="v157ytn">יוטיוב מקבל רק סרטונים. פוסט תמונה יישלח לשאר הערוצים</span>':''}</div></fieldset>
+   ${S.nets.gmb?`<label class="v261lk"><span>הקישור של הכפתור בגוגל</span><input type="url" inputmode="url" dir="ltr" data-v157="link" value="${esc2(linkOf(p))}"><small>בפוסט בגוגל יופיע כפתור שמוביל לכאן. מספרי טלפון והאשטגים יורדים מהטקסט, כי גוגל לא מקבלת אותם.</small></label>`:''}
+   <footer class="v157f"><button type="button" class="px-btn red v157go" data-v157="go" ${S.at&&(S.nets.fb||S.nets.ig||S.nets.tt||S.nets.yt||S.nets.gmb)?'':'disabled'}>${S.at?`${dirty?'שמירה ותזמון':'תזמון'} ל${esc2(lbl(S.at))}`:'בחרו מועד'}</button><button type="button" class="px-btn" data-v157="x">ביטול</button></footer>
   </section>`}
-function doSched(){const p=S.p;if(!p||!S.at)return;
+// V261: where the Google button leads: what was typed, or the first link in the text of the post, or the site of the brand
+function linkOf(p){if(S.link!=null)return S.link;const it=itemFor(p);if(it&&it.link)return it.link;const m=/https:\/\/[^\s"'<>]+/.exec(String((p&&p.fb)||''));return m?m[0].replace(/[.,;:)]+$/,''):p&&p.brand==='afik'?'https://www.afikhanahal.co.il':'https://www.kurkoos-group.co.il'}
+document.addEventListener('input',ev=>{const t=ev.target;if(t.matches&&t.matches('#v157 [data-v157="link"]'))S.link=t.value.trim()},true);
+function doSched(){const p=S.p;if(!p||!S.at)return;const link=S.nets.gmb?linkOf(p):'';if(link&&!/^https:\/\/[^\s.]+\.[^\s]+$/.test(link)){try{toast('הקישור צריך להתחיל ב-https://')}catch(e){}return}
   try{if(S.fromEditor&&typeof peDirty==='function'&&peDirty())peSave('עריכה בסטודיו')}catch(e){console.error('v157 save',e)}
   const label=String((p.visual&&p.visual.headline)||p.hook||'').replace(/\*/g,'').replace(/\n/g,' ').slice(0,60);
-  let it=itemFor(p);if(it){it.at=S.at;it.nets=Object.assign({},S.nets)}else{it={id:'s'+uid(),pid:p.id,key:p.key||null,at:S.at,nets:Object.assign({},S.nets),status:'draft',label};APP.sched.items.push(it)}
+  let it=itemFor(p);if(it){it.at=S.at;it.nets=Object.assign({},S.nets)}else{it={id:'s'+uid(),pid:p.id,key:p.key||null,at:S.at,nets:Object.assign({},S.nets),status:'draft',label};APP.sched.items.push(it)}if(link)it.link=link;
   try{saveSched(it)}catch(e){console.error('v157 sched',e)}try{saveAgent()}catch(e){}
   S.done=true;draw();try{if(!S.fromEditor)render()}catch(e){}}
 window.addEventListener('click',ev=>{
@@ -27023,7 +27028,7 @@ window.__v172={sync,openActs,openPost,close};
 if(window.__v173)return;window.__v173=1;
 const E=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 // the four channels the engine schedules to. Platform colours only on the small channel badges.
-try{NETS.tt={n:'טיקטוק',c:'#111111',l:'TT',max:2200};NETS.yt={n:'יוטיוב',c:'#CC0000',l:'YT',max:5000}}catch(e){}
+try{NETS.tt={n:'טיקטוק',c:'#111111',l:'TT',max:2200};NETS.yt={n:'יוטיוב',c:'#CC0000',l:'YT',max:5000};NETS.gmb=NETS.gmb||{n:'גוגל עסקים',c:'#105572',l:'G',max:1500}}catch(e){}
 const KEYS=[['fb','facebook'],['ig','instagram'],['tt','tiktok'],['yt','youtube']];
 const DEF_KEY='v173_nets';
 function defNets(){let d=null;try{d=lsGet(DEF_KEY,null)}catch(e){}const o={fb:true,ig:true,tt:false,yt:false};if(d&&typeof d==='object')KEYS.forEach(([k])=>{if(k in d)o[k]=!!d[k]});if(!KEYS.some(([k])=>o[k]))o.fb=true;return o}
@@ -27707,9 +27712,10 @@ function anyConn(){return !!((ST.st&&ST.st.accounts)||[]).find(a=>a.brand)||!!(S
 const NET_HE={fb:'פייסבוק',ig:'אינסטגרם',tt:'טיקטוק',yt:'יוטיוב',gmb:'גוגל עסקים'};
 const MCN={ig:'instagram',tt:'tiktok',yt:'youtube',gmb:'gmb'};
 // can this channel of this brand be published to: Facebook and Instagram straight, the rest (and Instagram without a linked account) through Metricool
-function routeOk(n,brand){if(n==='fb')return connected('facebook',brand);if(n==='ig'&&connected('instagram',brand))return true;return brand==='kurkoos'&&!!MCN[n]&&mcHas(MCN[n])}
+// V261: Google Business Profile (pictures) and TikTok (videos) also have a direct route
+function routeOk(n,brand,video){if(n==='fb')return connected('facebook',brand);if(n==='gmb'&&!video&&connected('google',brand))return true;if(n==='tt'&&video&&connected('tiktok',brand))return true;if(n==='ig'&&connected('instagram',brand))return true;return brand==='kurkoos'&&!!MCN[n]&&mcHas(MCN[n])}
 const anyNet=it=>!!(it&&it.nets&&['fb','ig','tt','yt','gmb'].some(n=>it.nets[n]));
-const reelUrl=it=>{const u=it&&it.reel&&it.reel.file;return /^https:\/\/filnzlnvujnlazwcxbuq\.supabase\.co\/storage\/v1\/object\/public\//.test(String(u||''))?u:''};
+const reelUrl=it=>{const u=it&&it.reel&&it.reel.file;return /^https:\/\/(filnzlnvujnlazwcxbuq\.supabase\.co\/storage\/v1\/object\/public|res\.cloudinary\.com\/hb7875r8)\//.test(String(u||''))?u:''};
 // the brand of a scheduled post: the Afik HaNahal tab marks its posts brand 'afik', everything else is Kurkoos
 function brandOf(it){const p=itemPost(it);return (it&&it.brand==='afik')||(p&&p.brand==='afik')?'afik':'kurkoos'}
 let loading=null;
@@ -27732,12 +27738,13 @@ async function renderJpeg(p){const blob=await renderBlob(p);
  const assets=await window.claude.use('assets');if(!assets)throw new Error('אין גישה לאחסון');
  const up=await assets.upload(blob,{ext:'jpg'});if(!up||!up.url)throw new Error('העלאת התמונה נכשלה');return up.url}
 
+const linkIn=(it,brand)=>{const m=/https:\/\/[^\s"'<>]+/.exec(itemText(it,'fb')||'');return m?m[0].replace(/[.,;:)]+$/,''):brand==='afik'?'https://www.afikhanahal.co.il':'https://www.kurkoos-group.co.il'};
 const pending=new Map();
 function want(it){return !!(it&&it.pub&&it.pub.on&&(!it.reel||reelUrl(it)))}
 async function enqueue(it,force,atNow){if(!ON_SITE()||!want(it)||!it.at)return;
  if(!ST.st)await load();
  const video=!!it.reel;const p=video?null:itemPost(it);if(!video&&!p)return;const brand=it.reel?(it.brand==='afik'?'afik':'kurkoos'):brandOf(it);
- const asked=['fb','ig','tt','yt','gmb'].filter(n=>it.nets&&it.nets[n]);const nets=asked.filter(n=>routeOk(n,brand)&&!(n==='yt'&&!video));const off=asked.filter(n=>!nets.includes(n));
+ const asked=['fb','ig','tt','yt','gmb'].filter(n=>it.nets&&it.nets[n]);const nets=asked.filter(n=>routeOk(n,brand,video)&&!(n==='yt'&&!video));const off=asked.filter(n=>!nets.includes(n));
  const man=off.filter(n=>n!=='fb'&&!(n==='yt'&&!video)),bad=off.filter(n=>!man.includes(n));
  if(off.length)toast((nets.length?'אוטומטית: '+nets.map(n=>NET_HE[n]).join(', ')+'. ':'')+(man.length?man.map(n=>NET_HE[n]).join(', ')+': יופיע במועד ב"להעלות עכשיו", העלאה בלחיצה. ':'')+(bad.length?bad.map(n=>NET_HE[n]+(n==='yt'?' מקבל רק סרטון':' לא מחובר')).join(', '):''));
  if(!nets.length&&man.length){it.pub.state='manual';it.pub.err='';try{saveSched(it)}catch(e){}return}
@@ -27746,7 +27753,7 @@ async function enqueue(it,force,atNow){if(!ON_SITE()||!want(it)||!it.at)return;
  try{
   if(force||!it.pub.media||it.pub.mupd!==upd){it.pub.media=video?reelUrl(it):await renderJpeg(p);it.pub.mupd=upd}
   const at=atNow?new Date():new Date(it.at.length===16?it.at+':00':it.at);
-  const d=await call('enqueue',{items:[{item_id:it.id,post_id:p?p.id:null,brand,media_kind:video?'video':'image',title:(it.label||'').slice(0,100),label:(it.label||'').slice(0,120),at:at.toISOString(),nets,text_fb:itemText(it,'fb'),text_ig:itemText(it,'ig'),media_url:it.pub.media}]});
+  const d=await call('enqueue',{items:[{item_id:it.id,post_id:p?p.id:null,brand,media_kind:video?'video':'image',title:(it.label||'').slice(0,100),label:(it.label||'').slice(0,120),at:at.toISOString(),nets,link:it.link||linkIn(it,brand),text_fb:itemText(it,'fb'),text_ig:itemText(it,'ig'),media_url:it.pub.media}]});
   it.pub.state=(d.queued||[]).includes(it.id)?'queued':(d.skipped||[]).includes(it.id)?'done':it.pub.state;it.pub.err='';
   if((d.queued||[]).includes(it.id))ST.q.set(it.id,Object.assign({},ST.q.get(it.id)||{},{item_id:it.id,post_id:p?p.id:null,label:(it.label||'').slice(0,120),at:at.toISOString(),nets,status:'queued',last_error:null}));
  }catch(e){it.pub.state='local_error';it.pub.err=e.message;toast('התזמון לפרסום נכשל: '+String(e.message).slice(0,90))}
@@ -27764,7 +27771,7 @@ document.addEventListener('click',e=>{const t=e.target;if(!t||!t.closest)return;
 function arm(e){const t=e.target;if(!t||!t.closest||!t.closest('#v157 [data-v157="go"]'))return;if(e.type==='keydown'&&e.key!=='Enter'&&e.key!==' ')return;const sw2=document.querySelector('#v157 [data-v177="auto"]');armed=Date.now();armedOn=sw2?sw2.getAttribute('aria-pressed')==='true':autoDefault()}
 ['pointerdown','keydown'].forEach(k=>window.addEventListener(k,arm,true));
 // put the switch into the sheet each time it draws
-new MutationObserver(()=>{const sh0=document.getElementById('v157');if(sh0&&lastAuto&&Date.now()-lastAuto<60000){sh0.querySelectorAll('small,p,span').forEach(el=>{if(el.children.length===0&&/שום דבר לא מתפרסם בלי אישור/.test(el.textContent))el.textContent='יתפרסם אוטומטית בפייסבוק ובאינסטגרם במועד. אפשר לבטל בהגדרות, בפרסום ישיר.'})}}).observe(document.body,{childList:true,subtree:true});
+new MutationObserver(()=>{const sh0=document.getElementById('v157');if(sh0&&lastAuto&&Date.now()-lastAuto<60000){sh0.querySelectorAll('small,p,span').forEach(el=>{if(el.children.length===0&&/שום דבר לא מתפרסם בלי אישור/.test(el.textContent))el.textContent='יתפרסם אוטומטית במועד, בערוצים שמחוברים. אפשר לבטל בהגדרות, בפרסום ישיר.'})}}).observe(document.body,{childList:true,subtree:true});
 // drawn when the sheet opens, and again when the status arrives after it opened
 function mountSwitch(){const sh=document.getElementById('v157');if(!sh||sh.querySelector('[data-v177="auto"]'))return;const f=sh.querySelector('.v157set');if(!f||!ON_SITE()||(ST.state==='ok'&&!anyConn()))return;
  const on=autoDefault();const d=document.createElement('div');d.className='v177sw';
@@ -27797,9 +27804,11 @@ function rowsHtml(){const accs=ST.st&&ST.st.accounts||[];
  const none=(k,name,note)=>`<li class="v173row"><span class="v173b" style="background:${(NETS[k]||{}).c||'#105572'}" aria-hidden="true">${(NETS[k]||{}).l||''}</span><span class="v173n"><b>${name}</b><span>${E(note)}</span></span><span class="v173c no">לא מחובר</span><span></span></li>`;
  const fb=accs.filter(a=>a.network==='facebook'),ig=accs.filter(a=>a.network==='instagram');
  const mc=(ST.st&&ST.st.mc)||{};const N=mc.networks||{};
+ const gg=accs.filter(a=>a.network==='google'),tk=accs.filter(a=>a.network==='tiktok');
+ const dir=(k,a)=>row(k,a).replace('חשבון אינסטגרם',k==='gmb'?'פרופיל עסק בגוגל · תמונות, עם כפתור קישור':'חשבון טיקטוק · סרטונים, '+(ST.st.tiktokMode==='direct'?'פרסום ישיר':'מגיע כטיוטה לאפליקציה'));
  const viaMc=(k,name,net,note)=>`<li class="v173row"><span class="v173b" style="background:${(NETS[k]||{}).c||'#105572'}" aria-hidden="true">${(NETS[k]||{}).l||k.toUpperCase()}</span><span class="v173n"><b>${name}</b><span>${N[net]?E(String(N[net]).slice(0,40))+' · דרך Metricool, אוטומטי':E(note)}</span></span><span class="v173c ${N[net]?'ok':'mid'}">${N[net]?'מחובר':'ידני מהיר'}</span><span></span></li>`;
  return (fb.length?fb.map(a=>row('fb',a)).join(''):none('fb','פייסבוק','עמוד קבוצת קורקוס'))+(ig.length?ig.map(a=>row('ig',a)).join(''):viaMc('ig','אינסטגרם','instagram','לא מחובר ישירות. עד החיבור: העלאה בלחיצה מ"להעלות עכשיו". איך מחברים: במדריך למטה'))
-  +viaMc('tt','טיקטוק','tiktok','במועד הפוסט מופיע ב"להעלות עכשיו": שיתוף לאפליקציה בלחיצה')+viaMc('yt','יוטיוב','youtube','סרטונים בלבד. במועד מופיע ב"להעלות עכשיו"')+viaMc('gmb','גוגל עסקים','gmb','במועד מופיע ב"להעלות עכשיו"')}
+  +(tk.length?tk.map(a=>dir('tt',a)).join(''):viaMc('tt','טיקטוק','tiktok','במועד הפוסט מופיע ב"להעלות עכשיו": שיתוף לאפליקציה בלחיצה'))+viaMc('yt','יוטיוב','youtube','סרטונים בלבד. במועד מופיע ב"להעלות עכשיו"')+(gg.length?gg.map(a=>dir('gmb',a)).join(''):viaMc('gmb','גוגל עסקים','gmb','במועד מופיע ב"להעלות עכשיו"'))}
 function mcHtml(){const mc=(ST.st&&ST.st.mc)||{};const n=Object.keys(mc.networks||{}).length;
  return `<details class="v192mc"${mc.set?' open':''}><summary class="v192mch"><b>Metricool עם API (לא חובה)</b><span class="v173c ${mc.set&&!mc.error?'ok':'no'}">${!mc.set?'לא בשימוש':mc.error?'יש תקלה':n+' ערוצים'}</span></summary><p class="muted">רק בתוכנית של Metricool שיש בה API. בלי זה הכל עובד: פייסבוק ישירות, ושאר הערוצים בהעלאה מהירה.</p>
   <p class="muted">אינסטגרם, טיקטוק, יוטיוב וגוגל עסקים יוצאים דרך Metricool. כ 20 דקות לפני המועד המערכת מעבירה את הפוסט ל-Metricool, מתוזמן לשעה המדויקת עם פרסום אוטומטי. עד אז אפשר להזיז או לבטל בלוח שלנו.</p>
@@ -27818,6 +27827,21 @@ function queueHtml(){const items=[...ST.q.values()].filter(x=>x.status!=='cancel
  const li=x=>`<li class="v177q s-${x.status}"><span class="v177qt"><b>${E(x.label||'פוסט')}</b><span>${fmt(x.at)} · ${(x.nets||[]).map(n=>NET_HE[n]||n).join(' ו')}</span>${x.last_error?`<span class="v177err">${E(x.last_error)}</span>`:''}</span><span class="v177st">${STATE_HE[x.status]||x.status}</span>
   ${['queued','error','partial'].includes(x.status)?`<span class="v177qa"><button type="button" class="px-btn sm" data-v177="now" data-id="${E(x.item_id)}">פרסום עכשיו</button><button type="button" class="px-btn sm" data-v177="cancel" data-id="${E(x.item_id)}">ביטול</button></span>`:''}</li>`;
  return `${up.length?`<h3 class="v177h3">בתור לפרסום</h3><ul class="v177ql">${up.map(li).join('')}</ul>`:''}${done.length?`<h3 class="v177h3">פורסמו לאחרונה</h3><ul class="v177ql">${done.map(li).join('')}</ul>`:''}`}
+// V261 · the direct connections of Google Business Profile and TikTok
+function gtHtml(){const s=ST.st||{},re=E(s.redirect||'');const accs=s.accounts||[];
+ const box=(k,name,set,on,steps,ph)=>`<details class="v192mc"${set&&!on?' open':''}><summary class="v192mch"><b>${name}</b><span class="v173c ${on?'ok':set?'mid':'no'}">${on?'מחובר':set?'צריך להתחבר':'עוד לא הוגדר'}</span></summary>
+  <ol class="v261ol">${steps}</ol><div class="v177copy"><code>${re}</code><button type="button" class="px-btn sm" data-v177="copy" data-t="${re}">העתקה</button></div>
+  <form class="v177form v192f" data-v261="${k}"><label>${ph}<input name="client_id" autocomplete="off" required></label><label>Client secret<input name="client_secret" type="password" autocomplete="off" required></label><button type="submit" class="px-btn">${set?'החלפת פרטים':'שמירה'}</button></form>
+  <div class="v177acts">${set?`<button type="button" class="px-btn red" data-v261go="${k}">${on?'חיבור מחדש':'התחברות'}</button>`:''}${on?`<button type="button" class="px-btn" data-v261off="${k}">ניתוק</button>`:''}</div>
+  ${k==='tt'&&set?`<label class="v177as"><span>איך סרטון יוצא</span><select data-v261mode><option value="inbox"${s.tiktokMode!=='direct'?' selected':''}>כטיוטה: מחכה באפליקציית טיקטוק, מאשרים בלחיצה</option><option value="direct"${s.tiktokMode==='direct'?' selected':''}>ישירות (רק אחרי אישור של טיקטוק, ואז מתחברים שוב)</option></select></label>`:''}</details>`;
+ return box('g','גוגל עסקים · חיבור ישיר',s.google,accs.some(a=>a.network==='google'),'<li>גוגל צריכה לאשר קודם גישה ל-Business Profile API. עד האישור המכסה היא 0 ופוסטים לא יוצאים.</li><li>ב-Google Cloud, בפרויקט שאושר: מפעילים את ממשקי ה-API של Business Profile, ויוצרים OAuth client מסוג Web application.</li><li>תחת Authorized redirect URIs מדביקים את הכתובת הזו:</li>','Client ID')
+  +box('tt','טיקטוק · חיבור ישיר, סרטונים',s.tiktok,accs.some(a=>a.network==='tiktok'),'<li>ב-developers.tiktok.com יוצרים אפליקציה עם Login Kit ו-Content Posting API.</li><li>ב-Login Kit, תחת Redirect URI, מדביקים את הכתובת הזו:</li>','Client key')}
+document.addEventListener('submit',async e=>{const f=e.target;const k=f&&f.dataset&&f.dataset.v261;if(!k)return;e.preventDefault();const b=f.querySelector('button');b.disabled=true;
+ try{await call(k==='g'?'g_config':'tt_config',Object.fromEntries(new FormData(f).entries()));toast('נשמר. עכשיו "התחברות"');await load()}catch(x){toast(String(x.message).slice(0,140));b.disabled=false}});
+document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('[data-v261go],[data-v261off]');if(!t)return;e.preventDefault();
+ try{if(t.dataset.v261go){t.disabled=true;const d=await call(t.dataset.v261go==='g'?'g_start':'tt_start',{back:location.origin+location.pathname});location.href=d.url;return}
+  if(t.dataset.ok!=='1'){t.dataset.ok='1';t.textContent='לנתק? לחצו שוב';return}await call('disconnect',{network:t.dataset.v261off==='g'?'google':'tiktok'});toast('נותק');load()}catch(x){toast(String(x.message).slice(0,140));t.disabled=false}});
+document.addEventListener('change',async e=>{const t=e.target;if(!t.matches||!t.matches('[data-v261mode]'))return;try{await call('tt_mode',{mode:t.value});toast('נשמר');await load()}catch(x){toast(String(x.message).slice(0,140))}});
 function cardHtml(){const s=ST.st;let head='',body='';
  if(ST.state==='off'){head='<span class="v173st warn">זמין באתר בלבד</span>';body='<p class="v177p">פרסום ישיר עובד כשנכנסים למערכת דרך עמוד הניהול של האתר.</p>'}
  else if(ST.state==='busy'&&!s){head='<span class="v173st">בודק חיבור…</span>'}
@@ -27829,12 +27853,12 @@ function cardHtml(){const s=ST.st;let head='',body='';
     ${on?`<button type="button" class="px-btn" data-v177="off">ניתוק</button>`:''}
     <button type="button" class="px-btn" data-v177="form">${s.app?'פרטי האפליקציה':'הגדרת האפליקציה'}</button></div>
    ${!s.app||ST.form?guide()+formHtml():''}
-   ${mcHtml()}${guideAll()}
+   ${s.app?gtHtml():''}${mcHtml()}${guideAll()}
    ${manHtml()}${on?lateHtml()+queueHtml():''}
    ${on?bulkHtml():''}`}
  return `<section class="v173card v177card" id="v177card" aria-labelledby="v177h"><div class="v173top"><h2 class="vh" id="v177h" style="margin:0">פרסום ותזמון לכל הערוצים</h2>${head}<button type="button" class="px-btn sm" data-v177="re">רענון</button></div>
-  <p class="muted v173p">המערכת מפרסמת בעצמה, בדיוק במועד שנקבע, בכל הערוצים שסימנתם: פייסבוק ישירות לעמוד של המותג (קבוצת קורקוס או אפיק הנחל), ואינסטגרם, טיקטוק, יוטיוב וגוגל עסקים דרך Metricool. עמוד שמסומן "לא בשימוש" לא מקבל כלום. רק פוסטים שסימנתם "פרסום אוטומטי" יוצאים.</p>${body}</section>`}
-function lateList(){const now=Date.now();return ((APP.sched&&APP.sched.items)||[]).filter(it=>(!it.reel||reelUrl(it))&&it.at&&it.status==='ready'&&anyNet(it)&&['fb','ig','tt','yt','gmb'].some(n=>it.nets[n]&&routeOk(n,it.reel?'kurkoos':brandOf(it)))&&!(ST.q.get(it.id)&&['done','publishing','queued'].includes(ST.q.get(it.id).status))&&(()=>{const t=new Date(it.at.length===16?it.at+':00':it.at).getTime();return t<now&&now-t<7*864e5})())}
+  <p class="muted v173p">המערכת מפרסמת בעצמה, בדיוק במועד שנקבע, בכל הערוצים שסימנתם: לעמוד ולחשבון של המותג (קבוצת קורקוס או אפיק הנחל). ערוץ שעוד לא מחובר מחכה במועד ב"להעלות עכשיו". עמוד שמסומן "לא בשימוש" לא מקבל כלום. רק פוסטים שסימנתם "פרסום אוטומטי" יוצאים.</p>${body}</section>`}
+function lateList(){const now=Date.now();return ((APP.sched&&APP.sched.items)||[]).filter(it=>(!it.reel||reelUrl(it))&&it.at&&it.status==='ready'&&anyNet(it)&&['fb','ig','tt','yt','gmb'].some(n=>it.nets[n]&&routeOk(n,it.reel?'kurkoos':brandOf(it),!!it.reel))&&!(ST.q.get(it.id)&&['done','publishing','queued'].includes(ST.q.get(it.id).status))&&(()=>{const t=new Date(it.at.length===16?it.at+':00':it.at).getTime();return t<now&&now-t<7*864e5})())}
 function lateHtml(){const l=lateList();if(!l.length)return '';
  return `<h3 class="v177h3">המועד עבר והפוסט לא יצא</h3><ul class="v177ql">${l.map(it=>`<li class="v177q s-error"><span class="v177qt"><b>${E(it.label||'פוסט')}</b><span>${fmt(new Date(it.at.length===16?it.at+':00':it.at).toISOString())} · ${BRAND_HE[brandOf(it)]}</span><span class="v177err">${it.pub&&it.pub.on?E(it.pub.err||'לא נשלח לתור'):'נשמר בלי פרסום אוטומטי'}</span></span><span class="v177qa"><button type="button" class="px-btn sm red" data-v177="late" data-id="${E(it.id)}">פרסום עכשיו</button></span></li>`).join('')}</ul>`}
 function bulkHtml(){const n=((APP.sched&&APP.sched.items)||[]).filter(it=>(!it.reel||reelUrl(it))&&it.at&&new Date(it.at)>new Date()&&!(it.pub&&it.pub.on)&&anyNet(it)).length;
@@ -27877,7 +27901,7 @@ setInterval(()=>{if(ON_SITE()&&document.visibilityState==='visible'&&anyConn())s
 
 /* ---------- V193 · channels with no automatic route: at the post's time it waits in "להעלות עכשיו" ---------- */
 const MAN={ig:{open:'https://www.instagram.com/'},tt:{open:'https://www.tiktok.com/upload'},yt:{open:'https://studio.youtube.com/'},gmb:{open:'https://business.google.com/'}};
-function manNets(it){if(!it||!it.nets)return [];const brand=it.reel?(it.brand==='afik'?'afik':'kurkoos'):brandOf(it);return ['ig','tt','yt','gmb'].filter(n=>it.nets[n]&&!routeOk(n,brand)&&!(n==='yt'&&!it.reel)&&!(it.man&&it.man[n]))}
+function manNets(it){if(!it||!it.nets)return [];const brand=it.reel?(it.brand==='afik'?'afik':'kurkoos'):brandOf(it);return ['ig','tt','yt','gmb'].filter(n=>it.nets[n]&&!routeOk(n,brand,!!it.reel)&&!(n==='yt'&&!it.reel)&&!(it.man&&it.man[n]))}
 const atMs=it=>new Date(it.at.length===16?it.at+':00':it.at).getTime();
 function manList(){const now=Date.now();return ((APP.sched&&APP.sched.items)||[]).filter(it=>it.at&&['ready','approved','published'].includes(it.status)&&(!it.reel||reelUrl(it))&&(()=>{const t=atMs(it);return t<now+3*3600e3&&now-t<4*864e5})()&&manNets(it).length).sort((a,b)=>atMs(a)-atMs(b))}
 function manHtml(){const l=manList();if(!l.length)return '';
@@ -33691,6 +33715,7 @@ textarea,input[type=text],input[type=search],input:not([type]),[contenteditable=
 
 <!-- the ready posts of the stack inside "פוסטים", and the side panel of the large viewer -->
 <link rel="stylesheet" href="stack-posts.css">
+<style id="v261css">.v261lk{display:grid;gap:6px;margin:4px 0 12px;font-weight:700;color:#07293a}.v261lk input{min-height:46px;border:1px solid #c9d8e0;border-radius:12px;padding:0 12px;font:16px Almoni,Heebo,Arial,sans-serif;width:100%;box-sizing:border-box}.v261lk small{font-weight:400;color:#4a6575;font-size:14px;line-height:1.45}.v261au{display:flex;align-items:center;gap:8px;min-height:44px;font-weight:700}.v261ol{margin:8px 0;padding-inline-start:20px;line-height:1.6;font-size:15px}</style>
 <!-- V260: the engine on a phone -->
 <link rel="stylesheet" href="mobile-app.css">
 <script src="studio/stack/render.js"></script>

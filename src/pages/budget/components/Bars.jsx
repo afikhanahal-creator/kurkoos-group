@@ -1,4 +1,5 @@
 import { money, pct, showDate } from '../lib/format.js'
+import { BarTip, moneyRows, stripes } from './BarTip.jsx'
 
 export const LEVEL = { ok: 'בתוך התקציב', near: 'מתקרב לחריגה', over: 'חריגה מהתקציב', idle: 'אין תקציב' }
 
@@ -10,23 +11,26 @@ export function BudgetBar({ c, small }) {
     inOpen = Math.min(Math.max(0, c.pending), Math.max(0, c.original - inPaid)),
     over = Math.max(0, c.used - c.original)
   return (
-    <div
+    <BarTip
+      lone
+      rows={moneyRows({ paid: c.paid, pending: c.pending, budget: c.original, c: ['var(--c)', stripes('var(--c2)')] })}
+      foot={c.original > 0 && Math.abs(c.forecast - c.original) > 0.5 ? `תחזית סופית: ${money(c.forecast)}` : ''}
       className={`bbar bbar--${c.level}${small ? ' bbar--s' : ''}`}
       role="img"
       aria-label={`שולמו ${money(c.paid)}, מחויבים ${money(c.pending)}, מתוך ${money(c.original)}${over ? `, חריגה של ${money(over)}` : `, פנויים ${money(c.free)}`}. תחזית סופית ${money(c.forecast)}`}
     >
-      <div className="bbar__track">
-        {inPaid > 0 && <i className="bbar__paid" style={{ width: w(inPaid) }}>{!small && inPaid / full > 0.14 && <b className="num">{pct(c.paidPct)}</b>}</i>}
-        {inOpen > 0 && <i className="bbar__open" style={{ width: w(inOpen) }}>{!small && inOpen / full > 0.14 && <b className="num">{pct(c.openPct)}</b>}</i>}
-        {over > 0 && <i className="bbar__over" style={{ width: w(over) }} />}
+      <div className="bbar__track" data-k="free">
+        {inPaid > 0 && <i className="bbar__paid" data-k="paid" style={{ width: w(inPaid) }}>{!small && inPaid / full > 0.14 && <b className="num">{pct(c.paidPct)}</b>}</i>}
+        {inOpen > 0 && <i className="bbar__open" data-k="open" style={{ width: w(inOpen) }}>{!small && inOpen / full > 0.14 && <b className="num">{pct(c.openPct)}</b>}</i>}
+        {over > 0 && <i className="bbar__over" data-k="over" style={{ width: w(over) }} />}
       </div>
       {!small && c.original > 0 && (
         <>
-          {c.forecast > c.original && <span className="bbar__line" style={{ right: w(c.original) }} title={`התקציב: ${money(c.original)}`} />}
-          <span className="bbar__end" style={{ right: w(Math.min(c.forecast, full)) }} title={`תחזית: ${money(c.forecast)}`} />
+          {c.forecast > c.original && <span className="bbar__line" style={{ right: w(c.original) }} />}
+          <span className="bbar__end" style={{ right: w(Math.min(c.forecast, full)) }} />
         </>
       )}
-    </div>
+    </BarTip>
   )
 }
 
@@ -52,11 +56,13 @@ export function Pace({ c, setup }) {
             </span>
             <b className={`num${over ? ' red' : ''}`}>{fine(c.usedPct)}</b>
           </p>
-          <div className="pace__track" style={{ '--full': at(100) }} aria-hidden>
-            <i className="pace__paid" style={{ width: at(of(paid)) }} />
-            <i className="pace__open" style={{ width: at(of(Math.min(c.pending, c.original - paid))) }} />
-            {over && <i className="pace__over" style={{ width: at(c.usedPct - 100) }} />}
-          </div>
+          <BarTip lone title="הכסף" rows={moneyRows({ paid: c.paid, pending: c.pending, budget: c.original })} role="img" aria-label={`הכסף: נוצלו ${money(c.used)} מתוך ${money(c.original)}`}>
+            <div className="pace__track" style={{ '--full': at(100) }} data-k="free">
+              <i className="pace__paid" data-k="paid" style={{ width: at(of(paid)) }} />
+              <i className="pace__open" data-k="open" style={{ width: at(of(Math.min(c.pending, c.original - paid))) }} />
+              {over && <i className="pace__over" data-k="over" style={{ width: at(c.usedPct - 100) }} />}
+            </div>
+          </BarTip>
         </div>
       )}
       <div className="pace__row">
@@ -67,10 +73,27 @@ export function Pace({ c, setup }) {
           </span>
           {c.physical === null ? setup : <b className="num">{fine(c.physical)}</b>}
         </p>
-        <div className="pace__track pace__track--work" style={{ '--full': at(100) }} aria-hidden>
-          {c.physical !== null && <i className="pace__work" style={{ width: at(c.physical) }} />}
-          {plan !== null && <span className="pace__plan" style={{ right: at(plan) }} />}
-        </div>
+        <BarTip
+          lone={c.physical !== null}
+          title="הבנייה"
+          rows={
+            c.physical === null
+              ? []
+              : [
+                  { k: 'work', t: 'בוצע עד היום', n: fine(c.physical), c: 'var(--work)' },
+                  plan !== null && { k: 'plan', t: 'לפי לוח הזמנים, עד היום', n: fine(plan), c: 'var(--navy)' },
+                  { k: 'rest', t: 'נשאר לבצע', n: fine(Math.max(0, 100 - c.physical)), c: '#dfeee6' },
+                ]
+          }
+          foot={c.physical === null ? 'עוד לא הוגדרו שלבי בנייה' : plan === null ? '' : gap < -1 ? `${-gap}% מאחורי לוח הזמנים` : gap > 1 ? `${gap}% לפני לוח הזמנים` : 'לפי לוח הזמנים'}
+          role="img"
+          aria-label={c.physical === null ? 'הבנייה: עוד לא הוגדרו שלבים' : `הבנייה: בוצעו ${fine(c.physical)}${plan !== null ? `, לפי לוח הזמנים ${fine(plan)}` : ''}`}
+        >
+          <div className="pace__track pace__track--work" style={{ '--full': at(100) }} data-k="rest">
+            {c.physical !== null && <i className="pace__work" data-k="work" style={{ width: at(c.physical) }} />}
+            {plan !== null && <span className="pace__plan" data-k="plan" style={{ right: at(plan) }} />}
+          </div>
+        </BarTip>
       </div>
       {(c.pending > 0.5 || plan !== null) && (
         <p className="pace__key">

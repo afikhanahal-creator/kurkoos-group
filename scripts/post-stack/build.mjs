@@ -6,6 +6,7 @@ import a from './a.mjs'
 import b from './b.mjs'
 import c from './c.mjs'
 import first from './originals.mjs'
+import { POST_IMAGES } from './originals-images.mjs'
 
 const OUT = new URL('../../public/engine/studio/stack/', import.meta.url)
 // posts that belong to a season but not to one exact day
@@ -17,7 +18,7 @@ const more = [...a, ...b, ...c].map((p, i) => ({ ...p, id: 301 + i, set: 'new', 
 const org = first.map((p) => ({
   id: 200 + p.id, set: 'org', cat: p.category, name: p.headline, idea: '', head: p.headline,
   cap: `${p.caption}\n\n${p.cta}`, cta: p.cta, tags: p.hashtags, bg: '#07293a',
-  html: `<div style="position:absolute;left:0px;top:0px;width:1080px;height:1350px;background:url(o/${p.file.split('/').pop()}) 50% 50%/cover;"></div>`,
+  html: `<div style="position:absolute;left:0px;top:0px;width:1080px;height:1350px;background:url(${POST_IMAGES[p.file.split('/').pop()]}) 50% 50%/cover;"></div>`,
   ...([8, 17].includes(p.id) ? { chk: 'לבדוק לפני פרסום: התמונה היא של השקמים 24, והטקסט על הנרייטה סאלד 22־24.' + (p.id === 8 ? ' לוודא גם שעדיין נשארו שתיים.' : '') } : {}),
 }))
 
@@ -35,12 +36,12 @@ for (let i = 1; i < deal.length; i++) if (deal[i].bg === deal[i - 1].bg) { const
 const lead = slots.length - org.length * 3 - 1, o = [...org]
 slots.forEach((s, i) => { const p = o.length && i >= lead && (i - lead) % 3 === 0 ? o.shift() : deal.shift() || o.shift(); p.date = s })
 
-const all = [...org, ...more], bad = []
+const all = [...org, ...more], bad = [], lib = JSON.parse(fs.readFileSync(new URL('images.json', OUT)))
 for (const p of more) {
   const t = p.head + ' ' + p.cap + ' ' + p.html.replace(/<[^>]*>/g, ' ')
   if (/[–—]|!!!| - |הכי טוב שיש|ללא פשרות|בית החלומות|הזדמנות שלא תחזור|החומש/.test(t)) bad.push(`${p.id} forbidden wording`)
   if (p.head.split(' ').length > 9) bad.push(`${p.id} headline is long: ${p.head}`)
-  for (const [, f] of p.html.matchAll(/(i\/[\w]+\.\w+)/g)) if (!fs.existsSync(new URL(f, OUT))) bad.push(`${p.id} missing ${f}`)
+  for (const [, f] of p.html.matchAll(/(i\/[\w]+\.\w+)/g)) if (!(f.endsWith('.png') ? fs.existsSync(new URL(f, OUT)) : lib[f.slice(2, -5)])) bad.push(`${p.id} missing ${f}`)
 }
 if (all.some((p) => !p.date) || new Set(all.map((p) => p.date)).size !== all.length) bad.push('dates are missing or repeat')
 const base = JSON.parse(fs.readFileSync(new URL('posts.json', OUT)))

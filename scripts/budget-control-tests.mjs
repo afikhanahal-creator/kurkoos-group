@@ -692,4 +692,16 @@ assert.equal(STAGES.reduce((s, [, w]) => s + w, 0), 100)
   if (!missedHand({ quality: { handwritten: true }, project: '' }, homes) || missedHand({ quality: { handwritten: true }, project: 'מגרש 5' }, homes) || missedHand({ quality: { handwritten: false }, project: '' }, homes) || missedHand({ quality: { handwritten: true } }, [])) throw new Error('handwriting without a project is read again')
   if (knowsWhat({ category: 'אחר' }, ['ברזל']) || !knowsWhat({ category: 'ברזל' }, ['ברזל']) || knowsWhat({ category: 'ברזל', field_confidence: { category: 0.5 } }, ['ברזל'])) throw new Error('knowsWhat')
 }
+{
+  // the card over a bar: its parts add up to the budget, and an overrun is named as one
+  const { moneyRows } = await import('../src/pages/budget/lib/tip.js'), num = (r) => Number(r.n.replace(/[^0-9.-]/g, ''))
+  const fine = moneyRows({ paid: 300, pending: 200, budget: 1000 }), by = Object.fromEntries(fine.filter(Boolean).map((r) => [r.k, r]))
+  assert.deepEqual(fine.filter(Boolean).map((r) => r.k), ['paid', 'open', 'free', 'sum'])
+  assert.equal(num(by.paid) + num(by.open) + num(by.free), num(by.sum))
+  assert.deepEqual([by.paid.sub, by.open.sub, by.free.sub], ['30%', '20%', '50%'])
+  const over = moneyRows({ paid: 900, pending: 300, budget: 1000 }).filter(Boolean)
+  assert.deepEqual(over.map((r) => r.k), ['paid', 'open', 'over', 'sum'])
+  assert.equal(num(over[2]), 200)
+  assert.deepEqual(moneyRows({ paid: 50, pending: 0, budget: 0 }).filter(Boolean).map((r) => r.k), ['paid']) // no budget: only what was paid
+}
 console.log('budget control: all passed')

@@ -4,7 +4,7 @@ const $ = (i) => document.getElementById(i), esc = (s) => String(s ?? '').replac
 const PAL = ['#07293a', '#105572', '#8fb6c8', '#e7eef1', '#f7f8fa', '#a90b0c'], PN = ['כחול לילה', 'טורקיז', 'תכלת', 'בהיר', 'נייר', 'אדום']
 const F = [['all', 'הכול'], ['new', 'ממתינים'], ['ok', 'אושרו'], ['fix', 'לתיקון'], ['ed', 'נערכו']], LB = { ok: 'אושר', fix: 'לתיקון' }
 const SETS = { new: 'חדשים', base: 'הסדרה המרכזית', org: '36 הראשונים' }, MON = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר']
-let D = [], IMG = [], S = {}, E = {}, f = 'all', cur = null, db = null, assets = null, dl = null
+let D = [], IMG = {}, S = {}, E = {}, f = 'all', cur = null, db = null, assets = null, dl = null
 let sel = null, hist = [], hi = 0, tab = 'design', timer = 0, scale = 1, libOpen = null, dirty = null
 const day = (d) => d ? d.split('-').map(Number).reverse().join('.') : 'ללא תאריך'
 const post = (id) => { const d = D.find((x) => x.id == id), e = E[id]; return d ? { ...d, ...(e || {}), id: d.id } : e ? { cat: 'עותק', date: '', idea: '', name: '', ...e, id } : null }
@@ -131,8 +131,11 @@ function side() {
   T.forEach(([k]) => { $('t-' + k).onclick = () => { tab = k; side() } })
   ;({ design: sel ? pSel : pAll, layers: pLay, copy: pCopy })[tab](); s.scrollTop = top
 }
-const LIB = (on) => `<div class="lib">${IMG.map((k) => `<button data-k="${k}" aria-label="תמונה ${k}" style="background-image:url(i/${k}.webp)"></button>`).join('')}</div><div class="r" style="margin-top:6px"><button id="upl">העלאת תמונה מהמכשיר</button></div>`
-function bindLib(fn) { $('sd').querySelectorAll('.lib button').forEach((b) => { b.onclick = () => fn(`i/${b.dataset.k}.webp`) }); $('upl').onclick = () => { $('up').value = ''; $('up').onchange = async () => { const x = $('up').files[0]; if (!x) return; say('מעלה תמונה…'); try { fn(await upload(x)); say('נשמר') } catch (e) { say(e.message && /[א-ת]/.test(e.message) ? e.message : 'ההעלאה נכשלה') } }; $('up').click() } }
+// the library images are in Cloudinary (images.json: name to URL); posts.json and more.json name them as i/<name>.webp
+const thumb = (u) => u.replace('/image/upload/', '/image/upload/w_240,q_auto,f_auto/')
+const real = (h) => h.replace(/i\/(\w+)\.webp/g, (s, k) => IMG[k] || s)
+const LIB = (on) => `<div class="lib">${Object.keys(IMG).map((k) => `<button data-k="${k}" aria-label="תמונה ${k}" style="background-image:url(${thumb(IMG[k])})"></button>`).join('')}</div><div class="r" style="margin-top:6px"><button id="upl">העלאת תמונה מהמכשיר</button></div>`
+function bindLib(fn) { $('sd').querySelectorAll('.lib button').forEach((b) => { b.onclick = () => fn(IMG[b.dataset.k]) }); $('upl').onclick = () => { $('up').value = ''; $('up').onchange = async () => { const x = $('up').files[0]; if (!x) return; say('מעלה תמונה…'); try { fn(await upload(x)); say('נשמר') } catch (e) { say(e.message && /[א-ת]/.test(e.message) ? e.message : 'ההעלאה נכשלה') } }; $('up').click() } }
 async function upload(file) {
   const im = await createImageBitmap(file), k = Math.min(1, 1600 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = im.width * k; c.height = im.height * k; c.getContext('2d').drawImage(im, 0, 0, c.width, c.height)
   const b = await new Promise((r) => c.toBlob(r, 'image/jpeg', .85)); if (!assets) throw new Error('העלאת תמונות לא זמינה בתצוגה הזו')
@@ -245,7 +248,7 @@ async function moveOld() {
 }
 
 ;(async () => {
-  try { const [base, org, more] = await Promise.all(['posts', 'originals', 'more'].map(async (n) => (await fetch(n + '.json')).json())); D = [...base.map((p) => ({ set: 'base', ...p })), ...org, ...more]; IMG = await (await fetch('images.json')).json() } catch (e) { $('msg').textContent = 'טעינת הפוסטים נכשלה. רעננו את הדף.'; return }
+  try { IMG = await (await fetch('images.json')).json(); const [base, org, more] = await Promise.all(['posts', 'originals', 'more'].map(async (n) => (await fetch(n + '.json')).json())); D = [...base.map((p) => ({ set: 'base', ...p })), ...org, ...more].map((p) => ({ ...p, html: real(p.html) })) } catch (e) { $('msg').textContent = 'טעינת הפוסטים נכשלה. רעננו את הדף.'; return }
   $('cat').innerHTML = '<option value="">כל הנושאים</option>' + [...new Set(D.map((d) => d.cat))].map((c) => `<option>${esc(c)}</option>`).join('')
   $('set').innerHTML = '<option value="">כל הסדרות</option>' + Object.entries(SETS).map(([k, l]) => `<option value="${k}">${l} (${D.filter((d) => d.set == k).length})</option>`).join('')
   $('mon').innerHTML = '<option value="">כל החודשים</option>' + [...new Set(D.map((d) => d.date.slice(0, 7)))].sort().map((m) => `<option value="${m}">${MON[+m.slice(5) - 1]} ${m.slice(0, 4)}</option>`).join('')

@@ -11,9 +11,13 @@ const { chromium } = need('playwright')
 const root = fileURLToPath(new URL('../../public', import.meta.url)), dir = root + '/engine/studio/stack/'
 const type = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.woff2': 'font/woff2' }
 const srv = http.createServer((q, r) => { let p = path.join(root, decodeURIComponent(q.url.split('?')[0])); if (p.endsWith('/')) p += 'index.html'; fs.readFile(p, (e, b) => { r.writeHead(e ? 404 : 200, { 'content-type': type[path.extname(p)] || 'application/octet-stream' }); r.end(e ? '' : b) }) }).listen(0)
-const posts = ['posts', 'originals', 'more'].flatMap((n) => JSON.parse(fs.readFileSync(dir + n + '.json')))
+const lib = JSON.parse(fs.readFileSync(dir + 'images.json'))
+const posts = ['posts', 'originals', 'more'].flatMap((n) => JSON.parse(fs.readFileSync(dir + n + '.json'))).map((p) => ({ ...p, html: p.html.replace(/i\/(\w+)\.webp/g, (s, k) => lib[k] || s) }))
+// images come from Cloudinary: fetched once here, so a missing one is reported
+const got = new Map(), pull = (u) => got.get(u) || got.set(u, fetch(u).then(async (r) => ({ status: r.status, contentType: r.headers.get('content-type') || '', body: Buffer.from(await r.arrayBuffer()) }), () => ({ status: 502, body: '' }))).get(u)
 const b = await chromium.launch(), pg = await b.newPage({ viewport: { width: 2050, height: 1000 } }), bad = []
 const base = `http://127.0.0.1:${srv.address().port}/engine/studio/stack/`, out = process.argv[2]
+await pg.route('https://res.cloudinary.com/**', async (r) => r.fulfill(await pull(r.request().url())))
 pg.on('response', (r) => { if (r.status() >= 400 && !r.url().includes('favicon')) bad.push('missing ' + r.url()) })
 await pg.goto(base + 'images.json')
 const css = [300, 400, 700].map((w) => `@font-face{font-family:Almoni;src:url(almoni-${w}.woff2);font-weight:${w}}`).join('') + 'body{margin:0;display:grid;grid-template-columns:repeat(8,246px);gap:10px;background:#888}.w{position:relative;width:246px;height:307px;overflow:hidden}.w>b{position:absolute;z-index:9;background:#ff0;font:12px sans-serif}.p{position:absolute;left:0;top:0;width:1080px;height:1350px;overflow:hidden;font-family:Almoni;direction:rtl;isolation:isolate;transform-origin:0 0;transform:scale(.2278);line-height:normal;text-align:start}.p *{box-sizing:content-box}'

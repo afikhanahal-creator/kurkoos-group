@@ -384,6 +384,54 @@
      "בית",
      "שכונה"
     ]
+   },
+   {
+    "id": "detail",
+    "he": "פרט מהשטח",
+    "needs": [
+     "image"
+    ],
+    "best": [
+     "פרט",
+     "איטום",
+     "חומר",
+     "גמר"
+    ]
+   },
+   {
+    "id": "quote",
+    "he": "אדם ומשפט",
+    "needs": [],
+    "best": [
+     "שלומי",
+     "צוות",
+     "אמר",
+     "מאחורי"
+    ]
+   },
+   {
+    "id": "map",
+    "he": "מיקום קודם",
+    "needs": [
+     "image"
+    ],
+    "best": [
+     "מגרש",
+     "קרקע",
+     "שכונה",
+     "מיקום"
+    ]
+   },
+   {
+    "id": "ledger",
+    "he": "טבלת עריכה",
+    "needs": [],
+    "best": [
+     "שלבים",
+     "בדיקות",
+     "סדר",
+     "רשימה"
+    ]
    }
   ]
  },
@@ -581,9 +629,9 @@
   "$source": "src/styles/tokens.css, src/styles/fonts.css, public/fonts/README.md (owner decision 19.10.2026: headlines Heebo, body Almoni)",
   "families": {
    "display": {
-    "family": "Heebo",
-    "source": "Google Fonts, variable 300-900",
-    "use": "headlines, numbers, labels in caps"
+    "family": "Almoni",
+    "source": "/fonts/almoni-{300,400,700}.woff2",
+    "use": "headlines, numbers, labels. Almoni only in social design, owner instruction 22.12.2026"
    },
    "body": {
     "family": "Almoni",

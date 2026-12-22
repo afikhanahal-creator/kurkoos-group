@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <style>[hidden]{display:none!important}</style>
-<title>סטודיו הפוסטים</title>
+<title>עריכת עיצוב</title>
 <style>
 @font-face{font-family:Almoni;src:url(almoni-300.woff2);font-weight:300}
 @font-face{font-family:Almoni;src:url(almoni-400.woff2);font-weight:400}
@@ -23,24 +23,10 @@ input[type=search],textarea,input[type=number]{background:var(--bg);border:1px s
 input[type=range]{width:100%;accent-color:#105572;height:32px}
 :focus-visible{outline:3px solid #8fb6c8;outline-offset:2px}
 .w{padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
-header{background:#07293a;color:#f7f8fa;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 1.6rem);padding-bottom:1.3rem}
-h1{font-size:clamp(32px,4.5vw,48px);line-height:1.05;margin:0 0 6px}
-header p{margin:0;max-width:62ch;color:#cfdde3}
-.bar{display:flex;flex-wrap:wrap;gap:8px;padding-block:14px 6px;align-items:center}
-.bar input{flex:1 1 200px;width:auto;min-width:0}
 [aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-#msg{margin:0;color:var(--soft);min-height:1.45em}
-#g{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:24px;padding-block:8px 72px}
-@media(max-width:600px){#g{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}}
-.c{align-self:start;padding:0;border:0;background:none;text-align:right;border-radius:0;min-width:0;content-visibility:auto;contain-intrinsic-size:auto 420px}
-.tw{position:relative;width:100%;aspect-ratio:4/5;overflow:hidden;box-shadow:0 2px 14px #07293a2e;display:block}
+#msg{margin:0;padding-block:24px;color:var(--soft);min-height:1.45em}
 .p{position:absolute;left:0;top:0;width:1080px;height:1350px;overflow:hidden;font-family:Almoni;direction:rtl;isolation:isolate;transform-origin:0 0;transform:scale(var(--s,.25));line-height:normal;text-align:start}
 .p *{box-sizing:content-box}
-.tw .p{pointer-events:none}
-.c b{display:block;font-size:18px;line-height:1.15;margin-top:10px}
-.c span{color:var(--soft);font-size:15px}
-.c i{font-style:normal;font-weight:700;font-size:15px;display:block}
-.ok{color:var(--soft)}.fix{color:var(--red)}
 #ed{position:fixed;inset:0;z-index:5;background:var(--bg);display:grid;grid-template-rows:auto minmax(0,1fr);padding-top:env(safe-area-inset-top,0px)}
 .top{display:flex;gap:6px;padding:6px max(10px,env(safe-area-inset-left,0px)) 6px max(10px,env(safe-area-inset-right,0px));border-bottom:1px solid var(--line);align-items:center;overflow-x:auto;background:var(--card)}
 .top button{flex:none}.top .sp{flex:1}
@@ -68,15 +54,16 @@ header p{margin:0;max-width:62ch;color:#cfdde3}
 .go{background:#105572;color:#fff;border-color:#105572;font-weight:700}.no{background:#a90b0c;color:#fff;border-color:#a90b0c;font-weight:700}
 .chk{background:#a90b0c;color:#fff;padding:10px 12px;margin:8px 0}
 .hint{color:var(--soft);font-size:15px;margin:6px 0}
-@media(max-width:820px){.top #dn{order:-1}.top #x{order:-2}.main{grid-template-columns:minmax(0,1fr);grid-template-rows:46% minmax(0,1fr)}.side{border-right:0;border-top:1px solid var(--line)}}
+#ttl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+@media(max-width:820px){#ttl{display:none}#sv{font-size:14px;min-width:0;flex:0 1 auto}.main{grid-template-columns:minmax(0,1fr);grid-template-rows:46% minmax(0,1fr)}.side{border-right:0;border-top:1px solid var(--line)}}
 </style>
 <script src="../../bridge.js"></script>
 </head>
 <body>
-<header class="w"><h1>סטודיו הפוסטים</h1><p id="sub">פוסטים מעוצבים עם טקסט מוכן להעלאה. לחצו על פוסט כדי לערוך כל שכבה, לאשר ולהוריד. שום דבר לא מתפרסם מכאן.</p></header>
-<main class="w"><div class="bar"><input type="search" id="q" placeholder="חיפוש בכותרת ובטקסט" aria-label="חיפוש"><select id="set" aria-label="סדרה"></select><select id="cat" aria-label="קטגוריה"></select><select id="mon" aria-label="חודש"></select></div><div class="bar" id="nav" style="padding-top:0"></div><p id="msg" role="status">טוען פוסטים…</p><div id="g"></div></main>
-<div id="ed" role="dialog" aria-modal="true" aria-label="עריכת פוסט" hidden></div>
+<p id="msg" role="status" class="w">טוען את הפוסט…</p>
+<div id="ed" hidden></div>
 <input type="file" id="up" accept="image/png,image/jpeg,image/webp" hidden>
+<script src="render.js"></script>
 <script src="studio.js"></script>
 </body>
 </html>

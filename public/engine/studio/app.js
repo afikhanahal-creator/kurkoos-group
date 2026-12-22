@@ -5,7 +5,6 @@ import { concepts, vary, combine, reformat, buildReviewed, contentFromPost, anal
 import { review, CRIT, CRIT_HE, MIN_SCORE } from './qa.js'
 import { viewStrategy, bindStrategy } from './strategy-ui.js'
 import { viewBulk, bindBulk } from './bulk-ui.js'
-import { viewStack, bindStack } from './poststack-ui.js'
 
 const $ = (s, r = document) => r.querySelector(s)
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
@@ -107,6 +106,29 @@ function setTab(t) {
   document.querySelectorAll('[data-tab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === t)))
   draw()
 }
+// Lazy stack tab branch for app.js draw().
+// Replaces the static poststack-ui import so the ~7.5 MiB of embedded
+// post images load only when the user opens the post-stack tab.
+let stackModule = null
+function drawStack(main, S, draw) {
+  if (stackModule) {
+    main.innerHTML = stackModule.viewStack()
+    stackModule.bindStack(main, draw)
+    return
+  }
+  main.innerHTML = '<p style="padding:24px;color:#07293a">טוען את מחסנית הפוסטים…</p>'
+  import('./poststack-ui.js')
+    .then((m) => {
+      stackModule = m
+      if (S.tab !== 'stack') return
+      main.innerHTML = m.viewStack()
+      m.bindStack(main, draw)
+    })
+    .catch(() => {
+      if (S.tab !== 'stack') return
+      main.innerHTML = '<p style="padding:24px;color:#a90b0c">המחסנית לא נטענה. נסה לרענן את הדף.</p>'
+    })
+}
 function draw() {
   if (S.scene) return drawEditor()
   if (S.tab === 'new') main.innerHTML = viewNew() + viewConcepts()
@@ -114,7 +136,7 @@ function draw() {
   else if (S.tab === 'refs') main.innerHTML = viewRefs()
   else if (S.tab === 'assets') main.innerHTML = viewAssets()
   else if (S.tab === 'strategy') { main.innerHTML = viewStrategy(strategyCtx()); bindStrategy(main, strategyCtx(), draw) }
-  else if (S.tab === 'stack') { main.innerHTML = viewStack(); bindStack(main, draw) }
+  else if (S.tab === 'stack') drawStack(main, S, draw)
   else if (S.tab === 'bulk') { main.innerHTML = viewBulk(bulkCtx()); bindBulk(main, bulkCtx(), draw) }
   paintThumbs()
 }

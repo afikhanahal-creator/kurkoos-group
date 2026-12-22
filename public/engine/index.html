@@ -26552,7 +26552,7 @@ const projLabel=k=>k==='general'||!k?'כללי':(PJ()[k]||k);
 function startOfToday(){const d=new Date();d.setHours(0,0,0,0);return d.getTime()}
 
 // ============ 1. side menu: three groups, advanced tools folded ============
-const G_WORK=['today','gallery','calendar'],G_MAT=['photos','templates','articles','videos','afik'];
+const G_WORK=['today','gallery','poststack','calendar'],G_MAT=['photos','templates','articles','videos','afik'];
 const ADV_ORDER=['queue','ideas','feed','create','agent','dupes','cloner','veditor','competitors','metaads','analyze','times','settings','fonts'];
 const GN={work:'עבודה',mat:'חומרים',adv:'כלים מתקדמים'};
 function regroup(){try{const all=[];VIEWS.forEach(g=>g[1].forEach(v=>{if(!all.some(x=>x[0]===v[0]))all.push(v)}));
@@ -33255,6 +33255,9 @@ const posts=()=>typeof AG!=='undefined'&&AG.posts?AG.posts:[];
 // menu entry and page
 try{const grp=VIEWS.find(g=>g[1].some(v=>v[0]==='gallery'))||VIEWS.find(g=>g[0]==='תוכן')||VIEWS[0];if(grp&&!VIEWS.some(g=>g[1].some(v=>v[0]==='cdept'))){const at=grp[1].findIndex(v=>v[0]==='gallery');grp[1].splice(at<0?grp[1].length:at+1,0,['cdept','מחלקת קריאייטיב','art'])}VTITLE.cdept=['מחלקת קריאייטיב','שלושה קונספטים לכל פוסט, עורך שכבות, ביקורת עיצוב ועיצוב מחדש לפוסטים קיימים']}catch(e){}
 try{render=(f=>function(){const v=typeof APP!=='undefined'?APP.view:'';if(v!=='cdept')return f.apply(this,arguments);renderNav();const [t,s]=VTITLE[v];document.getElementById('vt').textContent=t;document.getElementById('vs').textContent=s;document.querySelectorAll('.wrap > section').forEach(sec=>sec.classList.add('view-hidden'));const va=document.getElementById('vact');if(va)va.innerHTML='';const av=document.getElementById('appviews');if(!av.querySelector('.v242page'))av.innerHTML='<div class="v242page"><iframe title="מחלקת קריאייטיב" src="'+SRC+'"></iframe></div>';try{window.__v99&&__v99.ensureNav()}catch(e){}})(render)}catch(e){}
+// the post stack (studio/stack/) as an entry of its own, next to "פוסטים" in the first menu group (G_WORK)
+try{const grp=VIEWS.find(g=>g[1].some(v=>v[0]==='gallery'))||VIEWS[0];if(!VIEWS.some(g=>g[1].some(v=>v[0]==='poststack')))grp[1].push(['poststack','מחסנית פוסטים','grid']);VTITLE.poststack=['מחסנית פוסטים','פוסטים מעוצבים ומוכנים: עורכים, מאשרים ומורידים']}catch(e){}
+try{render=(f=>function(){const v=typeof APP!=='undefined'?APP.view:'';if(v!=='poststack')return f.apply(this,arguments);renderNav();const [t,s]=VTITLE[v];document.getElementById('vt').textContent=t;document.getElementById('vs').textContent=s;document.querySelectorAll('.wrap > section').forEach(sec=>sec.classList.add('view-hidden'));const va=document.getElementById('vact');if(va)va.innerHTML='';const av=document.getElementById('appviews');if(!av.querySelector('.v249page'))av.innerHTML='<div class="v249page"><iframe title="מחסנית פוסטים" allow="clipboard-write" src="'+SRC+'stack/"></iframe></div>';try{window.__v99&&__v99.ensureNav()}catch(e){}})(render)}catch(e){}
 try{renderNav()}catch(e){}
 // full screen studio for one post
 let ov=null;
@@ -33442,6 +33445,7 @@ textarea,input[type=text],input[type=search],input:not([type]),[contenteditable=
 <style id="v242css">
 #v242ov{position:fixed;inset:0;z-index:2147483000;background:#07293a}#v242ov iframe{width:100%;height:100%;border:0;display:block;background:#f7f8fa}
 .v242page{height:calc(100vh - 140px);min-height:560px;border-radius:14px;overflow:hidden;border:1px solid #dfe8ed}.v242page iframe{width:100%;height:100%;border:0;display:block}
+.v249page{height:calc(100vh - 140px);min-height:560px;border-radius:14px;overflow:hidden;border:1px solid #dfe8ed}.v249page iframe{width:100%;height:100%;border:0;display:block}
 </style>
 
 </body></html>

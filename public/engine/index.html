@@ -23426,7 +23426,8 @@ const stack=[];let guard=false;
 function cur(){return typeof APP!=='undefined'?APP.view:''}
 // record every page change (render is the single entry point of a page change)
 let last=cur();
-render=(f=>function(){const out=f.apply(this,arguments);try{const v=cur();if(v&&v!==last){if(!guard){stack.push(last);if(stack.length>30)stack.shift();try{history.pushState({v102:v},'')}catch(e){}}last=v}ensureBack()}catch(e){}return out})(render);
+function note(){try{const v=cur();if(v&&v!==last){if(!guard){stack.push(last);if(stack.length>30)stack.shift();try{history.pushState({v102:v},'')}catch(e){}}last=v}ensureBack()}catch(e){}}
+render=(f=>function(){const out=f.apply(this,arguments);note();return out})(render);
 function goBack(){const prev=stack.pop();if(!prev)return false;guard=true;try{if(typeof go==='function')go(prev);else{APP.view=prev;render()}}finally{guard=false}last=prev;return true}
 function ensureBack(){const tb=document.querySelector('.tbar');if(!tb)return;let b=document.getElementById('v102back');const show=PH.matches&&stack.length>0;
  if(!show){if(b)b.remove();return}
@@ -23441,7 +23442,7 @@ const mo=new MutationObserver(()=>{const n=document.getElementById('v99nav');if(
  // hide the bar under any open window or sheet
  const open=!!(window.__v101&&__v101.top())||!!document.querySelector('.sheet,#v44host,.v44bd,.px-insp,#v53ctx');document.body.classList.toggle('v102-ov',open)});
 mo.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','style']});
-window.__v102={goBack,stack};
+window.__v102={goBack,stack,note};
 })();
 
 // ================= V103 · how to edit: a preset dropdown and the full effects catalog as chips, in a sheet that opens from every
@@ -31352,8 +31353,8 @@ let IO=null;
 function kpaint(cv){const p=(AG.posts||[]).find(x=>x.id===cv.dataset.ktp);if(!p)return;Promise.resolve(ensureImgs(p)).catch(()=>{}).then(()=>{try{thumb(cv,p,0)}catch(e){}})}
 function drawPreviews(){document.querySelectorAll('.v208 canvas[data-v208c]').forEach(c=>{const id=c.dataset.v208c;const o=id[0]==='o';const x=A.res[+id.replace('o','')];if(!x)return;const p=o?x.orig:x.p;const big=document.createElement('canvas');big.width=1080;big.height=1350;Promise.resolve(ensureImgs(p)).catch(()=>{}).then(()=>{try{drawSlide(big,p,0);c.getContext('2d').drawImage(big,0,0,c.width,c.height)}catch(e){}})});
   if(IO)IO.disconnect();IO=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){IO.unobserve(e.target);try{kpaint(e.target)}catch(x){}}}),{rootMargin:'400px'});document.querySelectorAll('.v208 canvas[data-ktp]').forEach(c=>IO.observe(c))}
-function draw(){const root=$('#appviews');if(!root||APP.view!=='agent'||A.old)return;const fa=document.activeElement;const key=fa&&fa.dataset&&(fa.dataset.v208f||fa.dataset.v208e)?[fa.dataset.v208f||fa.dataset.v208e,fa.dataset.i||'']:null;const sy=window.scrollY;root.innerHTML=page();drawPreviews();
-  if(key){const el=root.querySelector(`[data-v208f="${key[0]}"],[data-v208e="${key[0]}"][data-i="${key[1]}"]`);if(el){el.focus();try{el.setSelectionRange(el.value.length,el.value.length)}catch(e){}}}window.scrollTo(0,sy)}
+function draw(){const root=$('#appviews');if(!root||APP.view!=='agent'||A.old)return;const fa=document.activeElement;const key=fa&&fa.dataset&&(fa.dataset.v208f||fa.dataset.v208e)?[fa.dataset.v208f||fa.dataset.v208e,fa.dataset.i||'']:null;const sy=window.scrollY,mn=$('#appmain'),ms=mn?mn.scrollTop:0,pp=root.querySelector('.v208pp'),ps=pp?pp.scrollTop:0,where=A.step+'|'+A.task,same=draw.was===where;draw.was=where;root.innerHTML=page();drawPreviews();if(same){const p2=root.querySelector('.v208pp');if(p2)p2.scrollTop=ps}if(mn)mn.scrollTop=same?ms:0;
+  if(key){const el=root.querySelector(`[data-v208f="${key[0]}"],[data-v208e="${key[0]}"][data-i="${key[1]}"]`);if(el){el.focus({preventScroll:true});try{el.setSelectionRange(el.value.length,el.value.length)}catch(e){}}}window.scrollTo(0,sy)}
 // ---------- saving ----------
 function savePost(x){if(x.saved)return x.p;const p=x.p;delete p.__imgPrompt;const plan=p.__plan;delete p.__plan;if(plan)p.pk.planned=plan;AG.posts.unshift(p);x.saved=true;return p}
 function redrawOne(i){const c=document.querySelector(`.v208 canvas[data-v208c="${i}"]`);const x=A.res[i];if(!c||!x)return;const big=document.createElement('canvas');big.width=1080;big.height=1350;try{TC&&TC.clear&&TC.clear()}catch(e){}try{drawSlide(big,x.p,0);c.getContext('2d').drawImage(big,0,0,c.width,c.height)}catch(e){}}
@@ -33550,6 +33551,10 @@ addEventListener('click', async (e) => {
 window.__stack = { editLayers, isStk }
 })()
 
+// ================= V260 · back goes to the page you came from. Newer pages (posts, templates, the agent) draw themselves and return
+// before the older render layers, so V102 never recorded them and "back" skipped them. This is the outermost layer: it sees every page.
+try { render = ((f) => function () { const r = f.apply(this, arguments); try { __v102.note() } catch (e) {} return r })(render) } catch (e) { console.warn('v260', e) }
+
 })();
 </script>
 
@@ -33686,6 +33691,9 @@ textarea,input[type=text],input[type=search],input:not([type]),[contenteditable=
 
 <!-- the ready posts of the stack inside "פוסטים", and the side panel of the large viewer -->
 <link rel="stylesheet" href="stack-posts.css">
+<!-- V260: the engine on a phone -->
+<link rel="stylesheet" href="mobile-app.css">
 <script src="studio/stack/render.js"></script>
+<script src="mobile-app.js"></script>
 
 </body></html>

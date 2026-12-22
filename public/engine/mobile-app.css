@@ -1,0 +1,105 @@
+/* V260 · the engine on a phone behaves like an app. Loaded last, phones only (max-width 860px, the same breakpoint as the shell).
+   One rule per finding; every finding came from a run on a 390 and a 360 wide phone. */
+@media (max-width:860px){
+  html,body{-webkit-tap-highlight-color:transparent;overscroll-behavior:none;-webkit-text-size-adjust:100%}
+  button,a,label,select,summary,[role=button]{touch-action:manipulation}
+
+  /* header: an empty actions row wrapped to a second line and pushed the buttons onto the top edge */
+  .tbar{align-items:center!important}
+  .tbar #vact:not(:has(button:not([hidden]),select,a)){display:none!important}
+
+  /* two close buttons on one sheet, and a floating "back" pill over the content: the header and the sheets have their own */
+  body:has(#v195sheet.on,.v195sh.on,.v172sh.on) #v135x{display:none!important}
+  body.m-ownx #v135x{display:none!important}
+  body.v195nav:not(.pe-open) #v106x{display:none!important}
+
+  /* the side notes that filled the first screen of every page: the import note stays in Photos and in the "עוד" sheet of Posts */
+  body:not([data-mview=photos]) #v110bar{display:none!important}
+  body[data-mview=agent] .v176lnk{display:none!important}
+  .wrap>footer{display:none!important}
+  body:is([data-mview=analyze],[data-mview=times]) .wrap>footer{display:block!important}
+
+  /* a table is as wide as its screen (the base rule forced 720px on every table) */
+  #appviews table{min-width:0!important;width:100%!important}
+  #appviews td,#appviews th{overflow-wrap:break-word;white-space:normal}
+  /* the fonts list: one block per weight */
+  #appviews .v43tbl,#appviews .v43tbl tbody{display:block!important}#appviews .v43tbl tr:has(th){display:none}
+  #appviews .v43tbl tr:has(td){display:grid;grid-template-columns:44px 1fr;gap:2px 10px;padding:12px 0;border-bottom:1px solid #e6edf1}
+  #appviews .v43tbl td{border:0;padding:0;overflow-wrap:break-word}#appviews .v43tbl td:nth-child(n+3){grid-column:2}
+  /* the video tray was wider than its card */
+  .v127 :has(>.v127main){grid-template-columns:minmax(0,1fr)!important}.v127main,.v127main>*,.v127kit,.v127card,.v127card>*{min-width:0!important;max-width:100%}.v127kit,.v127card,.v127main{grid-template-columns:minmax(0,1fr)!important}
+  .v40grid>div{min-width:0!important;max-width:100%}
+  .v40grid{overflow:visible!important}.v40hm{overflow-x:auto;min-width:0!important;overscroll-behavior-x:contain}
+  .v40hm>*{min-width:560px}
+
+  /* cards that lost their top padding */
+  #appviews .rs-hero{padding-top:20px}#appviews .v43card{padding-top:16px}
+
+  /* one frame around a search field, not two */
+  #appviews .v178q input,#appviews .v179q input,#create .px-sbar-in input{border:0!important;background:transparent!important;box-shadow:none!important;border-radius:0!important;padding-inline:0!important;min-width:0}
+  #create .px-sbar-in input{text-overflow:ellipsis}
+
+  /* 16px in every field, so iOS does not zoom the page on focus */
+  input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),select,textarea{font-size:16px!important}
+  textarea{resize:none}
+
+  /* Posts and Templates: the pictures start in the first screen. "How many in a row" has no meaning with two columns */
+  .v223,.v207b[data-v207=old],.v209b[data-v209=old]{display:none!important}
+  .v207bar{gap:8px!important;align-items:end!important}
+  .v207bar .v207q{flex:1 1 100%!important}
+  .v207bar .v207fl{flex:1 1 0!important;min-width:0}
+  .v207bar .v207fl>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+  /* rows of numbers that scroll sideways took the height of the tallest text and left a hole under them */
+  .sumr{margin-bottom:12px!important;align-items:stretch!important}.sumr .s{min-height:0!important;flex-basis:200px!important}
+
+  /* full page tools use the whole screen, without a frame in a frame */
+  #appviews:has(.v242page){overflow:visible!important;padding:0!important}
+  #appviews .v242page{height:calc(var(--v180vh,100dvh) - 56px - 65px - env(safe-area-inset-bottom,0px));min-height:0;border:0;border-radius:0;margin:-12px -12px -28px;width:calc(100% + 24px)}
+
+  /* ---------- the agent ---------- */
+  .v208{gap:14px;padding-bottom:12px!important}
+  .v208hd p{font-size:15px;line-height:1.5}
+  /* four steps on one line: numbers, and the name of the current one */
+  .v208steps{flex-wrap:nowrap!important;align-items:center;gap:0!important;width:100%}
+  .v208steps li{font-size:0!important;gap:0!important;background:none!important;padding:0!important;flex:0 0 auto}
+  .v208steps li b{width:28px;height:28px;font-size:14px}
+  .v208steps li.on{font-size:15px!important;gap:8px!important;background:#07293a!important;padding:4px 6px 4px 14px!important}
+  [dir=rtl] .v208steps li.on,.v208steps li.on{padding:4px 5px 4px 14px!important}
+  .v208steps li:not(:last-child)::after{content:"";width:18px;height:2px;background:#c9d8e0;margin-inline:6px}
+  .v208steps li.on:not(:last-child)::after{display:none}.v208steps li.on{margin-inline-end:8px}
+  .v208steps li.done::after{background:#1e7a4e!important}
+  .v208task{position:relative;padding-inline-end:40px!important;transition:transform .12s,background .12s}
+  .v208task::after{content:"";position:absolute;inset-inline-end:18px;top:50%;width:9px;height:9px;border:solid #5f7f8f;border-width:0 0 2px 2px;transform:translateY(-50%) rotate(45deg)}
+  /* the cards of the picker were squeezed into 40px rows and lay on top of each other */
+  .v208pp{grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-auto-rows:max-content;max-height:none!important;overflow:visible!important;padding:0!important;gap:10px!important}
+  .v208pi{height:auto!important;min-height:0!important;align-content:start;padding:6px!important;position:relative;white-space:normal!important}
+  .v208pi canvas{height:auto!important}
+  .v208pi span{font-size:14px!important;font-weight:700;min-height:2.6em}
+  .v208pi.on::before{content:"✓";position:absolute;top:12px;inset-inline-start:12px;width:30px;height:30px;border-radius:50%;background:#a90b0c;color:#fff;display:grid;place-items:center;font:800 17px/1 Arial;z-index:1;box-shadow:0 0 0 2px #fff}
+  /* the main action of the form and of the review sits on the bottom edge of the page, one row high */
+  .v208form .v208row.end{position:sticky;bottom:-28px;z-index:20;flex-wrap:nowrap!important;margin:4px -12px -12px;padding:10px 12px 12px;background:#fff;border-top:1px solid #dfe8ed;border-radius:0 0 16px 16px}
+  .v208form .v208row.end .pri{flex:1 1 auto;order:-1;min-height:50px}
+  .v208form .v208row.end .v208b:not(.pri){min-height:50px}
+  .v208bar{bottom:-28px!important;margin:0 -16px -28px;flex-wrap:nowrap!important;justify-content:flex-start!important;overflow-x:auto;scrollbar-width:none;border-radius:16px 16px 0 0!important;background:#fff!important;border-top:1px solid #dfe8ed;padding:10px 16px 12px!important;box-shadow:0 -6px 20px rgba(7,41,58,.10)!important}
+  .v208bar::-webkit-scrollbar{display:none}
+  .v208bar .v208b{flex:0 0 auto;min-height:48px;white-space:nowrap}.v208bar .v208b.big{padding-inline:20px}
+  .v208card .v208row .v208b{min-height:44px;flex:1 1 auto}
+  .v208card .v208row .v208tg{flex:1 1 100%}
+  .v208card details>summary{min-height:44px;display:flex;align-items:center;gap:8px}
+  .v208chips{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;margin-inline:-12px;padding-inline:12px}.v208chips::-webkit-scrollbar{display:none}
+  .v208chips>*{flex:0 0 auto}
+
+  /* touch answers at once, and a page arrives like a screen of an app */
+  #v99nav button:active .ic,.v208task:active,.v208b:active,.v207b:active,.px-btn:active,.ibtn:active{transform:scale(.96)}
+  #appviews button:active{filter:brightness(.96)}
+}
+@media (max-width:860px) and (prefers-reduced-motion:no-preference){
+  #appviews.m-in{animation:mIn .2s cubic-bezier(.2,.7,.3,1)}
+  @keyframes mIn{from{opacity:.0;transform:translateY(10px)}to{opacity:1;transform:none}}
+}
+@media (max-width:860px){
+  /* the schedule sheet: one clear main button, and the switch says whether it is on */
+  #v157 .v157f{display:flex!important;gap:10px}#v157 .v157f .v157go{flex:1 1 auto;order:-1;background:#a90b0c!important;color:#fff!important;border-color:#a90b0c!important;min-height:52px}
+  #v157 .v157f .px-btn:not(.v157go){flex:0 0 auto;min-height:52px;width:auto!important}
+}

@@ -54,7 +54,8 @@ async function plan(question, names, history = []) {
   const moves = (l) => /^(Today is |Companies: |Projects: |Categories: |Suppliers: |Earlier in this conversation|\d+\. "|Question: )/.test(l)
   const all = text.split('\n'); const fixed = all.filter((l) => !moves(l)).join('\n'); const asked = all.filter(moves).join('\n')
   // the function has 60 seconds: a slow or overloaded answer ends here with a clear message, not a silent cut-off
-  const r = await claudePost({ model: env.model(), max_tokens: 1200, output_config: { effort: 'low', format: { type: 'json_schema', schema: PLAN } }, system: cachedSystem(fixed), messages: [{ role: 'user', content: [{ type: 'text', text: asked }] }] }, { tries: 2, signal: AbortSignal.timeout(40000) }).catch((e) => { throw new Error(e.name === 'TimeoutError' ? 'Claude לא ענה בזמן (עומס זמני). אפשר לשלוח את השאלה שוב בעוד רגע.' : e.message) })
+  const { withJob } = await import('../_ai-usage.js')
+  const r = await withJob('KG-FIN-ASSISTANT', () => claudePost({ model: env.model(), max_tokens: 1200, output_config: { effort: 'low', format: { type: 'json_schema', schema: PLAN } }, system: cachedSystem(fixed), messages: [{ role: 'user', content: [{ type: 'text', text: asked }] }] }, { tries: 2, signal: AbortSignal.timeout(40000), feature: 'assistant' })).catch((e) => { throw new Error(e.name === 'TimeoutError' ? 'Claude לא ענה בזמן (עומס זמני). אפשר לשלוח את השאלה שוב בעוד רגע.' : e.message) })
   const d = await r.json().catch(() => ({}))
   if (!r.ok) throw new Error((d.error && d.error.message) || `claude ${r.status}`)
   return JSON.parse(claudeText(d))

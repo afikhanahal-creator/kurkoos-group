@@ -1,0 +1,412 @@
+// The AI control center's pure logic, shared by the server (gate, ingest, overview) and the screen (projections, filters).
+// No I/O here: scripts/ai-control-tests.mjs tests every function.
+//
+// Three kinds of numbers are kept apart everywhere (the owner asked for it):
+//   actual     what was counted (calls, tokens, runs) — from ai_usage / ai_runs / cron history
+//   computed   a cost from those counts and the price list below (cost_basis list_price / reported)
+//   estimate   a projection or a saving (always labelled; null when there is not enough data)
+
+/* ---------------- prices ----------------
+   Anthropic: the same list as server/finance/env.js and the Afik site's lib/ai-usage.js (per million tokens: input, output).
+   Cache writes cost 1.25x input, cache reads 0.1x (0.05x on Opus 5.5, as finance counts it).
+   OpenAI / Google: per unit, marked `estimate` — check the provider's pricing page before relying on them (PRICE_AS_OF). */
+export const PRICE_AS_OF = '2026-12-22'
+export const TOKEN_PRICES = {
+  'claude-fable-5-2': [8, 40], 'claude-fable-5-1': [10, 50], 'claude-fable-5': [10, 50],
+  'claude-opus-5-5': [4, 20], 'claude-opus-5': [5, 25], 'claude-opus-4-8': [5, 25], 'claude-opus-4-7': [5, 25], 'claude-opus-4-6': [5, 25],
+  'claude-sonnet-5-5': [2, 10], 'claude-sonnet-5': [2, 10], 'claude-sonnet-4-6': [3, 15],
+  'claude-haiku-5-5': [0.1, 0.5], 'claude-haiku-4-5': [1, 5],
+  // gpt-image-1 bills tokens: text input 5, image output 40 (per million) — the API reports them
+  'gpt-image-1': [5, 40], 'gpt-image-1-mini': [2, 8], 'gpt-image-1.5': [5, 40],
+}
+// cache reads as a share of the input price, where the list price is not the usual tenth
+const CACHE_READ = { 'claude-fable-5-2': 0.025, 'claude-opus-5-5': 0.05, 'claude-sonnet-5-5': 0.05 }
+export const UNIT_PRICES = {
+  'dall-e-3': { unit: 'image', usd: 0.12, basis: 'estimate' },          // hd 1792x1024
+  'whisper-1': { unit: 'minute', usd: 0.006, basis: 'estimate' },
+  'gpt-4o-transcribe': { unit: 'minute', usd: 0.006, basis: 'estimate' },
+  'sora-2': { unit: 'second', usd: 0.1, basis: 'estimate' },
+  'veo-3.0-generate-001': { unit: 'second', usd: 0.4, basis: 'estimate' },
+}
+export const CHEAPER = { 'claude-opus-5-5': 'claude-sonnet-5-5', 'claude-opus-5': 'claude-sonnet-5-5', 'claude-sonnet-5-5': 'claude-haiku-5-5', 'claude-sonnet-4-6': 'claude-haiku-5-5', 'claude-haiku-4-5': 'claude-haiku-5-5' }
+
+export function tokenPrice(model) {
+  const m = String(model || '')
+  // exact name, or the name plus a date or a context tag (claude-x-20260101, claude-x[1m]). A newer version of a known
+  // family (claude-opus-5-6) is NOT priced as its parent: an unknown price stays unknown instead of a guess.
+  const key = Object.keys(TOKEN_PRICES).find((k) => m === k || (m.startsWith(k) && /^(-\d{8}|\[[^\]]*\])$/.test(m.slice(k.length))))
+  return key ? { key, in: TOKEN_PRICES[key][0], out: TOKEN_PRICES[key][1] } : null
+}
+
+/** one call → { usd|null, basis }. usage: Anthropic/OpenAI usage object, or { units, unit }. Unknown price → usd null. */
+export function costOf(model, usage = {}) {
+  const u = usage || {}
+  const unitPrice = UNIT_PRICES[String(model || '')]
+  if (unitPrice && Number.isFinite(Number(u.units))) return { usd: round6(Number(u.units) * unitPrice.usd), basis: unitPrice.basis }
+  const p = tokenPrice(model)
+  if (!p) return { usd: null, basis: null }
+  const fresh = num(u.input_tokens ?? u.in)
+  const wrote = num(u.cache_creation_input_tokens ?? u.cache_write)
+  const read = num(u.cache_read_input_tokens ?? u.cache_read)
+  const out = num(u.output_tokens ?? u.out)
+  const searches = num(u.server_tool_use?.web_search_requests)
+  const usd = (fresh * p.in + wrote * p.in * 1.25 + read * p.in * (CACHE_READ[p.key] ?? 0.1) + out * p.out) / 1e6 + searches * 0.01
+  return { usd: round6(usd), basis: String(model).startsWith('claude') ? 'list_price' : 'estimate' }
+}
+
+/** a provider's usage object → the ai_usage token columns (Anthropic: input = fresh only; cache in its own columns) */
+export function tokensOf(usage = {}) {
+  const u = usage || {}
+  const has = (k) => u[k] !== undefined && u[k] !== null
+  if (!['input_tokens', 'output_tokens', 'prompt_tokens', 'completion_tokens', 'in', 'out'].some(has)) return { in_tokens: null, out_tokens: null, cache_read: null, cache_write: null }
+  return {
+    in_tokens: num(u.input_tokens ?? u.prompt_tokens ?? u.in),
+    out_tokens: num(u.output_tokens ?? u.completion_tokens ?? u.out),
+    cache_read: num(u.cache_read_input_tokens ?? u.cache_read),
+    cache_write: num(u.cache_creation_input_tokens ?? u.cache_write),
+  }
+}
+
+/* ---------------- cron ---------------- */
+function field(spec, min, max) {
+  const out = new Set()
+  for (const part of String(spec).split(',')) {
+    const [range, stepS] = part.split('/')
+    const step = stepS ? Math.max(1, parseInt(stepS, 10)) : 1
+    let a = min, b = max
+    if (range !== '*') { const [x, y] = range.split('-').map((v) => parseInt(v, 10)); a = x; b = Number.isFinite(y) ? y : (stepS ? max : x) }
+    if (!Number.isFinite(a) || !Number.isFinite(b)) return null
+    for (let v = a; v <= b; v += step) if (v >= min && v <= max) out.add(v)
+  }
+  return out
+}
+/** "m h dom mon dow" → matcher, or null when it cannot be read */
+export function parseCron(expr) {
+  const p = String(expr || '').trim().split(/\s+/)
+  if (p.length !== 5) return null
+  const [mi, h, dom, mon, dow] = [field(p[0], 0, 59), field(p[1], 0, 23), field(p[2], 1, 31), field(p[3], 1, 12), field(p[4], 0, 7)]
+  if (!mi || !h || !dom || !mon || !dow) return null
+  if (dow.has(7)) dow.add(0)
+  const domAny = p[2] === '*', dowAny = p[4] === '*'
+  return { minutes: mi, hours: h, match: (d) => mi.has(d.getUTCMinutes()) && h.has(d.getUTCHours()) && mon.has(d.getUTCMonth() + 1) && (domAny && dowAny ? true : domAny ? dow.has(d.getUTCDay()) : dowAny ? dom.has(d.getUTCDate()) : dom.has(d.getUTCDate()) || dow.has(d.getUTCDay())) }
+}
+/** how many times a cron fires in 30 days (counted, not guessed). null = cannot read it */
+export function cronRunsPerMonth(expr, from = Date.UTC(2026, 0, 1)) {
+  const c = parseCron(expr)
+  if (!c) return null
+  let n = 0
+  for (let t = from; t < from + 30 * 86400_000; t += 60_000) if (c.match(new Date(t))) n++
+  return n
+}
+/** the next time a cron fires after `now` (UTC cron), or null */
+export function cronNext(expr, now = Date.now()) {
+  const c = parseCron(expr)
+  if (!c) return null
+  let t = Math.floor(now / 60_000) * 60_000 + 60_000
+  for (let i = 0; i < 60 * 24 * 40; i++, t += 60_000) if (c.match(new Date(t))) return new Date(t).toISOString()
+  return null
+}
+export function cronHuman(expr) {
+  const n = cronRunsPerMonth(expr)
+  if (n == null) return expr || '—'
+  if (n >= 43_000) return 'כל דקה'
+  if (n >= 1440) return `כל ${Math.round(43200 / n)} דקות`
+  if (n >= 700) { const h = Math.max(1, Math.round(720 / n)); return h === 1 ? 'כל שעה' : `כל ${h} שעות` }
+  if (n >= 28) { const perDay = Math.round(n / 30); return perDay === 1 ? 'פעם ביום' : `${perDay} פעמים ביום` }
+  if (n >= 4) { const perWeek = Math.round(n / 30 * 7); return perWeek === 1 ? 'פעם בשבוע' : `${perWeek} פעמים בשבוע` }
+  return n === 1 ? 'פעם בחודש' : `${n} פעמים בחודש`
+}
+
+/* ---------------- cadence: the frequency the owner chose, on top of the real trigger ----------------
+   { mode: 'trigger' }                         every time the trigger fires (as built)
+   { mode: 'every', hours: 3 }                 at most once every N hours
+   { mode: 'daily', hour: 7 }                  once a day, from that Israel hour
+   { mode: 'weekly', days: [0,3], hour: 7 }    on those Israel weekdays (0 = Sunday), once, from that hour
+   { mode: 'monthly', dom: 1, hour: 7 }        once a month
+   { mode: 'custom', days: [...], hours: [9, 13] }  in those Israel hours on those days, once per hour slot */
+const TZ = 'Asia/Jerusalem'
+export function israelParts(ms = Date.now()) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', weekday: 'short', hourCycle: 'h23' }).formatToParts(new Date(ms)).map((x) => [x.type, x.value]))
+  return { date: `${p.year}-${p.month}-${p.day}`, hour: +p.hour, minute: +p.minute, dom: +p.day, month: `${p.year}-${p.month}`, dow: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(p.weekday) }
+}
+export const DAY_NAMES = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳']
+
+export function cleanCadence(c = {}) {
+  const mode = ['trigger', 'every', 'daily', 'weekly', 'monthly', 'custom'].includes(c?.mode) ? c.mode : 'trigger'
+  const hour = clampInt(c.hour, 0, 23, 7)
+  const days = Array.isArray(c.days) ? [...new Set(c.days.map((d) => clampInt(d, 0, 6, 0)))].sort() : [0]
+  if (mode === 'every') return { mode, hours: clampNum(c.hours, 0.25, 24 * 31, 3) }
+  if (mode === 'daily') return { mode, hour }
+  if (mode === 'weekly') return { mode, days: days.length ? days : [0], hour }
+  if (mode === 'monthly') return { mode, dom: clampInt(c.dom, 1, 28, 1), hour }
+  if (mode === 'custom') return { mode, days: days.length ? days : [0, 1, 2, 3, 4], hours: (Array.isArray(c.hours) ? [...new Set(c.hours.map((h) => clampInt(h, 0, 23, 9)))].sort((a, b) => a - b) : [9]) }
+  return { mode }
+}
+export function cadenceHuman(c) {
+  const x = cleanCadence(c)
+  const hh = (h) => `${String(h).padStart(2, '0')}:00`
+  if (x.mode === 'trigger') return 'כמו שנבנה (כל הפעלה של המתזמן)'
+  if (x.mode === 'every') return x.hours < 1 ? `לכל היותר כל ${Math.round(x.hours * 60)} דקות` : x.hours === 1 ? 'לכל היותר פעם בשעה' : x.hours % 24 === 0 ? `לכל היותר פעם ב-${x.hours / 24} ימים` : `לכל היותר פעם ב-${x.hours} שעות`
+  if (x.mode === 'daily') return `פעם ביום, מ-${hh(x.hour)}`
+  if (x.mode === 'weekly') return `${x.days.length === 1 ? 'פעם בשבוע' : `${x.days.length} פעמים בשבוע`} (${x.days.map((d) => DAY_NAMES[d]).join(', ')}) מ-${hh(x.hour)}`
+  if (x.mode === 'monthly') return `פעם בחודש, ב-${x.dom} לחודש מ-${hh(x.hour)}`
+  return `בימים ${x.days.map((d) => DAY_NAMES[d]).join(', ')} בשעות ${x.hours.map(hh).join(', ')}`
+}
+
+/** may an automatic run start now? → { due, why } (pure: the gate in server/_ai-usage.js gives it the job row) */
+export function isDue(cadence, lastRunAt, now = Date.now()) {
+  const c = cleanCadence(cadence)
+  const last = lastRunAt ? new Date(lastRunAt).getTime() : 0
+  const P = israelParts(now), L = last ? israelParts(last) : null
+  if (c.mode === 'trigger') return { due: true, why: '' }
+  if (c.mode === 'every') {
+    const left = last + c.hours * 3600_000 - now
+    return left <= 0 ? { due: true, why: '' } : { due: false, why: `תדירות מוגבלת: עוד ${fmtWait(left)}` }
+  }
+  if (c.mode === 'daily') {
+    if (P.hour < c.hour) return { due: false, why: `רץ פעם ביום מ-${c.hour}:00` }
+    return L && L.date === P.date ? { due: false, why: 'כבר רץ היום' } : { due: true, why: '' }
+  }
+  if (c.mode === 'weekly') {
+    if (!c.days.includes(P.dow)) return { due: false, why: `רץ רק בימים ${c.days.map((d) => DAY_NAMES[d]).join(', ')}` }
+    if (P.hour < c.hour) return { due: false, why: `רץ מ-${c.hour}:00` }
+    return L && L.date === P.date ? { due: false, why: 'כבר רץ היום' } : { due: true, why: '' }
+  }
+  if (c.mode === 'monthly') {
+    if (P.dom < c.dom || (P.dom === c.dom && P.hour < c.hour)) return { due: false, why: `רץ פעם בחודש, ב-${c.dom}` }
+    return L && L.month === P.month && (L.dom > c.dom || (L.dom === c.dom && L.hour >= c.hour)) ? { due: false, why: 'כבר רץ החודש' } : { due: true, why: '' }
+  }
+  // custom: inside a chosen hour on a chosen day, once per slot
+  if (!c.days.includes(P.dow)) return { due: false, why: `רץ רק בימים ${c.days.map((d) => DAY_NAMES[d]).join(', ')}` }
+  const slot = [...c.hours].reverse().find((h) => h <= P.hour)
+  if (slot === undefined) return { due: false, why: `השעה הראשונה היום: ${c.hours[0]}:00` }
+  if (L && L.date === P.date && L.hour >= slot) return { due: false, why: 'כבר רץ במשבצת הזו' }
+  return { due: true, why: '' }
+}
+
+/** how many runs a month a job will make: the trigger's count, capped by the cadence. null = unknown */
+export function runsPerMonth(cadence, triggerSchedule) {
+  const t = triggerSchedule ? cronRunsPerMonth(triggerSchedule) : null
+  const c = cleanCadence(cadence)
+  let cap = null
+  if (c.mode === 'every') cap = Math.floor((30 * 24) / c.hours)
+  if (c.mode === 'daily') cap = 30
+  if (c.mode === 'weekly') cap = Math.round((c.days.length * 30) / 7)
+  if (c.mode === 'monthly') cap = 1
+  if (c.mode === 'custom') cap = Math.round((c.days.length * 30) / 7) * c.hours.length
+  if (t == null) return cap
+  return cap == null ? t : Math.min(t, cap)
+}
+
+/* ---------------- projections ---------------- */
+/** what a change of frequency does to the month: { now, next, saving, perRun, basis } — numbers null when unknown */
+export function projectChange({ cost30, runs30, cadenceNow, cadenceNext, triggerSchedule, statusNext = 'active' }) {
+  const rNow = runsPerMonth(cadenceNow, triggerSchedule)
+  const rNext = statusNext === 'active' ? runsPerMonth(cadenceNext, triggerSchedule) : 0
+  const perRun = runs30 > 0 && cost30 != null ? cost30 / runs30 : null
+  const now = cost30 != null ? cost30 : null
+  // the job ran runs30 times under its current frequency; the new one keeps the same share of what the trigger allows
+  const share = rNow && rNext != null ? Math.min(1, rNext / rNow) : null
+  // same share of the measured month (no change → exactly the same number; never a saving that nothing caused)
+  let next = null
+  if (statusNext !== 'active') next = now != null ? 0 : null
+  else if (now != null && share != null) next = now * share
+  else if (perRun != null && rNext != null) next = perRun * rNext
+  return { runsNow: rNow, runsNext: rNext, perRun: round4(perRun), now: round4(now), next: round4(next), saving: now != null && next != null ? round4(Math.max(0, now - next)) : null, basis: perRun != null ? 'per_run' : 'ratio' }
+}
+
+/** month-end forecast from the month so far (linear on the days passed). Estimate. */
+export function monthForecast(spentMonth, now = Date.now()) {
+  const P = israelParts(now)
+  const [y, m] = P.month.split('-').map(Number)
+  const days = new Date(Date.UTC(y, m, 0)).getUTCDate()
+  const passed = Math.max(1, P.dom - 1 + P.hour / 24)
+  return spentMonth == null ? null : round4((spentMonth / passed) * days)
+}
+
+/* ---------------- aggregation ---------------- */
+/** ai_usage_day rows → per job { today, week, month, last30, byDay } (days are Israel dates) */
+export function aggregate(rows, now = Date.now()) {
+  const P = israelParts(now)
+  const dayMs = 86400_000
+  const iso = (ms) => israelParts(ms).date
+  const today = P.date
+  const weekStart = iso(now - P.dow * dayMs)
+  const monthStart = `${P.month}-01`
+  const d30 = iso(now - 29 * dayMs)
+  // cost: money billed per call; sub: the API value of what a subscription covered (Claude Code), never added to cost
+  const blank = () => ({ calls: 0, callsUnknown: 0, tokens: 0, inTok: 0, outTok: 0, cacheRead: 0, tokensUnknown: 0, cost: 0, sub: 0, costUnknown: 0, errors: 0 })
+  const add = (a, r) => {
+    a.calls += num(r.calls); a.callsUnknown += num(r.calls_unknown)
+    a.inTok += num(r.in_tokens); a.outTok += num(r.out_tokens); a.cacheRead += num(r.cache_read)
+    a.tokens += num(r.in_tokens) + num(r.out_tokens) + num(r.cache_read) + num(r.cache_write)
+    a.tokensUnknown += num(r.tokens_unknown); a.cost += num(r.cost_usd); a.sub += num(r.sub_usd); a.costUnknown += num(r.cost_unknown); a.errors += num(r.errors)
+  }
+  const jobs = {}
+  const total = { today: blank(), week: blank(), month: blank(), last30: blank(), byDay: {} }
+  for (const r of rows || []) {
+    const id = r.job_id || '__unassigned__'
+    const j = jobs[id] || (jobs[id] = { today: blank(), week: blank(), month: blank(), last30: blank(), byDay: {}, models: {}, providers: {} })
+    const day = String(r.day).slice(0, 10)
+    for (const [k, from] of [['today', today], ['week', weekStart], ['month', monthStart], ['last30', d30]]) {
+      if (day >= from && day <= today) { add(j[k], r); add(total[k], r) }
+    }
+    if (day >= d30) {
+      const bd = j.byDay[day] || (j.byDay[day] = blank()); add(bd, r)
+      const tb = total.byDay[day] || (total.byDay[day] = blank()); add(tb, r)
+    }
+    if (r.model) j.models[r.model] = (j.models[r.model] || 0) + num(r.calls)
+    if (r.provider) j.providers[r.provider] = (j.providers[r.provider] || 0) + num(r.calls)
+  }
+  return { jobs, total, days: Array.from({ length: 30 }, (_, i) => iso(now - (29 - i) * dayMs)) }
+}
+
+/* ---------------- alerts ---------------- */
+/** → [{ level: 'crit'|'warn'|'info', job, code, text }] from aggregates + job rows + budget */
+export function alertsFor({ agg, jobs = [], budget = {}, runs = {}, settings = {} }) {
+  const out = []
+  const spike = Number(settings.spike_factor) || 2
+  const failStreak = Number(settings.fail_streak) || 3
+  for (const j of jobs) {
+    const a = agg.jobs[j.id]
+    if (a) {
+      const prior = Object.entries(a.byDay).filter(([d]) => d !== agg.days[29]).map(([, v]) => v.cost)
+      const avg = prior.length ? prior.reduce((s, x) => s + x, 0) / 29 : 0
+      if (avg > 0.001 && a.today.cost > avg * (Number(j.alert_factor) || spike) && a.today.cost - avg >= (Number(settings.spike_min_usd) || 0.5)) out.push({ level: 'warn', job: j.id, code: 'spike_cost', text: `${j.name}: צרך היום ${fmtUsd(a.today.cost)}, פי ${(a.today.cost / avg).toFixed(1)} מהממוצע היומי (${fmtUsd(avg)})` })
+      const priorCalls = Object.entries(a.byDay).filter(([d]) => d !== agg.days[29]).map(([, v]) => v.calls)
+      const avgCalls = priorCalls.length ? priorCalls.reduce((s, x) => s + x, 0) / 29 : 0
+      if (avgCalls >= 3 && a.today.calls > avgCalls * (Number(settings.calls_spike_factor) || 3) && a.today.calls - avgCalls >= (Number(settings.calls_spike_min) || 50)) out.push({ level: 'warn', job: j.id, code: 'spike_calls', text: `${j.name}: ${a.today.calls} קריאות היום מול ממוצע של ${Math.round(avgCalls)}` })
+      if (j.quota_calls_day != null && a.today.calls > j.quota_calls_day) out.push({ level: 'crit', job: j.id, code: 'quota_calls', text: `${j.name}: עבר את מכסת הקריאות היומית (${a.today.calls}/${j.quota_calls_day})` })
+      if (j.quota_tokens_day != null && a.today.tokens > j.quota_tokens_day) out.push({ level: 'crit', job: j.id, code: 'quota_tokens', text: `${j.name}: עבר את מכסת הטוקנים היומית (${fmtInt(a.today.tokens)}/${fmtInt(j.quota_tokens_day)})` })
+      if (j.budget_usd_month != null && j.budget_usd_month > 0) {
+        const pct = (a.month.cost / j.budget_usd_month) * 100
+        const step = [100, 85, 70].find((s) => pct >= s)
+        if (step) out.push({ level: step >= 100 ? 'crit' : 'warn', job: j.id, code: `budget_${step}`, text: `${j.name}: ${Math.round(pct)}% מהתקציב החודשי (${fmtUsd(a.month.cost)} מתוך ${fmtUsd(j.budget_usd_month)})` })
+      }
+    }
+    const r = runs[j.id]
+    if (r && r.failStreak >= failStreak) out.push({ level: 'crit', job: j.id, code: 'fail_streak', text: `${j.name}: ${r.failStreak} הפעלות ברצף נכשלו` })
+    if (r && j.cadence && cleanCadence(j.cadence).mode !== 'trigger') {
+      const allowed = runsPerMonth(j.cadence, j.trigger_schedule)
+      if (allowed != null && r.ran30 > allowed * 1.2 + 2) out.push({ level: 'warn', job: j.id, code: 'over_cadence', text: `${j.name}: רץ ${r.ran30} פעמים ב-30 יום, יותר מההגדרה (${allowed})` })
+    }
+    if (j.status === 'unassigned') out.push({ level: 'info', job: j.id, code: 'unassigned', text: `פעולה לא משויכת: ${j.id}. כדאי לשייך אותה לפרויקט` })
+  }
+  const B = budget || {}
+  for (const [k, label, spent] of [['day_usd', 'היומי', agg.total.today.cost], ['week_usd', 'השבועי', agg.total.week.cost], ['month_usd', 'החודשי', agg.total.month.cost]]) {
+    if (!(B[k] > 0)) continue
+    const pct = (spent / B[k]) * 100
+    const step = [100, 85, 70].find((s) => pct >= s)
+    if (step) out.push({ level: step >= 100 ? 'crit' : 'warn', job: null, code: `total_${k}_${step}`, text: `ההוצאה הכוללת הגיעה ל-${Math.round(pct)}% מהתקציב ${label} (${fmtUsd(spent)} מתוך ${fmtUsd(B[k])})` })
+  }
+  // a budget per project: the sum of its jobs this month
+  for (const [project, cap] of Object.entries(B.projects || {})) {
+    if (!(cap > 0)) continue
+    const spent = jobs.filter((j) => j.project === project).reduce((s, j) => s + (agg.jobs[j.id]?.month.cost || 0), 0)
+    const pct = (spent / cap) * 100
+    const step = [100, 85, 70].find((s) => pct >= s)
+    if (step) out.push({ level: step >= 100 ? 'crit' : 'warn', job: null, project, code: `project_${step}`, text: `${project}: ${Math.round(pct)}% מהתקציב החודשי של הפרויקט (${fmtUsd(spent)} מתוך ${fmtUsd(cap)})` })
+  }
+  const rank = { crit: 0, warn: 1, info: 2 }
+  return out.sort((a, b) => rank[a.level] - rank[b.level])
+}
+
+/* ---------------- recommendations ----------------
+   Rules over the measured data, never a guess shown as a fact: every item says what it is based on (`basis`) and how sure
+   it is (`confidence`: measured | estimate | insufficient). `action` is what the "apply" button does (nothing runs without it). */
+/** Latin text (a model, a command) inside a Hebrew sentence: isolated, so RTL does not move its punctuation around */
+const ltr = (x) => `\u2068${x}\u2069`
+export function recommend({ agg, jobs = [], runs = {}, prompts = {} }) {
+  const out = []
+  for (const j of jobs) {
+    const a = agg.jobs[j.id]
+    const r = runs[j.id] || {}
+    // Claude Code runs on the subscription: its "cost" is the API value of the tokens (quota, not money) — marked `sub`
+    const sub = j.provider === 'claude-code'
+    const cost30 = a ? (sub ? a.last30.sub : a.last30.cost) : 0
+    const calls30 = a ? a.last30.calls : 0
+    const n0 = out.length
+    const auto = ['cron', 'agent', 'workflow', 'local'].includes(j.kind) && j.status === 'active'
+    // A. frequency: many runs, few that produced anything
+    // the share is taken over the runs whose result was recorded (a pg_cron tick that only wakes the job has none)
+    if (auto && r.effect30 != null && r.effect30 >= 20) {
+      const useful = r.withEffect30 || 0
+      const checked = r.effect30
+      const ratio = useful / checked
+      if (ratio < 0.25) {
+        const next = suggestCadence(j, r.ran30)
+        if (next) {
+          const p = projectChange({ cost30, runs30: r.ran30, cadenceNow: j.cadence, cadenceNext: next, triggerSchedule: j.trigger_schedule })
+          out.push({ id: `freq:${j.id}`, job: j.id, type: 'frequency', title: `להוריד תדירות: ${j.name}`, problem: `${fmtInt(checked)} בדיקות ב-30 יום, רק ${useful} מהן מצאו משהו חדש (${ratio < 0.01 ? (ratio * 100).toFixed(1) : Math.round(ratio * 100)}%).${r.ran30 > checked ? ` ההפעלות של המתזמן: ${fmtInt(r.ran30)}.` : ''}`, proposal: `לעבור ל"${cadenceHuman(next)}".`, saveUsd: p.saving, saveTokens: a && a.last30.tokens > 0 && p.saving != null && cost30 > 0 ? Math.round(a.last30.tokens * (p.saving / cost30)) : null, risk: j.critical ? 'תהליך קריטי: עיכוב בזיהוי פריטים חדשים עד ההפעלה הבאה.' : 'פריטים חדשים יטופלו מאוחר יותר.', confidence: 'measured', basis: 'ספירת הפעלות ותוצאות ב-30 הימים האחרונים', action: { kind: 'cadence', cadence: next } })
+        }
+      }
+    }
+    // D. cheaper model for short answers
+    if (a && calls30 >= 10) {
+      const top = Object.entries(a.models).sort((x, y) => y[1] - x[1])[0]?.[0]
+      const cheaper = CHEAPER[top]
+      const avgOut = a.last30.calls ? a.last30.outTok / a.last30.calls : 0
+      if (cheaper && avgOut > 0 && avgOut < 600 && cost30 > 0.05) {
+        const pNow = tokenPrice(top), pNext = tokenPrice(cheaper)
+        const factor = pNow && pNext ? (pNext.in / pNow.in + pNext.out / pNow.out) / 2 : null
+        out.push({ id: `model:${j.id}`, job: j.id, type: 'model', title: `מודל זול יותר: ${j.name}`, problem: `${calls30} קריאות ב-30 יום במודל ${ltr(top)}, עם תשובה ממוצעת קצרה (${Math.round(avgOut)} טוקנים).`, proposal: `לנסות את ${ltr(cheaper)} למשימה הזו, ולהשוות איכות על דוגמה לפני מעבר מלא.`, saveUsd: factor != null ? round4(cost30 * (1 - factor)) : null, saveTokens: null, risk: 'ירידה אפשרית באיכות בהבנת מקרים מורכבים. כדאי לבדוק על 20 דוגמאות.', confidence: 'estimate', basis: 'אורך התשובות שנמדד + מחירון המודלים', action: { kind: 'note', text: `להחליף מודל ל-${ltr(cheaper)} (משתנה סביבה או קוד)` } })
+      }
+    }
+    // E/F. long prompts / large context
+    if (a && calls30 >= 5) {
+      const avgIn = (a.last30.inTok + a.last30.cacheRead) / Math.max(1, a.last30.calls)
+      const cachedShare = a.last30.inTok + a.last30.cacheRead > 0 ? a.last30.cacheRead / (a.last30.inTok + a.last30.cacheRead) : 0
+      if (avgIn > 20_000 && cost30 > 0.2) {
+        out.push({ id: `ctx:${j.id}`, job: j.id, type: 'context', title: `קונטקסט ארוך: ${j.name}`, problem: `כל קריאה שולחת בממוצע ${fmtInt(avgIn)} טוקנים של קלט${cachedShare > 0.5 ? ` (${Math.round(cachedShare * 100)}% מהמטמון)` : ''}.`, proposal: sub ? `שיחות ארוכות שולחות את כל ההיסטוריה בכל תשובה. לפתוח שיחה חדשה לכל משימה (הפקודה ${ltr('/clear')}), לקצר את ${ltr('CLAUDE.md')} ולתת למשימה המתוזמנת הוראה ממוקדת.` : cachedShare > 0.5 ? 'רוב הקלט כבר מגיע מהמטמון. אפשר לקצר את ההיסטוריה שנשלחת בכל קריאה (לשמור רק את 10 התורות האחרונות או סיכום).' : 'לשמור את ההוראות הקבועות כ-system prompt עם cache_control, ולשלוח רק את מה שהשתנה.', saveUsd: round4(cost30 * (cachedShare > 0.5 ? 0.2 : 0.4)), saveTokens: Math.round(cachedShare > 0.5 ? (a.last30.inTok + a.last30.cacheRead) * 0.2 : a.last30.inTok * 0.4), risk: 'נמוך, אם שומרים את ההוראות והדוגמאות החשובות.', confidence: 'estimate', basis: 'ממוצע טוקני הקלט שנמדד; החיסכון הוא הערכה', action: { kind: 'note', text: 'לקצר קונטקסט / להפעיל prompt caching' } })
+      }
+    }
+    // C. the same request again and again
+    const ph = prompts[j.id]
+    if (ph && ph.repeats >= 5) {
+      const share = ph.repeats / Math.max(1, ph.total)
+      out.push({ id: `cache:${j.id}`, job: j.id, type: 'cache', title: `תשובות חוזרות: ${j.name}`, problem: `${ph.repeats} מתוך ${ph.total} הקריאות ב-30 יום שלחו בקשה זהה לקודמת.`, proposal: 'לשמור את התשובה (לפי hash של הבקשה) ולהחזיר אותה במקום קריאה חדשה, למשך יום.', saveUsd: round4(cost30 * share), saveTokens: a ? Math.round(a.last30.tokens * share) : null, risk: 'תשובה ישנה אם המידע שמאחורי הבקשה השתנה.', confidence: 'measured', basis: 'השוואת hash של הבקשות', action: { kind: 'note', text: 'להוסיף מטמון תשובות' } })
+    }
+    // G. batch: many small calls inside one run
+    if (!sub && a && r.ran30 > 0 && calls30 / r.ran30 >= 8 && a.last30.calls && (a.last30.inTok / a.last30.calls) < 3000 && cost30 > 0.1) {
+      out.push({ id: `batch:${j.id}`, job: j.id, type: 'batch', title: `עיבוד מרוכז: ${j.name}`, problem: `${Math.round(calls30 / r.ran30)} קריאות קטנות בכל הפעלה.`, proposal: 'לאחד פריטים לקריאה אחת (או Message Batches API, 50% הנחה למשימות שלא דחופות).', saveUsd: round4(cost30 * 0.3), saveTokens: null, risk: 'תוצאה מגיעה מאוחר יותר; שגיאה בקריאה אחת משפיעה על כמה פריטים.', confidence: 'estimate', basis: 'מספר הקריאות להפעלה שנמדד', action: { kind: 'note', text: 'לאחד קריאות / Batch API' } })
+    }
+    // stop: an automatic job that costs and produced nothing in 30 days
+    if (auto && !j.critical && cost30 > 0.05 && r.ran30 >= 4 && r.effect30 != null && (r.withEffect30 || 0) === 0) {
+      out.push({ id: `stop:${j.id}`, job: j.id, type: 'stop', title: `להשהות: ${j.name}`, problem: `${r.ran30} הפעלות ו-${fmtUsd(cost30)} ב-30 יום, בלי אף תוצאה שנרשמה.`, proposal: 'להשהות עד החלטה חדשה.', saveUsd: round4(cost30), saveTokens: a ? a.last30.tokens : null, risk: 'הפעולה לא תרוץ עד שתופעל מחדש.', confidence: 'measured', basis: 'הפעלות ותוצאות ב-30 יום', action: { kind: 'status', status: 'paused' } })
+    }
+    for (let i = n0; i < out.length; i++) out[i].sub = sub
+  }
+  // B. duplicates: two active jobs on the same provider, project and schedule
+  const seen = {}
+  for (const j of jobs.filter((x) => x.status === 'active' && x.trigger_schedule && x.provider)) {
+    const k = `${j.project}|${j.provider}|${cronRunsPerMonth(j.trigger_schedule)}|${j.kind}`
+    ;(seen[k] = seen[k] || []).push(j)
+  }
+  for (const group of Object.values(seen)) {
+    if (group.length < 2 || group.length > 6) continue
+    const cost = group.reduce((s, j) => s + (agg.jobs[j.id]?.last30.cost || 0), 0)
+    if (cost < 0.05) continue
+    out.push({ id: `dup:${group.map((j) => j.id).join('+')}`, job: group[0].id, type: 'duplicate', title: `פעולות מקבילות: ${group.map((j) => j.name).join(' · ')}`, problem: `${group.length} פעולות באותו פרויקט, אותו ספק ואותה תדירות.`, proposal: 'לבדוק אם אפשר לאחד אותן להפעלה אחת שמשתפת את אותו קונטקסט (פרומפט משותף במטמון).', saveUsd: round4(cost * 0.2), saveTokens: null, risk: 'דורש שינוי קוד; כל פעולה כותבת היום לתיקייה אחרת.', confidence: 'estimate', basis: 'השוואת לוחות זמנים וספקים', action: { kind: 'note', text: 'לאחד פעולות' } })
+  }
+  return out.sort((a, b) => (b.saveUsd || 0) - (a.saveUsd || 0))
+}
+
+function suggestCadence(j, ran30) {
+  const per = ran30 || cronRunsPerMonth(j.trigger_schedule)   // what really ran, not what the trigger allows
+  if (per >= 8000) return { mode: 'every', hours: 0.25 }   // every minute → every 15 minutes
+  if (per >= 700) return { mode: 'every', hours: 3 }
+  if (per >= 60) return { mode: 'daily', hour: 7 }
+  if (per >= 25) return { mode: 'weekly', days: [0, 3], hour: 7 }
+  if (per >= 4) return { mode: 'weekly', days: [0], hour: 7 }
+  return null
+}
+
+/* ---------------- formatting ---------------- */
+export const fmtUsd = (v) => (v == null || !Number.isFinite(Number(v)) ? '—' : Number(v) >= 100 ? `$${Math.round(v).toLocaleString('en-US')}` : Number(v) >= 1 ? `$${Number(v).toFixed(2)}` : Number(v) === 0 ? '$0' : `$${Number(v).toFixed(Number(v) < 0.01 ? 4 : 3)}`)
+export const fmtInt = (v) => (v == null || !Number.isFinite(Number(v)) ? '—' : Number(v) >= 1e6 ? `${(v / 1e6).toFixed(v >= 1e7 ? 0 : 1)}M` : Number(v) >= 1e4 ? `${Math.round(v / 1e3)}K` : Math.round(v).toLocaleString('en-US'))
+function fmtWait(ms) { const m = Math.ceil(ms / 60_000); return m < 60 ? `${m} דק׳` : m < 48 * 60 ? `${Math.round(m / 60)} שע׳` : `${Math.round(m / 1440)} ימים` }
+function num(v) { const n = Number(v); return Number.isFinite(n) ? n : 0 }
+function round6(n) { return Math.round(n * 1e6) / 1e6 }
+function round4(n) { return n == null || !Number.isFinite(n) ? null : Math.round(n * 1e4) / 1e4 }
+function clampInt(v, a, b, d) { const n = parseInt(v, 10); return Number.isFinite(n) ? Math.min(b, Math.max(a, n)) : d }
+function clampNum(v, a, b, d) { const n = Number(v); return Number.isFinite(n) ? Math.min(b, Math.max(a, n)) : d }

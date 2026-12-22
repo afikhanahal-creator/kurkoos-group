@@ -10,6 +10,7 @@
 // ההגדרות: site_settings.article_images_agent = { mode: 'off'|'library'|'ai'|'mix', body: 0..3, scope: 'new'|'all', since }
 // ============================================================
 
+import { trackFetch, gate, runEffect } from './_ai-usage.js'
 import { isStaff } from './_auth.js'
 const SB = () => String(process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '').replace(/\/$/, '')
 const ANON = () => process.env.VITE_SUPABASE_ANON_KEY || process.env.SUPABASE_ANON_KEY || ''
@@ -102,11 +103,11 @@ async function claudePick(a, cands, n) {
   if (!KEY || cands.length <= n) return cands.slice(0, n)
   const list = cands.slice(0, 14).map((c, i) => `${i}: ${c.name} (${c.kind}${c.project ? ', ' + c.project : ''})`).join('\n')
   try {
-    const r = await fetch('https://api.anthropic.com/v1/messages', {
+    const r = await trackFetch(fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-api-key': KEY, 'anthropic-version': '2023-06-01' },
       body: JSON.stringify({ model: process.env.CLAUDE_MODEL_QUICK || 'claude-haiku-5-5', max_tokens: 1000, output_config: { effort: 'low' }, messages: [{ role: 'user', content: `כתבה באתר של חברת בנייה ופיקוח: "${a.title}" (קטגוריה: ${a.category}).\nבחר ${n} תמונות שהכי מתאימות לכתבה, הראשונה לכריכה. החזר JSON בלבד: {"pick":[מספרים]}\n${list}` }] }),
-    })
+    }), { provider: 'anthropic', model: process.env.CLAUDE_MODEL_QUICK || 'claude-haiku-5-5', feature: 'pick-images' })
     const d = await r.json()
     const txt = (d.content || []).map((c) => c.text || '').join('')
     const pick = JSON.parse((txt.match(/\{[\s\S]*\}/) || ['{}'])[0]).pick
@@ -122,11 +123,11 @@ async function aiCover(a, token) {
   const KEY = process.env.OPENAI_API_KEY
   if (!KEY) throw new Error('OPENAI_API_KEY חסר ב-Vercel')
   const style = a.col === 'brokerage' ? 'luxury real estate editorial photography, elegant property, natural daylight' : 'Israeli construction and real estate, editorial magazine photography, natural light'
-  const r = await fetch('https://api.openai.com/v1/images/generations', {
+  const r = await trackFetch(fetch('https://api.openai.com/v1/images/generations', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${KEY}` },
     body: JSON.stringify({ model: process.env.OPENAI_IMAGE_MODEL || 'dall-e-3', prompt: `${a.title}. ${a.category}. ${style}, photorealistic, clean composition, no text, no logos, no watermark`, size: '1792x1024', quality: 'hd', response_format: 'b64_json', n: 1 }),
-  })
+  }), { provider: 'openai', model: process.env.OPENAI_IMAGE_MODEL || 'dall-e-3', units: 1, unit: 'image', feature: 'cover' })
   const d = await r.json()
   if (!r.ok) throw new Error((d && d.error && d.error.message) || 'יצירת התמונה נכשלה')
   const buf = Buffer.from(d.data[0].b64_json, 'base64')
@@ -213,6 +214,8 @@ export default async function handler(req, res) {
     }
 
     if (cfg.mode === 'off' && cron) { res.status(200).json({ ok: true, skipped: 'הסוכן כבוי' }); return }
+    // the AI control center: paused, stopped or not due by the frequency the owner chose (server/_ai-usage.js)
+    if (cron) { const g = await gate('KG-ARTICLE-IMAGES'); if (!g.run) { res.status(200).json({ ok: true, skipped: g.why }); return } }
     const mode = cfg.mode === 'off' ? 'library' : cfg.mode
     const since = cfg.scope === 'new' ? (cfg.since || today) : ''
     let targets = articles.filter((a) => !a.cover && a.date <= today && (!since || a.date >= since))
@@ -236,6 +239,7 @@ export default async function handler(req, res) {
       const log = parse(await getSetting(LOG_KEY, token).catch(() => null), []) || []
       await setSetting(LOG_KEY, JSON.stringify([...done.filter((d) => d.id), ...log].slice(0, 150)), token)
     }
+    if (cron) await runEffect('KG-ARTICLE-IMAGES', done.filter((d) => d.id).length)
     res.status(200).json({ ok: true, mode, done, remaining: Math.max(0, targets.length - done.length), pool: pool.length })
   } catch (e) {
     res.status(500).json({ error: String((e && e.message) || e) })

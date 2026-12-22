@@ -1,0 +1,829 @@
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
+import { supabase } from '../../lib/supabase.js'
+import { toast } from '../../lib/toast.js'
+import { REGISTRY, SYSTEMS } from '../../lib/aiControl/registry.js'
+import { cronHuman, cronNext, cadenceHuman, cleanCadence, projectChange, runsPerMonth, fmtUsd, fmtInt, DAY_NAMES, PRICE_AS_OF } from '../../lib/aiControl/logic.js'
+import './AiControlTab.css'
+
+/* ============================================================
+   מרכז הבקרה של AI (/admin?tab=ai) — docs/ai-control/README.md
+   כמה עולה, מי צורך, מה אפשר להפסיק / להפעיל פחות / להחליף למודל זול.
+   שלושה סוגי מספרים, תמיד מסומנים: נמדד בפועל · מחושב לפי מחירון · הערכה.
+   נתון שאין → "—" (חסר), אף פעם לא 0. שום שינוי לא קורה בלי לחיצה ואישור.
+   ============================================================ */
+
+async function api(action, payload = {}) {
+  const { data } = supabase ? await supabase.auth.getSession() : { data: null }
+  const r = await fetch('/api/ai-control', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${data?.session?.access_token || ''}` },
+    body: JSON.stringify({ action, ...payload }),
+  })
+  const d = await r.json().catch(() => ({}))
+  if (!r.ok) throw new Error(d.error || `שגיאה ${r.status}`)
+  return d
+}
+
+const REFRESH_MS = 20_000
+const PERIODS = [{ id: 'today', label: 'היום' }, { id: 'week', label: 'השבוע' }, { id: 'month', label: 'החודש' }]
+const VIEWS = [{ id: 'dash', label: 'לוח בקרה' }, { id: 'recs', label: 'המלצות' }, { id: 'log', label: 'יומן פעילות' }, { id: 'budget', label: 'תקציב והתראות' }]
+const STATUS = {
+  active: { label: 'פעיל', tone: 'ok' }, paused: { label: 'מושהה', tone: 'warn' }, stopped: { label: 'נעצר', tone: 'bad' },
+  unassigned: { label: 'לא משויך', tone: 'info' }, system: { label: 'מערכתי', tone: 'muted' },
+}
+const KIND = { agent: 'Agent', cron: 'מתוזמן', workflow: 'Workflow', webhook: 'Webhook', on_demand: 'לפי דרישה', local: 'מקומי', system: 'מערכתי' }
+const PROVIDER = { anthropic: 'Anthropic', openai: 'OpenAI', google: 'Google', 'claude-code': 'Claude Code', meta: 'Meta', metricool: 'Metricool', 'green-api': 'Green API', indexnow: 'IndexNow', vercel: 'Vercel' }
+const AUTO_KINDS = new Set(['agent', 'cron', 'workflow', 'local'])
+const LOCAL_TZ_TRIGGERS = new Set(['claude_scheduled', 'windows_task'])
+
+const ago = (iso) => {
+  if (!iso) return '—'
+  const s = Math.round((Date.now() - new Date(iso).getTime()) / 1000)
+  if (s < 0) return 'בעוד ' + until(iso)
+  if (s < 60) return 'עכשיו'
+  if (s < 3600) return `לפני ${Math.round(s / 60)} דק׳`
+  if (s < 86400) return `לפני ${Math.round(s / 3600)} שע׳`
+  return `לפני ${Math.round(s / 86400)} ימים`
+}
+const until = (iso) => {
+  if (!iso) return '—'
+  const s = Math.round((new Date(iso).getTime() - Date.now()) / 1000)
+  if (s <= 60) return 'עכשיו'
+  if (s < 3600) return `${Math.round(s / 60)} דק׳`
+  if (s < 86400) return `${Math.round(s / 3600)} שע׳`
+  return `${Math.round(s / 86400)} ימים`
+}
+/** a count with records that did not report it: only unknown → "—"; partly unknown → "N+"; never a 0 that is really "missing" */
+const known = (n, unknown) => (n ? fmtInt(n) + (unknown ? '+' : '') : unknown ? '—' : '0')
+const fmtTime = (iso) => (iso ? new Date(iso).toLocaleString('he-IL', { timeZone: 'Asia/Jerusalem', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—')
+/** the next run of a job's trigger. Vercel / pg_cron / GitHub crons are UTC; the office computer's tasks are Israel time */
+function nextRun(j) {
+  if (j.status !== 'active') return null
+  const expr = j.live_schedule || j.trigger_schedule
+  if (!expr) return null
+  if (!LOCAL_TZ_TRIGGERS.has(j.trigger)) return cronNext(expr)
+  const off = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Jerusalem' })).getTime() - new Date(new Date().toLocaleString('en-US', { timeZone: 'UTC' })).getTime()
+  const n = cronNext(expr, Date.now() + off)
+  return n ? new Date(new Date(n).getTime() - off).toISOString() : null
+}
+const isSub = (j) => j.provider === 'claude-code'
+const costOfPeriod = (u, sub) => (u ? (sub ? u.sub : u.cost) : 0)
+const efficiency = (j) => {
+  const r = j.runs
+  if (!r || !r.effect30) return null
+  return Math.round((r.withEffect30 / r.effect30) * 100)
+}
+
+export default function AiControlTab() {
+  const [data, setData] = useState(null)
+  const [err, setErr] = useState('')
+  const [loading, setLoading] = useState(true)
+  const [at, setAt] = useState(0)
+  const [, tick] = useState(0)
+  const [view, setView] = useState('dash')
+  const [manage, setManage] = useState(null)   // { job, preset }
+  const busy = useRef(false)
+
+  const load = useCallback(async (quiet) => {
+    if (busy.current) return
+    busy.current = true
+    if (!quiet) setLoading(true)
+    try { const d = await api('overview'); setData(d); setErr(''); setAt(Date.now()) } catch (e) { setErr(e.message) } finally { busy.current = false; setLoading(false) }
+  }, [])
+  useEffect(() => { load() }, [load])
+  // live: refresh every 20 s while the tab is visible, and at once when it comes back
+  useEffect(() => {
+    const t = setInterval(() => { if (document.visibilityState === 'visible') load(true) }, REFRESH_MS)
+    const s = setInterval(() => tick((x) => x + 1), 5000)
+    const v = () => { if (document.visibilityState === 'visible' && Date.now() - at > REFRESH_MS) load(true) }
+    document.addEventListener('visibilitychange', v)
+    return () => { clearInterval(t); clearInterval(s); document.removeEventListener('visibilitychange', v) }
+  }, [load, at])
+
+  const open = (job, preset) => setManage({ job, preset })
+  const saved = () => { setManage(null); load(true) }
+
+  return (
+    <div className="aic" dir="rtl">
+      <header className="aic-head">
+        <div>
+          <h1 className="aic-title">מרכז הבקרה של AI</h1>
+          <p className="aic-sub">כל פעולה שעולה כסף או טוקנים, בכל המערכות: כמה היא צורכת, כמה עולה, ומה אפשר לצמצם.</p>
+        </div>
+        <div className="aic-live">
+          <span className={`aic-dot ${err ? 'is-bad' : ''}`} aria-hidden="true" />
+          <span>{err ? 'אין חיבור' : at ? `מתעדכן אוטומטית · ${ago(new Date(at).toISOString())}` : 'טוען…'}</span>
+          <button type="button" className="aic-btn aic-btn--ghost" onClick={() => load()} disabled={loading}>רענון</button>
+        </div>
+      </header>
+
+      <nav className="aic-seg" role="tablist" aria-label="תצוגות">
+        {VIEWS.map((v) => (
+          <button key={v.id} role="tab" aria-selected={view === v.id} className={view === v.id ? 'is-on' : ''} onClick={() => setView(v.id)}>
+            {v.label}
+            {v.id === 'recs' && data?.recommendations?.length ? <span className="aic-count">{data.recommendations.length}</span> : null}
+          </button>
+        ))}
+      </nav>
+
+      {err && !data && <div className="aic-error">לא הצלחתי לטעון את הנתונים: {err}</div>}
+      {loading && !data && <Skeleton />}
+      {data && !data.installed && <NotInstalled />}
+      {data?.installed && view === 'dash' && <Dashboard data={data} onManage={open} goRecs={() => setView('recs')} />}
+      {data?.installed && view === 'recs' && <Recommendations data={data} onManage={open} />}
+      {data?.installed && view === 'log' && <ActivityLog jobs={data.jobs} />}
+      {data?.installed && view === 'budget' && <Budget data={data} onSaved={() => load(true)} />}
+      {manage && <JobModal job={manage.job} preset={manage.preset} data={data} onClose={() => setManage(null)} onSaved={saved} />}
+    </div>
+  )
+}
+
+function Skeleton() {
+  return <div className="aic-skel" aria-busy="true">{Array.from({ length: 4 }, (_, i) => <div key={i} className="aic-skel__card" />)}<div className="aic-skel__wide" /></div>
+}
+
+/* ---------------- not installed: the SQL is the owner's to run ---------------- */
+function NotInstalled() {
+  return (
+    <section className="aic-card aic-setup">
+      <h2>שלב אחד לפני שהמספרים מופיעים</h2>
+      <ol>
+        <li>להריץ את <code>supabase/ai_control.sql</code> בעורך ה-SQL של Supabase (יוצר את טבלאות הצריכה ומייבא את היסטוריית הנהלת החשבונות).</li>
+        <li>להוסיף ב-Vercel משתנה <code>AI_CONTROL_SECRET</code> (מחרוזת אקראית ארוכה), ואותו ערך כ-Secret ב-GitHub, כדי שסוכני הכתבות והמחשב המקומי ידווחו.</li>
+      </ol>
+      <p className="aic-muted">בינתיים, אלה {REGISTRY.length} הפעולות שזוהו במיפוי:</p>
+      <div className="aic-table-wrap">
+        <table className="aic-table">
+          <thead><tr><th>מזהה</th><th>מערכת</th><th>פעולה</th><th>ספק</th><th>תזמון</th><th>ניטור</th></tr></thead>
+          <tbody>{REGISTRY.map((j) => (
+            <tr key={j.id}><td className="aic-mono">{j.id}</td><td>{j.system}</td><td>{j.name}</td><td>{PROVIDER[j.provider] || j.provider || '—'}</td><td>{j.trigger_schedule ? cronHuman(j.trigger_schedule) : KIND[j.kind]}</td><td><MonBadge m={j.monitored} /></td></tr>
+          ))}</tbody>
+        </table>
+      </div>
+    </section>
+  )
+}
+
+function MonBadge({ m, gap }) {
+  if (m === 'yes') return <span className="aic-tag aic-tag--ok">מנוטר</span>
+  if (m === 'partial') return <span className="aic-tag aic-tag--muted" title={gap || 'נספרות הפעלות/קריאות, בלי טוקנים או עלות'}>חלקי</span>
+  return <span className="aic-tag aic-tag--bad" title={gap || ''}>לא מנוטר</span>
+}
+
+/* ---------------- dashboard ---------------- */
+function Dashboard({ data, onManage, goRecs }) {
+  const { usage, jobs, alerts, recommendations: recs, forecast, saving, unassigned } = data
+  const m = usage.total.month
+  const byId = Object.fromEntries(jobs.map((j) => [j.id, j]))
+  // the quick answers: computed only from what was measured
+  const systems = {}
+  for (const j of jobs) { const u = usage.jobs[j.id]; if (!u) continue; const s = systems[j.system] || (systems[j.system] = { cost: 0, sub: 0, calls: 0 }); s.cost += u.month.cost; s.sub += u.month.sub; s.calls += u.month.calls }
+  const topSystem = Object.entries(systems).sort((a, b) => b[1].cost - a[1].cost)[0]
+  const topSub = Object.entries(systems).sort((a, b) => b[1].sub - a[1].sub)[0]
+  const topCalls = jobs.filter((j) => usage.jobs[j.id]).sort((a, b) => usage.jobs[b.id].month.calls - usage.jobs[a.id].month.calls)[0]
+  const crit = alerts.filter((a) => a.level === 'crit').length
+  const warn = alerts.filter((a) => a.level === 'warn').length
+  const bg = jobs.filter((j) => j.status === 'active' && AUTO_KINDS.has(j.kind)).sort((a, b) => String(b.last_run_at || '').localeCompare(String(a.last_run_at || '')))   // the latest to run first
+  const failed = jobs.filter((j) => (usage.jobs[j.id]?.today.errors || 0) > 0 || (j.runs?.failStreak || 0) > 0 || (j.cron_today?.failed || 0) > 0)
+  const overBudget = [...new Set(alerts.filter((a) => /budget_100|quota_|total_.*_100|project_100/.test(a.code)).map((a) => a.job || a.project || 'total'))]
+
+  return (
+    <>
+      <section className="aic-kpis">
+        <Kpi label="טוקנים החודש" value={fmtInt(m.tokens)} note={m.tokensUnknown ? `+ ${m.tokensUnknown} רשומות בלי טוקנים (היסטוריה)` : 'נמדד בפועל'} />
+        <Kpi label="עלות החודש (חיוב API)" value={fmtUsd(m.cost)} note={<>צפי לסוף החודש: <b>{fmtUsd(forecast.month)}</b> <Basis k="estimate" />{m.sub > 0 && <><br />Claude Code (מנוי): שווה ערך {fmtUsd(m.sub)}</>}</>} />
+        <Kpi label="קריאות API החודש" value={fmtInt(m.calls)} note={m.callsUnknown ? `+ ${m.callsUnknown} רשומות היסטוריות בלי ספירת קריאות` : 'נמדד בפועל'} />
+        <Kpi label="חיסכון חודשי אפשרי" value={fmtUsd(saving.month)} tone="save" note={<><button type="button" className="aic-link" onClick={goRecs}>{plural(recs.length, 'המלצה אחת', 'המלצות')}</button> <Basis k="estimate" />{saving.sub > 0 && <><br />+ {fmtUsd(saving.sub)} שווה ערך במנוי</>}</>} />
+      </section>
+
+      <section className="aic-card">
+        <div className="aic-card__head"><h2>במבט אחד</h2></div>
+        <div className="aic-answers">
+          <Answer q="כמה מוציאים על AI ו-API" a={`${fmtUsd(m.cost)} החודש · ${fmtUsd(usage.total.today.cost)} היום`} />
+          <Answer q="איזו מערכת צורכת הכי הרבה" a={topSystem ? `${topSystem[0]} (${fmtUsd(topSystem[1].cost)})` : '—'} sub={topSub && topSub[1].sub > 0 ? `בטוקנים של המנוי: ${topSub[0]}` : null} />
+          <Answer q="מי מייצר הכי הרבה קריאות" a={topCalls ? `${topCalls.name} (${fmtInt(usage.jobs[topCalls.id].month.calls)})` : '—'} onClick={topCalls ? () => onManage(topCalls) : null} />
+          <Answer q="מה אפשר להפסיק" a={countOf(recs, 'stop', data.jobs)} onClick={goRecs} />
+          <Answer q="מה אפשר להפעיל פחות" a={countOf(recs, 'frequency', data.jobs)} onClick={goRecs} />
+          <Answer q="איפה מודל זול יותר" a={countOf(recs, 'model', data.jobs)} onClick={goRecs} />
+          <Answer q="כמה אפשר לחסוך" a={`${fmtUsd(saving.month)} בחודש (הערכה)`} onClick={goRecs} />
+          <Answer q="האם הכול מתנהל ביעילות" a={crit ? plural(crit, 'התראה דחופה אחת', 'התראות דחופות') : warn ? plural(warn, 'דבר אחד לבדוק', 'דברים לבדוק') : 'כן, אין חריגות'} tone={crit ? 'bad' : warn ? 'warn' : 'ok'} />
+        </div>
+      </section>
+
+      <Chart usage={usage} />
+
+      <section className="aic-statusrow">
+        <StatusBox title="תהליכים פעילים ברקע" items={bg} empty="אין" render={(j) => `${j.name} · ${j.last_run_at ? ago(j.last_run_at) : 'לא רץ עדיין'}`} onPick={onManage} />
+        <StatusBox title="נכשלו היום / ברצף" items={failed} empty="אין כשלים" tone="bad" render={(j) => `${j.name} · ${usage.jobs[j.id]?.today.errors || j.cron_today?.failed || j.runs?.failStreak} כשלים`} onPick={onManage} />
+        <StatusBox title="חורגים מתקציב או מכסה" items={overBudget.map((x) => byId[x] || { id: x, name: x === 'total' ? 'התקציב הכולל' : x })} empty="אין חריגה" tone="warn" render={(j) => j.name} onPick={(j) => byId[j.id] && onManage(j)} />
+      </section>
+
+      {(unassigned.jobs.length > 0 || unassigned.usage) && (
+        <section className="aic-card aic-unassigned">
+          <div className="aic-card__head"><h2>פעולות לא משויכות</h2><span className="aic-muted">קריאות שהגיעו בלי שיוך לפרויקט. אסור שתהיה צריכה שלא יודעים מאיפה היא באה.</span></div>
+          <ul>
+            {unassigned.jobs.map((id) => <li key={id}><span className="aic-mono">{id}</span> <button type="button" className="aic-btn aic-btn--small" onClick={() => onManage(byId[id], { tab: 'assign' })}>לשייך</button></li>)}
+            {unassigned.usage && <li>קריאות בלי מזהה כלל: {fmtInt(unassigned.usage.month.calls)} החודש, {fmtUsd(unassigned.usage.month.cost)}. מופיעות ביומן הפעילות תחת "לא משויך".</li>}
+          </ul>
+        </section>
+      )}
+
+      {alerts.length > 0 && <Alerts alerts={alerts} byId={byId} onManage={onManage} />}
+
+      <JobsTable data={data} onManage={onManage} />
+    </>
+  )
+}
+/* one item: its name (and what it saves); several: how many */
+const countOf = (recs, type, jobs = []) => {
+  const list = recs.filter((r) => r.type === type)
+  if (!list.length) return 'אין כרגע'
+  if (list.length === 1) { const r = list[0]; return `${jobs.find((j) => j.id === r.job)?.name || r.job}${r.saveUsd ? ` (${fmtUsd(r.saveUsd)}${r.sub ? ' במנוי' : ''})` : ''}` }
+  return `${list.length} פעולות`
+}
+const plural = (n, one, many) => (n === 1 ? one : `${n} ${many}`)
+
+function Kpi({ label, value, note, tone }) {
+  return <div className={`aic-kpi ${tone ? 'aic-kpi--' + tone : ''}`}><span className="aic-kpi__label">{label}</span><strong className="aic-kpi__value">{value}</strong><span className="aic-kpi__note">{note}</span></div>
+}
+function Answer({ q, a, sub, onClick, tone }) {
+  const C = onClick ? 'button' : 'div'
+  return <C type={onClick ? 'button' : undefined} className={`aic-answer ${tone ? 'is-' + tone : ''}`} onClick={onClick || undefined}><span className="aic-answer__q">{q}</span><span className="aic-answer__a">{a}</span>{sub && <span className="aic-answer__sub">{sub}</span>}</C>
+}
+function Basis({ k }) {
+  const t = { measured: ['נמדד', 'ok'], list_price: ['מחושב לפי מחירון', 'muted'], estimate: ['הערכה', 'warn'], reported: ['דווח ע״י המערכת', 'muted'], subscription: ['מנוי (שווה ערך API)', 'info'] }[k]
+  return t ? <span className={`aic-tag aic-tag--${t[1]}`}>{t[0]}</span> : null
+}
+function StatusBox({ title, items, empty, render, tone, onPick }) {
+  return (
+    <div className={`aic-card aic-sbox ${tone ? 'aic-sbox--' + tone : ''}`}>
+      <h3>{title} <span className="aic-count">{items.length}</span></h3>
+      {items.length ? <ul>{items.slice(0, 6).map((j) => <li key={j.id}><button type="button" className="aic-link" onClick={() => onPick(j)}>{render(j)}</button></li>)}{items.length > 6 && <li className="aic-muted">ועוד {items.length - 6}</li>}</ul> : <p className="aic-muted">{empty}</p>}
+    </div>
+  )
+}
+
+function Alerts({ alerts, byId, onManage }) {
+  const [all, setAll] = useState(false)
+  const list = all ? alerts : alerts.slice(0, 5)
+  return (
+    <section className="aic-card">
+      <div className="aic-card__head"><h2>התראות</h2><span className="aic-muted">{alerts.length} פעילות</span></div>
+      <ul className="aic-alerts">
+        {list.map((a, i) => (
+          <li key={i} className={`aic-alert aic-alert--${a.level}`}>
+            <span>{a.text}</span>
+            {a.job && byId[a.job] && <button type="button" className="aic-btn aic-btn--small" onClick={() => onManage(byId[a.job])}>ניהול</button>}
+          </li>
+        ))}
+      </ul>
+      {alerts.length > 5 && <button type="button" className="aic-link" onClick={() => setAll(!all)}>{all ? 'פחות' : `כל ${alerts.length} ההתראות`}</button>}
+    </section>
+  )
+}
+
+/* ---------------- chart: 30 days ---------------- */
+function Chart({ usage }) {
+  const [metric, setMetric] = useState('cost')
+  const [hover, setHover] = useState(null)
+  const pts = usage.days.map((d) => ({ d, v: usage.total.byDay[d] || null }))
+  const val = (p) => (p.v ? (metric === 'cost' ? p.v.cost : metric === 'sub' ? p.v.sub : metric === 'tokens' ? p.v.tokens : p.v.calls) : 0)
+  const max = Math.max(...pts.map(val), 0) || 1
+  const fmt = (v) => (metric === 'cost' || metric === 'sub' ? fmtUsd(v) : fmtInt(v))
+  const W = 720, H = 180, bw = W / pts.length
+  return (
+    <section className="aic-card">
+      <div className="aic-card__head">
+        <h2>צריכה ב-30 הימים האחרונים</h2>
+        <div className="aic-seg aic-seg--small">
+          {[['cost', 'עלות'], ['tokens', 'טוקנים'], ['calls', 'קריאות'], ['sub', 'מנוי (שווה ערך)']].map(([k, l]) => <button key={k} className={metric === k ? 'is-on' : ''} onClick={() => setMetric(k)}>{l}</button>)}
+        </div>
+      </div>
+      <div className="aic-chart">
+        <svg viewBox={`0 0 ${W} ${H + 22}`} role="img" aria-label={`גרף ${metric} יומי`} preserveAspectRatio="none">
+          {[0.5, 1].map((f) => <line key={f} x1="0" x2={W} y1={H - H * f} y2={H - H * f} className="aic-chart__grid" />)}
+          {pts.map((p, i) => {
+            const h = (val(p) / max) * (H - 6)
+            return (
+              <g key={p.d} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)}>
+                <rect x={W - (i + 1) * bw} y={0} width={bw} height={H} fill="transparent" />
+                <rect x={W - (i + 1) * bw + bw * 0.18} y={H - h} width={bw * 0.64} height={Math.max(h, p.v ? 1 : 0)} rx="2" className={`aic-chart__bar ${hover === i ? 'is-on' : ''} ${i === pts.length - 1 ? 'is-today' : ''}`} />
+              </g>
+            )
+          })}
+          {[0, 7, 14, 21, 29].map((i) => <text key={i} x={W - (i + 0.5) * bw} y={H + 16} className="aic-chart__x" textAnchor="middle">{pts[i].d.slice(8, 10)}.{pts[i].d.slice(5, 7)}</text>)}
+        </svg>
+        <div className="aic-chart__tip" aria-live="polite">
+          {hover != null ? <><b>{pts[hover].d.split('-').reverse().join('.')}</b> · {fmt(val(pts[hover]))}{pts[hover].v?.errors ? ` · ${pts[hover].v.errors} שגיאות` : ''}</> : <>שיא: {fmt(max === 1 && !pts.some(val) ? 0 : max)} ביום · מעבר עכבר על עמודה לפרטים</>}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+/* ---------------- the main table ---------------- */
+function JobsTable({ data, onManage }) {
+  const { jobs, usage } = data
+  const [period, setPeriod] = useState('month')
+  const [q, setQ] = useState('')
+  const [f, setF] = useState({ system: '', project: '', provider: '', model: '', status: '', type: '', heavy: false })
+  const [sort, setSort] = useState({ by: 'cost', dir: -1 })
+  const [all, setAll] = useState(false)
+  const opts = (k) => [...new Set(jobs.map((j) => j[k]).filter(Boolean))].sort()
+  const rows = useMemo(() => {
+    const u = (j) => usage.jobs[j.id]?.[period]
+    const metric = (j) => {
+      const x = u(j)
+      if (sort.by === 'cost') return costOfPeriod(x, isSub(j))
+      if (sort.by === 'tokens') return x?.tokens || 0
+      if (sort.by === 'calls') return x?.calls || 0
+      if (sort.by === 'last') return j.last_run_at ? new Date(j.last_run_at).getTime() : 0
+      return 0
+    }
+    const costs = jobs.map((j) => costOfPeriod(u(j), isSub(j))).sort((a, b) => b - a)
+    const heavyLine = costs[Math.max(0, Math.floor(costs.length * 0.2) - 1)] || 0
+    const ql = q.trim().toLowerCase()
+    return jobs.filter((j) => {
+      if (ql && !`${j.id} ${j.name} ${j.project} ${j.model || ''}`.toLowerCase().includes(ql)) return false
+      if (f.system && j.system !== f.system) return false
+      if (f.project && j.project !== f.project) return false
+      if (f.provider && j.provider !== f.provider) return false
+      if (f.model && !String(j.model || '').includes(f.model)) return false
+      if (f.status === 'active' && j.status !== 'active') return false
+      if (f.status === 'inactive' && j.status === 'active') return false
+      if (f.type === 'agents' && j.kind !== 'agent') return false
+      if (f.type === 'auto' && !AUTO_KINDS.has(j.kind) && j.kind !== 'webhook') return false
+      if (f.type === 'scheduled' && !j.trigger_schedule) return false
+      if (f.type === 'ondemand' && j.kind !== 'on_demand') return false
+      if (f.heavy && !(costOfPeriod(u(j), isSub(j)) >= heavyLine && heavyLine > 0)) return false
+      return true
+    }).sort((a, b) => (sort.by === 'name' ? a.name.localeCompare(b.name, 'he') * -sort.dir : (metric(a) - metric(b)) * sort.dir))
+  }, [jobs, usage, period, q, f, sort])
+  const maxCost = Math.max(...rows.map((j) => costOfPeriod(usage.jobs[j.id]?.[period], isSub(j))), 0.0001)
+  const groups = useMemo(() => {
+    const g = new Map()
+    for (const j of rows) { if (!g.has(j.system)) g.set(j.system, []); g.get(j.system).push(j) }
+    return [...g.entries()]
+  }, [rows])
+  const sortBtn = (k, label) => <button type="button" className="aic-th" onClick={() => setSort({ by: k, dir: sort.by === k ? -sort.dir : -1 })}>{label}{sort.by === k ? (sort.dir < 0 ? ' ↓' : ' ↑') : ''}</button>
+  const th = (k, label) => <th aria-sort={sort.by === k ? (sort.dir < 0 ? 'descending' : 'ascending') : 'none'}>{sortBtn(k, label)}</th>
+  const set = (k) => (e) => setF({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })
+  const cols = all ? PERIODS : PERIODS.filter((p) => p.id === period)
+
+  return (
+    <section className="aic-card aic-jobs">
+      <div className="aic-card__head">
+        <h2>כל הפעולות <span className="aic-count">{rows.length}</span></h2>
+        <div className="aic-head-tools">
+          <div className="aic-seg aic-seg--small" role="group" aria-label="תקופה">{PERIODS.map((p) => <button key={p.id} className={period === p.id && !all ? 'is-on' : ''} onClick={() => { setPeriod(p.id); setAll(false) }}>{p.label}</button>)}<button className={all ? 'is-on' : ''} onClick={() => setAll(!all)}>הכול</button></div>
+        </div>
+      </div>
+      <div className="aic-filters">
+        <input type="search" placeholder="חיפוש: שם, מזהה, מודל…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="חיפוש" />
+        <select value={f.system} onChange={set('system')} aria-label="מערכת"><option value="">כל המערכות</option>{opts('system').map((x) => <option key={x}>{x}</option>)}</select>
+        <select value={f.project} onChange={set('project')} aria-label="פרויקט"><option value="">כל הפרויקטים</option>{opts('project').map((x) => <option key={x}>{x}</option>)}</select>
+        <select value={f.provider} onChange={set('provider')} aria-label="ספק"><option value="">כל הספקים</option>{opts('provider').map((x) => <option key={x} value={x}>{PROVIDER[x] || x}</option>)}</select>
+        <select value={f.model} onChange={set('model')} aria-label="מודל"><option value="">כל המודלים</option>{['opus', 'sonnet', 'haiku', 'gpt-image', 'dall-e', 'whisper', 'sora', 'veo', 'gemini'].map((x) => <option key={x}>{x}</option>)}</select>
+        <select value={f.status} onChange={set('status')} aria-label="סטטוס"><option value="">פעילות ולא פעילות</option><option value="active">פעילות</option><option value="inactive">לא פעילות</option></select>
+        <select value={f.type} onChange={set('type')} aria-label="סוג"><option value="">כל הסוגים</option><option value="agents">Agents</option><option value="auto">אוטומטיות</option><option value="scheduled">מתוזמנות</option><option value="ondemand">לפי דרישה</option></select>
+        <label className="aic-check"><input type="checkbox" checked={f.heavy} onChange={set('heavy')} /> צריכה גבוהה בלבד</label>
+      </div>
+      <div className="aic-table-wrap">
+        <table className="aic-table">
+          <thead>
+            <tr>
+              {th('name', 'פעולה')}
+              <th>ספק · מודל</th>
+              <th>סטטוס</th>
+              {cols.map((p) => <th key={p.id} colSpan={3} className="aic-th-group">{p.label}</th>)}
+              <th>יעילות</th>
+              <th>תדירות</th>
+              {th('last', 'הפעלה אחרונה')}
+              <th>הבאה</th>
+              <th><span className="aic-sr">ניהול</span></th>
+            </tr>
+            <tr className="aic-subhead">
+              <th /><th /><th />
+              {cols.map((p) => [<th key={p.id + 'c'}>{sortBtn('calls', 'קריאות')}</th>, <th key={p.id + 't'}>{sortBtn('tokens', 'טוקנים')}</th>, <th key={p.id + '$'}>{sortBtn('cost', 'עלות')}</th>])}
+              <th /><th /><th /><th /><th />
+            </tr>
+          </thead>
+          <tbody>
+            {groups.map(([system, list]) => {
+              const sum = list.reduce((s, j) => { const x = usage.jobs[j.id]?.[period]; return { calls: s.calls + (x?.calls || 0), tokens: s.tokens + (x?.tokens || 0), cost: s.cost + (x?.cost || 0), sub: s.sub + (x?.sub || 0) } }, { calls: 0, tokens: 0, cost: 0, sub: 0 })
+              return [
+                <tr key={system} className="aic-group"><td colSpan={3 + cols.length * 3 + 5}><b>{system}</b> <span className="aic-muted">{list.length} פעולות · {PERIODS.find((p) => p.id === period).label}: {fmtInt(sum.calls)} קריאות · {fmtInt(sum.tokens)} טוקנים · {fmtUsd(sum.cost)}{sum.sub > 0 ? ` · מנוי ${fmtUsd(sum.sub)}` : ''}</span></td></tr>,
+                ...list.map((j) => <JobRow key={j.id} j={j} usage={usage.jobs[j.id]} cols={cols} maxCost={maxCost} period={period} onManage={onManage} />),
+              ]
+            })}
+            {!rows.length && <tr><td colSpan={20} className="aic-empty">אין פעולות שמתאימות לסינון</td></tr>}
+          </tbody>
+        </table>
+      </div>
+      <p className="aic-legend"><Basis k="list_price" /> עלות מחושבת מהטוקנים שנמדדו ומהמחירון ({PRICE_AS_OF}) · <Basis k="subscription" /> Claude Code: שווה הערך במחירון, החיוב בפועל הוא המנוי · "—" = נתון חסר, לא אפס</p>
+    </section>
+  )
+}
+
+function JobRow({ j, usage: u, cols, maxCost, period, onManage }) {
+  const sub = isSub(j)
+  const eff = efficiency(j)
+  const cad = cleanCadence(j.cadence)
+  const next = nextRun(j)
+  return (
+    <tr className={`aic-row ${j.status !== 'active' ? 'is-off' : ''}`}>
+      <td className="aic-name">
+        <button type="button" className="aic-name__btn" onClick={() => onManage(j)}>{j.name}</button>
+        <span className="aic-name__meta"><span className="aic-mono">{j.id}</span> · {j.project}{j.critical ? ' · קריטי' : ''}</span>
+        {j.monitored !== 'yes' && <MonBadge m={j.monitored} gap={j.gap} />}
+      </td>
+      <td><span className="aic-prov">{PROVIDER[j.provider] || j.provider || '—'}</span><span className="aic-model">{j.model || '—'}</span></td>
+      <td><span className={`aic-status aic-status--${STATUS[j.status]?.tone}`}>{STATUS[j.status]?.label || j.status}</span></td>
+      {cols.map((p) => {
+        const x = u?.[p.id]
+        const cost = costOfPeriod(x, sub)
+        return [
+          <td key={p.id + 'c'} className="aic-num">{x ? known(x.calls, x.callsUnknown) : j.monitored === 'no' ? '—' : '0'}</td>,
+          <td key={p.id + 't'} className="aic-num">{x ? known(x.tokens, x.tokensUnknown) : j.monitored === 'yes' ? '0' : '—'}</td>,
+          <td key={p.id + '$'} className="aic-num aic-cost">
+            {p.id === period && <span className="aic-heat" style={{ inlineSize: `${Math.min(100, (cost / maxCost) * 100)}%` }} aria-hidden="true" />}
+            <span>{x ? (cost || !(x.costUnknown) ? fmtUsd(cost) : '—') : j.monitored === 'no' ? '—' : '$0'}{sub && cost > 0 ? '*' : ''}{x?.costUnknown > 0 && cost > 0 ? '+' : ''}</span>
+          </td>,
+        ]
+      })}
+      <td className="aic-num" title={eff == null ? 'אין נתוני תוצאה להפעלות של הפעולה הזו' : `${j.runs.withEffect30} מתוך ${j.runs.effect30} הפעלות הובילו לתוצאה`}>{eff == null ? '—' : <span className={`aic-eff ${eff < 25 ? 'is-low' : eff < 60 ? 'is-mid' : 'is-high'}`}>{eff}%</span>}</td>
+      <td className="aic-freq">
+        <span>{j.live_schedule ? cronHuman(j.live_schedule) : j.trigger_schedule ? cronHuman(j.trigger_schedule) : KIND[j.kind] || '—'}{j.live_active === false ? ' (כבוי)' : ''}</span>
+        {cad.mode !== 'trigger' && <span className="aic-freq__cad">מוגבל: {cadenceHuman(cad)}</span>}
+      </td>
+      <td title={fmtTime(j.last_run_at)}>{j.last_run_at ? ago(j.last_run_at) : '—'}{j.last_skip_at && (!j.last_run_at || j.last_skip_at > j.last_run_at) ? <span className="aic-skip" title={j.last_skip_reason}>דולג</span> : null}</td>
+      <td title={fmtTime(next)}>{next ? `בעוד ${until(next)}` : '—'}</td>
+      <td><button type="button" className="aic-btn aic-btn--small" onClick={() => onManage(j)} aria-label={`ניהול ${j.name}`}>ניהול</button></td>
+    </tr>
+  )
+}
+
+/* ---------------- the management window ---------------- */
+const PRESETS = [
+  { label: 'כמו שנבנה', c: { mode: 'trigger' } },
+  { label: 'כל 15 דקות', c: { mode: 'every', hours: 0.25 } },
+  { label: 'כל שעה', c: { mode: 'every', hours: 1 } },
+  { label: 'כל 3 שעות', c: { mode: 'every', hours: 3 } },
+  { label: 'פעם ביום', c: { mode: 'daily', hour: 7 } },
+  { label: 'פעמיים בשבוע', c: { mode: 'weekly', days: [0, 3], hour: 7 } },
+  { label: 'פעם בשבוע', c: { mode: 'weekly', days: [0], hour: 7 } },
+  { label: 'פעם בחודש', c: { mode: 'monthly', dom: 1, hour: 7 } },
+]
+
+function JobModal({ job, preset, data, onClose, onSaved }) {
+  const j = job
+  const u = data.usage.jobs[j.id]
+  const sub = isSub(j)
+  const [tab, setTab] = useState(preset?.tab || (j.status === 'unassigned' ? 'assign' : 'run'))
+  const [status, setStatus] = useState(preset?.patch?.status || (j.status === 'unassigned' ? 'active' : j.status))
+  const [cad, setCad] = useState(cleanCadence(preset?.patch?.cadence || j.cadence))
+  const [q, setQ] = useState({ quota_calls_day: j.quota_calls_day ?? '', quota_tokens_day: j.quota_tokens_day ?? '', budget_usd_month: j.budget_usd_month ?? '', alert_factor: j.alert_factor ?? 2, run_condition: j.run_condition || '', critical: !!j.critical })
+  const [assign, setAssign] = useState({ system: j.system === 'לא משויך' ? '' : j.system, project: j.project === 'לא משויך' ? '' : j.project, name: j.name, newProject: '' })
+  const [note, setNote] = useState(preset?.note || '')
+  const [busy, setBusy] = useState(false)
+  const [ackCritical, setAckCritical] = useState(false)
+  const dlg = useRef(null)
+  useEffect(() => { dlg.current?.showModal?.(); const esc = (e) => { if (e.key === 'Escape') onClose() }; window.addEventListener('keydown', esc); return () => window.removeEventListener('keydown', esc) }, [onClose])
+
+  const cost30 = u ? (sub ? u.last30.sub : u.last30.cost) : null
+  const runs30 = j.runs?.ran30 || 0
+  const proj = projectChange({ cost30, runs30, cadenceNow: j.cadence, cadenceNext: cad, triggerSchedule: j.live_schedule || j.trigger_schedule, statusNext: status === 'active' || status === 'system' ? 'active' : 'paused' })
+  const changed = {
+    status: status !== j.status && !(j.status === 'unassigned' && tab !== 'assign'),
+    cadence: JSON.stringify(cleanCadence(j.cadence)) !== JSON.stringify(cad),
+  }
+  const patch = {}
+  if (changed.status) patch.status = status
+  if (changed.cadence) patch.cadence = cad
+  for (const k of ['quota_calls_day', 'quota_tokens_day', 'budget_usd_month', 'alert_factor', 'run_condition', 'critical']) if (String(q[k] ?? '') !== String(j[k] ?? (k === 'alert_factor' ? 2 : k === 'critical' ? false : ''))) patch[k] = q[k] === '' ? null : q[k]
+  if (tab === 'assign' || j.status === 'unassigned') {
+    const project = assign.newProject.trim() || assign.project
+    if (status === 'system') { patch.status = 'system'; patch.project = project || 'מערכת'; patch.system = assign.system || 'מערכת' }
+    else if (project || assign.system) { if (project) patch.project = project; if (assign.system) patch.system = assign.system; if (j.status === 'unassigned') patch.status = 'active' }
+    if (assign.name && assign.name !== j.name) patch.name = assign.name
+  }
+  const dirty = Object.keys(patch).length > 0
+  // turning a critical job off takes an explicit tick (the server refuses it without one)
+  const needsAck = j.critical && changed.status && (status === 'paused' || status === 'stopped')
+
+  const save = async () => {
+    setBusy(true)
+    try {
+      const r = await api('update-job', { id: j.id, patch, note, ...(needsAck ? { confirm_critical: true } : {}) })
+      toast.success(`נשמר: ${j.name}${r.applied?.length ? ' · ' + r.applied.join(' · ') : ''}`)
+      onSaved()
+    } catch (e) { toast.error(e.message) } finally { setBusy(false) }
+  }
+  const approveToday = async () => {
+    const end = new Date(); end.setHours(23, 59, 0, 0)
+    setBusy(true)
+    try { await api('update-job', { id: j.id, patch: { approved_until: end.toISOString() }, note: 'אישור הפעלות נוספות עד סוף היום' }); toast.success('אושר עד סוף היום'); onSaved() } catch (e) { toast.error(e.message) } finally { setBusy(false) }
+  }
+  const projects = [...new Set(data.jobs.map((x) => x.project).filter((x) => x && x !== 'לא משויך'))].sort()
+  const systems = [...new Set([...Object.values(SYSTEMS), ...data.jobs.map((x) => x.system)].filter((x) => x && x !== 'לא משויך'))]
+  const auto = AUTO_KINDS.has(j.kind) || !!j.trigger_schedule
+
+  return (
+    <dialog ref={dlg} className="aic-modal" aria-labelledby="aic-modal-title" onClick={(e) => { if (e.target === dlg.current) onClose() }}>
+      <div className="aic-modal__box">
+        <header className="aic-modal__head">
+          <div>
+            <h2 id="aic-modal-title">{j.name}</h2>
+            <p className="aic-muted"><span className="aic-mono">{j.id}</span> · {j.system} · {j.project} · {PROVIDER[j.provider] || j.provider || '—'} {j.model ? <>· <bdi dir="ltr">{j.model}</bdi></> : ''}</p>
+          </div>
+          <button type="button" className="aic-x" onClick={onClose} aria-label="סגירה">×</button>
+        </header>
+
+        <div className="aic-modal__stats">
+          <Stat label="היום" u={u?.today} sub={sub} />
+          <Stat label="השבוע" u={u?.week} sub={sub} />
+          <Stat label="החודש" u={u?.month} sub={sub} />
+          <div className="aic-stat"><span>הפעלות ב-30 יום</span><b>{j.runs ? fmtInt(j.runs.ran30) : '—'}</b><small>{j.runs?.skipped30 ? `${j.runs.skipped30} דולגו` : ' '}</small></div>
+        </div>
+        {j.description && <p className="aic-desc">{j.description}</p>}
+        <p className="aic-control"><b>איך השליטה עובדת כאן:</b> {j.control?.text}</p>
+
+        <nav className="aic-seg aic-seg--small" role="tablist">
+          {[['run', 'הפעלה'], ...(auto ? [['freq', 'תדירות']] : []), ['limits', 'מכסות ותקציב'], ['assign', 'שיוך']].map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'is-on' : ''} onClick={() => setTab(k)}>{l}</button>)}
+        </nav>
+
+        {tab === 'run' && (
+          <div className="aic-pane">
+            <div className="aic-choice">
+              {[['active', 'להפעיל', 'רץ כרגיל'], ['paused', 'להשהות', 'עד החלטה חדשה. ההגדרות נשמרות'], ['stopped', 'לעצור לחלוטין', 'לא ירוץ עד שמפעילים מחדש']].map(([k, l, d]) => (
+                <label key={k} className={`aic-opt ${status === k ? 'is-on' : ''}`}><input type="radio" name="st" checked={status === k} onChange={() => setStatus(k)} /><b>{l}</b><small>{d}</small></label>
+              ))}
+            </div>
+            {j.critical && status !== 'active' && <p className="aic-warn">זו פעולה קריטית (קליטת חשבוניות/מסמכים). השהיה תעכב את העבודה עד שמפעילים אותה מחדש.</p>}
+            {needsAck && <label className="aic-check"><input type="checkbox" checked={ackCritical} onChange={(e) => setAckCritical(e.target.checked)} /> הבנתי: הפעולה הקריטית לא תרוץ עד שאפעיל אותה מחדש</label>}
+            {!auto && status !== 'active' && <p className="aic-warn">פעולה שמופעלת ע״י אדם: ההשהיה נרשמת ומסומנת, אבל הכפתור במסך המקורי ימשיך לעבוד. כדי לחסום בפועל, הגדירו מכסה יומית 0.</p>}
+            {j.approved_until !== undefined && data.settings?.budget?.policy === 'approve' && <button type="button" className="aic-btn" onClick={approveToday} disabled={busy}>לאשר הפעלות נוספות עד סוף היום</button>}
+          </div>
+        )}
+
+        {tab === 'freq' && (
+          <div className="aic-pane">
+            <p className="aic-muted">המתזמן האמיתי: {j.trigger_schedule ? cronHuman(j.live_schedule || j.trigger_schedule) : '—'} ({{ pg_cron: 'pg_cron במסד הנתונים', vercel_cron: 'Vercel Cron', github_actions: 'GitHub Actions', claude_scheduled: 'משימה באפליקציית Claude', windows_task: 'מתזמן המשימות של Windows', webhook: 'Webhook', on_demand: 'לפי דרישה' }[j.trigger] || j.trigger})</p>
+            <div className="aic-presets">{PRESETS.map((p) => <button key={p.label} type="button" className={JSON.stringify(cleanCadence(p.c)) === JSON.stringify(cad) ? 'is-on' : ''} onClick={() => setCad(cleanCadence(p.c))}>{p.label}</button>)}</div>
+            <CadenceEditor cad={cad} onChange={setCad} />
+          </div>
+        )}
+
+        {tab === 'limits' && (
+          <div className="aic-pane aic-grid2">
+            <Field label="מכסת קריאות API ליום" hint="ריק = בלי מכסה"><input type="number" min="0" value={q.quota_calls_day} onChange={(e) => setQ({ ...q, quota_calls_day: e.target.value })} /></Field>
+            <Field label="מכסת טוקנים ליום" hint="ריק = בלי מכסה"><input type="number" min="0" step="1000" value={q.quota_tokens_day} onChange={(e) => setQ({ ...q, quota_tokens_day: e.target.value })} /></Field>
+            <Field label="תקציב חודשי מקסימלי ($)" hint="התראה ב-70%, 85%, 100%"><input type="number" min="0" step="0.5" value={q.budget_usd_month} onChange={(e) => setQ({ ...q, budget_usd_month: e.target.value })} /></Field>
+            <Field label="התראה כשהצריכה היומית גבוהה פי" hint="מהממוצע היומי שלה"><input type="number" min="1.1" step="0.1" value={q.alert_factor} onChange={(e) => setQ({ ...q, alert_factor: e.target.value })} /></Field>
+            <Field label="להריץ רק כש…" hint="תנאי בשפה חופשית, מוצג בכרטיס ובדוחות"><input type="text" maxLength={120} value={q.run_condition} onChange={(e) => setQ({ ...q, run_condition: e.target.value })} placeholder="למשל: יש מייל חדש מספק" /></Field>
+            <label className="aic-check"><input type="checkbox" checked={q.critical} onChange={(e) => setQ({ ...q, critical: e.target.checked })} /> פעולה קריטית (לעולם לא נעצרת אוטומטית בגלל תקציב)</label>
+          </div>
+        )}
+
+        {tab === 'assign' && (
+          <div className="aic-pane aic-grid2">
+            <Field label="מערכת"><select value={assign.system} onChange={(e) => setAssign({ ...assign, system: e.target.value })}><option value="">—</option>{systems.map((s) => <option key={s}>{s}</option>)}</select></Field>
+            <Field label="פרויקט קיים"><select value={assign.project} onChange={(e) => setAssign({ ...assign, project: e.target.value, newProject: '' })}><option value="">—</option>{projects.map((p) => <option key={p}>{p}</option>)}</select></Field>
+            <Field label="או פרויקט חדש"><input type="text" maxLength={80} value={assign.newProject} onChange={(e) => setAssign({ ...assign, newProject: e.target.value })} /></Field>
+            <Field label="שם הפעולה"><input type="text" maxLength={120} value={assign.name} onChange={(e) => setAssign({ ...assign, name: e.target.value })} /></Field>
+            <label className="aic-check"><input type="checkbox" checked={status === 'system'} onChange={(e) => setStatus(e.target.checked ? 'system' : 'active')} /> לסמן כפעולה מערכתית</label>
+          </div>
+        )}
+
+        <section className="aic-preview" aria-live="polite">
+          <h3>לפני האישור</h3>
+          <dl>
+            <div><dt>תדירות נוכחית</dt><dd>{j.status !== 'active' ? STATUS[j.status]?.label : cadenceHuman(j.cadence)}{proj.runsNow != null && j.status === 'active' ? ` · עד ${fmtInt(proj.runsNow)} הפעלות בחודש` : ''}</dd></div>
+            <div><dt>תדירות חדשה</dt><dd>{status !== 'active' && status !== 'system' ? STATUS[status]?.label : cadenceHuman(cad)}{proj.runsNext != null && (status === 'active') ? ` · עד ${fmtInt(proj.runsNext)} הפעלות בחודש` : ''}</dd></div>
+            <div><dt>צריכה חודשית נוכחית</dt><dd>{cost30 != null ? fmtUsd(cost30) : '—'} {sub ? <Basis k="subscription" /> : <Basis k="list_price" />}<small> (30 הימים האחרונים, {fmtInt(runs30)} הפעלות)</small></dd></div>
+            <div><dt>צריכה צפויה אחרי השינוי</dt><dd>{proj.next != null ? fmtUsd(proj.next) : 'אין מספיק נתונים'} <Basis k="estimate" /></dd></div>
+            <div><dt>חיסכון חודשי משוער</dt><dd className="aic-save">{proj.saving != null ? fmtUsd(proj.saving) : '—'}{sub && proj.saving ? ' (טוקנים מהמנוי)' : ''}</dd></div>
+            <div><dt>השפעה אפשרית</dt><dd>{impact(j, status, cad)}</dd></div>
+          </dl>
+          <label className="aic-note">הערה ליומן השינויים (לא חובה)<input type="text" maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} /></label>
+        </section>
+
+        <footer className="aic-modal__foot">
+          <button type="button" className="aic-btn aic-btn--ghost" onClick={onClose}>ביטול</button>
+          <button type="button" className="aic-btn aic-btn--primary" onClick={save} disabled={!dirty || busy || (needsAck && !ackCritical)}>{busy ? 'שומר…' : 'אישור השינוי'}</button>
+        </footer>
+      </div>
+    </dialog>
+  )
+}
+function impact(j, status, cad) {
+  if (status === 'stopped' || status === 'paused') return j.critical ? 'הפעולה הקריטית לא תרוץ: מסמכים חדשים יחכו עד ההפעלה מחדש.' : 'הפעולה לא תרוץ. שום דבר אחר לא מושפע.'
+  const c = cleanCadence(cad)
+  if (c.mode === 'trigger') return 'כמו היום.'
+  const runs = runsPerMonth(c, j.live_schedule || j.trigger_schedule)
+  return `פחות הפעלות (${runs ?? '?'} בחודש). פריטים חדשים יטופלו בהפעלה הבאה ולא מיד${j.critical ? '. זו פעולה קריטית: מומלץ לא לרדת מתחת לפעם בשעה' : ''}.`
+}
+function Stat({ label, u, sub }) {
+  return <div className="aic-stat"><span>{label}</span><b>{u ? fmtUsd(sub ? u.sub : u.cost) : '—'}</b><small>{u ? `${known(u.calls, u.callsUnknown)} קריאות · ${known(u.tokens, u.tokensUnknown)} טוקנים` : 'אין נתונים'}</small></div>
+}
+function Field({ label, hint, children }) {
+  return <label className="aic-field"><span>{label}</span>{children}{hint && <small>{hint}</small>}</label>
+}
+function CadenceEditor({ cad, onChange }) {
+  const set = (o) => onChange(cleanCadence({ ...cad, ...o }))
+  const toggleDay = (d) => set({ days: cad.days?.includes(d) ? cad.days.filter((x) => x !== d) : [...(cad.days || []), d] })
+  return (
+    <div className="aic-cad">
+      <label className="aic-field"><span>סוג</span>
+        <select value={cad.mode} onChange={(e) => onChange(cleanCadence({ mode: e.target.value, hour: cad.hour ?? 7, days: cad.days, hours: cad.mode === 'custom' ? cad.hours : undefined }))}>
+          <option value="trigger">כמו שנבנה</option><option value="every">כל X שעות</option><option value="daily">יומי</option><option value="weekly">שבועי (ימים נבחרים)</option><option value="monthly">חודשי</option><option value="custom">ימים ושעות ספציפיים</option>
+        </select>
+      </label>
+      {cad.mode === 'every' && <label className="aic-field"><span>כל כמה שעות</span><input type="number" min="0.25" step="0.25" value={cad.hours} onChange={(e) => set({ hours: e.target.value })} /></label>}
+      {['daily', 'weekly', 'monthly'].includes(cad.mode) && <label className="aic-field"><span>משעה (שעון ישראל)</span><input type="number" min="0" max="23" value={cad.hour} onChange={(e) => set({ hour: e.target.value })} /></label>}
+      {cad.mode === 'monthly' && <label className="aic-field"><span>ביום בחודש</span><input type="number" min="1" max="28" value={cad.dom} onChange={(e) => set({ dom: e.target.value })} /></label>}
+      {['weekly', 'custom'].includes(cad.mode) && <div className="aic-days" role="group" aria-label="ימים">{DAY_NAMES.map((n, d) => <button key={d} type="button" aria-pressed={cad.days?.includes(d)} className={cad.days?.includes(d) ? 'is-on' : ''} onClick={() => toggleDay(d)}>{n}</button>)}</div>}
+      {cad.mode === 'custom' && <label className="aic-field"><span>שעות (מופרדות בפסיק)</span><input type="text" defaultValue={(cad.hours || []).join(', ')} onBlur={(e) => set({ hours: e.target.value.split(/[,\s]+/).filter(Boolean).map(Number) })} /></label>}
+      <p className="aic-muted">{cadenceHuman(cad)}</p>
+    </div>
+  )
+}
+
+/* ---------------- recommendations ---------------- */
+const REC_TYPE = { frequency: 'שינוי תדירות', duplicate: 'קריאות כפולות', cache: 'Caching', model: 'מודל חסכוני', context: 'קיצור Prompt / Context', batch: 'Batch', stop: 'הפסקה' }
+function Recommendations({ data, onManage }) {
+  const { recommendations: recs, jobs } = data
+  const byId = Object.fromEntries(jobs.map((j) => [j.id, j]))
+  const [type, setType] = useState('')
+  const list = recs.filter((r) => !type || r.type === type)
+  return (
+    <section className="aic-recs">
+      <div className="aic-card aic-card--flat">
+        <p>ההמלצות נבנות מכללים על הנתונים שנמדדו, בלי לנחש. כל המלצה מסומנת: <Basis k="measured" /> כשהיא מבוססת על ספירה בפועל, <Basis k="estimate" /> כשהחיסכון הוא הערכה. שום דבר לא משתנה בלי שתאשרו.</p>
+        <div className="aic-seg aic-seg--small"><button className={!type ? 'is-on' : ''} onClick={() => setType('')}>הכול ({recs.length})</button>{Object.entries(REC_TYPE).map(([k, l]) => { const n = recs.filter((r) => r.type === k).length; return n ? <button key={k} className={type === k ? 'is-on' : ''} onClick={() => setType(k)}>{l} ({n})</button> : null })}</div>
+      </div>
+      {!list.length && <div className="aic-card aic-empty">אין כרגע המלצות. הן מופיעות כשיש מספיק נתונים (בדרך כלל אחרי כמה ימים של מדידה).</div>}
+      {list.map((r) => {
+        const j = byId[r.job]
+        return (
+          <article key={r.id} className="aic-card aic-rec">
+            <header><span className="aic-tag aic-tag--info">{REC_TYPE[r.type]}</span><h3>{r.title}</h3><Basis k={r.confidence === 'measured' ? 'measured' : 'estimate'} /></header>
+            <dl>
+              <div><dt>הבעיה</dt><dd>{r.problem}</dd></div>
+              <div><dt>ההצעה</dt><dd>{r.proposal}</dd></div>
+              <div><dt>חיסכון בטוקנים</dt><dd>{r.saveTokens != null ? `${fmtInt(r.saveTokens)} בחודש` : '—'}</dd></div>
+              <div><dt>חיסכון בכסף</dt><dd className="aic-save">{r.saveUsd != null ? `${fmtUsd(r.saveUsd)} בחודש` : '—'}{r.sub ? ' (שווה ערך במנוי)' : ''}</dd></div>
+              <div><dt>סיכון / השפעה</dt><dd>{r.risk}</dd></div>
+              <div><dt>מבוסס על</dt><dd className="aic-muted">{r.basis}</dd></div>
+            </dl>
+            <footer>
+              {j && (r.action.kind === 'cadence' || r.action.kind === 'status')
+                ? <button type="button" className="aic-btn aic-btn--primary" onClick={() => onManage(j, { tab: r.action.kind === 'cadence' ? 'freq' : 'run', patch: r.action.kind === 'cadence' ? { cadence: r.action.cadence } : { status: r.action.status }, note: `לפי המלצה: ${r.title}` })}>לבצע את השינוי…</button>
+                : <span className="aic-muted">דורש שינוי בקוד: {r.action.text}. אפשר לבקש מ-Claude Code לבצע.</span>}
+            </footer>
+          </article>
+        )
+      })}
+    </section>
+  )
+}
+
+/* ---------------- activity log ---------------- */
+function ActivityLog({ jobs }) {
+  const [f, setF] = useState({ from: '', to: '', job: '', provider: '', status: '', q: '' })
+  const [page, setPage] = useState(0)
+  const [res, setRes] = useState({ rows: [], more: false })
+  const [busy, setBusy] = useState(false)
+  const [open, setOpen] = useState(null)
+  const byId = Object.fromEntries(jobs.map((j) => [j.id, j]))
+  const run = useCallback(async (p = 0) => {
+    setBusy(true)
+    try { setRes(await api('log', { ...f, page: p })); setPage(p) } catch (e) { toast.error(e.message) } finally { setBusy(false) }
+  }, [f])
+  useEffect(() => { const t = setTimeout(() => run(0), 250); return () => clearTimeout(t) }, [run])
+  const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
+  return (
+    <section className="aic-card">
+      <div className="aic-filters">
+        <label className="aic-field aic-field--inline"><span>מתאריך</span><input type="date" value={f.from} onChange={set('from')} /></label>
+        <label className="aic-field aic-field--inline"><span>עד</span><input type="date" value={f.to} onChange={set('to')} /></label>
+        <select value={f.job} onChange={set('job')} aria-label="פעולה"><option value="">כל הפעולות</option><option value="__unassigned__">לא משויך</option>{jobs.map((j) => <option key={j.id} value={j.id}>{j.name}</option>)}</select>
+        <select value={f.provider} onChange={set('provider')} aria-label="ספק"><option value="">כל הספקים</option>{Object.entries(PROVIDER).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+        <select value={f.status} onChange={set('status')} aria-label="סטטוס"><option value="">כל הסטטוסים</option><option value="ok">הצליח</option><option value="error">נכשל</option></select>
+        <input type="search" placeholder="חיפוש: מודל, סיבה, מזהה ביצוע" value={f.q} onChange={set('q')} aria-label="חיפוש" />
+      </div>
+      <div className="aic-table-wrap">
+        <table className="aic-table aic-log">
+          <thead><tr><th>זמן</th><th>פרויקט</th><th>פעולה</th><th>ספק</th><th>מודל</th><th>Input</th><th>Output</th><th>Cache</th><th>עלות</th><th>משך</th><th>סטטוס</th><th>מקור</th></tr></thead>
+          <tbody>
+            {res.rows.map((r) => {
+              const j = byId[r.job_id]
+              return [
+                <tr key={r.id} className="aic-row aic-clickable" onClick={() => setOpen(open === r.id ? null : r.id)} tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter') setOpen(open === r.id ? null : r.id) }}>
+                  <td>{fmtTime(r.at)}</td><td>{j?.project || 'לא משויך'}</td><td>{j?.name || r.job_id || '—'}{r.feature ? <span className="aic-model">{r.feature}</span> : null}</td>
+                  <td>{PROVIDER[r.provider] || r.provider}</td><td className="aic-mono">{r.model || '—'}</td>
+                  <td className="aic-num">{r.in_tokens != null ? fmtInt(r.in_tokens) : r.units != null ? `${+Number(r.units).toFixed(2)} ${r.unit || ''}` : '—'}</td>
+                  <td className="aic-num">{r.out_tokens != null ? fmtInt(r.out_tokens) : '—'}</td>
+                  <td className="aic-num">{r.cache_read != null ? fmtInt((r.cache_read || 0) + (r.cache_write || 0)) : '—'}</td>
+                  <td className="aic-num">{r.cost_usd != null ? fmtUsd(r.cost_usd) : '—'}{r.cost_basis === 'subscription' ? '*' : ''}</td>
+                  <td className="aic-num">{r.duration_ms != null ? `${(r.duration_ms / 1000).toFixed(1)}ש׳` : '—'}</td>
+                  <td><span className={`aic-status aic-status--${r.status === 'ok' ? 'ok' : 'bad'}`}>{r.status === 'ok' ? 'הצליח' : r.status === 'error' ? 'נכשל' : r.status}</span></td>
+                  <td>{{ server: 'שרת', github: 'GitHub', afik: 'אפיק', collector: 'מחשב', backfill: 'היסטוריה' }[r.source] || r.source}</td>
+                </tr>,
+                open === r.id && <tr key={r.id + 'd'} className="aic-detail"><td colSpan={12}>
+                  <dl className="aic-kv">
+                    <div><dt>מזהה ביצוע</dt><dd className="aic-mono">{r.run_id || r.id}</dd></div>
+                    <div><dt>מזהה פעולה</dt><dd className="aic-mono">{r.job_id || '—'}</dd></div>
+                    <div><dt>סיבת ההפעלה</dt><dd>{r.reason || '—'}</dd></div>
+                    <div><dt>בסיס העלות</dt><dd>{r.cost_basis ? <Basis k={r.cost_basis} /> : '—'}</dd></div>
+                    <div><dt>קריאות ברשומה</dt><dd>{r.calls ?? '—'}</dd></div>
+                    <div><dt>Hash של הבקשה</dt><dd className="aic-mono">{r.prompt_hash || '—'}</dd></div>
+                    {r.error && <div><dt>שגיאה</dt><dd>{r.error}</dd></div>}
+                    {r.meta && <div><dt>פרטים</dt><dd className="aic-mono">{JSON.stringify(r.meta)}</dd></div>}
+                  </dl>
+                </td></tr>,
+              ]
+            })}
+            {!res.rows.length && <tr><td colSpan={12} className="aic-empty">{busy ? 'טוען…' : 'אין רשומות בטווח הזה'}</td></tr>}
+          </tbody>
+        </table>
+      </div>
+      <div className="aic-pager">
+        <button type="button" className="aic-btn aic-btn--ghost" disabled={page === 0 || busy} onClick={() => run(page - 1)}>הקודם</button>
+        <span className="aic-muted">עמוד {page + 1}</span>
+        <button type="button" className="aic-btn aic-btn--ghost" disabled={!res.more || busy} onClick={() => run(page + 1)}>הבא</button>
+      </div>
+    </section>
+  )
+}
+
+/* ---------------- budget & alerts ---------------- */
+function Budget({ data, onSaved }) {
+  const s = data.settings || {}
+  const [b, setB] = useState({ day_usd: '', week_usd: '', month_usd: '', policy: 'alert', ...(s.budget || {}) })
+  const [a, setA] = useState({ spike_factor: 2, fail_streak: 3, calls_spike_factor: 3, ...(s.alerts || {}) })
+  const projects = useMemo(() => {
+    const m = {}
+    for (const j of data.jobs) { const u = data.usage.jobs[j.id]; const p = m[j.project] || (m[j.project] = { cost: 0, jobs: 0 }); p.jobs++; p.cost += u?.month.cost || 0 }
+    return Object.entries(m).sort((x, y) => y[1].cost - x[1].cost)
+  }, [data])
+  const [pb, setPb] = useState({ ...(s.project_budgets || {}) })
+  const [busy, setBusy] = useState(false)
+  const t = data.usage.total
+  const save = async () => {
+    setBusy(true)
+    try { await api('settings', { budget: b, alerts: a, projects: pb }); toast.success('ההגדרות נשמרו'); onSaved() } catch (e) { toast.error(e.message) } finally { setBusy(false) }
+  }
+  const Bar = ({ spent, cap }) => {
+    if (!(cap > 0)) return <span><bdi dir="ltr">{fmtUsd(spent)}</bdi> <span className="aic-muted">· אין תקציב</span></span>
+    const pct = (spent / cap) * 100
+    return <span className="aic-bud"><span className={`aic-bud__bar ${pct >= 100 ? 'is-bad' : pct >= 85 ? 'is-warn' : pct >= 70 ? 'is-mid' : ''}`} style={{ inlineSize: `${Math.min(100, pct)}%` }} /><span className="aic-bud__txt"><bdi dir="ltr">{fmtUsd(spent)}</bdi> מתוך <bdi dir="ltr">{fmtUsd(cap)}</bdi> · <bdi dir="ltr">{Math.round(pct)}%</bdi></span></span>
+  }
+  return (
+    <section className="aic-budget">
+      <div className="aic-card">
+        <div className="aic-card__head"><h2>תקציב כולל</h2><span className="aic-muted">חיוב API בפועל; המנוי של Claude Code לא נספר כאן</span></div>
+        <div className="aic-budrows">
+          <div><span>יומי</span><Bar spent={t.today.cost} cap={+b.day_usd} /></div>
+          <div><span>שבועי</span><Bar spent={t.week.cost} cap={+b.week_usd} /></div>
+          <div><span>חודשי</span><Bar spent={t.month.cost} cap={+b.month_usd} /></div>
+          <div><span>צפי לסוף החודש</span><b>{fmtUsd(data.forecast.month)}</b> <Basis k="estimate" /></div>
+          <div><span>יתרה החודש</span><b>{+b.month_usd > 0 ? fmtUsd(Math.max(0, b.month_usd - t.month.cost)) : '—'}</b></div>
+        </div>
+        <div className="aic-grid3">
+          <Field label="תקציב יומי ($)"><input type="number" min="0" step="0.5" value={b.day_usd ?? ''} onChange={(e) => setB({ ...b, day_usd: e.target.value })} /></Field>
+          <Field label="תקציב שבועי ($)"><input type="number" min="0" step="1" value={b.week_usd ?? ''} onChange={(e) => setB({ ...b, week_usd: e.target.value })} /></Field>
+          <Field label="תקציב חודשי ($)"><input type="number" min="0" step="1" value={b.month_usd ?? ''} onChange={(e) => setB({ ...b, month_usd: e.target.value })} /></Field>
+        </div>
+        <fieldset className="aic-policy">
+          <legend>מה קורה כשעוברים תקציב</legend>
+          {[['alert', 'התראה בלבד', 'שום דבר לא נעצר. מקבלים התראה ב-70%, 85% ו-100%'], ['approve', 'דרישת אישור להפעלות נוספות', 'פעולות אוטומטיות שאינן קריטיות ממתינות לאישור במסך הזה'], ['pause', 'השהיית משימות לא קריטיות', 'פעולות אוטומטיות שאינן קריטיות מושהות עד החודש הבא. אישור מראש של המדיניות הזו']].map(([k, l, d]) => (
+            <label key={k} className={`aic-opt ${b.policy === k ? 'is-on' : ''}`}><input type="radio" name="policy" checked={b.policy === k} onChange={() => setB({ ...b, policy: k })} /><b>{l}</b><small>{d}</small></label>
+          ))}
+          <p className="aic-muted">פעולות קריטיות (קליטת חשבוניות, וואטסאפ) לא נעצרות בשום מדיניות.</p>
+        </fieldset>
+      </div>
+      <div className="aic-card">
+        <div className="aic-card__head"><h2>תקציב לפי פרויקט</h2></div>
+        <div className="aic-table-wrap"><table className="aic-table"><thead><tr><th>פרויקט</th><th>פעולות</th><th>החודש</th><th>תקציב חודשי ($)</th></tr></thead>
+          <tbody>{projects.map(([p, v]) => <tr key={p}><td>{p}</td><td className="aic-num">{v.jobs}</td><td><Bar spent={v.cost} cap={+pb[p]} /></td><td><input className="aic-input-sm" type="number" min="0" step="1" value={pb[p] ?? ''} onChange={(e) => setPb({ ...pb, [p]: e.target.value })} aria-label={`תקציב ל-${p}`} /></td></tr>)}</tbody>
+        </table></div>
+      </div>
+      <div className="aic-card">
+        <div className="aic-card__head"><h2>ספי התראה</h2></div>
+        <div className="aic-grid3">
+          <Field label="צריכה יומית גבוהה פי (מהממוצע)" hint="ברירת מחדל לכל הפעולות; אפשר לשנות לכל פעולה"><input type="number" min="1.2" step="0.1" value={a.spike_factor} onChange={(e) => setA({ ...a, spike_factor: e.target.value })} /></Field>
+          <Field label="קריאות גבוהות פי (מהממוצע)"><input type="number" min="1.2" step="0.1" value={a.calls_spike_factor} onChange={(e) => setA({ ...a, calls_spike_factor: e.target.value })} /></Field>
+          <Field label="כשלים ברצף עד התראה"><input type="number" min="1" step="1" value={a.fail_streak} onChange={(e) => setA({ ...a, fail_streak: e.target.value })} /></Field>
+        </div>
+      </div>
+      <div className="aic-sticky-save"><button type="button" className="aic-btn aic-btn--primary" onClick={save} disabled={busy}>{busy ? 'שומר…' : 'שמירת התקציב וההתראות'}</button></div>
+      {data.log?.length > 0 && (
+        <div className="aic-card">
+          <div className="aic-card__head"><h2>יומן שינויים</h2></div>
+          <ul className="aic-changes">{data.log.map((l) => <li key={l.id}><span className="aic-muted">{fmtTime(l.at)}</span> <b>{l.by_email || '—'}</b> · {l.job_id || l.action} · {Object.entries(l.after || {}).map(([k, v]) => `${k}: ${typeof v === 'object' ? JSON.stringify(v) : v}`).join(', ').slice(0, 160)}{l.note ? ` · ${l.note}` : ''}</li>)}</ul>
+        </div>
+      )}
+    </section>
+  )
+}

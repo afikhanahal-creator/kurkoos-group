@@ -7,6 +7,7 @@
 // ============================================================
 
 
+import { trackFetch } from './_ai-usage.js'
 import { adminUser } from './_auth.js'
 const _rl = new Map()
 function limited(key, max = 30, windowMs = 600_000) {
@@ -35,11 +36,11 @@ export default async function handler(req, res) {
   if (!text) { res.status(400).json({ error: 'אין טקסט לקריינות' }); return }
   const voice = VOICES.has(body.voice) ? body.voice : 'alloy'
   try {
-    const r = await fetch('https://api.openai.com/v1/audio/speech', {
+    const r = await trackFetch(fetch('https://api.openai.com/v1/audio/speech', {
       method: 'POST',
       headers: { Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ model: process.env.TTS_MODEL || 'gpt-4o-mini-tts', voice, input: text, response_format: 'mp3', instructions: 'Speak natural Israeli Hebrew, warm and clear, at a calm professional pace.' }),
-    })
+    }), { provider: 'openai', model: process.env.TTS_MODEL || 'gpt-4o-mini-tts', units: text.length, unit: 'character' })
     if (!r.ok) { const d = await r.json().catch(() => ({})); res.status(r.status === 429 ? 429 : 502).json({ error: (d && d.error && d.error.message) || 'שגיאה משירות הקריינות' }); return }
     const buf = Buffer.from(await r.arrayBuffer())
     res.status(200).json({ b64: buf.toString('base64'), type: 'audio/mpeg' })

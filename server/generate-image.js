@@ -8,6 +8,7 @@
 // 🔐 את המפתח מגדירים רק ב-Vercel, לעולם לא בקוד.
 // ============================================================
 
+import { trackFetch } from './_ai-usage.js'
 import { isStaff } from './_auth.js'
 
 // Rate limiter — מגן מפני בזבוז קרדיטים (3 תמונות לכל IP כל 10 דקות)
@@ -66,7 +67,7 @@ export default async function handler(req, res) {
 
   const model = process.env.OPENAI_IMAGE_MODEL || 'dall-e-3'
   try {
-    const r = await fetch('https://api.openai.com/v1/images/generations', {
+    const r = await trackFetch(fetch('https://api.openai.com/v1/images/generations', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${KEY}` },
       body: JSON.stringify({
@@ -77,7 +78,7 @@ export default async function handler(req, res) {
         response_format: 'b64_json',
         n: 1,
       }),
-    })
+    }), { provider: 'openai', model, units: 1, unit: 'image', prompt })
     const data = await r.json()
     if (!r.ok) {
       res.status(502).json({ error: (data && data.error && data.error.message) || 'שגיאת ספק ה-AI' })

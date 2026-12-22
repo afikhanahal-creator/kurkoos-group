@@ -13,6 +13,7 @@
 
 
 // 8 new videos per hour per admin; status polls are not counted
+import { trackFetch } from './_ai-usage.js'
 import { adminUser } from './_auth.js'
 const _rl = new Map()
 function limited(key, max = 8, windowMs = 3_600_000) {
@@ -51,9 +52,9 @@ async function oaStart(KEY, b) {
     const fd = new FormData()
     fd.append('model', model); fd.append('prompt', b.prompt); fd.append('size', b.size); fd.append('seconds', b.seconds)
     fd.append('input_reference', new Blob([Buffer.from(m[2], 'base64')], { type: m[1] }), 'first.' + (m[1].split('/')[1] === 'jpeg' ? 'jpg' : m[1].split('/')[1]))
-    r = await fetch('https://api.openai.com/v1/videos', { method: 'POST', headers: { Authorization: `Bearer ${KEY}` }, body: fd })
+    r = await trackFetch(fetch('https://api.openai.com/v1/videos', { method: 'POST', headers: { Authorization: `Bearer ${KEY}` }, body: fd }), { provider: 'openai', model, units: Number(b.seconds) || 8, unit: 'second', prompt: b.prompt })
   } else {
-    r = await fetch('https://api.openai.com/v1/videos', { method: 'POST', headers: { Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ model, prompt: b.prompt, size: b.size, seconds: b.seconds }) })
+    r = await trackFetch(fetch('https://api.openai.com/v1/videos', { method: 'POST', headers: { Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ model, prompt: b.prompt, size: b.size, seconds: b.seconds }) }), { provider: 'openai', model, units: Number(b.seconds) || 8, unit: 'second', prompt: b.prompt })
   }
   const d = await r.json().catch(() => ({}))
   if (!r.ok) throw providerErr(r.status, d)
@@ -77,7 +78,7 @@ async function veoStart(KEY, b) {
   const model = process.env.VEO_MODEL || 'veo-3.0-generate-001'
   const inst = { prompt: b.prompt }
   if (b.image) { const m = String(b.image).match(/^data:(image\/(?:png|jpeg|webp));base64,(.+)$/); if (!m) throw Object.assign(new Error('התמונה לפריים הראשון לא תקינה'), { code: 'bad_image', status: 400 }); inst.image = { bytesBase64Encoded: m[2], mimeType: m[1] } }
-  const r = await fetch(`${GAPI}/models/${model}:predictLongRunning?key=${KEY}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ instances: [inst], parameters: { aspectRatio: b.size === '1280x720' ? '16:9' : '9:16', durationSeconds: Math.min(8, +b.seconds || 8), personGeneration: 'allow_adult' } }) })
+  const r = await trackFetch(fetch(`${GAPI}/models/${model}:predictLongRunning?key=${KEY}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ instances: [inst], parameters: { aspectRatio: b.size === '1280x720' ? '16:9' : '9:16', durationSeconds: Math.min(8, +b.seconds || 8), personGeneration: 'allow_adult' } }) }), { provider: 'google', model, units: Math.min(8, +b.seconds || 8), unit: 'second', prompt: b.prompt })
   const d = await r.json().catch(() => ({}))
   if (!r.ok) throw providerErr(r.status, d)
   return { id: d.name, status: 'queued', progress: 0 }

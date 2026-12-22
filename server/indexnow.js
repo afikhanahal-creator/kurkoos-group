@@ -33,6 +33,9 @@ export default async function handler(req, res) {
     res.status(401).json({ error: 'unauthorized' })
     return
   }
+  const { gate } = await import('./_ai-usage.js')
+  const g = await gate('KG-INDEXNOW')
+  if (!g.run) { res.status(200).json({ skipped: g.why }); return }
   const now = new Date()
   const weekday = now.toLocaleDateString('en-US', { timeZone: 'Asia/Jerusalem', weekday: 'short' })
   const all = weekday === 'Mon' || req.query?.all === '1'

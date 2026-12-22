@@ -21,6 +21,7 @@ import ContentTab from './ContentTab.jsx'
 import AnalyticsTab from './AnalyticsTab.jsx'
 import PagesTab from './PagesTab.jsx'
 import DmTab from './DmTab.jsx'
+import AiControlTab from './AiControlTab.jsx'
 import QuickSearch from './QuickSearch.jsx'
 import Toaster from '../../components/ui/Toaster.jsx'
 import './admin.css'
@@ -112,6 +113,7 @@ const TABS = [
   { id: 'quotes', label: 'הצעות מחיר', sub: 'הצעות מחיר וחשבונות עבודה, סריקת כתב יד, PDF ו-Word · נפתח במסך מלא', icon: 'pages', group: 'מערכת', href: '/admin/quotes' },
   { id: 'budget', label: 'ניהול תקציב', sub: 'תקציב מול ביצוע בכל פרויקט, תשלומים לפי קטגוריה וספק, תזכורות בוואטסאפ · נפתח במסך מלא', icon: 'counters', group: 'מערכת', href: '/admin/budget' },
   { id: 'finance', label: 'הנהלת חשבונות', sub: 'איסוף חשבוניות מהמייל, קריאה אוטומטית, ייצוא לרו״ח · נפתח במסך מלא', icon: 'counters', group: 'מערכת', href: '/admin/finance' },
+  { id: 'ai', label: 'בקרת AI ועלויות', sub: 'כמה כל מערכת ו-Agent צורכים ביום, בשבוע ובחודש, שליטה בתדירות, תקציב והמלצות לחיסכון', icon: 'counters', group: 'מערכת' },
   { id: 'settings', label: 'הגדרות', sub: 'התראות מייל, יומן פגישות והגדרות מערכת', icon: 'settings', group: 'מערכת' },
 ]
 const NAV_GROUPS = ['ראשי', 'תוכן', 'לקוחות', 'שיווק', 'עיצוב', 'מערכת']
@@ -288,6 +290,7 @@ export default function Admin() {
           {tab === 'social' && <SocialEngineTab />}
           {tab === 'engine' && <ContentEngineTab />}
           {tab === 'fonts' && <FontsTab />}
+          {tab === 'ai' && <AiControlTab />}
           {tab === 'settings' && <SettingsTab />}
         </main>
       </div>

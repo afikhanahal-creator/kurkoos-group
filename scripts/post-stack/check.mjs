@@ -12,7 +12,7 @@ const root = fileURLToPath(new URL('../../public', import.meta.url)), dir = root
 const type = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.woff2': 'font/woff2' }
 const srv = http.createServer((q, r) => { let p = path.join(root, decodeURIComponent(q.url.split('?')[0])); if (p.endsWith('/')) p += 'index.html'; fs.readFile(p, (e, b) => { r.writeHead(e ? 404 : 200, { 'content-type': type[path.extname(p)] || 'application/octet-stream' }); r.end(e ? '' : b) }) }).listen(0)
 const lib = JSON.parse(fs.readFileSync(dir + 'images.json'))
-const posts = ['posts', 'originals', 'more'].flatMap((n) => JSON.parse(fs.readFileSync(dir + n + '.json'))).map((p) => ({ ...p, html: p.html.replace(/i\/(\w+)\.webp/g, (s, k) => lib[k] || s) }))
+const posts = ['posts', 'originals', 'more', 'lead'].flatMap((n) => JSON.parse(fs.readFileSync(dir + n + '.json'))).map((p) => ({ ...p, html: p.html.replace(/i\/(\w+)\.webp/g, (s, k) => lib[k] || s) }))
 // images come from Cloudinary: fetched once here, so a missing one is reported
 const got = new Map(), pull = (u) => got.get(u) || got.set(u, fetch(u).then(async (r) => ({ status: r.status, contentType: r.headers.get('content-type') || '', body: Buffer.from(await r.arrayBuffer()) }), () => ({ status: 502, body: '' }))).get(u)
 const b = await chromium.launch(), pg = await b.newPage({ viewport: { width: 2050, height: 1000 } }), bad = []

@@ -19,7 +19,7 @@ const jpeg = async (p, q = .92) => { const c = await canvas(p); return new Promi
 const real = (h, lib) => h.replace(/i\/(\w+)\.webp/g, (s, k) => lib[k] || s)
 // the post as it was made, by number: its layers and background
 let all
-const source = async (id) => { all = all || (async () => { const [lib, ...l] = await Promise.all(['images', 'posts', 'originals', 'more'].map(async (n) => { const r = await fetch(DIR + n + '.json'); if (!r.ok) throw new Error('posts ' + r.status); return r.json() })); return new Map(l.flat().map((p) => [p.id, { html: real(p.html, lib), bg: p.bg }])) })().catch((e) => { all = null; throw e }); return (await all).get(+id) }
+const source = async (id) => { all = all || (async () => { const [lib, ...l] = await Promise.all(['images', 'posts', 'originals', 'more', 'lead'].map(async (n) => { const r = await fetch(DIR + n + '.json'); if (!r.ok) throw new Error('posts ' + r.status); return r.json() })); return new Map(l.flat().map((p) => [p.id, { html: real(p.html, lib), bg: p.bg }])) })().catch((e) => { all = null; throw e }); return (await all).get(+id) }
 // the pieces of text in a post, in the order they are drawn: [{ get, set }]
 const texts = (root) => [...root.querySelectorAll('*')].filter((e) => !e.children.length && !/^(STYLE|TITLE)$/i.test(e.tagName) && /[\wא-ת]/.test(e.textContent))
 window.stackRender = { canvas, jpeg, real, source, texts, dir: DIR }

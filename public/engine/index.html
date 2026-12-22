@@ -26552,7 +26552,7 @@ const projLabel=k=>k==='general'||!k?'כללי':(PJ()[k]||k);
 function startOfToday(){const d=new Date();d.setHours(0,0,0,0);return d.getTime()}
 
 // ============ 1. side menu: three groups, advanced tools folded ============
-const G_WORK=['today','gallery','poststack','calendar'],G_MAT=['photos','templates','articles','videos','afik'];
+const G_WORK=['today','gallery','calendar'],G_MAT=['photos','templates','articles','videos','afik'];
 const ADV_ORDER=['queue','ideas','feed','create','agent','dupes','cloner','veditor','competitors','metaads','analyze','times','settings','fonts'];
 const GN={work:'עבודה',mat:'חומרים',adv:'כלים מתקדמים'};
 function regroup(){try{const all=[];VIEWS.forEach(g=>g[1].forEach(v=>{if(!all.some(x=>x[0]===v[0]))all.push(v)}));
@@ -26581,9 +26581,9 @@ let bt=0;new MutationObserver(()=>{if(bt)return;bt=requestAnimationFrame(()=>{bt
 setTimeout(()=>{const n=document.getElementById('v99nav');if(n)new MutationObserver(()=>{try{patchBottom()}catch(e){}}).observe(n,{childList:true})},0);
 
 // ============ 2. posts ============
-const QV=[['all','הכל'],['stack','מחסנית מוכנה'],['week','חדשים השבוע'],['ads','מודעות פרויקטים'],['ready','מוכנים לתזמון'],['sched','מתוזמנים'],['check','דורשים בדיקה']];
+const QV=[['all','הכל'],['stack','הסדרות שלנו'],['week','חדשים השבוע'],['ads','מודעות פרויקטים'],['ready','מוכנים לתזמון'],['sched','מתוזמנים'],['check','דורשים בדיקה']];
 const SORTS=[['new','חדשים קודם'],['plan','מועד פרסום'],['score','ציון'],['series','סדרה']];
-const FAMN={stack:'מחסנית מוכנה',ads:'מודעות פרויקטים',tools:'כלי עבודה',social:'רשתות',mag:'מגזין',bold:'נועז',studio:'סטודיו',sig:'חתימה',world:'עולם',ed:'עריכה',tpl:'מתבניות',other:'אחר'};
+const FAMN={stack:'הסדרות שלנו',ads:'מודעות פרויקטים',tools:'כלי עבודה',social:'רשתות',mag:'מגזין',bold:'נועז',studio:'סטודיו',sig:'חתימה',world:'עולם',ed:'עריכה',tpl:'מתבניות',other:'אחר'};
 const IMGN={ill:'איור',render:'הדמיה',photo:'צילום שטח',none:'בלי תמונה'};
 const WHENN=[['today','היום'],['7','7 ימים'],['30','30 ימים'],['','הכל']];
 const F0={qv:'all',proj:[],ser:[],fam:[],dom:[],img:[],when:'',sort:'new',q:''};
@@ -27128,7 +27128,7 @@ window.__v174p=P=>{(F.st||[]).forEach(k=>P.push(['st',k,LAB.st[k]||k]));(F.sc||[
 window.__v174n=()=>(F.st||[]).length+(F.sc||[]).length+(F.pub||[]).length;
 
 /* ---------------- quick views are presets of these filters ---------------- */
-const QV=[['all','הכל','הכל'],['stack','מחסנית מוכנה','מחסנית'],['week','חדשים השבוע','חדשים'],['ads','מודעות פרויקטים','מודעות'],['ready','מוכנים לתזמון','מוכנים'],['sched','מתוזמנים','מתוזמנים'],['check','דורשים בדיקה','לבדיקה']];
+const QV=[['all','הכל','הכל'],['stack','הסדרות שלנו','סדרות'],['week','חדשים השבוע','חדשים'],['ads','מודעות פרויקטים','מודעות'],['ready','מוכנים לתזמון','מוכנים'],['sched','מתוזמנים','מתוזמנים'],['check','דורשים בדיקה','לבדיקה']];
 const PRE={all:{},stack:{stack:1},week:{when:'7'},ads:{ads:1},ready:{st:['ready']},sched:{st:['sched']},check:{st:['check']}};
 function applyPre(k,T=F){const p=PRE[k]||{};T.st=p.st?p.st.slice():[];T.when=p.when||'';T.fam=(T.fam||[]).filter(f=>f!=='ads'&&f!=='stack');if(p.ads)T.fam.push('ads');if(p.stack)T.fam.push('stack')}
 function curPre(){const ads=F.fam.includes('ads'),stk=F.fam.includes('stack');const st=(F.st||[]).slice().sort().join(',');
@@ -31196,7 +31196,7 @@ function card(r){const p=r.p,m=r.m,on=G.sel.has(p.id);return `<article class="v2
    <div class="v207ac"><button type="button" class="v207b pri" data-v207="edit" data-id="${p.id}">עריכה</button><button type="button" class="v207b" data-v207="open" data-id="${p.id}">תצוגה</button><button type="button" class="v207b ib" data-v207="menu" data-id="${p.id}" aria-haspopup="menu" aria-expanded="${G.menu===p.id}" aria-label="עוד פעולות ל${E(m.head)}">⋯</button>
    ${G.menu===p.id?`<div class="v207menu" role="menu"><button type="button" role="menuitem" data-v207="sched" data-id="${p.id}">${m.st==='scheduled'?'שינוי מועד או פרסום':'תזמון או פרסום'}</button><button type="button" role="menuitem" data-v207="dup" data-id="${p.id}">שכפול</button><button type="button" role="menuitem" data-v207="dl" data-id="${p.id}">הורדה (PNG)</button>${m.st!=='approved'&&m.st!=='published'&&m.st!=='scheduled'?`<button type="button" role="menuitem" data-v207="ok" data-id="${p.id}">סימון כמאושר</button>`:''}<button type="button" role="menuitem" class="dz" data-v207="del" data-id="${p.id}">מחיקה</button></div>`:''}</div></div></article>`}
 function page(){const {out,facets,total}=list();const f=G.f;const F=facets;const P=PH(),C=CATS();
-  const stk=facets.stack||f.ser==='stack'?`<button type="button" class="v207stk" aria-pressed="${f.ser==='stack'}" data-v207="stack">מחסנית מוכנה<small>${facets.stack}</small></button>`:'';
+  const stk=facets.stack||f.ser==='stack'?`<button type="button" class="v207stk" aria-pressed="${f.ser==='stack'}" data-v207="stack">הסדרות שלנו<small>${facets.stack}</small></button>`:'';
   const stTabs=[['','הכל',out.length+0],...Object.keys(ST).map(k=>[k,ST[k][0],F.st[k]||0])];const active=['plat','proj','ser','cat','type','date'].filter(k=>f[k]).length;
   if(!total)return `<div class="v207"><div class="v207empty"><h2>עוד אין פוסטים</h2><p>מתחילים מתבנית, מהסוכן או מהעלאת תמונות. כל פוסט שנוצר מופיע כאן עם התצוגה שלו והסטטוס.</p><div class="v207row"><button type="button" class="v207b pri" data-v207="go" data-v="templates">פוסט חדש מתבנית</button><button type="button" class="v207b" data-v207="go" data-v="agent">יצירה עם הסוכן</button></div></div></div>`;
   return `<div class="v207"><div class="v207bar"><label class="v207q"><span class="v207sr">חיפוש בפוסטים</span><input type="search" data-v207f="q" value="${E(f.q)}" placeholder="חיפוש לפי כותרת, טקסט, סדרה או פרויקט"></label>
@@ -33258,8 +33258,7 @@ const posts=()=>typeof AG!=='undefined'&&AG.posts?AG.posts:[];
 // menu entry and page
 try{const grp=VIEWS.find(g=>g[1].some(v=>v[0]==='gallery'))||VIEWS.find(g=>g[0]==='תוכן')||VIEWS[0];if(grp&&!VIEWS.some(g=>g[1].some(v=>v[0]==='cdept'))){const at=grp[1].findIndex(v=>v[0]==='gallery');grp[1].splice(at<0?grp[1].length:at+1,0,['cdept','מחלקת קריאייטיב','art'])}VTITLE.cdept=['מחלקת קריאייטיב','שלושה קונספטים לכל פוסט, עורך שכבות, ביקורת עיצוב ועיצוב מחדש לפוסטים קיימים']}catch(e){}
 try{render=(f=>function(){const v=typeof APP!=='undefined'?APP.view:'';if(v!=='cdept')return f.apply(this,arguments);renderNav();const [t,s]=VTITLE[v];document.getElementById('vt').textContent=t;document.getElementById('vs').textContent=s;document.querySelectorAll('.wrap > section').forEach(sec=>sec.classList.add('view-hidden'));const va=document.getElementById('vact');if(va)va.innerHTML='';const av=document.getElementById('appviews');if(!av.querySelector('.v242page'))av.innerHTML='<div class="v242page"><iframe title="מחלקת קריאייטיב" src="'+SRC+'"></iframe></div>';try{window.__v99&&__v99.ensureNav()}catch(e){}})(render)}catch(e){}
-// the post stack is part of "פוסטים" (V252). Its menu entry opens that screen on the stack posts
-try{const grp=VIEWS.find(g=>g[1].some(v=>v[0]==='gallery'))||VIEWS[0];if(!VIEWS.some(g=>g[1].some(v=>v[0]==='poststack')))grp[1].push(['poststack','מחסנית פוסטים','grid']);VTITLE.poststack=VTITLE.gallery}catch(e){}
+// the post stack is part of "פוסטים" (V252) and has no menu entry of its own. go('poststack') still opens the posts screen on it
 try{go=(f=>function(v){if(v==='poststack'){v='gallery';try{const F=window.__v170.F;Object.assign(F,{proj:[],ser:[],fam:[],dom:[],img:[],when:'',q:'',qv:'stack'});window.__v170.saveF()}catch(e){}try{const V=window.__v207;Object.assign(V.G.f,{q:'',st:'',plat:'',proj:'',ser:'stack',cat:'',type:'',date:''});V.G.lim=48;V.save()}catch(e){}}return f.call(this,v)})(go)}catch(e){}
 try{if(APP.view==='poststack')go('poststack')}catch(e){}
 try{renderNav()}catch(e){}
@@ -33318,13 +33317,13 @@ window.__v242={open,close,thumb,apply,undo};
 })();
 
 // ================= V252 · the post stack inside "פוסטים" =================
-//  1. the 310 ready posts (studio/stack/engine.json, made by scripts/post-stack/engine.mjs) become ordinary posts, once. A post that was
+//  1. the 460 ready posts (studio/stack/engine.json, made by scripts/post-stack/engine.mjs) become ordinary posts, once. A post that was
 //     deleted stays deleted: the id is fixed (stk_<number>) and the sync keeps deleted ids.
 //  2. their design is a picture made of layers: quick text edits here, everything else in the layer editor (studio/stack/).
 //  3. the large viewer gets one tidy side panel for every post: the captions, the design, and the checks.
 ;(() => {
 const R = () => window.stackRender, H = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';')
-const SERIES = { new: 'מחסנית · חדשים', base: 'מחסנית · הסדרה המרכזית', org: 'מחסנית · 36 הראשונים' }
+const SERIES = { new: 'מחסנית · חדשים', base: 'מחסנית · הסדרה המרכזית', org: 'מחסנית · 36 הראשונים' } // the opinion series names its own kinds (x.fmt)
 const now = () => new Date().toISOString(), copy = (x) => JSON.parse(JSON.stringify(x)), bare = (s) => String(s || '').replace(/[\s.,!?:*"'״׳]/g, '')
 const isStk = (p) => !!(p && p.fx && p.fx.stk), byId = (id) => AG.posts.find((x) => x.id === id)
 const open_ = () => GA.lb ? byId(GA.lb.ids[GA.lb.i]) : null
@@ -33334,18 +33333,22 @@ const guard = (name, fn) => { try { fn() } catch (e) { console.error('stack-post
 
 // ---------- 1. pictures: the address is in the post itself (fx.stk.img), so the photo library stays a library of photos
 const LAY = 'x_t_cp22' // the engine's own layout for a ready picture (fx.canvaFull)
-const URLS = {}, ILL = {}
+const URLS = {}, ILL = {}, DRAW = {}, OWN = {}
+// a post of the opinion series has no stored picture: it is drawn from its layers the first time it is shown, four at a time
+let busy = 0; const line = []
+const turn = () => new Promise((ok) => { const go = () => { busy++; ok() }; busy < 4 ? go() : line.push(go) }), done = () => { busy--; const n = line.shift(); if (n) n() }
+const drawn = (id) => DRAW[id] || (DRAW[id] = (async () => { await turn(); try { const d = await R().source(id); return d ? URL.createObjectURL(await R().jpeg(d)) : null } finally { done() } })().catch((e) => { console.warn('stack draw', id, e); delete DRAW[id]; return null }))
 // bulk tools (photo variety, new template) replace the picture or the layout of many posts: a stack post is one finished picture, so it is put back
 const note = (p) => {
   if (!isStk(p)) return
   if (p.layout !== LAY || !/^stk_/.test(((p.fx || {}).shot || {}).k)) { const k = 'stk_' + p.fx.stk.id + '_r'; p.layout = LAY; p.fx = { ...p.fx, shot: { k, r: [0, 0, 1, 1] }, s: [k], canvaFull: 1, logo: 'none' } }
-  { URLS[p.fx.shot.k] = p.fx.stk.img; ILL[p.fx.shot.k] = !!p.fx.stk.ill }
+  { URLS[p.fx.shot.k] = p.fx.stk.img; if (!p.fx.stk.img) OWN[p.fx.shot.k] = p.fx.stk.id; ILL[p.fx.shot.k] = !!p.fx.stk.ill }
 }
 ensureImgs = ((f) => function (p) { note(p); return f.apply(this, arguments) })(ensureImgs)
 libImg = ((f) => function (k) {
   if (!/^stk_/.test(k)) return f.apply(this, arguments)
   if (!URLS[k]) AG.posts.forEach(note)
-  if (!URLS[k]) return Promise.resolve(null)
+  if (!URLS[k]) return OWN[k] ? drawn(OWN[k]).then((u) => { if (!u) return null; URLS[k] = u; return libImg(k) }) : Promise.resolve(null)
   PHOTO_LIB[k] = URLS[k]; try { return f.apply(this, arguments) } finally { delete PHOTO_LIB[k] }
 })(libImg)
 metaOf = ((f) => function (k) { if (!/^stk_/.test(k)) return f.apply(this, arguments); if (!URLS[k]) AG.posts.forEach(note); return { p: '', k: ILL[k] ? 'drawing' : 'site', t: '', n: 'פוסט מהמחסנית', hide: 1 } })(metaOf)
@@ -33354,11 +33357,11 @@ gaProj = ((f) => function (p) { return isStk(p) ? p.project || '' : f.apply(this
 // ---------- 2. the posts
 const T0 = Date.UTC(2026, 11, 22, 12)
 const make = (x, i) => ({
-  id: 'stk_' + x.id, key: '', src: 'stack', tab: 'fb', topic: x.cat, cat: x.cat, hook: x.head, fb: x.fb, ig: x.ig, reel: '', slide: 0, theme: 0, layout: LAY, format: '', series: SERIES[x.set],
+  id: 'stk_' + x.id, key: '', src: 'stack', tab: 'fb', topic: x.cat, cat: x.cat, hook: x.head, fb: x.fb, ig: x.ig, reel: '', slide: 0, theme: 0, layout: LAY, format: '', series: x.fmt || SERIES[x.set],
   visual: { eyebrow: '', headline: x.head, sub: x.sub, cta: x.cta, items: [], slides: [], layout: LAY },
   ...(x.proj ? { project: x.proj } : {}), stack: { date: x.date, ...(x.chk ? { chk: x.chk } : {}) },
-  fx: { shot: { k: 'stk_' + x.id, r: [0, 0, 1, 1] }, s: ['stk_' + x.id], logo: 'none', canvaFull: 1, stk: { id: x.id, img: x.img, ...(x.flat ? { flat: 1 } : {}), ...(x.ill ? { ill: 1 } : {}) } },
-  created: new Date(T0 - i * 1000).toISOString(), upd: new Date(T0).toISOString(),
+  fx: { shot: { k: 'stk_' + x.id, r: [0, 0, 1, 1] }, s: ['stk_' + x.id], logo: 'none', canvaFull: 1, stk: { id: x.id, ...(x.img ? { img: x.img } : {}), ...(x.flat ? { flat: 1 } : {}), ...(x.ill ? { ill: 1 } : {}) } },
+  created: new Date((x.set === 'lead' ? T0 + 7 * 36e5 : T0) - i * 1000).toISOString(), upd: new Date(T0).toISOString(),
 })
 async function addAll() {
   const r = await fetch('studio/stack/engine.json'); if (!r.ok) throw new Error('engine.json ' + r.status)

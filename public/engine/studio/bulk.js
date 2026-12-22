@@ -2,6 +2,7 @@
 // facts only, swap reused or AI images for real library photos, and hand the UI a designer
 // brief per post. Pure logic, no invented facts, originals are never mutated here.
 import { BANNED, rankImages } from './strategy.js'
+import { planDesign } from './design.js'
 
 const clean = (s) => String(s || '').replace(/\s+/g, ' ').trim()
 const words = (s) => clean(s).split(' ').filter(Boolean)
@@ -121,16 +122,12 @@ export function needsNewPhoto(p, idx, photosByKey = {}) {
   return !p.photoKey || AI_KINDS.includes(ph.kind) || (idx.photo.get(p.photoKey) || 0) > 3
 }
 
-// Designer direction rotation: composition family and tone rotate so a bulk run does not
-// produce one template. Paper and navy alternate, red stays one emphasis in the renderer.
-const DIRECTIONS_ROTATION = ['editorial', 'authority', 'typographic', 'realestate', 'corporate', 'fullbleed', 'progress', 'edu']
-export function designBrief(p, i) {
-  return {
-    direction: DIRECTIONS_ROTATION[i % DIRECTIONS_ROTATION.length],
-    tone: i % 2 ? 'navy' : 'paper',
-    type: ['heavy', 'editorial', 'light'][i % 3],
-    variant: i % 2, seed: 1000 + i * 37, format: 'feed',
-  }
+// Post by post design planning: composition follows content and photo kind, and the
+// run history blocks repeated family, tone and direction. See design.js.
+export function designBrief(p, i, history = [], photo = {}) {
+  const post = { headline: postHeadline(p), caption: postCaption(p), topic: p.topic, domain: p.domain,
+    items: (p.visual && p.visual.items) || p.items || [], photoKey: p.photoKey, img2: p.photo2Key }
+  return planDesign(post, photo, history, i)
 }
 
 // Build the improved draft payload. Original post object is untouched; caller saves this

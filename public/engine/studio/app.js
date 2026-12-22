@@ -107,8 +107,8 @@ function setTab(t) {
   draw()
 }
 // Lazy stack tab branch for app.js draw().
-// Replaces the static poststack-ui import so the post-stack code and its
-// preview images (public/engine/studio/poststack/*.webp) load only when the tab opens.
+// Replaces the static poststack-ui import so the post stack loads only when
+// the user opens its tab. The images themselves are in Cloudinary (poststack-images.js).
 let stackModule = null
 function drawStack(main, S, draw) {
   if (stackModule) {

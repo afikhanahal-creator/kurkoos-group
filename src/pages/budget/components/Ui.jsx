@@ -1,6 +1,7 @@
 import { AlertTriangle, Check, ChevronDown, CircleDashed, FileText, Plus, Search, TrendingUp, Upload, X } from 'lucide-react'
 import { cloneElement, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { money, pct } from '../lib/format.js'
+import { BarTip, moneyRows, stripes } from './BarTip.jsx'
 import { Rings } from './Brand.jsx'
 import { DateField } from './DateField.jsx'
 import { PopBox, usePop } from './Pop.jsx'
@@ -300,7 +301,7 @@ export function HealthTag({ h, p }) {
 }
 
 /* the budget as a dimension line: paid, waiting, what is left, and where the schedule stands */
-export function Ruler({ budget, paid, pending, time, small }) {
+export function Ruler({ budget, paid, pending, time, small, title }) {
   const used = Math.max(0, paid) + Math.max(0, pending),
     over = budget > 0 ? Math.max(0, used - budget) : 0
   const full = Math.max(budget, used) || 1,
@@ -308,15 +309,19 @@ export function Ruler({ budget, paid, pending, time, small }) {
   const inPaid = Math.min(Math.max(0, paid), budget || full),
     inPending = Math.min(Math.max(0, pending), Math.max(0, (budget || full) - inPaid))
   return (
-    <div
+    <BarTip
+      lone={!small}
+      title={title}
+      rows={moneyRows({ paid, pending, budget, c: ['var(--teal-2)', stripes('var(--mist)')] })}
+      foot={time != null ? `עבר ${pct(time)} מהזמן` : ''}
       className={`ruler${small ? ' ruler--s' : ''}`}
       role="img"
       aria-label={`שולם ${money(paid)}, ממתין ${money(pending)}, מתוך ${money(budget)}${over ? `, חריגה של ${money(over)}` : ''}${time != null ? `. עבר ${pct(time)} מהזמן` : ''}`}
     >
-      <div className="ruler__track">
-        {inPaid > 0 && <div className="ruler__paid" style={{ width: w(inPaid) }} />}
-        {inPending > 0 && <div className="ruler__pending" style={{ width: w(inPending) }} />}
-        {over > 0 && <div className="ruler__over" style={{ width: w(over) }} />}
+      <div className="ruler__track" data-k="free">
+        {inPaid > 0 && <div className="ruler__paid" data-k="paid" style={{ width: w(inPaid) }} />}
+        {inPending > 0 && <div className="ruler__pending" data-k="open" style={{ width: w(inPending) }} />}
+        {over > 0 && <div className="ruler__over" data-k="over" style={{ width: w(over) }} />}
       </div>
       <div className="ruler__ticks" />
       {time != null && !small && (
@@ -326,7 +331,7 @@ export function Ruler({ budget, paid, pending, time, small }) {
           </span>
         </div>
       )}
-    </div>
+    </BarTip>
   )
 }
 

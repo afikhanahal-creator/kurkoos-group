@@ -66,6 +66,36 @@ async function periodCost(start, end, key, fetchImpl) {
   throw new BillError('too_many')   // a cut list would look like a small bill
 }
 
+const KIND = { uncached_input_tokens: 'in', output_tokens: 'out', cache_read_input_tokens: 'cache_read', 'cache_creation.ephemeral_5m_input_tokens': 'cache_write', 'cache_creation.ephemeral_1h_input_tokens': 'cache_write' }
+/** what one period's money and tokens went to: { 'key|workspace': { models, kinds } }. Only detail under a sum that is already
+    known, so a report that fails or is cut leaves it out (null) and the sums stand */
+async function periodDetail(start, end, key, fetchImpl) {
+  const base = [['starting_at', iso(start)], ...(end ? [['ending_at', iso(end)]] : []), ['group_by[]', 'api_key_id'], ['group_by[]', 'workspace_id'], ['group_by[]', 'model'], ['limit', '1000']]
+  try {
+    const [cost, usage] = await Promise.all([
+      buckets('analytics/cost', [...base, ['group_by[]', 'cost_type'], ['group_by[]', 'token_type']], key, fetchImpl),
+      buckets('analytics/usage', base, key, fetchImpl),
+    ])
+    const out = {}
+    const at = (g) => { const id = `${g?.api_key_id || ''}|${g?.workspace_id || ''}`; return out[id] || (out[id] = { models: {}, kinds: {} }) }
+    const model = (g) => (g?.model && g.model !== 'no-model' ? g.model : null)
+    for (const x of cost) {
+      const usd = Number(x.cost?.amount) / 100
+      if (x.cost?.amount == null || !Number.isFinite(usd)) return null
+      const d = at(x.group), kind = x.group?.cost_type === 'web_search' ? 'search' : KIND[x.group?.token_type]
+      if (model(x.group)) modelOf(d, x.group.model).usd += usd
+      if (kind) d.kinds[kind] = (d.kinds[kind] || 0) + usd
+    }
+    for (const x of usage) {
+      if (!model(x.group)) continue
+      const m = modelOf(at(x.group), x.group.model), u = x.usage || {}, n = (v) => Number(v) || 0
+      m.in += n(u.uncached_input_tokens); m.out += n(u.output_tokens); m.cache_read += n(u.cache_read_input_tokens)
+      m.cache_write += n(u.cache_creation?.ephemeral_5m_input_tokens) + n(u.cache_creation?.ephemeral_1h_input_tokens)
+    }
+    return out
+  } catch { return null }
+}
+
 /** dollars per Israeli day of this month. Hourly rows, because Anthropic's own days are UTC days. Only for the chart: null when it fails */
 async function dailyCost(start, now, key, fetchImpl) {
   try {
@@ -202,11 +232,12 @@ export async function readBill({ key = process.env.ANTHROPIC_ADMIN_KEY, now = Da
   if (!k) return { status: 'off' }
   try {
     const ranges = billRanges(now), P = Object.keys(ranges), from = Object.fromEntries(P.map((p) => [p, ranges[p][0]]))
-    const [costs, keyNames, spaceNames, days] = await Promise.all([
+    const [costs, keyNames, spaceNames, days, detail] = await Promise.all([
       Promise.all(P.map((p) => (now - from[p] < HOUR ? { rows: [], refreshedAt: null } : p === 'prev' ? periodCost(...ranges[p], k, fetchImpl).catch(() => null) : periodCost(...ranges[p], k, fetchImpl)))),
       names('api_keys', [], k, fetchImpl),
       names('workspaces', [['include_default', 'true'], ['include_archived', 'true']], k, fetchImpl),
       dailyCost(from.month, now, k, fetchImpl),
+      Promise.all(P.map((p) => (['day', 'last7', 'month', 'prev'].includes(p) && now - from[p] >= HOUR ? periodDetail(...ranges[p], k, fetchImpl) : null))),   // the spans the screen shows
     ])
     const refreshedAt = costs.map((c) => c?.refreshedAt).filter(Boolean).sort().pop() || null
     const periods = {}, keys = {}
@@ -218,6 +249,7 @@ export async function readBill({ key = process.env.ANTHROPIC_ADMIN_KEY, now = Da
         const x = keys[id] || (keys[id] = { id, name: r.key ? keyNames[r.key] || r.key : null, workspace: spaceNames[r.workspace] || null })
         const c = x[p] || (x[p] = { usd: 0, requests: 0 })
         c.usd = r4(c.usd + r.usd); c.requests += r.requests || 0
+        if (detail[i]?.[id]) Object.assign(c, detail[i][id])
       }
     })
     return { status: 'ok', refreshedAt, ranges: billDates(now), periods, days, keys: Object.values(keys) }

@@ -358,6 +358,23 @@ await t('bill: Israel periods in UTC, cents to dollars, every page, key names', 
   assert.equal(b.keys.find((k) => k.name === 'solaya').workspace, 'Default')
   for (const s of f.seen) { assert.equal(s.u.host, 'api.anthropic.com'); assert.equal(s.init.method, undefined); assert.ok(!s.u.href.includes('k=')) }
 })
+await t('bill: the detail of a key: money by model and kind, tokens by model; without it the sums stand', async () => {
+  const J = (x) => ({ ok: true, status: 200, json: async () => x })
+  const f = (broken) => async (url) => {
+    const u = new URL(url), by = u.searchParams.getAll('group_by[]')
+    if (!by.includes('model')) return fakeBill()(url, {})
+    if (broken) return { ok: false, status: 400, json: async () => ({}) }
+    const group = { api_key_id: 'apikey_1', workspace_id: 'wrkspc_1', model: 'claude-haiku-4-5' }
+    if (u.pathname.endsWith('/analytics/usage')) return J({ data: [{ group, usage: { uncached_input_tokens: 10, output_tokens: 20, cache_read_input_tokens: 30, cache_creation: { ephemeral_5m_input_tokens: 1, ephemeral_1h_input_tokens: 2 } } }], has_more: false })
+    const c = (amount, more) => ({ cost: { amount, requests: null }, group: { ...group, cost_type: 'tokens', ...more } })
+    return J({ data: [c('600', { token_type: 'output_tokens' }), c('300', { token_type: 'cache_creation.ephemeral_1h_input_tokens' }), c('100', { cost_type: 'web_search', token_type: null }), c('50', { model: 'no-model', cost_type: 'code_execution', token_type: null })], has_more: false })
+  }
+  const m = (await readBill({ key: 'k', now: NOW2, fetchImpl: f(false) })).keys.find((k) => k.name === 'solaya').month
+  near(m.usd, 10); assert.deepEqual(m.kinds, { out: 6, cache_write: 3, search: 1 })
+  assert.deepEqual(m.models, { 'claude-haiku-4-5': { usd: 10, in: 10, out: 20, cache_read: 30, cache_write: 3 } })
+  const b = await readBill({ key: 'k', now: NOW2, fetchImpl: f(true) })
+  assert.equal(b.status, 'ok'); near(b.periods.month.usd, 11.5); assert.equal(b.keys.find((k) => k.name === 'solaya').month.models, undefined)
+})
 await t('bill: no key is "off", a refusal is a code without details, late data is unknown and not 0', async () => {
   assert.deepEqual(await readBill({ key: '', fetchImpl: fakeBill() }), { status: 'off' })
   assert.deepEqual(await readBill({ key: 'k', now: NOW2, fetchImpl: fakeBill({ status: 401 }) }), { status: 'error', code: 'auth', tried: ['analytics/cost 401', 'usage_report/messages 401'] })

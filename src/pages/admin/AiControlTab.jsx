@@ -327,10 +327,11 @@ function BillDetail({ r, items, byId, onManage }) {
   const [period, setPeriod] = useState('month')
   const models = Object.entries(r.use[period] || {}).filter(([, v]) => v.usd > 0).sort((a, b) => b[1].usd - a[1].usd)
   const kinds = Object.entries(r.kinds[period] || {}).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1])
-  const tokens = kinds.length ? [] : TOKEN_KINDS.map(([k]) => [k, models.reduce((a, [, v]) => a + (v[k] || 0), 0)]).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1])
+  const used = TOKEN_KINDS.map(([k]) => [k, models.reduce((a, [, v]) => a + (v[k] || 0), 0)]).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1])
+  const tokens = kinds.length ? [] : used, count = Object.fromEntries(used)
   const list = (rows, name, say) => {
     const all = rows.reduce((a, x) => a + x[1], 0)
-    return <ul className="aic-det__list">{rows.map(([k, n]) => <li key={k}><span>{name(k)}</span><i aria-hidden="true"><i style={{ inlineSize: `${(n / all) * 100}%` }} /></i><b>{n / all < 0.01 ? 'מתחת ל-1%' : `${Math.round((n / all) * 100)}%`}</b><small>{say(n)}</small></li>)}</ul>
+    return <ul className="aic-det__list">{rows.map(([k, n]) => <li key={k}><span>{name(k)}</span><i aria-hidden="true"><i style={{ inlineSize: `${(n / all) * 100}%` }} /></i><b>{n / all < 0.01 ? 'מתחת ל-1%' : `${Math.round((n / all) * 100)}%`}</b><small>{say(n, k)}</small></li>)}</ul>
   }
   const usd = (n) => <bdi dir="ltr">{money(n)}</bdi>
   const ops = period === 'month' ? items.filter((it) => it.month.calls || it.month.usd || it.state === 'none') : []
@@ -341,7 +342,7 @@ function BillDetail({ r, items, byId, onManage }) {
       {models.length > 0 || kinds.length > 0 ? (
         <div className="aic-det__cols">
           {models.length > 0 && <div><h4>באיזה מודל</h4>{list(models.map(([m, v]) => [m, v.usd]), MODEL_NAME, usd)}</div>}
-          {kinds.length > 0 && <div><h4>על מה הלך הכסף</h4>{list(kinds, (k) => KIND_NAME[k] || k, usd)}</div>}
+          {kinds.length > 0 && <div><h4>על מה הלך הכסף</h4>{list(kinds, (k) => KIND_NAME[k] || k, (n, k) => <>{usd(n)}{count[k] > 0 && <> · {tok(count[k])} טוקנים</>}</>)}</div>}
           {tokens.length > 0 && <div><h4>על מה הלכו הטוקנים</h4>{list(tokens, (k) => KIND_NAME[k], (n) => <>{tok(n)} טוקנים</>)}</div>}
         </div>
       ) : <p className="aic-muted">{r[period] > 0 ? 'אין חלוקה לפי מודל לתקופה הזו.' : 'אין הוצאה בתקופה הזו.'}</p>}

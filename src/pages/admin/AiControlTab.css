@@ -349,6 +349,8 @@ button.aic-answer:active { transform: scale(0.98); }
 .aic-is-other { --c: var(--adm-muted); }
 .aic-sum__runs, .aic-sum__more { display: block; color: var(--adm-muted); font-size: 0.76rem; font-weight: 400; }
 .aic-sum__more { padding-inline-start: 1.2rem; }
+.aic-bill-note { margin: 0; padding: 0.8rem 1rem; border: 1px solid var(--aic-warn); border-radius: 10px; background: var(--adm-surface, #fff); font-size: 0.95rem; line-height: 1.6; }
+.aic-bill-note a { color: var(--aic-accent); font-weight: 700; }
 .aic-sum__pay { margin-block: 1rem 0.4rem; font-size: 1.05rem; }
 .aic-sum__pay .aic-muted { font-size: 0.88rem; }
 @media (max-width: 640px) {

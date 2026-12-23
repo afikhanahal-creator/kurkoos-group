@@ -1,6 +1,7 @@
 // node scripts/ai-control-tests.mjs — the AI control center's logic (docs/ai-control/README.md). No network, no database.
 import assert from 'node:assert/strict'
-import { costOf, tokensOf, parseCron, cronRunsPerMonth, cronHuman, cronNext, isDue, cleanCadence, cadenceHuman, runsPerMonth, projectChange, aggregate, alertsFor, recommend, monthForecast, israelParts, projectUsage, modelAdvice, modelLabel, combinedSaving, MODEL_CHOICE, tokenPrice } from '../src/lib/aiControl/logic.js'
+import { withBill, costOf, tokensOf, parseCron, cronRunsPerMonth, cronHuman, cronNext, isDue, cleanCadence, cadenceHuman, runsPerMonth, projectChange, aggregate, alertsFor, recommend, monthForecast, israelParts, projectUsage, modelAdvice, modelLabel, combinedSaving, MODEL_CHOICE, tokenPrice } from '../src/lib/aiControl/logic.js'
+import { readBill, billPeriods, israelMidnight } from '../server/_ai-billing.js'
 import { REGISTRY, REGISTRY_BY_ID, jobForRequest } from '../src/lib/aiControl/registry.js'
 import { decide, usageRow, withJob, currentJob } from '../server/_ai-usage.js'
 import { cadenceToCron, seedRows } from '../server/ai-control.js'
@@ -333,6 +334,41 @@ await t('projects: every project in the registry is on the first screen, measure
 await t('registry: every job Afik reports has a definition, so none lands in "not assigned"', () => {
   for (const id of ['AF-LEAD-ANALYZE', 'AF-CHAT-SUMMARY', 'AF-WA-REPLY', 'AF-VOICE', 'AF-TRANSCRIBE', 'AF-PROPERTY-TEXT']) assert.ok(REGISTRY_BY_ID[id], id)
   assert.equal(REGISTRY_BY_ID['AF-WA-REPLY'].monitored, 'yes')
+})
+
+/* ---- Anthropic's bill ---- */
+const NOW2 = Date.parse('2026-12-23T08:30:00Z')
+const fakeBill = (o = {}) => { const seen = []; const f = async (url, init) => {
+  const u = new URL(url); seen.push({ u, init })
+  if (o.status) return { ok: false, status: o.status, json: async () => ({ error: { message: 'secret detail' } }) }
+  if (u.pathname.endsWith('/api_keys')) return { ok: true, status: 200, json: async () => ({ data: [{ id: 'apikey_1', name: 'solaya' }] }) }
+  if (u.pathname.endsWith('/workspaces')) return { ok: true, status: 200, json: async () => ({ data: [{ id: 'wrkspc_1', name: 'Default' }] }) }
+  const page2 = u.searchParams.get('page')
+  const row = (k, amount) => ({ cost: { amount, requests: 5 }, group: { api_key_id: k, workspace_id: 'wrkspc_1' } })
+  return { ok: true, status: 200, json: async () => (page2 ? { data: [row(null, '150.000000')], has_more: false, data_refreshed_at: o.at || '2026-12-23T06:00:00Z' } : { data: [row('apikey_1', '1000.000000')], has_more: true, next_page: 'n', data_refreshed_at: o.at || '2026-12-23T06:00:00Z' }) }
+}; f.seen = seen; return f }
+await t('bill: Israel periods in UTC, cents to dollars, every page, key names', async () => {
+  const p = billPeriods(NOW2)
+  assert.deepEqual(Object.values(p).map((x) => new Date(x).toISOString()), ['2026-12-22T22:00:00.000Z', '2026-12-19T22:00:00.000Z', '2026-11-30T22:00:00.000Z'])
+  assert.equal(new Date(israelMidnight('2026-07-01')).toISOString(), '2026-06-30T21:00:00.000Z')
+  const f = fakeBill(); const b = await readBill({ key: 'k', now: NOW2, fetchImpl: f })
+  assert.equal(b.status, 'ok'); near(b.periods.month.usd, 11.5); assert.equal(b.periods.month.requests, 10)
+  assert.equal(b.keys.find((k) => k.name === 'solaya').workspace, 'Default')
+  for (const s of f.seen) { assert.equal(s.u.host, 'api.anthropic.com'); assert.equal(s.init.method, undefined); assert.ok(!s.u.href.includes('k=')) }
+})
+await t('bill: no key is "off", a refusal is a code without details, late data is unknown and not 0', async () => {
+  assert.deepEqual(await readBill({ key: '', fetchImpl: fakeBill() }), { status: 'off' })
+  assert.deepEqual(await readBill({ key: 'k', now: NOW2, fetchImpl: fakeBill({ status: 401 }) }), { status: 'error', code: 'auth' })
+  const late = await readBill({ key: 'k', now: NOW2, fetchImpl: fakeBill({ at: '2026-12-22T20:00:00Z' }) })
+  assert.equal(late.periods.today, null); near(late.periods.month.usd, 11.5)
+})
+await t('bill: the gap is what nobody measured, and the totals become the real money', () => {
+  const rows = [{ day: day(0), job_id: 'KG-FIN-APP', provider: 'anthropic', calls: 1, cost_usd: 2 }, { day: day(0), job_id: 'KG-ENGINE-IMAGE', provider: 'openai', calls: 1, cost_usd: 1 }]
+  const a = aggregate(rows, NOW); const claude = aggregate(rows.slice(0, 1), NOW).total
+  const b = withBill(a, { status: 'ok', periods: { today: null, week: { usd: 1.5 }, month: { usd: 10 } }, keys: [] }, claude)
+  near(b.periods.month.gap, 8); near(a.total.month.cost, 11)     // 10 billed by Anthropic + 1 measured at OpenAI
+  assert.equal(b.periods.week.gap, 0); near(a.total.week.cost, 3) // the bill is late: what was measured stays
+  near(a.total.today.cost, 3); assert.equal(withBill(a, { status: 'off' }, claude).status, 'off')
 })
 
 console.log(process.exitCode ? `failed (${n} passed)` : `ai-control: ${n} tests passed`)

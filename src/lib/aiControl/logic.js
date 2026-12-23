@@ -510,6 +510,23 @@ export const FOLDER_PROJECT = {
   'instagram-dm-template-main-instagram-dm-template-main': 'הודעות אינסטגרם',
   scratch: 'שיחות כלליות',
 }
+/**
+ * Anthropic's bill (server/_ai-billing.js) against what our code measured of the Claude API.
+ * gap = billed and not measured: money spent somewhere that does not report here. The bill arrives some hours late, so it can
+ * be below what was measured since; then there is no gap to show, and the totals keep the higher of the two.
+ * Changes agg.total, so that the budget, the alerts and the forecast all work with the real money.
+ */
+export function withBill(agg, bill, claude) {
+  if (bill?.status !== 'ok') return bill || { status: 'off' }
+  const periods = {}
+  for (const p of ['today', 'week', 'month']) {
+    const b = bill.periods[p]; const measured = round4(num(claude[p]?.cost))
+    periods[p] = b ? { ...b, measured, gap: round4(Math.max(0, b.usd - measured)) } : null
+    if (b) agg.total[p].cost = round4(agg.total[p].cost - measured + Math.max(measured, b.usd))
+  }
+  return { ...bill, periods }
+}
+
 /** the project names the first screen shows, where the stored one is too short to understand */
 const PROJECT_NAME = { SEO: 'SEO וקישורים', 'השקעות': 'IBI: תיק ודוחות' }
 /** calls are recorded from this day on. Before it there is only the imported finance history, so an earlier 0 is not a real 0 */

@@ -69,6 +69,27 @@ export const VIDEOS = {
 }
 
 export const POSTS = {
+  "fb:2630282977476294": {
+    "net": "fb",
+    "at": "2026-12-23T08:21:00Z",
+    "url": "https://www.facebook.com/reel/2630282977476294/",
+    "video": "heitel-hashbacha",
+    "how": "auto"
+  },
+  "ig:DhSMFhjBj0u": {
+    "net": "ig",
+    "at": "2026-12-23T08:23:07Z",
+    "url": "https://www.instagram.com/reel/DhSMFhjBj0u/",
+    "video": "heitel-hashbacha",
+    "how": "auto"
+  },
+  "tt:7722412168095829249": {
+    "net": "tt",
+    "at": "2026-12-23T08:23:15Z",
+    "url": "https://www.tiktok.com/@kurkoos_group/video/7722412168095829249",
+    "video": "heitel-hashbacha",
+    "how": "auto"
+  },
   "fb:1436981541553473": {
     "net": "fb",
     "at": "2026-12-14T07:20:42Z",

@@ -78,7 +78,9 @@ A finance admin is not a website admin by that alone (owner, 2026-11-29): a fina
 ## Admin tab "סרטונים לסושיאל"
 
 Every Kurkoos video (never a private one) with its cover, Drive link, caption and exact publish time per network: `src/pages/admin/SocialVideosTab.jsx`,
-rules in `src/lib/socialVideos/core.js`, starting data in `seed.js` there, sync in `server/social-videos.js` (it only reads the networks). No video file
+rules in `src/lib/socialVideos/core.js`, starting data in `seed.js` there, sync in `server/social-videos.js` (it only reads the networks: on
+opening the tab, and by itself a few times a day through the crons in `vercel.json`, one entry per hour because the free Vercel plan refuses a cron that
+runs more than once a day). TikTok needs no key: without Metricool's it is read from TikTok's public embed of the channel. No video file
 is kept on the site or in Supabase, only a cover of at most 720px webp. Saved in `engine_docs` (collections `social_videos`, `social_posts`, `social_sync`);
 a saved row wins over the seed. What a person assigned by hand (`how: 'hand'`) is never changed by the sync. Run
 `node scripts/social-videos-tests.mjs` after touching it.

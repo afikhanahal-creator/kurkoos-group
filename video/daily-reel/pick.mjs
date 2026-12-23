@@ -8,12 +8,13 @@ const PREFIX = { constructions: '/constructions/', supervision: '/construction-s
 const arg = k => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : undefined; };
 const ROOT = path.resolve(arg('root') || path.join(path.dirname(new URL(import.meta.url).pathname), '../..'));
 const used = new Set((arg('used') && fs.existsSync(arg('used')) ? fs.readFileSync(arg('used'), 'utf8') : '').split(/\s+/).filter(Boolean));
+const TODAY = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' });   // an article dated ahead is not on the site yet
 const all = [];
 for (const sec of Object.keys(PREFIX)) {
   const dir = path.join(ROOT, 'src/content', sec); if (!fs.existsSync(dir)) continue;
   for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.js'))) {
     try { const a = (await import(pathToFileURL(path.join(dir, f)).href)).default;
-      if (a && a.slug && a.published !== false) all.push({ sec, a }); } catch (e) { console.error('skip', f, e.message); }
+      if (a && a.slug && a.published !== false && String(a.date || '').slice(0, 10) <= TODAY) all.push({ sec, a }); } catch (e) { console.error('skip', f, e.message); }
   }
 }
 let pick;

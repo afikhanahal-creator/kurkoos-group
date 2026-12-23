@@ -19,13 +19,14 @@ character people follow: the same Shlomi, the same series name, one useful thing
 - Canva generations for the daily reel are approved (3 a day, one more only to replace a failed clip). Any other paid service is not.
 - House rules in `CLAUDE.md` win: no white noise, no whoosh or impact sounds, no held frames, the 12 principles, logo at the end 3 s or more.
 
-## 0. Setup (a scheduled session starts with no copy of the repo)
-1. `add_repo` afikhanahal-creator/kurkoos-group, access read, and clone it with the command it returns. The articles come from main.
-2. The tools come from the video branch, into a folder of their own (nothing in the clone changes, nothing is committed):
-   `git fetch origin claude/nifty-bohr-n0byui && mkdir -p /tmp/reel && git archive FETCH_HEAD video/daily-reel video/engine/kreel video/fonts .claude/skills/daily-reel .claude/skills/animation-12-principles | tar -x -C /tmp/reel`
-   (if `video/daily-reel` is already on main, use the clone itself)
-3. `bash /tmp/reel/video/daily-reel/setup.sh`. Below, `R=/tmp/reel/video/daily-reel` and `J=/tmp/reel/job`.
-4. Load the Canva and Google Drive tools with ToolSearch. If one of them is not connected, say which and stop.
+## 0. Setup
+The agent has a session of its own, "שלומי עושה סדר: הסוכן היומי", and the daily task wakes it. (A task that opens a fresh session gets no Canva
+and no Drive: tested on 2026-12-23.) Its checkout is the branch `claude/nifty-bohr-n0byui`, where these tools live; the articles come from main.
+1. In the repo: `git pull -q --ff-only origin claude/nifty-bohr-n0byui`, then the day's articles into a folder of their own:
+   `rm -rf /tmp/site && mkdir -p /tmp/site && git fetch -q origin main && git archive FETCH_HEAD src/content | tar -x -C /tmp/site`
+2. `R=<repo>/video/daily-reel`, `J=/tmp/reel/<date>` (a new job folder every day; nothing of a job goes into git). `bash $R/setup.sh`.
+3. Find the Canva and Google Drive tools with ToolSearch by what they do ("create video", "video generation status", "drive create file", "drive
+   search files"): in some sessions their names start with an id and not with the connector's name. If one is not there, say which and stop.
 
 ## 1. State, in Drive
 Main folder "סרטונים לסושיאל" (1m_4jme6LkPMfHNyUyF0SsoNSNwGt_Noy). In it, "שלומי עושה סדר – סרטון יומי" with one subfolder per reel, and
@@ -37,7 +38,7 @@ If a `waiting__` marker exists, a script is still waiting for Nimrod's recording
 script. Tell the owner which one is waiting, with the link, and end.
 
 ## 2. The article
-`node $R/pick.mjs --root <clone> --used $J/used.txt > $J/article.json`. It rotates between the five columns and takes the newest article
+`node $R/pick.mjs --root /tmp/site --used $J/used.txt > $J/article.json`. It rotates between the five columns and takes the newest article
 without a reel. Read all of `body`. If the article has no point a home owner can use in 40 seconds, or it names people or politics, add
 its slug to used.txt for this run and pick again.
 
@@ -102,7 +103,8 @@ moral readable, the same Shlomi in every shot. Go through section 5.3 of the 12 
    more than about 7 MB), the cover, the caption .txt and the .srt. Upload with `create_file`: `base64Content` = `sha256:<sha256sum>:<absolute path>`,
    the file's `contentMimeType`, `disableConversionToGoogleType: true` (a caption turned into a Google Doc loses its emojis).
 2. `done__<slug>.txt` in "מצב הסוכן", and trash `waiting__<slug>.txt` if there was one.
-3. `SendUserFile` with the full-quality mp4 and the cover, status `proactive`.
+3. `SendUserFile` with the full-quality mp4 and the cover, status `proactive`, and one `PushNotification` with the reel's title (or, with no key, "התסריט
+   של היום מחכה להקלטה של נמרוד").
 4. Finish with a message of at most 6 lines in Hebrew: the title, the moral, the Drive folder link, and the caption ready to copy. If
    something was not done or did not pass, say it first.
 

@@ -21,6 +21,7 @@
 //   *    /api/budget        (תקציב פרויקטים: תזכורות וואטסאפ יומיות, הודעת בדיקה, דוח לקישור שיתוף)
 //   GET  /api/sitemap        (וגם /sitemap.xml דרך rewrite)
 //   GET  /api/indexnow       (cron יומי, מודיע ל-Bing על עמודים חדשים)
+//   POST /api/social-videos  (סרטונים לסושיאל: מה פורסם ברשתות ומתי, קריאה בלבד)
 //   *    /api/ai-control     (מרכז הבקרה של AI: צריכה, תדירות, תקציב, המלצות; קליטת שימוש ממערכות אחרות)
 //
 // בונוס: כל המטפלים חולקים עכשיו instance אחד, כך שהמטמון בזיכרון
@@ -50,6 +51,7 @@ const ROUTES = {
   quotes: () => import('../server/quotes.js'),
   budget: () => import('../server/budget.js'),
   'ai-control': () => import('../server/ai-control.js'),
+  'social-videos': () => import('../server/social-videos.js'),
 }
 
 /* Every request runs inside the job of its route (src/lib/aiControl/registry.js), so each AI call it makes is recorded

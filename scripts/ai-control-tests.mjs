@@ -360,9 +360,29 @@ await t('bill: Israel periods in UTC, cents to dollars, every page, key names', 
 })
 await t('bill: no key is "off", a refusal is a code without details, late data is unknown and not 0', async () => {
   assert.deepEqual(await readBill({ key: '', fetchImpl: fakeBill() }), { status: 'off' })
-  assert.deepEqual(await readBill({ key: 'k', now: NOW2, fetchImpl: fakeBill({ status: 401 }) }), { status: 'error', code: 'auth' })
+  assert.deepEqual(await readBill({ key: 'k', now: NOW2, fetchImpl: fakeBill({ status: 401 }) }), { status: 'error', code: 'auth', tried: ['analytics/cost 401', 'usage_report/messages 401'] })
   const late = await readBill({ key: 'k', now: NOW2, fetchImpl: fakeBill({ at: '2026-12-22T20:00:00Z' }) })
   assert.equal(late.periods.today, null); near(late.periods.month.usd, 11.5)
+})
+await t('bill: no analytics report → the older reports: billed days divided by key, the open day at list price', async () => {
+  const H = 3600e3, J = (x) => ({ ok: true, status: 200, json: async () => x }), seen = []
+  const hour = (at, k, model, out) => ({ starting_at: at, ending_at: new Date(Date.parse(at) + H).toISOString(), results: [{ api_key_id: k, model, service_tier: 'standard', uncached_input_tokens: 0, output_tokens: out, cache_read_input_tokens: 0, cache_creation: {}, server_tool_use: { web_search_requests: 0 } }] })
+  const all = [hour('2026-12-10T10:00:00Z', 'a', 'claude-haiku-4-5', 3e5), hour('2026-12-10T11:00:00Z', 'b', 'claude-haiku-4-5', 1e5), hour('2026-12-21T23:00:00Z', 'a', 'claude-haiku-4-5', 1e5), hour('2026-12-23T07:00:00Z', 'b', 'claude-haiku-4-5', 2e5), hour('2026-12-23T07:00:00Z', 'b', 'claude-new-9', 5)]
+  const f = (broken) => async (url, init) => {
+    const u = new URL(url); seen.push([u.pathname, init.headers['anthropic-beta']])
+    if (u.pathname.includes('/analytics/')) return { ok: false, status: 404, json: async () => ({}) }
+    if (broken) return { ok: false, status: 403, json: async () => ({}) }
+    if (u.pathname.endsWith('/api_keys')) return J({ data: [{ id: 'a', name: 'solaya-chatbot' }, { id: 'b', name: 'AFIK-api-key' }] })
+    if (u.pathname.endsWith('/usage_report/messages')) { const [x, y] = ['starting_at', 'ending_at'].map((n) => Date.parse(u.searchParams.get(n))); assert.ok(y - x <= 168 * H); return J({ data: all.filter((b) => Date.parse(b.starting_at) >= x && Date.parse(b.starting_at) < y), has_more: false }) }
+    const c = (d, amount, more) => ({ starting_at: `${d}T00:00:00Z`, results: [{ amount, model: 'claude-haiku-4-5', cost_type: 'tokens', ...more }] })
+    return J({ data: [c('2026-12-10', '400'), c('2026-12-15', '100', { model: null, cost_type: 'code_execution' }), c('2026-12-21', '60')], has_more: false })
+  }
+  const b = await readBill({ key: 'k', now: NOW2, fetchImpl: f(false) })
+  assert.equal(b.status, 'ok'); near(b.periods.month.usd, 4 + 1 + 0.6 + 1); near(b.periods.today.usd, 1); near(b.periods.week.usd, 1.6)
+  near(b.keys.find((k) => k.name === 'solaya-chatbot').month.usd, 3.6); near(b.keys.find((k) => k.name === 'AFIK-api-key').month.usd, 2)
+  near(b.days['2026-12-22'], 0.6); assert.deepEqual(b.unpriced, ['claude-new-9'])   // 23:00 UTC is the next day in Israel
+  assert.ok(seen.every(([p, beta]) => !!beta === p.includes('/analytics/')))
+  assert.deepEqual(await readBill({ key: 'k', now: NOW2, fetchImpl: f(true) }), { status: 'error', code: 'auth', tried: ['analytics/cost 404', 'usage_report/messages 403'] })
 })
 await t('bill: keys of one project are one row, the biggest of the month first', () => {
   const r = billRows([{ name: 'AFIK-api-key', month: { usd: 5 }, today: { usd: 1 } }, { name: 'afik-site', month: { usd: 2 } }, { name: 'solaya-chatbot', month: { usd: 9 } }, { name: 'new thing', month: { usd: 1 } }, { name: null, month: { usd: 0 } }])

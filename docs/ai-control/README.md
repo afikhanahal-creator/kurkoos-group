@@ -36,7 +36,11 @@ the bill is there, the budget, the alerts and the forecast use it too.
 - The first panel (`Bill`) shows today, this week and this month side by side, one row per project, and the days of the month
   (Israeli days, from hourly rows). `KEY_PROJECT` in `logic.js` turns a key's name into its project; a key that is not there goes by its
   own name. `ANTHROPIC_ADMIN_KEY` may also be a personal key with the Organization scope, if its owner is an admin.
-- It needs `ANTHROPIC_ADMIN_KEY` in Vercel. Without it, or when Anthropic refuses, the screen says the sums are partial.
+- An account that gets 404 for that report is read from the older `cost_report` (billed money, whole UTC days, by model) and
+  `usage_report/messages` (tokens by hour, key and model). Each billed day is divided between the keys by their tokens at list price;
+  the days Anthropic has not billed yet stand at list price, and the screen says so.
+- It needs `ANTHROPIC_ADMIN_KEY` in Vercel. Without it, or when Anthropic refuses, the total says "לא ידוע" and the measured part is shown
+  as a part, never as the spend. The notice names the report and the HTTP status of each refusal.
 - The bill arrives some hours late, after discounts and before credits. The invoice is what counts.
 - It covers the one organization the key belongs to. OpenAI, Gemini and the Claude subscription are billed elsewhere.
 - Splitting by project is as fine as the keys are: projects that share a key are one row.

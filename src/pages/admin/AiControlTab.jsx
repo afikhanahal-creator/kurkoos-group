@@ -185,14 +185,14 @@ function UseCells({ r, period, part, since }) {
   const runs = r.items ? r.items.reduce((a, i) => a + (i.state === 'none' ? i.runs || 0 : 0), 0) : r.runs
   const pay = part === 'plan' ? <span className="aic-muted">כלול במנוי</span>
     : part === 'other' ? <span className="aic-muted">{providers.every((p) => FREE.has(p)) ? 'חינם' : 'מנוי של השירות'}</span>
-      : r.state === 'none' ? <span className="aic-sum__off">לא ידוע</span> : <b><bdi dir="ltr">{fmtUsd(x.usd)}</bdi></b>
+      : r.state === 'none' || (since && !x.calls && !x.usd) ? <span className="aic-sum__off">לא ידוע</span> : <b><bdi dir="ltr">{fmtUsd(x.usd)}</bdi></b>
   if (r.state === 'none') return <><td className="aic-num"><span className="aic-sum__off">לא נמדד</span>{runs > 0 && <small className="aic-sum__runs">כ-{fmtInt(runs)} הפעלות בחודש</small>}</td><td className="aic-num">—</td><td className="aic-num">{pay}</td></>
   return <><td className="aic-num"><Calls x={x} />{!x.calls && since && part === 'paid' && <small className="aic-muted"> מאז {since}</small>}</td><td className="aic-num"><Tokens x={x} /></td><td className="aic-num">{pay}</td></>
 }
 const COST_PAGE = 'https://platform.claude.com/spending/cost'
 const BILL_ERROR = {
-  auth: 'Anthropic דחו את מפתח הניהול. צריך מפתח Admin פעיל של הארגון, לא מפתח API רגיל',
-  unavailable: 'דוח העלויות לא זמין לחשבון הזה',
+  auth: 'Anthropic דחו את מפתח הניהול. צריך מפתח Admin, או מפתח שה-Scope שלו הוא Organization ולא Default',
+  unavailable: 'דוחות העלויות לא זמינים לחשבון הזה',
   busy: 'Anthropic מגבילים כרגע את קצב הבקשות. ננסה שוב בעוד כמה דקות',
   network: 'אין כרגע תשובה מ-Anthropic. ננסה שוב בעוד כמה דקות',
 }
@@ -201,9 +201,10 @@ function BillNotice({ billing }) {
   if (billing.status === 'ok') return null
   return (
     <p className="aic-bill-note" role="status">
-      <b>הסכומים כאן חלקיים.</b> הם כוללים רק קריאות שהמערכות שלנו מדווחות.{' '}
+      <b>ההוצאה האמיתית לא ידועה כרגע.</b> מה שמופיע למטה הוא רק חלק ממנה: קריאות שהמערכות שלנו דיווחו עליהן.{' '}
       {billing.status === 'off' ? <>כדי לראות את החיוב המלא של Claude, צריך להגדיר ב-Vercel את <bdi dir="ltr">ANTHROPIC_ADMIN_KEY</bdi>.</> : <>החיוב של Anthropic לא נקרא: {BILL_ERROR[billing.code] || 'התקבלה תשובה לא צפויה'}.</>}{' '}
-      <a href={COST_PAGE} target="_blank" rel="noreferrer">לחיוב באתר של Anthropic</a>
+      <a href={COST_PAGE} target="_blank" rel="noreferrer">לסכום המלא באתר של Anthropic</a>
+      {billing.tried?.length > 0 && <small className="aic-bill-note__code">פרטים טכניים: <bdi dir="ltr">{billing.tried.join(' · ')}</bdi></small>}
     </p>
   )
 }
@@ -244,21 +245,22 @@ function Bill({ billing, paid, usage, forecast }) {
   const today = usage.days[usage.days.length - 1]
   const weekFrom = usage.days[usage.days.length - 1 - new Date(`${today}T12:00:00Z`).getUTCDay()]
   const range = { today: dm(today), week: weekFrom === today ? dm(today) : `${dm(weekFrom)} עד ${dm(today)}`, month: `1.${+today.slice(5, 7)} עד ${dm(today)}` }
-  const total = Object.fromEntries(PERIODS.map(({ id }) => [id, billed ? billing.periods[id]?.usd ?? null : paid.total[id].usd]))
+  const total = Object.fromEntries(PERIODS.map(({ id }) => [id, billed ? billing.periods[id]?.usd ?? null : null]))
   const rows = billed ? billRows(billing.keys)
     : paid.rows.filter((r) => r.state === 'used').map((r) => ({ project: r.project, keys: [], today: r.today.usd, week: r.week.usd, month: r.month.usd })).sort((a, b) => b.month - a.month)
-  const daily = billed ? billing.days : Object.fromEntries(Object.entries(usage.total.byDay).map(([d, v]) => [d, v.cost]))
+  const daily = billed ? billing.days : null   // a chart of a part would read as the whole
   const late = billed && PERIODS.some(({ id }) => total[id] == null)
   return (
     <section className="aic-card aic-bill" aria-labelledby="aic-bill-h">
       <div className="aic-card__head">
-        <h2 id="aic-bill-h">{billed ? 'כמה חויבנו על Claude API' : 'כמה נמדד על API, חלקי'}</h2>
+        <h2 id="aic-bill-h">כמה חויבנו על Claude API</h2>
         {billed && billing.refreshedAt && <span className="aic-muted">לפי Anthropic, נכון ל-{fmtTime(billing.refreshedAt)}</span>}
       </div>
       <table className="aic-bill__table">
         <thead><tr><td />{PERIODS.map((p) => <th key={p.id} scope="col">{p.label}<small><bdi>{range[p.id]}</bdi></small></th>)}</tr></thead>
         <tbody>
-          <tr className="aic-bill__total"><th scope="row">סה״כ</th>{PERIODS.map((p) => <td key={p.id}><bdi dir="ltr">{money(total[p.id])}</bdi></td>)}</tr>
+          <tr className="aic-bill__total"><th scope="row">סה״כ</th>{PERIODS.map((p) => <td key={p.id}>{billed ? <bdi dir="ltr">{money(total[p.id])}</bdi> : <span className="aic-bill__unknown">לא ידוע</span>}</td>)}</tr>
+          {!billed && rows.length > 0 && <tr className="aic-bill__part"><th scope="rowgroup" colSpan={4}>מתוך זה, מה שנמדד אצלנו</th></tr>}
           {rows.map((r) => {
             const share = total.month > 0 ? Math.min(1, r.month / total.month) : 0
             return (
@@ -268,13 +270,14 @@ function Bill({ billing, paid, usage, forecast }) {
                   {r.keys.length > 0 && <small>{r.keys.length === 1 ? 'מפתח' : 'מפתחות'}: <bdi>{r.keys.join(', ')}</bdi></small>}
                   {share > 0 && <span className="aic-bill__share"><i><i style={{ inlineSize: `${share * 100}%` }} /></i><small>{share < 0.01 ? 'פחות מ-1%' : `${Math.round(share * 100)}%`} מהחודש</small></span>}
                 </th>
-                {PERIODS.map((p) => <td key={p.id} className={r[p.id] ? '' : 'is-zero'}><bdi dir="ltr">{total[p.id] == null ? '—' : money(r[p.id])}</bdi></td>)}
+                {PERIODS.map((p) => <td key={p.id} className={r[p.id] ? '' : 'is-zero'}><bdi dir="ltr">{billed && total[p.id] == null ? '—' : money(r[p.id])}</bdi></td>)}
               </tr>
             )
           })}
         </tbody>
       </table>
       {!rows.length && <p className="aic-muted">עוד אין הוצאה החודש.</p>}
+      {billed && billing.source === 'older' && <p className="aic-muted">{billing.billedUntil ? <>הסכומים עד {dm(new Date(Date.parse(billing.billedUntil) - 1).toISOString())} (כולל) הם מה ש-Anthropic חייבו. מאז הם מחושבים לפי השימוש והמחירון, עד שהחיוב מתעדכן. החלוקה בין הפרויקטים היא לפי השימוש של כל מפתח.</> : 'הסכומים מחושבים לפי השימוש ש-Anthropic מדווחים והמחירון, כי דוח החיוב עצמו לא התקבל.'}{billing.unpriced?.length > 0 && <> חסר עדיין הסכום של <bdi dir="ltr">{billing.unpriced.join(', ')}</bdi>, כי אין לנו מחיר למודל.</>}</p>}
       {late && <p className="aic-muted">"—": החיוב של התקופה הזו עוד לא הגיע מ-Anthropic. זה לוקח בדרך כלל כמה שעות.</p>}
       {daily && <DayBars days={daily} today={today} />}
       <p className="aic-bill__foot">{forecast > 0 && total.month > 0 && <>בקצב הזה, עד סוף החודש: בערך <b><bdi dir="ltr">{money(forecast)}</bdi></b> (הערכה). </>}{billed && 'לא כולל את המנוי של Claude, את OpenAI ואת Gemini, שמחויבים בנפרד.'}</p>

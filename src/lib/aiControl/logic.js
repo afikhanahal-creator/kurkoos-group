@@ -529,7 +529,7 @@ export function withBill(agg, bill, claude) {
 
 /** which project an API key belongs to, by the name it has in the Anthropic console. A key that is not here goes by its own name */
 const KEY_PROJECT = [[/solaya/i, 'סולאיה'], [/afik|אפיק/i, 'אפיק הנחל'], [/article|yazamut/i, 'מאמרים'], [/מנוע התוכן/, 'אתר קורקוס ומנוע התוכן'], [/^claude_code/i, 'Claude Code']]
-export const keyProject = (name) => (name ? KEY_PROJECT.find(([re]) => re.test(name))?.[1] || name : 'בלי מפתח')
+export const keyProject = (name) => (name ? KEY_PROJECT.find(([re]) => re.test(name))?.[1] || name : 'לא משויך למפתח')
 /** the bill's keys → one row per project, the biggest of the month first: { project, keys: [names], today, week, month } in dollars */
 export function billRows(keys = []) {
   const m = {}

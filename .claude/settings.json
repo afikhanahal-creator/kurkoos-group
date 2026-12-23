@@ -1,4 +1,26 @@
 {
+  "permissions": {
+    "deny": [
+      "mcp__Supabase__execute_sql",
+      "mcp__Supabase__apply_migration",
+      "mcp__Supabase__run_notebook",
+      "mcp__Supabase__delete_branch",
+      "mcp__Supabase__merge_branch",
+      "mcp__Supabase__reset_branch",
+      "mcp__Supabase__pause_project",
+      "Bash(supabase db *)",
+      "Bash(supabase migration *)",
+      "Bash(npx supabase *)",
+      "Bash(psql *supabase.co*)",
+      "Bash(psql *supabase.com*)",
+      "Bash(curl *api.supabase.com*)",
+      "Read(**/.env)",
+      "Read(**/.env.*)",
+      "Edit(/.claude/hooks/**)",
+      "Edit(/.claude/settings*.json)",
+      "Edit(/scripts/check.sh)"
+    ]
+  },
   "hooks": {
     "Stop": [
       {
@@ -6,7 +28,9 @@
           {
             "type": "command",
             "command": "bash",
-            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/on-stop.sh"],
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/.claude/hooks/on-stop.sh"
+            ],
             "timeout": 600
           }
         ]

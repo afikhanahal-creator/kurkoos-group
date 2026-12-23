@@ -3438,7 +3438,7 @@ html.v202-on,html.v202-on body{overflow:hidden}
 .v207pv{display:block;padding:0;border:0;background:#e7eff3;border-radius:16px 16px 0 0;overflow:hidden;cursor:zoom-in;aspect-ratio:4/5}
 .v207pv canvas{display:block;width:100%;height:100%}
 .v207 .v99edit{display:none!important}
-.v207ck{position:absolute;top:10px;inset-inline-start:10px;width:36px;height:36px;display:grid;place-items:center;border-radius:10px;background:rgba(255,255,255,.92);box-shadow:0 2px 8px rgba(7,41,58,.2)}.v207ck input{width:20px;height:20px;accent-color:#07293a}
+.v207ck{position:absolute;top:10px;inset-inline-end:10px;width:36px;height:36px;display:grid;place-items:center;border-radius:10px;background:rgba(255,255,255,.92);box-shadow:0 2px 8px rgba(7,41,58,.2)}.v207ck input{width:20px;height:20px;accent-color:#07293a}
 .v207in{display:grid;gap:6px;padding:12px 12px 12px;align-content:start}
 .v207top{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between}
 .v207st{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:800;color:#fff;background:var(--c)}.v207st i{font-style:normal}
@@ -31203,10 +31203,10 @@ function page(){const {out,facets,total}=list();const f=G.f;const F=facets;const
    <label class="v207fl"><span>מיון</span><select data-v207f="sort">${[['new','החדשים קודם'],['upd','עודכנו לאחרונה'],['plan','לפי מועד פרסום'],['az','לפי כותרת']].map(([v,l])=>`<option value="${v}"${f.sort===v?' selected':''}>${l}</option>`).join('')}</select></label>
    <button type="button" class="v207b" data-v207="flt" aria-expanded="${!!G.fopen}">סינון${active?' ('+active+')':''}</button><button type="button" class="v207b ghost" data-v207="old">התצוגה הקודמת</button></div>
    <div class="v207tabs" role="tablist" aria-label="סטטוס">${stTabs.map(([k,l,n])=>`<button type="button" role="tab" aria-selected="${f.st===k&&(k!==''||f.ser!=='stack')}" data-v207="st" data-k="${k}">${k?`<i class="dot st-${k}" aria-hidden="true"></i>`:''}${l}<small>${k?n:''}</small></button>`).map((h,i)=>i?h:h+stk).join('')}</div>
-   ${G.fopen?`<div class="v207flt">${sel('plat','פלטפורמה',Object.keys(F.plat).map(k=>[k,PLAT[k]||k,F.plat[k]]),'כל הפלטפורמות')}${sel('type','סוג תוכן',Object.keys(F.type).map(k=>[k,TYPES[k]||k,F.type[k]]),'כל הסוגים')}${sel('cat','קטגוריה',Object.keys(F.cat).map(k=>[k,C[k]||k,F.cat[k]]),'כל הקטגוריות')}${sel('proj','פרויקט',Object.keys(F.proj).sort().map(k=>[k,P[k]||k,F.proj[k]]),'כל הפרויקטים')}${sel('ser','סדרה או קמפיין',(F.stack?[['stack','כל המחסנית',F.stack]]:[]).concat(Object.keys(F.ser).sort((a,b)=>a.localeCompare(b,'he')).slice(0,80).map(k=>[k,k,F.ser[k]])),'כל הסדרות')}${sel('date','תאריך',[['week','עודכנו השבוע'],['month','עודכנו החודש'],['planned','מתוכננים לעתיד']],'כל התאריכים')}${active?'<button type="button" class="v207b" data-v207="clear">ניקוי הסינון</button>':''}</div>`:''}
+   ${G.fopen?`<div class="v207flt">${sel('plat','פלטפורמה',Object.keys(F.plat).map(k=>[k,PLAT[k]||k,F.plat[k]]),'כל הפלטפורמות')}${sel('type','סוג תוכן',Object.keys(F.type).map(k=>[k,TYPES[k]||k,F.type[k]]),'כל הסוגים')}${sel('cat','קטגוריה',Object.keys(F.cat).map(k=>[k,C[k]||k,F.cat[k]]),'כל הקטגוריות')}${sel('proj','פרויקט',Object.keys(F.proj).sort().map(k=>[k,P[k]||k,F.proj[k]]),'כל הפרויקטים')}${sel('ser','סדרה או קמפיין',(F.stack?[['stack','כל הסדרות שלנו',F.stack]]:[]).concat(Object.keys(F.ser).sort((a,b)=>a.localeCompare(b,'he')).slice(0,80).map(k=>[k,k,F.ser[k]])),'כל הסדרות')}${sel('date','תאריך',[['week','עודכנו השבוע'],['month','עודכנו החודש'],['planned','מתוכננים לעתיד']],'כל התאריכים')}${active?'<button type="button" class="v207b" data-v207="clear">ניקוי הסינון</button>':''}</div>`:''}
    <p class="v207cnt" role="status">${out.length===total?total+' פוסטים':out.length+' מתוך '+total+' פוסטים'}</p>
    ${out.length?`<div class="v207grid">${out.slice(0,G.lim).map(card).join('')}</div>${out.length>G.lim?`<button type="button" class="v207more" data-v207="more">עוד ${Math.min(48,out.length-G.lim)} פוסטים (נשארו ${out.length-G.lim})</button>`:''}`:`<div class="v207empty sm"><h2>אין פוסטים שמתאימים</h2><p>נסו מילה אחרת או נקו את הסינון.</p><button type="button" class="v207b" data-v207="clear">ניקוי הסינון והחיפוש</button></div>`}
-   ${G.sel.size?`<div class="v207sel" role="region" aria-label="פעולות לנבחרים"><b>${G.sel.size} נבחרו</b><button type="button" class="v207b pri" data-v207="bsched">תזמון במשבצות הפנויות</button><button type="button" class="v207b" data-v207="bok">סימון כמאושרים</button><button type="button" class="v207b" data-v207="bdup">שכפול</button><button type="button" class="v207b" data-v207="bdl">הורדה</button><button type="button" class="v207b dz" data-v207="bdel">מחיקה</button><button type="button" class="v207b ghost" data-v207="ball">בחירת כל ${Math.min(out.length,500)} המוצגים</button><button type="button" class="v207b ghost" data-v207="bnone">ביטול הבחירה</button></div>`:''}</div>`}
+   ${G.sel.size?`<div class="v207sel" role="region" aria-label="פעולות לנבחרים"><b>${G.sel.size} נבחרו</b><button type="button" class="v207b pri" data-v207="bsched">תזמון במשבצות הפנויות</button>${window.__stackPlan&&[...G.sel].some(window.__stackPlan.can)?'<button type="button" class="v207b pri" data-v207="bplan">תזמון לפי התאריך המוצע</button>':''}<button type="button" class="v207b" data-v207="bok">סימון כמאושרים</button><button type="button" class="v207b" data-v207="bdup">שכפול</button><button type="button" class="v207b" data-v207="bdl">הורדה</button><button type="button" class="v207b dz" data-v207="bdel">מחיקה</button><button type="button" class="v207b ghost" data-v207="ball">בחירת כל ${Math.min(out.length,500)} המוצגים</button><button type="button" class="v207b ghost" data-v207="bnone">ביטול הבחירה</button></div>`:''}</div>`}
 // ---------- drawing ----------
 let IO=null;
 function kpaint(cv){const p=(AG.posts||[]).find(x=>x.id===cv.dataset.ktp);if(!p)return;Promise.resolve(ensureImgs(p)).catch(()=>{}).then(()=>{try{thumb(cv,p,0)}catch(e){}})}
@@ -31228,7 +31228,8 @@ async function act(a,id,b){const p=id?byId(id):null;G.menu=a==='menu'&&G.menu!==
    case 'dup':if(p){const q=dup(p);saveAgent();G.flash=q.id;G.f.sort='new';say('נוצר עותק. הוא ראשון ברשימה, ו"עריכה" פותחת אותו');draw();setTimeout(()=>{G.flash=null},2500)}return;
    case 'dl':if(p)await dl(p);return;case 'ok':if(p){approve(p);saveAgent();say('סומן כמאושר');draw()}return;
    case 'del':if(p&&confirm('למחוק את הפוסט? אפשר לבטל מההודעה שתופיע.')){v36Delete([id]);G.sel.delete(id);draw()}return;
-   case 'bsched':{const ids=[...G.sel];let n=0;try{n=gaSchedule(ids)}catch(e){}say(n?`${n} פוסטים תוזמנו במשבצות הפנויות הקרובות`:'לא נמצאו משבצות פנויות. אפשר לתזמן פוסט אחד ידנית מהתפריט ⋯');G.sel.clear();return draw()}
+   case 'bplan':{const n=window.__stackPlan?window.__stackPlan([...G.sel]):0;say(n?`${n} פוסטים נכנסו ללוח בתאריך המוצע שלהם. הם עדיין לא מתפרסמים לבד. פרסום אוטומטי מפעילים ב"לוח זמנים והגדרות"`:'הפוסטים האלה כבר בלוח, או שהתאריך המוצע שלהם עבר');G.sel.clear();return draw()}
+   case 'bsched':{const ids=[...G.sel];let n=0;try{n=(gaSchedule(ids)||[]).length||0}catch(e){}say(n?`${n} פוסטים תוזמנו במשבצות הפנויות הקרובות`:'לא נמצאו משבצות פנויות. אפשר לתזמן פוסט אחד ידנית מהתפריט ⋯');G.sel.clear();return draw()}
    case 'bok':[...G.sel].map(byId).filter(Boolean).forEach(approve);saveAgent();say(G.sel.size+' סומנו כמאושרים');G.sel.clear();return draw();
    case 'bdup':{const ps=[...G.sel].map(byId).filter(Boolean);ps.forEach(dup);saveAgent();say(ps.length+' עותקים נוצרו');G.sel.clear();G.f.sort='new';return draw()}
    case 'bdl':{const ps=[...G.sel].map(byId).filter(Boolean).slice(0,20);for(const q of ps){await dl(q)}if(G.sel.size>20)say('הורדו 20 הראשונים');return}
@@ -33378,6 +33379,27 @@ let tries = 0
 })()
 if (new URLSearchParams(location.search).get('posts') === 'stack') { history.replaceState(null, '', location.pathname); (function first() { document.getElementById('sidenav') ? go('poststack') : setTimeout(first, 100) })() }
 
+// the suggested date of a post, with an hour: the first hour of that day in the weekly plan, and an evening hour for the opinion series,
+// which is the second post of its day. When the hour is taken, the next free one
+const taken = (at) => ((APP.sched || {}).items || []).some((i) => String(i.at || '').slice(0, 16) === at)
+const planAt = (p) => {
+  const d = p.stack.date, day = ((APP.slots || {})[new Date(d + 'T12:00').getDay()] || []).map((t) => String(t).slice(0, 5)), late = p.fx.stk.id > 1000
+  const hours = late ? [day[1] || '19:00', '19:00', '20:00', '18:00', '21:00'] : [day[0] || '12:00', '12:00', '13:00', '11:00', '14:00']
+  return `${d}T${hours.find((h) => !taken(`${d}T${h}`)) || hours[0]}`
+}
+const canPlan = (id) => { const p = byId(id); return !!(isStk(p) && p.stack && p.stack.date && !itemOf(p) && new Date(planAt(p)) > new Date()) }
+window.__stackPlan = (ids) => {
+  const made = []
+  for (const id of ids) {
+    if (!canPlan(id)) continue
+    const p = byId(id), it = { id: 's' + uid(), pid: p.id, key: p.key || null, at: planAt(p), nets: { fb: true, ig: true }, status: 'draft', label: p.visual.headline.slice(0, 60) }
+    APP.sched.items.push(it); saveSched(it); made.push(it.id)
+  }
+  if (made.length) try { ddPush([], made) } catch (e) {}
+  return made.length
+}
+window.__stackPlan.can = canPlan
+
 // ---------- 3. the design of a stack post
 const ORIG = 'https://api.cloudinary.com/v1_1/hb7875r8/image/upload'
 async function store(blob) {
@@ -33389,7 +33411,7 @@ async function store(blob) {
   if (!KC.assets) throw new Error('no storage'); return (await KC.assets.upload(blob, { ext: 'jpg' })).url
 }
 const layers = async (p) => p.fx.stk.html ? { html: p.fx.stk.html, bg: p.fx.stk.bg } : R().source(p.fx.stk.id)
-const dom = (html) => { const d = document.createElement('div'); d.innerHTML = html; return d }
+const dom = (html) => { const d = document.implementation.createHTMLDocument('').createElement('div'); d.innerHTML = html; return d } // off the page, so its pictures are not requested
 const T = (d) => R().texts(d).map((e) => e.textContent)
 async function saveDesign(p, d) {
   const old = await layers(p), img = await store(d.blob), src = await R().source(p.fx.stk.id), k = `stk_${p.fx.stk.id}_${Date.now().toString(36)}`
@@ -33544,7 +33566,7 @@ addEventListener('click', async (e) => {
   if (a === 'copy') { await (window.__v240copy || ((t) => navigator.clipboard.writeText(t)))(p[net] || ''); b.textContent = 'הועתק'; setTimeout(() => { b.textContent = 'העתקת הטקסט' }, 1600) }
   if (a === 'undo') { p[net] = undo[net]; p.upd = now(); saveCopy(p); $('#sp-p-copy').innerHTML = copyHtml(p); count(p); grow() }
   if (a === 'drop') { delete DR[p.id]; draft = null; design(p); gaLbDraw(p) }
-  if (a === 'plan') { window.__v157.open(p, false); const i = document.querySelector('#v157 [data-v157="exact"]'), h = ((APP.slots || {})[new Date(p.stack.date + 'T12:00').getDay()] || [])[0] || '12:00'; if (i) { i.value = `${p.stack.date}T${h}`; i.dispatchEvent(new Event('change', { bubbles: true })) } }
+  if (a === 'plan') { window.__v157.open(p, false); const i = document.querySelector('#v157 [data-v157="exact"]'), at = planAt(p); if (i) { i.value = at; i.dispatchEvent(new Event('change', { bubbles: true })) } }
   if (a === 'save' && draft) {
     const d = { html: draft.root.innerHTML, bg: draft.bg }, s = $('.sp-des #sp-s'); b.disabled = true; s.textContent = 'שומר…'
     try { d.blob = await R().jpeg(d); await saveDesign(p, d); delete DR[p.id]; if (draft && draft.id === p.id) draft = null; if (open_() === p) gaLbRender(); say('העיצוב נשמר') } catch (x) { console.error('stack save', x); b.disabled = false; s.textContent = 'השמירה נכשלה. נסו שוב.' }

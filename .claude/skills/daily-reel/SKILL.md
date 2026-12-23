@@ -65,6 +65,7 @@ its slug to used.txt for this run and pick again.
   A file with no voice in its name: ask the owner whose voice it is, and only after they say Nimrod add `--nimrod-confirmed`.
   Say once that saving an ElevenLabs API key in the environment's network secrets (host api.elevenlabs.io, header xi-api-key) makes this
   step automatic. Do not open the credential form: the owner closed it.
+The voice should end at 38 to 41 s: if a recording runs long, make vo/ again with `--speed` up to 1.12 (Nimrod's "Warm, Confident" voice needed 1.12).
 Then `python3 $R/build.py $J --plan` prints every word with its number and time.
 
 ## 5. The pictures: 3 Canva clips of 15 seconds
@@ -73,6 +74,9 @@ shot, in the order of the narration) and send each with `create-video` (add `mod
 15 s, 768p, style `3d-render`, both reference images (Shlomi in Pixar MAHdyuwQYww, his real photo MAHdIzhmK3A), his clothes and height.
 - **One story in one place**, not an office lecture every day: the office, a building site, an empty plot, a finished villa, a model house on
   the hood of his car. Use the binder in one shot a reel at most; when it shows, he holds it square to the camera and still, so the logo sits on it.
+- **Describe the same background in every shot of every part** (what stands behind him, left and right, the light, the ground). In the first reel the
+  white villas showed in 3 of 14 shots only, because the other shots did not name them.
+- Counting on fingers and lettering on props come out wrong: show "three" with three objects, and ask for blank props, appliances included.
 - Every shot shows what the sentence says, with one readable action: preparation, contact, result, and a face that reacts.
 - Poll `get-video-generation-status` after the wait it names, with the newest continuation token. Download the finished clip at once with
   `curl -L` to `$J/clips/part1.mp4` (the links expire).

@@ -140,9 +140,9 @@ def main():
     mix = voice + under; mix *= .85 / np.abs(mix).max()
     import wave
     w = wave.open(f'{O}/mix_raw.wav', 'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((mix * 32767).astype(np.int16).tobytes()); w.close()
-    m = subprocess.run(['ffmpeg', '-hide_banner', '-i', f'{O}/mix_raw.wav', '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json', '-f', 'null', '-'], capture_output=True, text=True).stderr
+    m = subprocess.run(['ffmpeg', '-hide_banner', '-i', f'{O}/mix_raw.wav', '-af', 'pan=stereo|c0=c0|c1=c0,loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json', '-f', 'null', '-'], capture_output=True, text=True).stderr
     m = json.loads(m[m.rindex('{'):m.rindex('}') + 1])
-    run('ffmpeg', '-v', 'error', '-y', '-i', f'{O}/mix_raw.wav', '-af', f"loudnorm=I=-14:TP=-1.5:LRA=11:measured_I={m['input_i']}:measured_TP={m['input_tp']}:measured_LRA={m['input_lra']}:measured_thresh={m['input_thresh']}:offset={m['target_offset']}:linear=true", '-ac', 2, '-ar', SR, f'{O}/mix.wav')
+    run('ffmpeg', '-v', 'error', '-y', '-i', f'{O}/mix_raw.wav', '-af', f"pan=stereo|c0=c0|c1=c0,loudnorm=I=-14:TP=-1.5:LRA=11:measured_I={m['input_i']}:measured_TP={m['input_tp']}:measured_LRA={m['input_lra']}:measured_thresh={m['input_thresh']}:offset={m['target_offset']}:linear=true", '-ac', 2, '-ar', SR, f'{O}/mix.wav')
     # ---- delivery files ----
     D = f'{J}/final'; shutil.rmtree(D, ignore_errors=True); os.makedirs(D); T = j['title']; full = f'{D}/{T}.mp4'; cov = f'{D}/{T} – קאבר.jpg'; light = f'{D}/{T} – קל.mp4'
     shutil.copy(f'{O}/stills/t-1.00.jpg', cov); shutil.copy(f'{J}/caption.txt', f'{D}/{T} – כיתוב.txt')
@@ -157,13 +157,17 @@ def main():
             *(['-an', '-f', 'null', '/dev/null'] if p == 1 else ['-c:a', 'aac', '-b:a', '96k', f'{O}/light.mp4']))
     attach(f'{O}/light.mp4', light)
     ts = lambda x: f'{int(x // 3600):02}:{int(x % 3600 // 60):02}:{int(x % 60):02},{int(round(x % 1 * 1000)) % 1000:03}'
-    i = 0; srt = []
-    for k, c_ in enumerate(ch): g = ws[i:i + c_]; i += c_; srt.append(f"{k + 1}\n{ts(g[0]['s'] + LEAD)} --> {ts(g[-1]['e'] + LEAD + .2)}\n{' '.join(x['w'] for x in g)}\n")
+    i = 0; cue = []
+    for c_ in ch: g = ws[i:i + c_]; i += c_; cue.append([g[0]['s'] + LEAD, g[-1]['e'] + LEAD + .2, ' '.join(x['w'] for x in g)])
+    for a, b in zip(cue, cue[1:]): a[1] = min(a[1], b[0] - .02)   # two cues never overlap
+    srt = [f'{k + 1}\n{ts(a)} --> {ts(b)}\n{t}\n' for k, (a, b, t) in enumerate(cue)]
     open(f'{D}/{T}.srt', 'w', encoding='utf-8').write('\n'.join(srt))
     # ---- gates ----
     bad = []
     r = subprocess.run([sys.executable, f'{HERE}/../engine/kreel/vo_noise.py', 'check', f'{O}/mix.wav'], capture_output=True, text=True); print(r.stdout.strip())
     if r.returncode: bad.append('white noise in the mix')
+    lu = float(re.findall(r'I:\s+(-?[\d.]+) LUFS', subprocess.run(['ffmpeg', '-hide_banner', '-i', f'{O}/mix.wav', '-af', 'ebur128', '-f', 'null', '-'], capture_output=True, text=True).stderr)[-1]); print(f'loudness {lu} LUFS')
+    if abs(lu + 14) > 1: bad.append(f'loudness is {lu} LUFS, not -14')
     fz = subprocess.run(['ffmpeg', '-hide_banner', '-i', f'{O}/film.mp4', '-t', str(end_at), '-vf', 'freezedetect=n=-60dB:d=0.35', '-an', '-f', 'null', '-'], capture_output=True, text=True).stderr
     fr = re.findall(r'freeze_start: ([\d.]+)', fz)
     if fr: bad.append('held picture at ' + ', '.join(fr))

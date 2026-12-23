@@ -19,7 +19,7 @@
 import { adminUser } from './_auth.js'
 import { rest, gate, usageRow, runEffect } from './_ai-usage.js'
 import { bill, spendMonth, spendDetail } from './_ai-billing.js'
-import { REGISTRY, REGISTRY_BY_ID } from '../src/lib/aiControl/registry.js'
+import { REGISTRY, REGISTRY_BY_ID, RETIRED } from '../src/lib/aiControl/registry.js'
 import { aggregate, withBill, importedBill, mergeCostFile, alertsFor, recommend, monthForecast, combinedSaving, cleanCadence, israelParts, firstSpendMonth, daysBetween, spendOps, DETAIL_MAX_DAYS } from '../src/lib/aiControl/logic.js'
 
 const secretOk = (req) => {
@@ -125,7 +125,7 @@ async function overview() {
 
   // the live schedule of the pg_cron jobs, as cron.job has it now
   const liveCron = Object.fromEntries((Array.isArray(cronJobs) ? cronJobs : []).map((c) => [c.jobname, c]))
-  const enriched = jobs.map((j) => {
+  const enriched = jobs.filter((j) => !RETIRED.has(j.id)).map((j) => {
     const live = j.trigger === 'pg_cron' && j.trigger_ref ? liveCron[j.trigger_ref] : null
     return { ...j, model: j.model || REGISTRY_BY_ID[j.id]?.model || null, gap: REGISTRY_BY_ID[j.id]?.gap || null,
       // whether a job reports is a fact of the code, so the registry wins over the row written when the job was first seen
@@ -151,7 +151,9 @@ async function overview() {
 }
 
 /** how a job's frequency is controlled in reality, for the screen to say it plainly */
-function controlOf(j) {
+export function controlOf(j) {
+  // Solaya only reports: nothing there asks our gate before it runs
+  if (String(j.id).startsWith('SO-')) return { how: 'manual', text: `סולאיה רק מדווחת לכאן: השהיה ותדירות משתנות בקוד שלה${j.trigger_ref ? ` (${j.trigger_ref})` : ''}. מה שנקבע כאן נשמר אבל לא עוצר אותה` }
   if (j.trigger === 'pg_cron') return { how: 'live', text: 'שינוי ישיר במתזמן (pg_cron) + שער לפני כל הפעלה' }
   if (j.trigger === 'vercel_cron') return { how: 'gate', text: 'המתזמן של Vercel ממשיך לפעול לפי הקוד; השער מדלג על הפעלות לפי ההגדרה כאן (אפשר רק להפחית)' }
   if (j.trigger === 'github_actions') return { how: 'gate', text: 'GitHub Actions שואל את השער לפני שהוא כותב מאמר (דורש AI_CONTROL_SECRET ב-GitHub)' }
@@ -286,7 +288,7 @@ async function ingest({ events = [], runs = [] }) {
     const row = usageRow({
       job: ID.test(String(e.job || '')) ? e.job : null, provider: e.provider, model: e.model, usage: e.usage, units: e.units, unit: e.unit,
       ms: e.ms, status: ['ok', 'error', 'skipped'].includes(e.status) ? e.status : 'ok', error: e.error, feature: e.feature, reason: e.reason,
-      runId: e.run_id, source: ['github', 'afik', 'collector'].includes(e.source) ? e.source : 'collector',
+      runId: e.run_id, source: ['github', 'afik', 'solaya', 'collector'].includes(e.source) ? e.source : 'collector',
       at: Number.isFinite(Date.parse(e.at)) ? new Date(e.at).toISOString() : undefined, calls: Number.isFinite(Number(e.calls)) ? Math.max(0, Math.round(e.calls)) : 1,
       meta: e.dedupe ? { dedupe: String(e.dedupe).slice(0, 120), ...(e.meta && typeof e.meta === 'object' ? e.meta : {}) } : (e.meta && typeof e.meta === 'object' ? e.meta : null),
     })

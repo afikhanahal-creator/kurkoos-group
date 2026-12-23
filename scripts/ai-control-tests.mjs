@@ -3,9 +3,9 @@ import assert from 'node:assert/strict'
 import { withBill, billRows, billModels, billDates, parseCostFile, mergeCostFile, importedBill, monthSpend, inBillProject, costOf, tokensOf, parseCron, cronRunsPerMonth, cronHuman, cronNext, isDue, cleanCadence, cadenceHuman, runsPerMonth, projectChange, aggregate, alertsFor, recommend, monthForecast, israelParts, projectUsage, modelAdvice, modelLabel, combinedSaving, MODEL_CHOICE, tokenPrice } from '../src/lib/aiControl/logic.js'
 import { spendOps, spendHours, cheaperModels, spendBetween, daySpend, monthsBetween, daysBetween, firstSpendMonth, addMonths } from '../src/lib/aiControl/logic.js'
 import { readBill, readSpendMonth, readSpendDetail, billPeriods, israelMidnight } from '../server/_ai-billing.js'
-import { REGISTRY, REGISTRY_BY_ID, jobForRequest } from '../src/lib/aiControl/registry.js'
+import { REGISTRY, REGISTRY_BY_ID, RETIRED, jobForRequest } from '../src/lib/aiControl/registry.js'
 import { decide, usageRow, withJob, currentJob } from '../server/_ai-usage.js'
-import { cadenceToCron, seedRows } from '../server/ai-control.js'
+import { cadenceToCron, seedRows, controlOf } from '../server/ai-control.js'
 import { jobOf, folderOf, readConversation } from './ai-usage-collector.mjs'
 
 let n = 0
@@ -318,6 +318,16 @@ await t('projects: manual Claude work split by folder, paid and plan never mixed
   assert.equal(r.paid.rows.find((x) => x.project === 'CRM').state, 'none')           // that system never reported: unknown, not 0
   assert.equal(r.fixed.total, 100)
   assert.equal(projectUsage({ jobs, usage: a.jobs }).plan.total.month.calls, 35)     // no folders yet: nothing is lost
+})
+
+await t('Solaya: its jobs belong to its bill, never claim to be controlled from here, and the 1-hour cache is priced', () => {
+  const so = REGISTRY.filter((j) => j.id.startsWith('SO-'))
+  assert.ok(so.length > 20)
+  for (const j of so) { assert.ok(inBillProject('סולאיה', j.project)); assert.equal(controlOf(j).how, 'manual'); if (j.trigger_schedule) assert.ok(parseCron(j.trigger_schedule)) }
+  assert.ok(![...RETIRED].some((id) => REGISTRY_BY_ID[id]))
+  const u = { input_tokens: 0, output_tokens: 0, cache_creation_input_tokens: 1e6 }
+  near(costOf('claude-sonnet-5', u).usd, 2.5)
+  near(costOf('claude-sonnet-5', { ...u, cache_creation: { ephemeral_1h_input_tokens: 1e6 } }).usd, 4)
 })
 
 await t('projects: every project in the registry is on the first screen, measured or not', () => {

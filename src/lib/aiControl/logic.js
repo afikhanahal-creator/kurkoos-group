@@ -47,10 +47,11 @@ export function costOf(model, usage = {}) {
   if (!p) return { usd: null, basis: null }
   const fresh = num(u.input_tokens ?? u.in)
   const wrote = num(u.cache_creation_input_tokens ?? u.cache_write)
+  const wrote1h = Math.min(wrote, num(u.cache_creation?.ephemeral_1h_input_tokens))   // the 1-hour cache costs 2x to write, not 1.25x
   const read = num(u.cache_read_input_tokens ?? u.cache_read)
   const out = num(u.output_tokens ?? u.out)
   const searches = num(u.server_tool_use?.web_search_requests)
-  const usd = (fresh * p.in + wrote * p.in * 1.25 + read * p.in * (CACHE_READ[p.key] ?? 0.1) + out * p.out) / 1e6 + searches * 0.01
+  const usd = (fresh * p.in + wrote * p.in * 1.25 + wrote1h * p.in * 0.75 + read * p.in * (CACHE_READ[p.key] ?? 0.1) + out * p.out) / 1e6 + searches * 0.01
   return { usd: round6(usd), basis: String(model).startsWith('claude') ? 'list_price' : 'estimate' }
 }
 

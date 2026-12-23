@@ -107,7 +107,10 @@ Nothing is changed automatically. Every recommendation has a button, and every c
 - **Claude tasks in the cloud** (`CL-*`: Solaya, SEO, news posts, the daily reel, the meetings page) are listed by hand from the
   first 20 tasks the cloud scheduler returns (2026-12-23); older ones may be missing. It shows when a task ran, not its tokens.
   A new cloud task has to be added to the registry.
-- **Solaya's chatbot** (`EX-SOLAYA-BOT`, its own repo and AI providers) and the **IBI report** (`EX-IBI-REPORT`, a Make scenario).
+- **Solaya's chatbot** (`SO-*` jobs, repo `Yogevkidar1985/solaya-chatbot`) sends its calls (`src/lib/ai-control.ts` there) once
+  `AI_CONTROL_SECRET` is set in its own Vercel project. It only reports: pausing or rescheduling here does not reach it. The site
+  checks it runs on its own chat are counted with the real chats. Its older days have no operation, only the bill's models.
+- The **IBI report** (`EX-IBI-REPORT`, a Make scenario).
 - The OpenAI and Gemini bills are not read: for them the totals come from the calls the code records.
 
 ## Files

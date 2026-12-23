@@ -11,11 +11,13 @@ export const SYSTEMS = {
   AF: 'אפיק הנחל (אתר + CRM)',
   PC: 'מחשב המשרד (מקומי)',
   CL: 'Claude בענן',
+  SO: "סולאיה (צ'אטבוט)",
   EXT: 'מערכות חיצוניות',
 }
 
 const kg = (id, project, name, o = {}) => ({ id, system: SYSTEMS.KG, project, name, ...o })
 const af = (id, name, o = {}) => ({ id, system: SYSTEMS.AF, project: o.project || 'אפיק הנחל CRM', name, provider: 'anthropic', kind: 'on_demand', trigger: 'on_demand', monitored: 'yes', ...o })
+const so = (id, name, o = {}) => ({ id, system: SYSTEMS.SO, project: 'סולאיה', name, provider: 'anthropic', kind: 'on_demand', trigger: 'on_demand', monitored: 'yes', ...o })
 // tasks that run in Claude's cloud (claude.ai/code › scheduled). The cloud shows when a task ran, not how many tokens it used.
 // trigger 'claude_scheduled' as the local ones: both are paused and rescheduled in the Claude app.
 const cloud = (id, project, name, o = {}) => ({ id, system: SYSTEMS.CL, project, name, kind: 'agent', provider: 'claude-code', trigger: 'claude_scheduled', monitored: 'no', gap: 'רץ בענן של Claude, שמראה מתי המשימה רצה אבל לא כמה טוקנים צרכה', ...o })
@@ -90,10 +92,39 @@ export const REGISTRY = [
   cloud('CL-DAILY-REEL', 'שלומי עושה סדר', 'הריל היומי', { trigger_schedule: '38 5 * * *', trigger_ref: 'trig_01JWTAyo8gq4akxNr8PDLSpz' }),
   cloud('CL-MEETINGS', 'דף הפגישות עם שלומי', 'רענון דף הפגישות', { trigger_schedule: '13 6-22/2 * * *', trigger_ref: 'trig_01Pv7EWSfje4M8jxEcwacDzh' }),
 
+  // ---- Solaya's chatbot (its own repo, solaya-chatbot; reports from src/lib/ai-control.ts there; cron in UTC) ----
+  so('SO-CHAT-GUEST', 'צ\'אט: תשובה לאורח', { model: 'claude-sonnet-5', description: 'כשאורח שואל. כולל גם את בדיקות האתר האוטומטיות של סולאיה' }),
+  so('SO-CHAT-STAFF', 'צ\'אט: תשובה לצוות', { model: 'claude-sonnet-5', description: 'כשעובד שואל. כולל גם את בדיקות האתר האוטומטיות של סולאיה' }),
+  so('SO-CHAT-PREP', 'צ\'אט: הבנת השאלה לפני התשובה', { model: 'claude-haiku-5-5', description: 'קריאות קצרות לפני תשובה: הקשר השיחה, תכנון והרחבת החיפוש' }),
+  so('SO-CHAT-LANG', 'צ\'אט: תרגום לשפת האורח ובחזרה', { model: 'claude-haiku-5-5' }),
+  so('SO-INSIGHTS', 'צ\'אט התובנות להנהלה', { model: 'claude-sonnet-5' }),
+  so('SO-EXTRACT', 'חילוץ שאלות ותשובות משיחות ומיילים', { kind: 'workflow', model: 'claude-haiku-5-5', trigger: 'github_actions', trigger_schedule: '5 3 * * *', trigger_ref: 'solaya-chatbot/.github/workflows/agent-worker.yml', description: 'רץ גם ב-Vercel Cron ב-03:15, ובסבבים answers-watchdog ו-deep-worker (UTC)' }),
+  so('SO-ANSWER-RECOVERY', 'איתור תשובות חסרות בשיחות', { kind: 'workflow', model: 'claude-haiku-5-5', trigger: 'github_actions', trigger_schedule: '10 3,15 * * *', trigger_ref: 'solaya-chatbot/.github/workflows/answers-watchdog.yml', description: 'רץ גם ב-deep-worker כל לילה, וב-answer-recovery בראשון וברביעי' }),
+  so('SO-REFILL-GAPS', 'ניסוח תשובות לשאלות פתוחות', { kind: 'workflow', model: 'claude-haiku-5-5', trigger: 'github_actions', trigger_schedule: '40 21 * * *', trigger_ref: 'solaya-chatbot/.github/workflows/deep-worker.yml', description: 'רץ גם ב-answer-recovery בראשון וברביעי' }),
+  so('SO-LEARN', 'למידה ושיפור תשובות (לילה)', { kind: 'workflow', model: 'claude-haiku-5-5', trigger: 'github_actions', trigger_schedule: '50 21 * * *', trigger_ref: 'solaya-chatbot/.github/workflows/learn.yml' }),
+  so('SO-SCOPE', 'סיווג שאלות חדשות', { kind: 'workflow', model: 'claude-haiku-5-5', trigger: 'github_actions', trigger_schedule: '50 3 * * *', trigger_ref: 'solaya-chatbot/.github/workflows/scope-classify.yml' }),
+  so('SO-TAXONOMY', 'סיווג לפי נושאים (שבועי)', { kind: 'workflow', model: 'claude-haiku-5-5', trigger: 'github_actions', trigger_schedule: '55 3 * * 2', trigger_ref: 'solaya-chatbot/.github/workflows/taxonomy-classify.yml' }),
+  so('SO-CATEGORIZE', 'אימות קטגוריות (שבועי)', { kind: 'workflow', model: 'claude-haiku-5-5', trigger: 'github_actions', trigger_schedule: '55 21 * * 1', trigger_ref: 'solaya-chatbot/.github/workflows/recheck-categories.yml' }),
+  so('SO-PROOFREAD', 'הגהת עברית', { kind: 'workflow', model: 'claude-haiku-5-5', trigger: 'github_actions', trigger_schedule: '55 3 * * 1,4', trigger_ref: 'solaya-chatbot/.github/workflows/hebrew-quality.yml' }),
+  so('SO-PERSONA-POLISH', 'ליטוש תשובות בסגנון הדמות', { kind: 'workflow', model: 'claude-haiku-5-5', trigger: 'github_actions', trigger_schedule: '55 3 * * 0,3', trigger_ref: 'solaya-chatbot/.github/workflows/persona-polish.yml' }),
+  so('SO-SCHEDULE', 'קריאת הלו"ז השבועי מהמייל', { kind: 'workflow', model: 'claude-haiku-5-5', trigger: 'github_actions', trigger_schedule: '0 9,12,15,18 * * 0', trigger_ref: 'solaya-chatbot/.github/workflows/schedule-ingest.yml', description: 'רץ גם בשני ב-04:00, 07:00 ו-10:00 (UTC)' }),
+  so('SO-OCR', 'קריאת מסמכים סרוקים ותמונות', { model: 'claude-opus-4-8' }),
+  so('SO-IMPORT', 'ייבוא שיחות ידני', { model: 'claude-haiku-5-5' }),
+  so('SO-REWRITE', 'ניסוח ושכתוב תשובות', { model: 'claude-haiku-5-5' }),
+  so('SO-DOCS-QA', 'יצירת שאלות ותשובות ממסמכים', { model: 'claude-haiku-5-5' }),
+  so('SO-SITE-QA', 'יצירת שאלות ותשובות מאתר המלון', { model: 'claude-haiku-5-5' }),
+  so('SO-QUALITY', 'סריקת איכות של תשובות', { model: 'claude-haiku-5-5' }),
+  so('SO-MERGE', 'הצעות לאיחוד שאלות כפולות', { model: 'claude-haiku-5-5' }),
+  so('SO-TRANSLATE', 'תרגום המסכים והתשובות', { model: 'claude-haiku-5-5' }),
+  so('SO-OPS-FILES', 'קריאת קבצי תפעול וסגירות', { model: 'claude-haiku-5-5' }),
+  so('SO-HACKATHON', 'סיכום תובנות מהאקתון', { model: 'claude-haiku-5-5' }),
+
   // ---- outside our code ----
-  { id: 'EX-SOLAYA-BOT', system: SYSTEMS.EXT, project: 'סולאיה', name: "הצ'אטבוט של סולאיה (solaya-chatbot)", kind: 'on_demand', provider: 'google', model: 'gemini', trigger: 'on_demand', monitored: 'no', gap: 'מערכת נפרדת עם Repo משלה. ספקי ה-AI שלה והחיוב שלהם לא מחוברים לכאן' },
   { id: 'EX-IBI-REPORT', system: SYSTEMS.EXT, project: 'השקעות', name: 'שליחת דוח תיק IBI (Make → וואטסאפ)', kind: 'cron', provider: 'make', trigger: 'unknown', trigger_schedule: '30 8 * * 1-4', trigger_ref: 'make', monitored: 'no', gap: 'תרחיש ב-Make.com. לא מחובר לכאן' },
 ]
+
+/** rows an earlier registry wrote into ai_jobs, replaced since (Solaya now reports per operation, SO-*): not shown any more */
+export const RETIRED = new Set(['EX-SOLAYA-BOT'])
 
 export const REGISTRY_BY_ID = Object.fromEntries(REGISTRY.map((j) => [j.id, j]))
 

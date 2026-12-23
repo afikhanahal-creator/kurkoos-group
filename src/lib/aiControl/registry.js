@@ -67,9 +67,10 @@ export const REGISTRY = [
   af('AF-MARKETING-ANGLES', 'טיוטות שיווק (אוטומטי)', { model: 'claude-opus-5-5', kind: 'agent' }),
   af('AF-SEO-AI', 'בדיקת SEO שבועית', { model: 'claude-opus-5-5', kind: 'cron' }),
   af('AF-PROBE', 'בדיקת חיבור Claude', { model: 'claude-haiku-5-5' }),
-  af('AF-WA-REPLY', 'בוט וואטסאפ (api/whatsapp.js)', { model: 'claude-haiku-4-5', kind: 'webhook', trigger: 'webhook', monitored: 'no', gap: 'קורא ל-Claude ישירות בלי recordAiUsage. דורש שינוי קטן בקוד של אפיק.' }),
-  af('AF-VOICE', 'עיבוד הודעות קוליות', { model: 'claude-opus-5-5', monitored: 'no', gap: 'lib/voice-process.js לא מדווח שימוש' }),
-  af('AF-TRANSCRIBE', 'תמלול (gpt-4o-transcribe)', { provider: 'openai', model: 'gpt-4o-transcribe', monitored: 'no', gap: 'lib/transcribe.js לא מדווח שימוש' }),
+  af('AF-WA-REPLY', 'בוט וואטסאפ (api/whatsapp.js)', { model: 'claude-haiku-4-5', kind: 'webhook', trigger: 'webhook' }),
+  af('AF-VOICE', 'עיבוד הודעות קוליות', { model: 'claude-opus-5-5' }),
+  af('AF-PROPERTY-TEXT', 'טקסטים לנכסים', { monitored: 'partial', gap: 'קריאות שהדפדפן שולח ישר לשרת Render לא נמדדות' }),
+  af('AF-TRANSCRIBE', 'תמלול (gpt-4o-transcribe)', { provider: 'openai', model: 'gpt-4o-transcribe', monitored: 'partial', gap: 'כשהתמלול עובר דרך ElevenLabs נספרת הקריאה, והעלות לא ידועה' }),
   af('AF-CRON-WARM', 'חימום יומי', { provider: 'vercel', kind: 'cron', trigger: 'vercel_cron', trigger_schedule: '30 5 * * *', monitored: 'no', model: null }),
   af('AF-CRON-ROTATE', 'סבב יומי', { provider: 'vercel', kind: 'cron', trigger: 'vercel_cron', trigger_schedule: '5 6 * * *', monitored: 'no', model: null }),
 

@@ -330,4 +330,9 @@ await t('projects: every project in the registry is on the first screen, measure
   assert.equal(r.plan.rows.find((x) => x.project === 'סולאיה').items[0].runs, 30)
 })
 
+await t('registry: every job Afik reports has a definition, so none lands in "not assigned"', () => {
+  for (const id of ['AF-LEAD-ANALYZE', 'AF-CHAT-SUMMARY', 'AF-WA-REPLY', 'AF-VOICE', 'AF-TRANSCRIBE', 'AF-PROPERTY-TEXT']) assert.ok(REGISTRY_BY_ID[id], id)
+  assert.equal(REGISTRY_BY_ID['AF-WA-REPLY'].monitored, 'yes')
+})
+
 console.log(process.exitCode ? `failed (${n} passed)` : `ai-control: ${n} tests passed`)

@@ -64,8 +64,8 @@ Nothing is changed automatically. Every recommendation has a button, and every c
 
 ## Not covered yet
 
-- **Afik HaNahal** (`AF-*` jobs) is listed, but its calls are recorded only once that repo sends its usage to
-  `/api/ai-control` (the same `ingest` action the collector uses).
+- **Afik HaNahal** (`AF-*` jobs) sends its calls to `/api/ai-control` (`lib/ai-control.js` in its repo) once `AI_CONTROL_SECRET` is set
+  in its own Vercel project. Not measured: property texts the browser sends straight to the Render server.
 - **Claude tasks in the cloud** (`CL-*`: Solaya, SEO, news posts, the daily reel, the meetings page) are listed by hand from the
   first 20 tasks the cloud scheduler returns (2026-12-23); older ones may be missing. It shows when a task ran, not its tokens.
   A new cloud task has to be added to the registry.

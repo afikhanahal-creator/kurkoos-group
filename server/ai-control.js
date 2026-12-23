@@ -120,7 +120,9 @@ async function overview() {
   const liveCron = Object.fromEntries((Array.isArray(cronJobs) ? cronJobs : []).map((c) => [c.jobname, c]))
   const enriched = jobs.map((j) => {
     const live = j.trigger === 'pg_cron' && j.trigger_ref ? liveCron[j.trigger_ref] : null
-    return { ...j, model: j.model || REGISTRY_BY_ID[j.id]?.model || null, gap: REGISTRY_BY_ID[j.id]?.gap || null, live_schedule: live ? live.schedule : null, live_active: live ? live.active : null, control: controlOf(j), runs: runStats[j.id] || null, cron_today: cronToday[j.id] || null }
+    return { ...j, model: j.model || REGISTRY_BY_ID[j.id]?.model || null, gap: REGISTRY_BY_ID[j.id]?.gap || null,
+      // whether a job reports is a fact of the code, so the registry wins over the row written when the job was first seen
+      monitored: REGISTRY_BY_ID[j.id]?.monitored || j.monitored, description: REGISTRY_BY_ID[j.id]?.monitored === 'yes' ? String(j.description || '').replace(/(^| · )לא מנוטר: .*$/, '') || null : j.description, live_schedule: live ? live.schedule : null, live_active: live ? live.active : null, control: controlOf(j), runs: runStats[j.id] || null, cron_today: cronToday[j.id] || null }
   })
   const alerts = alertsFor({ agg, jobs: enriched, budget: { ...(settings.budget || {}), projects: settings.project_budgets || {} }, runs: runStats, settings: settings.alerts })
   const recs = recommend({ agg, jobs: enriched, runs: runStats, prompts: promptStats })

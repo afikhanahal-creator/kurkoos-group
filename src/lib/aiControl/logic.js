@@ -530,7 +530,7 @@ export function withBill(agg, bill, claude) {
 /** which project an API key belongs to, by the name it has in the Anthropic console. A key that is not here goes by its own name */
 /* the spans a bill is read for. today / week / month feed the budget; day / last7 / month / prev are what the bill table shows */
 export const BILL_IDS = ['today', 'week', 'month', 'day', 'last7', 'prev']
-const addDays = (date, n) => new Date(Date.parse(`${date}T12:00:00Z`) + n * 86400_000).toISOString().slice(0, 10)
+export const addDays = (date, n) => new Date(Date.parse(`${date}T12:00:00Z`) + n * 86400_000).toISOString().slice(0, 10)
 /** first and last date of every span. `to`: the last date with data; `partial`: that date was not over when the data was taken */
 export function billDates(now = Date.now(), to = null, partial = true) {
   const p = israelParts(now), end = to || p.date, full = partial ? addDays(end, -1) : end
@@ -736,4 +736,20 @@ export function projectUsage({ jobs = [], usage = {}, folders = {}, fixed = [] }
   }
   const subs = (fixed || []).map((f) => ({ name: f?.name || 'מנוי', project: f?.project || '', usd: Number(f?.usd) })).filter((f) => f.usd > 0)
   return { paid: done(parts.paid), plan: done(parts.plan), other: done(parts.other), fixed: { rows: subs, total: round4(subs.reduce((a, f) => a + f.usd, 0)) } }
+}
+
+/* ---- the spend calendar: any span of days, any projects. months: { 'YYYY-MM': { days: { date: { project: usd } } } } ---- */
+export const addMonths = (month, n) => { const [y, m] = month.split('-').map(Number); return new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 7) }
+/** the first month the calendar offers: Anthropic's report starts on 1.1.2026 and goes back about a year */
+export const firstSpendMonth = (today) => { const back = addMonths(today.slice(0, 7), -11); return back < '2026-01' ? '2026-01' : back }
+export const daysBetween = (from, to) => Math.round((Date.parse(`${to}T12:00:00Z`) - Date.parse(`${from}T12:00:00Z`)) / 86400_000) + 1
+export function monthsBetween(from, to) { const out = []; for (let m = from.slice(0, 7); m <= to.slice(0, 7); m = addMonths(m, 1)) out.push(m); return out }
+/** one day of the chosen projects; nobody chosen = everybody */
+export const daySpend = (day, chosen = []) => Object.entries(day || {}).reduce((a, [p, usd]) => (!chosen.length || chosen.includes(p) ? a + usd : a), 0)
+/** { usd, projects } of a span. projects holds every project, chosen or not. null while a month of it is not here: a part would read as the whole */
+export function spendBetween(months, from, to, chosen = []) {
+  if (monthsBetween(from, to).some((m) => !months[m]?.days)) return null
+  const projects = {}
+  for (let d = from; d <= to; d = addDays(d, 1)) for (const [p, usd] of Object.entries(months[d.slice(0, 7)].days[d] || {})) projects[p] = (projects[p] || 0) + usd
+  return { usd: daySpend(projects, chosen), projects }
 }

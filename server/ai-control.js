@@ -18,9 +18,9 @@
 // ============================================================
 import { adminUser } from './_auth.js'
 import { rest, gate, usageRow, runEffect } from './_ai-usage.js'
-import { bill } from './_ai-billing.js'
+import { bill, spendMonth } from './_ai-billing.js'
 import { REGISTRY, REGISTRY_BY_ID } from '../src/lib/aiControl/registry.js'
-import { aggregate, withBill, importedBill, mergeCostFile, alertsFor, recommend, monthForecast, combinedSaving, cleanCadence, israelParts } from '../src/lib/aiControl/logic.js'
+import { aggregate, withBill, importedBill, mergeCostFile, alertsFor, recommend, monthForecast, combinedSaving, cleanCadence, israelParts, firstSpendMonth } from '../src/lib/aiControl/logic.js'
 
 const secretOk = (req) => {
   const given = String(req.headers?.authorization || '').replace(/^Bearer\s+/i, '').trim()
@@ -350,6 +350,11 @@ export default async function handler(req, res) {
     if (!user) { res.status(401).json({ error: 'צריך להתחבר לאדמין' }); return }
     if (!process.env.SUPABASE_SERVICE_ROLE_KEY) { res.status(503).json({ error: 'SUPABASE_SERVICE_ROLE_KEY לא הוגדר ב-Vercel' }); return }
     if (action === 'overview') { res.status(200).json(await overview()); return }
+    if (action === 'spend') {
+      const month = String(b.month || ''), today = israelParts().date
+      if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month) || month < firstSpendMonth(today) || month > today.slice(0, 7)) { res.status(400).json({ error: 'bad month' }); return }
+      res.status(200).json(await spendMonth(month)); return
+    }
     if (action === 'log') { res.status(200).json(await activityLog(b)); return }
     if (action === 'update-job') { res.status(200).json(await updateJob(b, user)); return }
     if (action === 'settings') { res.status(200).json(await saveSettings(b, user)); return }

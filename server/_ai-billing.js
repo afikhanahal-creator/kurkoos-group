@@ -4,7 +4,7 @@
 // cost_report (what was billed, per UTC day and model) and usage_report/messages (tokens per hour, key and model). Needs ANTHROPIC_ADMIN_KEY, which only an organization admin can create.
 // That key can manage the whole organization, so it stays here: it is sent to api.anthropic.com alone, with GET alone, and
 // neither it nor Anthropic's error text ever reaches the browser or the logs.
-import { israelParts, costOf, billDates } from '../src/lib/aiControl/logic.js'
+import { israelParts, costOf, billDates, keyProject, addMonths } from '../src/lib/aiControl/logic.js'
 
 const API = 'https://api.anthropic.com/v1/organizations'
 const HEADERS = (key, path) => ({ 'x-api-key': key, 'anthropic-version': '2026-10-21', ...(path.startsWith('analytics/') && { 'anthropic-beta': 'analytics-usage-cost-2026-08-24' }) })
@@ -270,5 +270,41 @@ export function bill(now = Date.now()) {
   const mine = { until: now + TTL_OK, value: readBill({ now }) }
   cache = mine
   mine.value.then((v) => { if (v.status !== 'ok') mine.until = now + TTL_BAD })
+  return mine.value
+}
+
+/** the spend calendar: one Israeli month → { status, month, days: { date: { project: usd } } }.
+    Hourly rows, because Anthropic's days are UTC days. In two halves: a month with a clock change can pass the 31 days one request may span */
+export async function readSpendMonth({ month, key = process.env.ANTHROPIC_ADMIN_KEY, now = Date.now(), fetchImpl = fetch }) {
+  const k = String(key || '').trim()
+  if (!k) return { status: 'off' }
+  const start = Math.max(israelMidnight(`${month}-01`), Date.parse('2026-01-01T00:00:00Z'))   // the report has nothing earlier
+  const end = Math.min(israelMidnight(`${addMonths(month, 1)}-01`), Math.floor(now / HOUR) * HOUR)
+  if (end <= start) return { status: 'ok', month, days: {} }
+  const mid = Math.min(end, start + 15 * DAY)
+  const rows = (a, b) => (b > a ? buckets('analytics/cost', [['starting_at', iso(a)], ['ending_at', iso(b)], ['time_bucket_width', '1h'], ['group_by[]', 'api_key_id'], ['order_by', 'time'], ['order', 'asc'], ['limit', '1000']], k, fetchImpl) : [])
+  try {
+    // the names are not only a label here: they decide the project, so without them there is no answer
+    const [list, ...parts] = await Promise.all([get('api_keys', [['limit', '1000']], k, fetchImpl), rows(start, mid), rows(mid, end)])
+    const name = Object.fromEntries((list.data || []).map((x) => [x.id, x.name]))
+    const days = {}
+    for (const x of parts.flat()) {
+      const cents = Number(x.cost?.amount), at = Date.parse(x.starting_at)
+      if (x.cost?.amount == null || !Number.isFinite(cents) || !Number.isFinite(at)) throw new BillError('shape')
+      const id = x.group?.api_key_id, day = israelParts(at).date, project = keyProject(id ? name[id] || id : null)
+      const d = days[day] || (days[day] = {}); d[project] = (d[project] || 0) + cents / 100
+    }
+    for (const d of Object.values(days)) for (const p of Object.keys(d)) d[p] = r4(d[p])
+    return { status: 'ok', month, days }
+  } catch (e) { return { status: 'error', code: e instanceof BillError ? e.code : 'unknown' } }
+}
+const monthCache = {}
+/** readSpendMonth, kept: a closed month for hours, this month as long as the bill */
+export function spendMonth(month, now = Date.now()) {
+  const c = monthCache[month]
+  if (c && now < c.until) return c.value
+  const closed = month < israelParts(now - 2 * DAY).month   // the last days still settle after a month ends
+  const mine = monthCache[month] = { until: now + (closed ? 6 * HOUR : TTL_OK), value: readSpendMonth({ month, now }) }
+  mine.value.then((v) => { if (v.status !== 'ok') mine.until = 0 })
   return mine.value
 }

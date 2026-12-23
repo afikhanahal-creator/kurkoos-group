@@ -1,7 +1,8 @@
 // node scripts/ai-control-tests.mjs — the AI control center's logic (docs/ai-control/README.md). No network, no database.
 import assert from 'node:assert/strict'
 import { withBill, billRows, billModels, billDates, parseCostFile, mergeCostFile, importedBill, monthSpend, inBillProject, costOf, tokensOf, parseCron, cronRunsPerMonth, cronHuman, cronNext, isDue, cleanCadence, cadenceHuman, runsPerMonth, projectChange, aggregate, alertsFor, recommend, monthForecast, israelParts, projectUsage, modelAdvice, modelLabel, combinedSaving, MODEL_CHOICE, tokenPrice } from '../src/lib/aiControl/logic.js'
-import { readBill, billPeriods, israelMidnight } from '../server/_ai-billing.js'
+import { spendBetween, daySpend, monthsBetween, daysBetween, firstSpendMonth, addMonths } from '../src/lib/aiControl/logic.js'
+import { readBill, readSpendMonth, billPeriods, israelMidnight } from '../server/_ai-billing.js'
 import { REGISTRY, REGISTRY_BY_ID, jobForRequest } from '../src/lib/aiControl/registry.js'
 import { decide, usageRow, withJob, currentJob } from '../server/_ai-usage.js'
 import { cadenceToCron, seedRows } from '../server/ai-control.js'
@@ -401,6 +402,30 @@ await t('bill: no analytics report → the older reports: billed days divided by
   near(b.days['2026-12-22'], 0.6); assert.deepEqual(b.unpriced, ['claude-new-9'])   // 23:00 UTC is the next day in Israel
   assert.ok(seen.every(([p, beta]) => !!beta === p.includes('/analytics/')))
   assert.deepEqual(await readBill({ key: 'k', now: NOW2, fetchImpl: f(true) }), { status: 'error', code: 'auth', tried: ['analytics/cost 404', 'usage_report/messages 403'] })
+})
+await t('spend calendar: Israeli days and projects of a month, every page, spans of at most 31 days', async () => {
+  const asked = []
+  const f = async (url) => {
+    const u = new URL(url), J = (x) => ({ ok: true, status: 200, json: async () => x }), q = (n) => u.searchParams.get(n)
+    if (u.pathname.endsWith('/api_keys')) return J({ data: [{ id: 'a', name: 'solaya-chatbot' }, { id: 'b', name: 'AFIK-api-key' }] })
+    const [x, y] = [Date.parse(q('starting_at')), Date.parse(q('ending_at'))]; asked.push([x, y])
+    assert.ok(y - x <= 31 * 864e5)
+    const all = [['2026-10-10T10:00:00Z', 'a', '100'], ['2026-10-10T22:30:00Z', 'a', '50'], ['2026-10-28T10:00:00Z', 'b', '30'], ['2026-10-28T11:00:00Z', null, '5']].filter(([t]) => Date.parse(t) >= x && Date.parse(t) < y)
+    const page = Number(q('page') || 0), r = all[page]
+    return J({ data: r ? [{ starting_at: r[0], cost: { amount: r[2] }, group: { api_key_id: r[1] } }] : [], has_more: page + 1 < all.length, next_page: String(page + 1) })
+  }
+  const r = await readSpendMonth({ month: '2026-10', key: 'k', now: NOW2, fetchImpl: f })
+  assert.deepEqual(r.days, { '2026-10-10': { 'סולאיה': 1 }, '2026-10-11': { 'סולאיה': 0.5 }, '2026-10-28': { 'אפיק הנחל': 0.3, 'לא משויך למפתח': 0.05 } })
+  assert.equal(new Date(asked[0][0]).toISOString(), '2026-09-30T21:00:00.000Z'); assert.equal(new Date(Math.max(...asked.map((a) => a[1]))).toISOString(), '2026-10-31T22:00:00.000Z')
+  assert.deepEqual(await readSpendMonth({ month: '2026-10', key: 'k', now: NOW2, fetchImpl: async () => ({ ok: false, status: 403 }) }), { status: 'error', code: 'auth' })
+})
+await t('spend calendar: a span over two months, chosen projects, and no sum while a month is missing', () => {
+  const months = { '2026-11': { days: { '2026-11-30': { A: 1, B: 2 } } }, '2026-12': { days: { '2026-12-01': { A: 4 }, '2026-12-05': { B: 8 } } } }
+  assert.deepEqual(spendBetween(months, '2026-11-30', '2026-12-04'), { usd: 7, projects: { A: 5, B: 2 } })
+  assert.equal(spendBetween(months, '2026-11-30', '2026-12-05', ['B']).usd, 10); assert.equal(daySpend(undefined), 0)
+  assert.equal(spendBetween(months, '2026-10-31', '2026-12-01'), null); assert.equal(spendBetween({ '2026-12': { failed: true } }, '2026-12-01', '2026-12-02'), null)
+  assert.equal(daysBetween('2026-10-20', '2026-10-30'), 11); assert.deepEqual(monthsBetween('2025-12-31', '2026-02-01'), ['2025-12', '2026-01', '2026-02'])
+  assert.equal(firstSpendMonth('2026-12-23'), '2026-01'); assert.equal(firstSpendMonth('2027-03-01'), '2026-04'); assert.equal(addMonths('2026-01', -1), '2025-12')
 })
 await t('cost file: columns by name, spans, a part of a month says since when, savings by model', () => {
   const NOW = Date.parse('2026-12-23T10:00:00Z')

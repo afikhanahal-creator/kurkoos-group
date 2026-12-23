@@ -36,6 +36,9 @@ the bill is there, the budget, the alerts and the forecast use it too.
 - The first panel (`Bill`) shows today, this week and this month side by side, one row per project, and the days of the month
   (Israeli days, from hourly rows). `KEY_PROJECT` in `logic.js` turns a key's name into its project; a key that is not there goes by its
   own name. `ANTHROPIC_ADMIN_KEY` may also be a personal key with the Organization scope, if its owner is an admin.
+- The spend calendar (`SpendCalendar.jsx`) sits above the table when the bill comes from the analytics report. It asks for one month at a
+  time (action `spend`, `readSpendMonth`: hourly rows by key, added up to Israeli days and projects) and adds up any span and any projects
+  in the browser (`spendBetween`). No sum is shown while a month of the span is missing. It goes back to 1.2026, at most 12 months.
 - An account that gets 404 for that report is read from the older `cost_report` (billed money, whole UTC days, by model) and
   `usage_report/messages` (tokens by hour, key and model). Each billed day is divided between the keys by their tokens at list price;
   the days Anthropic has not billed yet stand at list price, and the screen says so.

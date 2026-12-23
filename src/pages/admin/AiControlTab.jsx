@@ -3,6 +3,7 @@ import { supabase } from '../../lib/supabase.js'
 import { toast } from '../../lib/toast.js'
 import { REGISTRY, SYSTEMS } from '../../lib/aiControl/registry.js'
 import { cronHuman, cronNext, cadenceHuman, cleanCadence, projectChange, runsPerMonth, fmtUsd, fmtInt, DAY_NAMES, PRICE_AS_OF, projectUsage, billRows, MEASURED_FROM, modelAdvice, modelLabel, monthForecast, monthSpend, inBillProject, billModels, parseCostFile } from '../../lib/aiControl/logic.js'
+import SpendCalendar from './SpendCalendar.jsx'
 import './AiControlTab.css'
 
 /* ============================================================
@@ -466,12 +467,14 @@ function Bill({ billing, spend, s, range, today, byId, onManage, entering, setEn
     return { ...r, detail: billed ? <BillDetail r={r} items={items} byId={byId} onManage={onManage} />
       : <UseDetail use={r.use} items={items} byId={byId} onManage={onManage} paid note="אין פירוט טוקנים לתקופה הזו: הוא לא הגיע מהפרויקט ולא מ-Anthropic." /> }
   })
-  const daily = billed ? billing.days : null   // a chart of a part would read as the whole
+  const live = billed && !billing.source   // the report that knows every day and key: the calendar takes the place of the bars
+  const daily = billed && !live ? billing.days : null   // a chart of a part would read as the whole
   const late = billed && !imported && periods.some(({ id }) => total[id] == null)
   const stale = imported && billing.to < today
   const forecast = billed && total.month > 0 ? monthForecast(total.month) : null
   return (
     <>
+    {live && <SpendCalendar load={(month) => api('spend', { month })} today={today} refreshedAt={billing.refreshedAt} />}
     <section className="aic-card aic-bill" aria-labelledby="aic-bill-h">
       <div className="aic-card__head">
         <div><h2 id="aic-bill-h">כסף ששילמנו על קריאות Claude API</h2><p className="aic-muted aic-sum__lead">לחיצה על פרויקט מראה על מה הלכו הטוקנים שלו.</p></div>

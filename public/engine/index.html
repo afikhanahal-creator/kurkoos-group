@@ -28030,11 +28030,13 @@ async function rewrite(p){const sample=await (window.claude&&window.claude.use?w
 /* ---------- the tab ---------- */
 try{VTITLE.afik=['אפיק הנחל','הפוסטים והעמודים של משרד התיווך']}catch(e){}
 try{if(Array.isArray(VIEWS)&&!VIEWS.some(g=>g[1].some(v=>v[0]==='afik'))){(VIEWS[1]||VIEWS[0])[1].push(['afik','אפיק הנחל','layers'])}}catch(e){}
-const AF=Object.assign({q:'',set:'',cat:'',use:'free',lim:48,plan:7},(()=>{try{return JSON.parse(localStorage.getItem('v178_f')||'{}')}catch(e){return {}}})(),{q:'',lim:48});
+// the posts about brokerage and property are what the tab opens on; copies of Kurkoos posts are one choice away. (v178_f2: the choices saved before 23.12.2026 are not read)
+const AF=Object.assign({q:'',set:'own',cat:'',use:'free',hue:'',lim:48,plan:7},(()=>{try{return JSON.parse(localStorage.getItem('v178_f2')||'{}')}catch(e){return {}}})(),{q:'',lim:48});
+const green=p=>!!(window.__stackGlow&&__stackGlow.has(p.id));
 const stk=p=>!!(p.fx&&p.fx.stk&&p.fx.stk.af),useOf=p=>{const u=window.__used&&__used.of(p);return u&&!u.sim?u:null};
 const dHe=d=>String(d||'').slice(0,10).split('-').reverse().map(Number).join('.');
 const all=()=>AG.posts.filter(isAfik);
-function list(){const q=AF.q.toLowerCase();return all().filter(p=>(!AF.set||(AF.set==='own')===stk(p))&&(!AF.cat||p.cat===AF.cat)&&(!AF.use||(AF.use==='free')===!useOf(p))&&(!q||(((p.visual&&p.visual.headline)||'')+' '+(p.fb||'')).toLowerCase().includes(q))).sort((a,b)=>stk(a)-stk(b)||(stk(a)?a.stack.date<b.stack.date?-1:1:0))}
+function list(){const q=AF.q.toLowerCase();return all().filter(p=>(!AF.set||(AF.set==='own')===stk(p))&&(!AF.hue||(AF.hue==='green')===green(p))&&(!AF.cat||p.cat===AF.cat)&&(!AF.use||(AF.use==='free')===!useOf(p))&&(!q||(((p.visual&&p.visual.headline)||'')+' '+(p.fb||'')).toLowerCase().includes(q))).sort((a,b)=>stk(b)-stk(a)||(stk(a)?a.stack.date<b.stack.date?-1:1:0))}
 function card(p){const h=String((p.visual&&p.visual.headline)||p.hook||'').replace(/\*/g,'').replace(/\n/g,' ').slice(0,70),u=useOf(p),own=stk(p);
  return `<figure class="v178c" data-afid="${E(p.id)}"><button type="button" class="v178open" data-v178="view" data-id="${E(p.id)}" aria-label="פתיחה: ${E(h)}"><canvas data-tp="${E(p.id)}" width="216" height="270"></canvas>${u?`<span class="v178u">${u.k==='pub'?'פורסם':u.k==='sched'?'בתזמון':'היה בלוח'} ${dHe(u.at)}</span>`:''}</button>
   <figcaption><b>${E(h)}</b><small>${E(own?[p.cat,'מוצע ל-'+dHe(p.stack.date)].join(' · '):'שוכפל מפוסט של קורקוס')}</small></figcaption>
@@ -28046,12 +28048,12 @@ function vAfik(){const A=all(),l=list(),W=window.__v266,old=window.__v265.stale(
  if(!A.length)return top+`<div class="v178empty"><b>עוד אין פוסטים של אפיק הנחל</b><p>הפוסטים המוכנים נטענים תוך כמה שניות. אפשר גם לסמן פוסטים בטאב "פוסטים" וללחוץ "שכפול לאפיק הנחל".</p><button type="button" class="px-btn red" data-view="gallery">לפוסטים</button></div>`;
  const n=k=>A.filter(p=>stk(p)===k).length,cats=[...new Set(A.map(p=>p.cat).filter(c=>c&&A.some(p=>stk(p)&&p.cat===c)))],plan=planIds().length;
  return top+`<div class="v178bar"><label class="v178q">${I('search')}<input type="search" data-v178q value="${E(AF.q)}" placeholder="חיפוש בכותרת ובטקסט" aria-label="חיפוש בפוסטים של אפיק הנחל"></label>
-  ${sel('set','סדרה',[['','כל הפוסטים ('+A.length+')'],['own','תיווך ונדל"ן ('+n(true)+')'],['copy','ששוכפלו מקורקוס ('+n(false)+')']])}${sel('cat','נושא',[['','כל הנושאים'],...cats.map(c=>[c,c])])}${sel('use','מצב',[['free','עוד לא בשימוש'],['used','כבר בשימוש'],['','הכול']])}</div>
+  ${sel('set','סדרה',[['own','תיווך ונדל"ן ('+n(true)+')'],['copy','ששוכפלו מקורקוס ('+n(false)+')'],['','כל הפוסטים ('+A.length+')']])}${sel('hue','צבע',[['','כל הצבעים'],['green','עם ירוק זוהר ('+A.filter(green).length+')'],['calm','בלי ירוק']])}${sel('cat','נושא',[['','כל הנושאים'],...cats.map(c=>[c,c])])}${sel('use','מצב',[['free','עוד לא בשימוש'],['used','כבר בשימוש'],['','הכול']])}</div>
   <div class="v178sub"><b class="v178n" role="status">${l.length===1?'פוסט אחד':l.length+' פוסטים'}</b>${window.__stackPlan?`<span class="v178pl">${sel('plan','לפי התאריכים המוצעים',[[7,'השבוע הקרוב'],[14,'שבועיים'],[31,'חודש']])}<button type="button" class="px-btn red" data-v178="plan"${plan?'':' disabled'}>${plan===1?'הכנסת פוסט אחד ללוח':plan?`הכנסת ${plan} פוסטים ללוח`:'אין מה להכניס ללוח'}</button></span>`:''}
   ${old?`<button type="button" class="px-btn" data-v178="fresh">עדכון ${old===1?'פוסט אחד':old+' פוסטים'} לפונט ולסגנון של אפיק</button>`:''}</div>
   ${l.length?`<div class="v178grid">${l.slice(0,AF.lim).map(card).join('')}</div>`:'<div class="v178empty"><b>אין פוסטים בסינון הזה</b></div>'}${l.length>AF.lim?`<button type="button" class="px-btn v178more" data-v178="more">עוד פוסטים (${l.length-AF.lim})</button>`:''}`}
 function again(){const box=document.getElementById('appviews');if(APP.view!=='afik'||!box)return;box.innerHTML=vAfik();try{paint(box)}catch(x){}}
-document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.v178f)return;const k=t.dataset.v178f;AF[k]=k==='plan'?+t.value:t.value;AF.lim=48;try{localStorage.setItem('v178_f',JSON.stringify({set:AF.set,cat:AF.cat,use:AF.use,plan:AF.plan}))}catch(x){}again();const n=document.querySelector(`[data-v178f="${k}"]`);if(n)n.focus({preventScroll:true})});
+document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.v178f)return;const k=t.dataset.v178f;AF[k]=k==='plan'?+t.value:t.value;AF.lim=48;try{localStorage.setItem('v178_f2',JSON.stringify({set:AF.set,hue:AF.hue,cat:AF.cat,use:AF.use,plan:AF.plan}))}catch(x){}again();const n=document.querySelector(`[data-v178f="${k}"]`);if(n)n.focus({preventScroll:true})});
 try{render=(f=>function(){if(APP.view!=='afik'){document.querySelectorAll('.wrap > footer.view-hidden').forEach(x=>x.classList.remove('view-hidden'));return f.apply(this,arguments)}renderNav();const [t,s]=VTITLE.afik;document.getElementById('vt').textContent=t;document.getElementById('vs').textContent=s;
  document.body.dataset.pxview='afik';document.querySelectorAll('.wrap > section,.wrap > footer').forEach(sec=>sec.classList.add('view-hidden'));const act=document.getElementById('vact');if(act)act.innerHTML='';const box=document.getElementById('appviews');box.innerHTML=vAfik();try{paint(box)}catch(e){}try{window.__v266&&__v266.opened()}catch(e){}})(render)}catch(e){console.error('v178 view',e)}
 
@@ -28084,7 +28086,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.c
 },true);
 document.addEventListener('input',e=>{const t=e.target;if(t&&t.matches&&t.matches('[data-v178q]')){AF.q=t.value.trim();clearTimeout(AF.t);AF.t=setTimeout(()=>{const box=document.getElementById('appviews');if(!box)return;const pos=t.selectionStart;AF.lim=48;box.innerHTML=vAfik();try{paint(box)}catch(x){}const n=box.querySelector('[data-v178q]');if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(x){}}},250)}});
 
-window.__v178={RUBIK,AFIK,LOGO,logoSvg,mapColor,swapWords,cloneOne,cloneMany,isAfik};
+window.__v178={show:set=>{Object.assign(AF,{set,cat:'',hue:'',q:'',use:'free',lim:48})},RUBIK,AFIK,LOGO,logoSvg,mapColor,swapWords,cloneOne,cloneMany,isAfik};
 })();
 
 // ================= V179 · Meta Ads library: the ads every competitor runs in the Meta Ad Library, written by the daily scan agent
@@ -33441,6 +33443,7 @@ const make = (x, i) => ({
 })
 async function addAll() {
   const list = await kcJson('studio/stack/engine.json'), have = new Set(AG.posts.map((p) => p.id))
+  window.__stackGlow = new Set(list.filter((x) => x.glow).map((x) => 'stk_' + x.id)) // Afik posts with a neon green mark
   const add = list.map(make).filter((p) => !have.has(p.id) && SYNC.h[p.id] !== 'x')
   if (add.length) { add.forEach((p) => { SYNC.h[p.id] = 'new' }); AG.posts.unshift(...add); saveAgent() }
   return add.length
@@ -34074,7 +34077,7 @@ function show() { let el = document.getElementById('v265'); if (!el) { el = docu
 document.addEventListener('click', async (e) => {
   const el = document.getElementById('v265'); if (!el || !el.contains(e.target)) return; if (e.target === el && !S.run) return close(); const b = e.target.closest('[data-v265]'); if (!b) return
   const a = b.dataset.v265, p = byId(b.dataset.id), leave = () => { close(); try { GA.lb = null; const l = document.getElementById('ga-lb'); l && l.remove() } catch (x) {} }
-  if (a === 'x') return close(); if (a === 'tab') { leave(); return go('afik') } if (!p) return
+  if (a === 'x') return close(); if (a === 'tab') { leave(); __v178.show('copy'); return go('afik') } if (!p) return
   if (a === 'edit') { close(); return peOpen(p) } if (a === 'view') { leave(); return gaOpen(p.id) } if (a === 'sched') { close(); return window.__v157.open(p) }
   if (a === 'again') return start([p.id], true)
   if (a === 'retry') { const j = S.jobs.find((x) => x.src === p); if (j) { delete j.err; work() } return }

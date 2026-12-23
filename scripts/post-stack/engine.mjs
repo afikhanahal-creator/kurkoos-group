@@ -60,7 +60,7 @@ if (todo.length || out) {
   await b.close(); srv.close()
 }
 
-const list = posts.map((p) => ({ id: p.id, set: p.set, date: p.date, cat: p.cat, head: p.head, sub: sub(p).replace(/\s*\n\s*/g, ' '), cta: p.cta, fb: fb(p), ig: ig(p), ...(live(p) ? { fmt: p.fmt } : { img: flat(p) || done[p.id].url }), ...(flat(p) ? { flat: 1 } : {}), ...(!flat(p) && !/i\/\w+\.webp/.test(p.html) ? { ill: 1 } : {}), ...(proj(p) ? { proj: proj(p) } : {}), ...(p.chk ? { chk: p.chk } : {}) })).sort((x, y) => x.date < y.date ? -1 : 1)
+const list = posts.map((p) => ({ id: p.id, set: p.set, date: p.date, cat: p.cat, head: p.head, sub: sub(p).replace(/\s*\n\s*/g, ' '), cta: p.cta, fb: fb(p), ig: ig(p), ...(p.glow ? { glow: 1 } : {}), ...(live(p) ? { fmt: p.fmt } : { img: flat(p) || done[p.id].url }), ...(flat(p) ? { flat: 1 } : {}), ...(!flat(p) && !/i\/\w+\.webp/.test(p.html) ? { ill: 1 } : {}), ...(proj(p) ? { proj: proj(p) } : {}), ...(p.chk ? { chk: p.chk } : {}) })).sort((x, y) => x.date < y.date ? -1 : 1)
 const bad = list.filter((p) => (!live(p) && !/^https:\/\/res\.cloudinary\.com\//.test(p.img)) || /[–—]|undefined| - /.test(p.fb + p.ig + p.sub) || p.fb.length > 2200 || new RegExp(`${TEL}[^]*${TEL}`).test(p.fb))
 if (bad.length) { console.error('bad posts: ' + bad.map((p) => p.id).join(', ')); process.exit(1) }
 fs.writeFileSync(dir + 'engine.json', '[\n' + list.map((p) => JSON.stringify(p)).join(',\n') + '\n]\n')

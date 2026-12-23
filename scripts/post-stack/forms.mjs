@@ -47,6 +47,10 @@ export const I = {
 }
 
 // ---------- formats
+// the one marked thing of a post: brand red (navy on red). glow(f) draws f with the mark in another colour, used for the green posts of Afik
+let HI = null
+export const glow = (c, f) => { HI = c; try { return f() } finally { HI = null } }
+export const hi_ = (bg, d = D) => HI || (bg === D ? N : d), on_ = (c) => dark(c) ? W : N
 const fit = (l, max, w = 900) => Math.min(max, Math.floor(w / (Math.max(...l.map((s) => s.length)) * 0.45)))
 // two halves: a poll. art = icon markup, one of each side
 export const pick = (cat, name, bg, head, r, l, foot, idea, cap, cta, o = {}) => {
@@ -56,9 +60,9 @@ export const pick = (cat, name, bg, head, r, l, foot, idea, cap, cta, o = {}) =>
 }
 // a claim and three answers. The caption gives the answer
 export const quiz = (cat, name, bg, head, icon, foot, idea, cap, cta, o = {}, hi = 1) => {
-  const dk = dark(bg), a = dk ? W : N, box = (t, i) => R(560, 520 + i * 180, 440, 140, i == hi ? (bg === D ? N : D) : dk ? W : N, 70)
+  const dk = dark(bg), a = dk ? W : N, box = (t, i) => R(560, 520 + i * 180, 440, 140, i == hi ? hi_(bg) : dk ? W : N, 70)
   return post(cat, name, bg, head, foot, sv(seq(3, (i) => box('', i)), G(285, 770, 1.85, icon))
-    + ['נכון', 'לא נכון', 'תלוי'].map((t, i) => tc(t, 780, 555 + i * 180, 62, i == hi ? W : dk ? N : W)).join(''), idea, cap, cta, o)
+    + ['נכון', 'לא נכון', 'תלוי'].map((t, i) => tc(t, 780, 555 + i * 180, 62, i == hi ? on_(hi_(bg)) : dk ? N : W)).join(''), idea, cap, cta, o)
 }
 // big type. a line may be plain, marked (=), struck out (~) or quiet (^)
 export const say = (cat, name, bg, lines, foot, idea, cap, cta, o = {}) => {
@@ -66,7 +70,7 @@ export const say = (cat, name, bg, lines, foot, idea, cap, cta, o = {}) => {
   let y = o.y || 120
   const html = lines.map((s, i) => {
     const k = s[0], w = Math.round(z * 1.16), at = y; y += w + (k === '=' ? 26 : 0)
-    const st = k === '=' ? `padding:0 26px;background:${bg === D ? N : D};color:${W};` : k === '~' ? `color:${q};text-decoration:line-through;text-decoration-color:${bg === D ? N : D};text-decoration-thickness:${Math.round(z / 9)}px;` : k === '^' ? `color:${q};font-weight:300;` : `color:${c};`
+    const st = k === '=' ? `padding:0 26px;background:${hi_(bg)};color:${on_(hi_(bg))};` : k === '~' ? `color:${q};text-decoration:line-through;text-decoration-color:${hi_(bg)};text-decoration-thickness:${Math.round(z / 9)}px;` : k === '^' ? `color:${q};font-weight:300;` : `color:${c};`
     return `<div style="position:absolute;right:${k === '=' ? 62 : 80}px;top:${at}px;font-size:${z}px;line-height:1.12;font-weight:700;letter-spacing:-.02em;white-space:pre;text-align:right;${st}">${t[i]}</div>`
   }).join('')
   return post(cat, name, bg, (o.head || t.join(' ')), foot, (o.art || '') + html, idea, cap, cta, { ...o, nohead: 1 })
@@ -75,22 +79,22 @@ export const say = (cat, name, bg, lines, foot, idea, cap, cta, o = {}) => {
 export const list = (cat, name, bg, head, items, foot, idea, cap, cta, o = {}) => {
   const card = dark(bg) || bg === M ? W : N, ink = card === N ? W : N, h = 640, y = 440, step = (h - 40) / items.length, z = Math.min(50, fit(items, 50, 760))
   return post(cat, name, bg, head, foot, sv(R(80, y, 920, h, card, 24), items.map((s, i) => [
-    C(925, y + 20 + step * (i + 0.5), 25, i === (o.red ?? items.length - 1) ? D : 'none', `stroke="${i === (o.red ?? items.length - 1) ? D : ink}" stroke-width="6"`),
+    C(925, y + 20 + step * (i + 0.5), 25, i === (o.red ?? items.length - 1) ? HI || D : 'none', `stroke="${i === (o.red ?? items.length - 1) ? HI || D : ink}" stroke-width="6"`),
     i < items.length - 1 ? L(`M130 ${y + 20 + step * (i + 1)}H950`, card === N ? T : E, 4) : '']))
     + items.map((s, i) => tr(s, 210, Math.round(y + 20 + step * (i + 0.5) - z * 0.6), z, ink, 700, 1.2)).join(''), idea, cap, cta, o)
 }
 // bars from the right, honest about being a joke in the footer
 export const bars = (cat, name, bg, head, rows, foot, idea, cap, cta, o = {}) => {
   const step = 620 / rows.length, dk = dark(bg), ink = dk ? W : N, col = dk ? [M, W, M, W, M] : [N, T, N, T, N]
-  return post(cat, name, bg, head, foot, sv(rows.map(([, v], i) => R(1000 - 9.2 * v, 440 + i * step + 58, 9.2 * v, step - 82, i === (o.red ?? rows.length - 1) ? (bg === D ? N : D) : col[i % 5], 8)))
+  return post(cat, name, bg, head, foot, sv(rows.map(([, v], i) => R(1000 - 9.2 * v, 440 + i * step + 58, 9.2 * v, step - 82, i === (o.red ?? rows.length - 1) ? hi_(bg) : col[i % 5], 8)))
     + rows.map(([t], i) => tr(t, 80, Math.round(440 + i * step + 4), 42, ink, 700, 1.1)).join(''), idea, cap, cta, o)
 }
 // a pie: [label, percent, colour], labels under it as a legend
 export const pie = (cat, name, bg, head, parts, foot, idea, cap, cta, o = {}) => {
   let a = -Math.PI / 2; const ink = dark(bg) ? W : N, X = 310, Y = 750, r = 230
-  const arcs = parts.map(([, v, c]) => { const b = a + v / 100 * Math.PI * 2, d = `M${X} ${Y}L${(X + r * Math.cos(a)).toFixed(1)} ${(Y + r * Math.sin(a)).toFixed(1)}A${r} ${r} 0 ${v > 50 ? 1 : 0} 1 ${(X + r * Math.cos(b)).toFixed(1)} ${(Y + r * Math.sin(b)).toFixed(1)}Z`; a = b; return P(d, c, `stroke="${bg}" stroke-width="6"`) })
+  const arcs = parts.map(([, v, c]) => { const b = a + v / 100 * Math.PI * 2, d = `M${X} ${Y}L${(X + r * Math.cos(a)).toFixed(1)} ${(Y + r * Math.sin(a)).toFixed(1)}A${r} ${r} 0 ${v > 50 ? 1 : 0} 1 ${(X + r * Math.cos(b)).toFixed(1)} ${(Y + r * Math.sin(b)).toFixed(1)}Z`; a = b; return P(d, c === D && HI || c, `stroke="${bg}" stroke-width="6"`) })
   const st = 440 / parts.length, y0 = 540
-  return post(cat, name, bg, head, foot, sv(arcs, parts.map(([, , c], i) => R(960, y0 + i * st, 40, 40, c, 6))) + parts.map(([t], i) => tr(t, 140, Math.round(y0 + i * st - 4), fit(parts.map((p) => p[0]), 44, 380), ink, 700, 1.15)).join(''), idea, cap, cta, o)
+  return post(cat, name, bg, head, foot, sv(arcs, parts.map(([, , c], i) => R(960, y0 + i * st, 40, 40, c === D && HI || c, 6))) + parts.map(([t], i) => tr(t, 140, Math.round(y0 + i * st - 4), fit(parts.map((p) => p[0]), 44, 380), ink, 700, 1.15)).join(''), idea, cap, cta, o)
 }
 // a chat: ['a' the one on the right | 'b', text]
 export const chat = (cat, name, bg, head, msgs, foot, idea, cap, cta, o = {}) => {
@@ -99,8 +103,8 @@ export const chat = (cat, name, bg, head, msgs, foot, idea, cap, cta, o = {}) =>
   const tall = (q) => msgs.reduce((v, [, x]) => v + x.split('\n').length * q * 1.2 + q * 1.75, 0)
   let z = 50; while (tall(z) > 680) z--
   let y = 430; const s = [], t = []
-  for (const [k, x] of msgs) {
-    const ls = x.split('\n'), w = Math.min(860, Math.max(...ls.map((q) => q.length)) * z * 0.47 + 90), h = ls.length * z * 1.2 + z * 1.2, a = k === 'a', f = a ? mine : his, X = a ? 1000 - w : 80
+  for (const [k, x] of msgs) { const last = x === msgs.at(-1)[1] && HI
+    const ls = x.split('\n'), w = Math.min(860, Math.max(...ls.map((q) => q.length)) * z * 0.47 + 90), h = ls.length * z * 1.2 + z * 1.2, a = k === 'a', f = last || (a ? mine : his), X = a ? 1000 - w : 80
     s.push(R(X, y, w, h, f, 34), R(a ? 960 : 80, y, 40, 40, f, 6)); t.push(tc(x, X + w / 2, Math.round(y + z * 0.56), z, dark(f) ? W : N, 700, 1.2)); y += h + z * 0.55
   }
   return post(cat, name, bg, head, foot, sv(s) + t.join(''), idea, cap, cta, o)
@@ -108,13 +112,13 @@ export const chat = (cat, name, bg, head, msgs, foot, idea, cap, cta, o = {}) =>
 // what they say | what it means
 export const says = (cat, name, bg, head, cols, rows, foot, idea, cap, cta, o = {}) => {
   const dk = dark(bg), step = 540 / rows.length, a = dk ? W : N, b = dk ? N : W, z = fit(rows.flat(), 42, 380)
-  return post(cat, name, bg, head, foot, sv(rows.map((_, i) => [R(548, 530 + i * step, 452, step - 18, a, 14), R(80, 530 + i * step, 452, step - 18, i === (o.red ?? rows.length - 1) ? (bg === D ? N : D) : bg === M ? T : dk && bg === N ? T : bg === T ? N : bg === D ? T : T, 14)]))
+  return post(cat, name, bg, head, foot, sv(rows.map((_, i) => [R(548, 530 + i * step, 452, step - 18, a, 14), R(80, 530 + i * step, 452, step - 18, i === (o.red ?? rows.length - 1) ? hi_(bg) : bg === M ? T : dk && bg === N ? T : bg === T ? N : bg === D ? T : T, 14)]))
     + tc(cols[0], 774, 462, 40, dk ? W : N, 400) + tc(cols[1], 306, 462, 40, dk ? W : N, 400)
-    + rows.map(([x, w], i) => { const m = Math.round(530 + i * step + (step - 18) / 2 - z * 0.58); return tc(x, 774, m, z, b, 700, 1.16) + tc(w, 306, m, z, W, 700, 1.16) }).join(''), idea, cap, cta, o)
+    + rows.map(([x, w], i) => { const m = Math.round(530 + i * step + (step - 18) / 2 - z * 0.58); return tc(x, 774, m, z, b, 700, 1.16) + tc(w, 306, m, z, i === (o.red ?? rows.length - 1) ? on_(hi_(bg)) : W, 700, 1.16) }).join(''), idea, cap, cta, o)
 }
 // one number that fills the picture
 export const num = (cat, name, bg, n, unit, head, foot, idea, cap, cta, o = {}) => {
   const dk = dark(bg), z = Math.min(520, Math.floor(900 / (n.length * 0.5)))
-  return post(cat, name, bg, head, foot, (o.art || '') + tc(n, 540, Math.round(700 - z * 0.52), z, o.nc || (dk ? W : D), 700, 1) + tc(unit, 540, Math.round(715 + z * 0.4 + (o.uy || 0)), 60, dk ? (bg === N ? M : W) : N, 400), idea, cap, cta, o)
+  return post(cat, name, bg, head, foot, (o.art || '') + tc(n, 540, Math.round(700 - z * 0.52), z, o.nc || (dk ? HI || W : D), 700, 1) + tc(unit, 540, Math.round(715 + z * 0.4 + (o.uy || 0)), 60, dk ? (bg === N ? M : W) : N, 400), idea, cap, cta, o)
 }
 export { N, T, M, E, W, D, R, C, P, L, sv, seq, tr, tc, tl, post }

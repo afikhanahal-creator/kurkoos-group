@@ -24557,7 +24557,7 @@ function decorate(){const V=window.__vid;if(!V||!V.VD)return;const grid=document
  if(grid.dataset.v128days===String(V.VD.docs.length))return;grid.dataset.v128days=String(V.VD.docs.length);
  grid.querySelectorAll('.v128day').forEach(x=>x.remove());const day=s=>{const d=new Date(s||0);if(isNaN(d))return 'בלי תאריך';const t=new Date();const k=(x)=>x.toDateString();const y=new Date(t);y.setDate(t.getDate()-1);
   return k(d)===k(t)?'היום':k(d)===k(y)?'אתמול':d.toLocaleDateString('he-IL',{weekday:'long',day:'numeric',month:'long'})};
- let last=null;V.VD.docs.forEach(d=>{const c=grid.querySelector(`.v100c[data-vid="${CSS.escape(d.id)}"]`);if(!c)return;const g=day(d.created);if(g!==last){const h=document.createElement('h4');h.className='v128day';h.textContent=g;grid.insertBefore(h,c);last=g}grid.insertBefore(c,null)});
+ let last=null;V.VD.docs.forEach(d=>{const c=grid.querySelector(`.v100c[data-vid="${CSS.escape(d.id)}"]`);if(!c)return;const g=day(d.created);if(g!==last){const h=document.createElement('h4');h.className='v128day';h.textContent=g;grid.insertBefore(h,null);last=g}grid.insertBefore(c,null)});
  const known=[...grid.querySelectorAll('.v100c:not([data-vid])')];if(known.length){const h=document.createElement('h4');h.className='v128day';h.textContent='סרטונים מהמערכת';grid.appendChild(h);known.forEach(k=>grid.appendChild(k))}}
 // a "save to library" button in the tray footer: daily uploads without editing
 function trayButton(){const f=document.querySelector('#v127 .v127foot');if(!f||f.querySelector('[data-v128="lib"]'))return;const b=document.createElement('button');b.type='button';b.className='px-btn';b.dataset.v128='lib';b.textContent='שמירה בספרייה בלי עריכה';const s=f.querySelector('small');f.insertBefore(b,s)}
@@ -27369,7 +27369,7 @@ addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-v175x]
 addEventListener('keydown',e=>{if(e.key==='Escape'&&document.getElementById('v175sh')){e.preventDefault();e.stopImmediatePropagation();closeSheet()}},true);
 
 // ---------- 2. the Photos screen ----------
-const PV2=[['new','חדשות'],['ill','איורים'],['render','הדמיות'],['field','שטח ורחפן'],['unused','לא בשימוש'],['heavy','בשימוש רב'],['all','הכל']];
+const PV2=[['all','הכל'],['new','חדשות'],['ill','איורים'],['render','הדמיות'],['field','שטח ורחפן'],['unused','לא בשימוש'],['heavy','בשימוש רב']];
 const DV=[['today','היום'],['7','7 ימים'],['30','30 ימים'],['all','הכל']];
 const dOk=(t,d)=>!d||d==='all'?true:!t?false:d==='today'?t>=sod(Date.now()):t>=Date.now()-(+d)*DAY;
 let PPN=Math.max(1,Math.min(4,+lsG('v175_ppn',2)||2));
@@ -27391,6 +27391,7 @@ function view(S,keep){const X=window.__v170x(),PF=__v170.PF;
  const pre=all.filter(({it,t})=>(!PF.proj||(PF.proj==='none'?!it.proj:it.proj===PF.proj))&&(!PF.mine||it.src==='up')&&dOk(t,PF.d)&&(!q||X.norm2(it.name+' '+X.projLabel(it.proj)+' '+(X.KINDN[it.kind]||'')+' '+it.from+' '+((it.u&&it.u.tags)||'')).includes(q)));
  const ok=(x,v)=>v==='new'?isNewT(x.t):X.pvOk(x.it,v,x.n);
  const cnt={};PV2.forEach(([k])=>cnt[k]=pre.filter(x=>ok(x,k)).length);
+ if(PF.v==='new'&&!cnt.new)PF.v='all'; // V263: an empty "new" never hides the whole library
  const l=pre.filter(x=>ok(x,PF.v));
  if(PF.sort==='use')l.sort((a,b)=>b.n-a.n||b.t-a.t);else if(PF.sort==='name')l.sort((a,b)=>String(a.it.name).localeCompare(String(b.it.name),'he'));else l.sort((a,b)=>b.t-a.t||b.n-a.n);
  const pc={};inv.forEach(it=>{const k=it.proj||'none';pc[k]=(pc[k]||0)+1});
@@ -30301,7 +30302,7 @@ const clipById=(id,p)=>(p||P()).clips.find(c=>c.id===id);
 const sp=c=>c.speed||1;
 const cdur=c=>Math.max(0.05,(c.out-c.in)/sp(c));
 const srcT=(c,local)=>c.in+local*sp(c);
-function lay(p){p=p||P();const out=[];let t=0;p.clips.forEach((c,i)=>{const d=cdur(c);let ov=0;if(i&&(c.trans.type==='cross'||c.trans.type==='slide')){const pd=cdur(p.clips[i-1]);ov=Math.min(c.trans.dur||0.4,pd/2,d/2)}const st=Math.max(0,t-ov);out.push({c,i,start:st,dur:d,ov,end:st+d});t=st+d});return {L:out,total:t}}
+function lay(p){p=p||P();const out=[];let t=0;p.clips.forEach((c,i)=>{const d=cdur(c);let ov=0;if(i&&(c.trans.type==='cross'||c.trans.type==='slide'||/^x:/.test(c.trans.type))){const pd=cdur(p.clips[i-1]);ov=Math.min(c.trans.dur||0.4,pd/2,d/2)}const st=Math.max(0,t-ov);out.push({c,i,start:st,dur:d,ov,end:st+d});t=st+d});return {L:out,total:t}}
 function at(t,p){const {L,total}=lay(p);if(!L.length)return null;t=clamp(t,0,Math.max(0,total-0.001));let k=L.findIndex(x=>t>=x.start&&t<x.end);if(k<0)k=L.length-1;const a=L[k],nx=L[k+1];let sec=null;if(nx&&nx.ov&&t>=nx.start)sec={x:nx,u:(t-nx.start)/nx.ov};return {x:a,local:t-a.start,sec,L,total}}
 const core=p=>({clips:p.clips,subs:p.subs,layers:p.layers,tracks:p.tracks,orig:p.orig,fmt:p.fmt,audio:p.audio,script:p.script});
 function setCore(s){Object.assign(S.p,clone(s))}
@@ -30372,7 +30373,14 @@ function lstate(L,t){const d=Math.max(0.01,L.anim.dur||0.35),u=t-L.t0,o=L.t1-t;l
   if(L.anim.out!=='none'&&o<d){const k=ease(clamp(o/d,0,1));if(L.anim.out==='fade')a*=k;else if(L.anim.out==='down'){dy+=(1-k)*0.06;a*=k}else if(L.anim.out==='scale'){s*=0.6+0.4*k;a*=k}}
   let x=L.x,y=L.y;if(L.motion&&L.motion.on){const m=ease(clamp(u/Math.max(0.01,L.t1-L.t0),0,1));x=L.x+(L.motion.x2-L.x)*m;y=L.y+(L.motion.y2-L.y)*m;s*=1+((L.motion.s2||1)-1)*m}return {a:a*L.op,x:x+dx,y:y+dy,s}}
 // draws one element centred at its position and returns its box (normalised to the canvas) for selection
-function drawLayer(c,W,H,L,t){if(L.hidden||t<L.t0||t>L.t1)return null;const st=lstate(L,t);c.save();c.globalAlpha=clamp(st.a,0,1);c.translate(st.x*W,st.y*H);c.rotate((L.rot||0)*Math.PI/180);c.scale(st.s,st.s);let bw=0,bh=0;
+// V263: the animation library (fx-lib/fx-lib.js). Everything in it is a pure function of time, so the export equals the preview
+const FXL=()=>window.reelFx,OFF={};function off(k,W,H){const o=OFF[k]||(OFF[k]=document.createElement('canvas'));if(o.width!==W||o.height!==H){o.width=W;o.height=H}return o}
+function shotFx(c,v,cl,W,H,local,dur){const cam=cl.cam&&FXL()&&FXL().get(cl.cam.id);if(!cam)return drawClip(c,v,cl,W,H,false);const a=cam.use==='in'?0:cl.cam.at||0,d=cam.use==='clip'?dur:Math.min(cam.dur||.6,Math.max(.1,dur-a)),u=cam.use==='clip'?local/dur:(local-a)/d;if(u<0||u>1)return drawClip(c,v,cl,W,H,false);
+  const o=off('cam',W,H);drawClip(o.getContext('2d'),v,cl,W,H,false);c.save();FXL().applyCamera(c,FXL().camera(cam.id,clamp(u,0,1),W,H,d),W,H);c.drawImage(o,0,0);c.restore()}
+function drawLayer(c,W,H,L,t){if(L.hidden||t<L.t0||t>L.t1)return null;
+  if(L.type==='fx'){if(FXL()){c.save();c.globalAlpha=L.op==null?1:L.op;FXL().overlay(L.fx,c,t-L.t0,L.t1-L.t0,W,H,Object.assign({text:L.text||'',color:L.color||''},L.x!==.5||L.y!==.5?{x:L.x,y:L.y}:{}));c.restore()}return {cx:.5,cy:.5,w:.96,h:.96,rot:0}}
+  if(L.type==='text'&&FXL()){const f=(k,d,u)=>/^x:/.test(L.anim[k]||'')&&u<d&&FXL().get(L.anim[k].slice(2)),d=Math.max(.2,L.anim.dur||.8),i=f('in',d,t-L.t0),q=!i&&f('out',d,L.t1-t);if(i||q){const fs=L.fs*H,M={text:L.text,x:L.x*W,y:L.y*H,fs,font:L.font||'Almoni',weight:L.weight||800,color:L.color||'#ffffff',bg:L.bg||'',outline:!!L.outline&&!L.bg,align:L.align||'center',maxW:(L.w||.9)*W,pad:L.pad,radius:L.radius,shadow:L.shadow,rot:L.rot||0,op:L.op==null?1:L.op};c.save();i?FXL().textIn(i.id,c,M,(t-L.t0)/d,W,H):FXL().textOut(q.id,c,M,1-(L.t1-t)/d,W,H);c.restore();const b=drawLayer(document.createElement('canvas').getContext('2d'),W,H,Object.assign({},L,{anim:{in:'none',out:'none',dur:.1}}),t);return b}}
+  const st=lstate(L,t);c.save();c.globalAlpha=clamp(st.a,0,1);c.translate(st.x*W,st.y*H);c.rotate((L.rot||0)*Math.PI/180);c.scale(st.s,st.s);let bw=0,bh=0;
   if(L.type==='text'){const fs=L.fs*H;c.font=`${L.weight||800} ${Math.max(6,fs)}px ${L.font||'Almoni'}, Heebo, Arial, sans-serif`;c.textBaseline='middle';c.direction=/[֐-׿]/.test(L.text)?'rtl':'ltr';const maxW=(L.w||0.9)*W;const ls=lines(c,L.text,maxW);const lh=fs*1.22;const tw=Math.max(...ls.map(l=>c.measureText(l).width),fs*0.5);const pad=L.bg?fs*(L.pad||0.4):fs*0.1;bw=tw+pad*2;bh=ls.length*lh+pad*1.2;
     if(L.bg){c.fillStyle=L.bg;rr(c,-bw/2,-bh/2,bw,bh,fs*(L.radius||0.15)*2);c.fill()}if(L.shadow){c.shadowColor='rgba(0,0,0,.55)';c.shadowBlur=fs*0.3;c.shadowOffsetY=fs*0.06}
     const ax=L.align==='right'?tw/2:L.align==='left'?-tw/2:0;c.textAlign=L.align==='right'?'right':L.align==='left'?'left':'center';ls.forEach((l,i)=>{const y=-((ls.length-1)*lh)/2+i*lh;if(L.outline&&!L.bg){c.lineWidth=fs*0.12;c.strokeStyle='rgba(5,15,22,.85)';c.lineJoin='round';c.strokeText(l,ax,y)}c.fillStyle=L.color||'#fff';c.fillText(l,ax,y)})}
@@ -30393,8 +30401,8 @@ function drawSub(c,W,H,p,text){const s=p.subs;const fs=Math.min(W,H)*0.058*(s.si
   const wide=s.align==='center'?(maxw+fs*1.2)/W:0.9;return {cx:s.align==='center'?(s.x==null?0.5:s.x):(s.x==null?0.5:s.x),cy:s.y==null?0.8:s.y,w:wide,h:(ls.length*lh+fs*0.3)/H,rot:0}}
 let BOX={};
 function compose(c,W,H,p,pl,t,o){o=o||{};c.fillStyle='#000';c.fillRect(0,0,W,H);const a=at(t,p);if(!a)return;const cl=a.x.c,v=pl.prim();const boxes={};
-  if(o.compare){drawClip(c,v,cl,W,H,true,[0,0,W/2,H]);drawClip(c,v,cl,W,H,false,[W/2,0,W/2,H]);c.save();c.fillStyle='#ffd47a';c.fillRect(W/2-1.5,0,3,H);c.restore()}else drawClip(c,v,cl,W,H,false);
-  if(a.sec&&!o.compare){const nx=a.sec.x.c,u=clamp(a.sec.u,0,1),v2=pl.second();if(v2){c.save();if(nx.trans.type==='slide'){c.translate(W*(1-u),0);drawClip(c,v2,nx,W,H,false)}else{c.globalAlpha=u;drawClip(c,v2,nx,W,H,false)}c.restore()}}
+  if(o.compare){drawClip(c,v,cl,W,H,true,[0,0,W/2,H]);drawClip(c,v,cl,W,H,false,[W/2,0,W/2,H]);c.save();c.fillStyle='#ffd47a';c.fillRect(W/2-1.5,0,3,H);c.restore()}else shotFx(c,v,cl,W,H,a.local,a.x.dur);
+  if(a.sec&&!o.compare){const nx=a.sec.x.c,u=clamp(a.sec.u,0,1),v2=pl.second();if(v2&&/^x:/.test(nx.trans.type)){if(v2.readyState>=2){const A=off('a',W,H),B=off('b',W,H);shotFx(A.getContext('2d'),v,cl,W,H,a.local,a.x.dur);shotFx(B.getContext('2d'),v2,nx,W,H,Math.max(0,t-a.sec.x.start),a.sec.x.dur);if(FXL())FXL().transition(nx.trans.type.slice(2),c,A,B,u,W,H)}}else if(v2){c.save();if(nx.trans.type==='slide'){c.translate(W*(1-u),0);drawClip(c,v2,nx,W,H,false)}else{c.globalAlpha=u;drawClip(c,v2,nx,W,H,false)}c.restore()}}
   const {L}=a;const me=L[a.x.i],nxt=L[a.x.i+1];let dip=0,dcol='#000';const half=tr=>Math.max(0.05,(tr.dur||0.4)/2);
   if(['fade','dipw'].includes(cl.trans.type)&&a.local<half(cl.trans)){dip=1-a.local/half(cl.trans);dcol=cl.trans.type==='dipw'?'#fff':'#000'}
   if(nxt&&['fade','dipw'].includes(nxt.c.trans.type)&&a.local>me.dur-half(nxt.c.trans)){dip=Math.max(dip,(a.local-(me.dur-half(nxt.c.trans)))/half(nxt.c.trans));dcol=nxt.c.trans.type==='dipw'?'#fff':'#000'}
@@ -30664,7 +30672,7 @@ async function aiVoice(text,voice){const p=S.p;if(!p)return;text=String(text||''
 
 // ---------- export ----------
 function mimeOf(){return ['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4;codecs=avc1.42E01F,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm'].find(m=>window.MediaRecorder&&MediaRecorder.isTypeSupported(m))||''}
-async function doExport(o){const p=S.p;if(!p||S.exp&&S.exp.run)return;stopPlay();const url=await srcURL(p);if(!url){S.err='הקובץ של הסרטון לא נמצא';refresh();return}if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream){S.err='הדפדפן הזה לא יודע לייצא וידאו. נסו בכרום במחשב';refresh();return}
+async function doExport(o){const p=S.p;if(!p||S.exp&&S.exp.run)return;try{const w=p.clips.map(c=>c.trans.type).filter(x=>/^x:/.test(x)).map(x=>x.slice(2));if(w.length&&FXL())FXL().warm(w)}catch(e){}stopPlay();const url=await srcURL(p);if(!url){S.err='הקובץ של הסרטון לא נמצא';refresh();return}if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream){S.err='הדפדפן הזה לא יודע לייצא וידאו. נסו בכרום במחשב';refresh();return}
   const [W,H]=outDims(p,o.res==='720'?1280:o.res==='1080'?1920:0);const cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');const AC=window.AudioContext||window.webkitAudioContext;const ac=new AC();await ac.resume().catch(()=>{});const dest=ac.createMediaStreamDestination();let chain=dest;
   if(p.audio.enhance){const hp=ac.createBiquadFilter();hp.type='highpass';hp.frequency.value=90;const pk=ac.createBiquadFilter();pk.type='peaking';pk.frequency.value=3000;pk.gain.value=3;pk.Q.value=0.9;const cp=ac.createDynamicsCompressor();cp.threshold.value=-24;cp.ratio.value=3;hp.connect(pk);pk.connect(cp);cp.connect(dest);chain=hp}
   const pl=Player(url,{dest:chain,ac});await ready(pl.els[0]);const mx=Mixer({dest,ac});const fps=o.fps||30;const st=cv.captureStream(fps);dest.stream.getAudioTracks().forEach(t=>st.addTrack(t));const mt=mimeOf();const rec=new MediaRecorder(st,mt?{mimeType:mt,videoBitsPerSecond:W*H>1.5e6?10e6:6e6,audioBitsPerSecond:192000}:{});const ch=[];rec.ondataavailable=e=>{if(e.data&&e.data.size)ch.push(e.data)};
@@ -30721,11 +30729,11 @@ function leftPanel(){const p=P();if(!p)return '';if(S.ltab==='scenes')return sce
    <h5>האלמנטים בפרויקט <small>${p.layers.length}</small></h5>${layersList()}`}
   if(S.ltab==='audio')return audioPanel();
   if(S.ltab==='fx'){const cs=selClips();const fxc=(k,l,d)=>`<div class="v205card fx"><b>${l}</b>${d?`<small>${d}</small>`:''}<span class="v204row"><button type="button" class="v204b" data-v204="fx" data-k="${k}" data-s="sel" aria-label="${l} על הנבחרות">על הנבחרות</button><button type="button" class="v204b" data-v204="fx" data-k="${k}" data-s="all" aria-label="${l} על כל הסרטון">על הכל</button><button type="button" class="v204b" data-v204="fxpv" data-k="${k}" aria-label="תצוגה של ${l}">תצוגה</button></span></div>`;
-   return `<h4>אפקטים ומעברים <small>${cs.length?'נבחרו: '+cs.map(c=>E(c.name)).join(', '):'בחרו סצנה'}</small></h4>${S.pv&&S.fxpv?`<p class="v204pvn" role="status">מוצגת תצוגה מקדימה. <button type="button" class="v204b" data-v204="fxpvoff">סגירת התצוגה</button></p>`:''}
+   return `<div data-vxlib="studio"></div><h4>אפקטים ומעברים <small>${cs.length?'נבחרו: '+cs.map(c=>E(c.name)).join(', '):'בחרו סצנה'}</small></h4>${S.pv&&S.fxpv?`<p class="v204pvn" role="status">מוצגת תצוגה מקדימה. <button type="button" class="v204b" data-v204="fxpvoff">סגירת התצוגה</button></p>`:''}
     <h5>מראה</h5><div class="v205cards">${LOOKS.map(([k,l])=>fxc('look:'+k,l,k==='none'?'הסרת המראה':'')).join('')}</div>
     <h5>אפקטים</h5><div class="v205cards">${fxc('vig','וינייטה','הכהיה עדינה של הקצוות')}${fxc('blur','טשטוש','רקע רך לטקסט מעליו')}${fxc('nofx','בלי אפקטים','הסרת וינייטה וטשטוש')}</div>
     <h5>מהירות</h5><div class="v205cards">${[0.5,0.75,1,1.25,1.5,2].map(s=>fxc('speed:'+s,s+'x',s<1?'הילוך איטי':s>1?'מהיר יותר':'רגיל')).join('')}</div>
-    <h5>מעברים לתוך הסצנה</h5><div class="v205cards">${TRANS.map(([k,l])=>fxc('tr:'+k,l,'')).join('')}</div>
+    <h5>מעברים לתוך הסצנה</h5><div class="v205cards">${TRANS.filter(x=>!/^x:/.test(x[0])).map(([k,l])=>fxc('tr:'+k,l,'')).join('')}</div>
     <h5>אנימציה לאלמנטים</h5><p class="v204hint">כניסה, יציאה ותנועה בין שתי נקודות נקבעות לכל אלמנט בלשונית המאפיינים.</p>
     <h5>לא זמין כאן</h5><p class="v204hint">ייצוב תמונה, הסרת רקע ושכבת וידאו נוספת דורשים עיבוד בשרת ולא מחוברים כרגע.</p>`}
   if(S.ltab==='subs')return subsPanel();return ''}
@@ -30753,9 +30761,10 @@ function selClips(){const p=P();const ids=S.sel.size?[...S.sel]:(S.cur?[S.cur]:[
 function swatches(act,k,cur,none){return `<div class="v204sw">${none?`<button type="button" class="v204b" data-v204="${act}" data-k="${k}" data-c="" aria-pressed="${!cur}">בלי</button>`:''}${COLORS.map(([c,n])=>`<button type="button" data-v204="${act}" data-k="${k}" data-c="${c}" style="background:${c}" aria-label="${n}" aria-pressed="${cur===c}"></button>`).join('')}</div>`}
 function inspHtml(){const p=P();const L=objLayer();
   if(L){const opt=(arr,v)=>arr.map(([k,l])=>`<option value="${k}"${String(v)===String(k)?' selected':''}>${l}</option>`).join('');
-   return `<h4>${E(L.name)} <small>${({text:'טקסט',image:'תמונה',logo:'לוגו',shape:'צורה'})[L.type]}${L.locked?', נעול':''}${L.hidden?', מוסתר':''}</small></h4><label class="v204fl">שם<input type="text" data-v204="lname" value="${E(L.name)}"></label>
+   return `<h4>${E(L.name)} <small>${({text:'טקסט',image:'תמונה',logo:'לוגו',shape:'צורה',fx:'אנימציה'})[L.type]}${L.locked?', נעול':''}${L.hidden?', מוסתר':''}</small></h4><label class="v204fl">שם<input type="text" data-v204="lname" value="${E(L.name)}"></label>
     ${L.type==='text'?`<label class="v204fl">הטקסט (Enter לשורה חדשה)<textarea rows="2" data-v204="ltext">${E(L.text)}</textarea></label><div class="v204row"><label class="v204fl">פונט<select data-v204="lfont">${opt(FONTS,L.font)}</select></label><label class="v204fl">משקל<select data-v204="lweight">${opt([[400,'רגיל'],[700,'מודגש'],[800,'עבה']],L.weight)}</select></label><label class="v204fl">יישור<select data-v204="lalign">${opt([['center','מרכז'],['right','ימין'],['left','שמאל']],L.align)}</select></label></div>
      <h5>צבע הטקסט</h5>${swatches('lcol','color',L.color)}<h5>רקע</h5>${swatches('lcol','bg',L.bg,true)}<div class="v204row"><label class="v204tg"><input type="checkbox" data-v204="lout"${L.outline?' checked':''}> קו מתאר</label><label class="v204tg"><input type="checkbox" data-v204="lsha"${L.shadow?' checked':''}> צל</label></div>`:''}
+    ${L.type==='fx'?(()=>{const x=FXL()&&FXL().get(L.fx),ps=(x&&x.params)||[];return (ps.includes('text')?`<label class="v204fl">הטקסט (שורה חדשה או | מפרידים חלקים)<textarea rows="2" data-v204="ltext">${E(L.text||x.text||'')}</textarea></label>`:'')+(ps.includes('color')?`<h5>צבע</h5>${swatches('lcol','color',L.color||x.color)}`:'')})():''}
     ${L.type==='shape'?`<h5>מילוי</h5>${swatches('lcol','fill',L.fill,true)}<h5>קו</h5>${swatches('lcol','stroke',L.stroke,true)}<label class="v204fl">צורה<select data-v204="lshape">${opt([['rect','מלבן'],['circle','עיגול'],['line','קו'],['arrow','חץ']],L.shape)}</select></label>`:''}
     ${L.type==='image'||L.type==='logo'?`<p class="v204hint">${L.type==='logo'?'לוגו קבוצת קורקוס':'תמונה שהועלתה או נוצרה'}</p>`:''}
     <h5>מיקום וגודל (באחוזים מהמסך)</h5><div class="v205grid2">${num('x','מרכז אופקי',Math.round(L.x*1000)/10,0.5)}${num('y','מרכז אנכי',Math.round(L.y*1000)/10,0.5)}${L.type==='text'?num('fs','גודל אות',Math.round(L.fs*1000)/10,0.1,0.5)+num('w','רוחב שורה',Math.round((L.w||0.9)*1000)/10,1,5):num('w','רוחב',Math.round(L.w*1000)/10,0.5,1)+(L.type==='shape'?num('h','גובה',Math.round((L.h||0.1)*1000)/10,0.5,0.2):'')}${num('rot','סיבוב (מעלות)',L.rot,1,-180,180)}${num('op','שקיפות (%)',Math.round(L.op*100),5,0,100)}</div>
@@ -30779,6 +30788,7 @@ function inspHtml(){const p=P();const L=objLayer();
    <h5>צבע ואור</h5>${ADJ.map(([k,l])=>rng('adj.'+k,l,c.adj[k],-1,1,0.02)).join('')}<div class="v204row"><label class="v204fl">מראה<select data-v204="look">${LOOKS.map(([k,l])=>`<option value="${k}"${c.fx.look===k?' selected':''}>${l}</option>`).join('')}</select></label><button type="button" class="v204b" data-v204="adjreset">איפוס</button></div>${rng('fx.vignette','וינייטה',c.fx.vignette,0,1,0.02)}${rng('fx.blur','טשטוש',c.fx.blur,0,8,0.2)}
    <h5>מסגור</h5>${rng('frame.scale','זום',c.frame.scale,1,3,0.01)}${rng('frame.x','אופקי',c.frame.x,-0.5,0.5,0.01)}${rng('frame.y','אנכי',c.frame.y,-0.5,0.5,0.01)}
    <h5>זמן</h5><div class="v205grid2">${multi?'':num('cin','כניסה במקור',c.in.toFixed(2),0.05,0)+num('cout','יציאה במקור',c.out.toFixed(2),0.05,0)}<label class="v205num"><span>מהירות</span><select data-v204="speed">${[0.25,0.5,0.75,1,1.25,1.5,2,3,4].map(s=>`<option value="${s}"${sp(c)===s?' selected':''}>${s}x</option>`).join('')}</select></label></div>
+   <h5>תנועת מצלמה</h5><label class="v204fl">סוג<select data-vx="cam" data-id="${c.id}"><option value="">בלי</option>${FXL()?FXL().list.filter(x=>x.cat==='camera').map(x=>`<option value="${x.id}"${c.cam&&c.cam.id===x.id?' selected':''}>${x.name}</option>`).join(''):''}</select></label>
    <h5>מעבר לתוך הסצנה</h5><label class="v204fl">סוג<select data-v204="trans">${TRANS.map(([k,l])=>`<option value="${k}"${c.trans.type===k?' selected':''}>${l}</option>`).join('')}</select></label>${rng('trans.dur','משך (ש\')',c.trans.dur,0.2,1.5,0.05)}
    <h5>קול הסצנה</h5>${rng('vol','עוצמה',c.vol,0,2,0.05)}${rng('fadeIn','כניסה הדרגתית',c.fadeIn,0,3,0.1)}${rng('fadeOut','יציאה הדרגתית',c.fadeOut,0,3,0.1)}<label class="v204tg"><input type="checkbox" data-v204="mute"${c.mute?' checked':''}> השתקת הסצנה</label>`}
 function aiHtml(){const pr=S.prop;const sc=scopeOf();return `<h4>עוזר העריכה</h4><label class="v204fl">על מה<select data-v204="scope">${SCOPES.map(([k,l])=>`<option value="${k}"${S.scope===k?' selected':''}>${l}${k==='auto'?' ('+scopeName(sc)+')':''}</option>`).join('')}</select></label>
@@ -30878,7 +30888,7 @@ async function addImage(f){if(!f||!/^image\//.test(f.type))return;let src='';con
   const L=mkLayer('image',{name:f.name.replace(/\.[^.]+$/,'').slice(0,30)||'תמונה',src,w:0.4,t0:+S.t.toFixed(2),t1:+(S.t+4).toFixed(2)});S.obj=L.id;S.selTrack=null;S.rtab='insp';edit('תמונה חדשה',q=>q.layers.push(L));return L}
 async function genImage(prompt){prompt=String(prompt||'').trim();if(!prompt){toastS('כתבו מה ליצור');return}S.err='';S.busy={t:'יוצר תמונה',pct:-1};refresh();try{let b;if(window.__v204mockImg)b=await window.__v204mockImg(prompt);else{const tok=await token();if(!tok)throw new Error('יצירת תמונה זמינה כשהמנוע פתוח מתוך האתר עם התחברות לאדמין');const r=await fetch('/api/engine-image',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:JSON.stringify({prompt,size:'1024x1024',quality:'medium',n:1})});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||('HTTP '+r.status));b=(d.images||[])[0]}
   if(!b)throw new Error('לא חזרה תמונה');const u8=Uint8Array.from(atob(b),ch=>ch.charCodeAt(0));S.busy=null;const L=await addImage(new File([u8],'תמונת AI.jpg',{type:'image/jpeg'}));if(L){const l=S.p.layers.find(x=>x.id===L.id);if(l){l.name='תמונת AI';l.ai=true;persist();refresh()}}}catch(e){S.err='יצירת התמונה נכשלה: '+((e&&e.message)||'');S.busy=null;refresh()}}
-function fxOps(k,ids){const [a,v]=k.split(':');if(a==='look')return [{op:'effect',clips:ids,look:v}];if(k==='vig')return [{op:'effect',clips:ids,vignette:0.45}];if(k==='blur')return [{op:'effect',clips:ids,blur:3}];if(k==='nofx')return [{op:'effect',clips:ids,vignette:0,blur:0}];if(a==='speed')return [{op:'speed',clips:ids,speed:+v}];if(a==='tr')return ids.map(id=>({op:'transition',clip:id,type:v,dur:0.5}));return []}
+function fxOps(k,ids){const [a,v]=k.split(':');if(a==='look')return [{op:'effect',clips:ids,look:v}];if(k==='vig')return [{op:'effect',clips:ids,vignette:0.45}];if(k==='blur')return [{op:'effect',clips:ids,blur:3}];if(k==='nofx')return [{op:'effect',clips:ids,vignette:0,blur:0}];if(a==='speed')return [{op:'speed',clips:ids,speed:+v}];if(a==='tr')return ids.map(id=>({op:'transition',clip:id,type:k.slice(3),dur:0.5}));return []}
 function fxApply(k,scope,preview){const p=S.p;const ids=scope==='all'?p.clips.map(c=>c.id):selIds();if(!ids.length){toastS('בחרו סצנה קודם');return}const ops=fxOps(k,ids);
   if(preview){const q=clone(p);applyOps(q,ops);S.pv=q;S.fxpv=k;refresh();seek(S.t);return}const before=clone(core(p));pushHist(clone(before));applyOps(p,ops);S.pv=null;S.fxpv=null;p.status='edited';logOp({kind:'manual',instr:'אפקט: '+k+(scope==='all'?' (כל הסרטון)':''),status:'manual',clips:ids,before});learnOps(ops,before,0.5);persist();refresh();seek(S.t)}
 function selLayerEdit(label,f){const L=objLayer();if(!L)return;const id=L.id;edit(label,q=>{const l=q.layers.find(x=>x.id===id);if(l)f(l)})}
@@ -31010,7 +31020,7 @@ window.addEventListener('resize',()=>{if(S.p&&typeof APP!=='undefined'&&APP.view
 try{const grp=VIEWS.find(g=>g[0]==='תוכן');if(grp&&!grp[1].some(v=>v[0]==='vstudio'))grp[1].push(['vstudio','סטודיו עריכה','play']);VTITLE.vstudio=['סטודיו עריכה','עריכת וידאו מקצועית: אלמנטים על המסך, מסלולים, שמע, כתוביות ועוזר AI']}catch(e){}
 try{render=(f=>function(){const v=typeof APP!=='undefined'?APP.view:'';if(v!=='vstudio'){if(S.playing)stopPlay();return f.apply(this,arguments)}renderNav();const [t,s]=VTITLE[v];$('vt').textContent=t;$('vs').textContent=s;document.querySelectorAll('.wrap > section').forEach(sec=>sec.classList.add('view-hidden'));
   $('vact').innerHTML='';const root=$('appviews');if(root){root.innerHTML=pageHtml();if(S.p){paint();drawTL()}}try{window.__v99&&__v99.ensureNav()}catch(e){}if(!S.pulled){S.pulled=1;pull().then(()=>{if(!S.p)refresh()})}})(render)}catch(e){console.warn('v204 view',e)}
-window.__v204={S,WS,P,lay,at,applyOps,validate,aiPrompt,opText,rules,learn,keysOf,PREF:()=>PREF,openProject,fromFile,fromSource,analyze,gaps,subFile,parseSub,fromTimeline,planScript,doExport,seek,playToggle,stopPlay,refresh,ask,acceptProp,rejectProp,previewProp,transcribe,undo,redo,AUD,AAUD,tlSegs,compose,outDims,addLayer,addAudioFile,syncOffset,BOX:()=>BOX,scopeOf,mkLayer,Mixer,lstate,MX:()=>MX,WSsave:()=>saveL(WKEY,WS)};
+window.__v204={edit,TRANS,ANIMIN,ANIMOUT,clone,uid,S,WS,P,lay,at,applyOps,validate,aiPrompt,opText,rules,learn,keysOf,PREF:()=>PREF,openProject,fromFile,fromSource,analyze,gaps,subFile,parseSub,fromTimeline,planScript,doExport,seek,playToggle,stopPlay,refresh,ask,acceptProp,rejectProp,previewProp,transcribe,undo,redo,AUD,AAUD,tlSegs,compose,outDims,addLayer,addAudioFile,syncOffset,BOX:()=>BOX,scopeOf,mkLayer,Mixer,lstate,MX:()=>MX,WSsave:()=>saveL(WKEY,WS)};
 })();
 /*V204:END*/
 
@@ -31468,7 +31478,7 @@ function all(){return (TPL.specs||[]).filter(s=>!s.twin&&s.fam!=='mine'&&s.fam!=
 function filtered(){const q=L.q.trim();return all().filter(s=>{const m=metaOf(s.id);if(L.cat==='new'){if(s.fam!=='k26')return false}else if(L.cat==='fav'){if(!L.fav.has(s.id))return false}else if(L.cat==='recent'){if(!L.recent.includes(s.id))return false}else if(L.cat&&!(m.cats||[]).includes(L.cat))return false;
   if(L.plat&&!platOf(s.id).includes(L.plat))return false;if(L.photo==='yes'&&!m.shots)return false;if(L.photo==='no'&&m.shots)return false;if(q&&!((m.name||'')+' '+(TPL.fam[s.fam]||'')+' '+((s.tags&&s.tags.ct)||[]).join(' ')).includes(q))return false;return true}).sort((a,b)=>L.cat==='recent'?L.recent.indexOf(a.id)-L.recent.indexOf(b.id):(b.fam==='k26')-(a.fam==='k26'))}
 // a sample post that shows what a template looks like with real content
-let DEMO=null;function demo(){if(DEMO&&AG.posts.includes(DEMO))return DEMO;const ok=p=>p&&!/^x_t_(v202|cl_|cl2_|c27_)/.test(p.layout)&&!['comp','comppost','clone','inspo','cloned'].includes(p.src)&&!(p.series&&/שכפול|מתחרים|השראה|שוכפל/.test(p.series))&&!p.compId&&!p.compPostId;DEMO=(AG.posts||[]).find(p=>ok(p)&&/^x_t_/.test(p.layout)&&p.visual&&(p.visual.sub||'').length>20&&peSlots(p).length)||(AG.posts||[]).find(p=>ok(p)&&/^x_t_/.test(p.layout))||(AG.posts||[]).find(p=>/^x_t_/.test(p.layout));return DEMO}
+let DEMO=null;function demo(){if(DEMO&&AG.posts.includes(DEMO)&&!(DEMO.fx&&DEMO.fx.stk))return DEMO;const ok=p=>p&&!(p.fx&&(p.fx.stk||p.fx.canvaFull))&&p.src!=='stack'&&p.brand!=='afik'&&!/^af/.test(String(p.series||''))&&!/אפיק/.test((p.series||'')+(p.hook||'')+((p.visual||{}).headline||''))&&!/^x_t_(v202|cl_|cl2_|c27_)/.test(p.layout)&&!['comp','comppost','clone','inspo','cloned'].includes(p.src)&&!(p.series&&/שכפול|מתחרים|השראה|שוכפל/.test(p.series))&&!p.compId&&!p.compPostId;DEMO=(AG.posts||[]).find(p=>ok(p)&&/^x_t_/.test(p.layout)&&p.visual&&(p.visual.sub||'').length>20&&peSlots(p).length)||(AG.posts||[]).find(p=>ok(p)&&/^x_t_/.test(p.layout))||(AG.posts||[]).find(p=>ok(p)&&peSlots(p).length)||(AG.posts||[]).find(ok);return DEMO}
 function sample(id){const d=demo();if(!d)return null;const q=clonePost(d);q.id='v209pv_'+id;q.visual=Object.assign({},q.visual,{headline:q.visual.headline||'כותרת לדוגמה',sub:q.visual.sub||'שורת משנה קצרה שמסבירה את הרעיון',eyebrow:q.visual.eyebrow||'קבוצת קורקוס',cta:q.visual.cta||'לפרטים נוספים'});try{peConvert(q,id)}catch(e){q.layout=id}if(L.theme&&TPL.specs.find(s=>s.id===id&&s.themable!==false))q.theme=L.theme;
   if(/beforeafter/.test(id)){const sl=peSlots(q);const ks=sl.map(s=>s.o.k);if(sl[1]&&ks[0]===ks[1]){try{const o=pickShots(['site','render'],1,{exclude:[ks[0]]})[0];if(o)sl[1].o.k=o.k}catch(e){}}}return q}
 const PV=new Map();
@@ -33447,25 +33457,39 @@ const layers = async (p) => p.fx.stk.html ? { html: p.fx.stk.html, bg: p.fx.stk.
 const dom = (html) => { const d = document.implementation.createHTMLDocument('').createElement('div'); d.innerHTML = html; return d } // off the page, so its pictures are not requested
 const T = (d) => R().texts(d).map((e) => e.textContent)
 async function saveDesign(p, d) {
-  const old = await layers(p), img = await store(d.blob), src = await R().source(p.fx.stk.id), k = `stk_${p.fx.stk.id}_${Date.now().toString(36)}`
+  const stk = isStk(p) ? p.fx.stk : { id: 'c' + p.id }, old = isStk(p) ? await layers(p) : { html: '' }, img = await store(d.blob), src = isStk(p) ? await R().source(stk.id) : null, k = `stk_${stk.id}_${Date.now().toString(36)}`
   try { pxVersion(p, 'עריכת עיצוב') } catch (e) {}
   // the title of the post follows the headline on the picture
   const a = T(dom(old.html)), b = T(dom(d.html)), i = a.findIndex((t) => bare(t) === bare(p.visual.headline))
-  if (i >= 0 && a.length === b.length && a[i] !== b[i]) { p.visual = { ...p.visual, headline: b[i].replace(/\s*\n\s*/g, ' ').trim() }; p.hook = p.visual.headline }
+  const c = d.content || {}, ch = c.head && b.some((t) => bare(t) === bare(c.head)) && bare(c.head) !== bare(p.visual.headline) ? c.head : ''
+  if (ch) { p.visual = { ...p.visual, headline: ch.replace(/\s*\n\s*/g, ' ').trim() }; p.hook = p.visual.headline }
+  else if (i >= 0 && a.length === b.length && a[i] !== b[i]) { p.visual = { ...p.visual, headline: b[i].replace(/\s*\n\s*/g, ' ').trim() }; p.hook = p.visual.headline }
   const same = src && src.html === d.html && src.bg === d.bg
-  p.fx = { ...p.fx, shot: { ...p.fx.shot, k }, s: [k], stk: { id: p.fx.stk.id, img, ...(p.fx.stk.flat ? { flat: 1 } : {}), ...(/url\(|res\.cloudinary/.test(d.html.replace(/url\((&quot;|"|')?#/g, '')) ? {} : { ill: 1 }), ...(same ? {} : { html: d.html, bg: d.bg }) } }
+  // a post of the older canvas editor that got a new design becomes a post of layers. Its former design is in the versions list
+  if (!isStk(p)) { p.layout = LAY; p.slide = 0; p.fx = { shot: { r: [0, 0, 1, 1] }, logo: 'none', canvaFull: 1 }; p.visual = { ...p.visual, layout: LAY, slides: [] } }
+  p.fx = { ...p.fx, shot: { ...p.fx.shot, k }, s: [k], stk: { id: stk.id, img, ...(stk.flat ? { flat: 1 } : {}), ...(/url\(|res\.cloudinary/.test(d.html.replace(/url\((&quot;|"|')?#/g, '')) ? {} : { ill: 1 }), ...(same ? {} : { html: d.html, bg: d.bg }) } }
   p.upd = now(); note(p); await ensureImgs(p); try { TC.clear() } catch (e) {} saveAgent()
   try { window.__v207.draw() } catch (e) {}
 }
 
 // the layer editor, in a frame over the engine
 let ed = null
-async function editLayers(p) {
+// what the post says and its photo: the designs of "עיצוב מחדש" are filled with it
+const URLQ = /url\((?:&quot;|"|')?([^"')&]+)/
+function contentOf(p, html) {
+  const v = p.visual || {}, items = (v.items && v.items.length ? v.items : (v.slides || []).slice(1, 6)).map((x) => typeof x === 'string' ? x : (x && (x.title || x.t || x.body)) || '').filter(Boolean)
+  let photo = ''; if (!html) { const k = (p.fx && ((p.fx.shot || {}).k || (p.fx.s || [])[0])) || ''; const it = k && lib_().find((x) => x.k === k); photo = it ? it.u : '' }
+  const st = (x) => String(x || '').replace(/\*+/g, '').trim()
+  const n = st((p.fx || {}).num), sub = n && !isStk(p) && v.sub && !(v.headline + v.sub).includes(n) ? n.replace(/^\+(\d+)$/, '$1+') + ' ' + v.sub : v.sub // "30+" stood apart from "years" in the older design
+  return { head: st(v.headline || p.hook), sub: st(sub), cta: st(v.cta), eyebrow: st(v.eyebrow), items: items.map(st), ...(photo ? { photo } : {}) }
+}
+const lib_ = () => { try { const pj = typeof PROJ_HE === 'undefined' ? {} : PROJ_HE; return window.__v144.inventory().filter((x) => /^(https:|\/|images\/|\.)/.test(String(x.url || ''))).map((x) => ({ k: x.k, u: new URL(x.url, location.href).href, n: String(x.name || ''), p: pj[x.proj] || '' })) } catch (e) { return [] } }
+async function editLayers(p, opt = {}) {
   if (ed) return
-  let d, src; try { d = draftDirty(p) ? { html: draft.root.innerHTML, bg: draft.bg } : await layers(p); src = await R().source(p.fx.stk.id) } catch (e) { return say('העיצוב לא נטען. בדקו את החיבור ונסו שוב') }
+  let d, src; try { d = !isStk(p) ? { html: '', bg: '#f7f8fa' } : draftDirty(p) ? { html: draft.root.innerHTML, bg: draft.bg } : await layers(p); src = isStk(p) ? await R().source(p.fx.stk.id) : null } catch (e) { return say('העיצוב לא נטען. בדקו את החיבור ונסו שוב') }
   if (!d) return say('העיצוב של הפוסט לא נמצא')
   const el = document.createElement('div'); el.id = 'spEd'; el.innerHTML = '<iframe title="עריכת עיצוב" allow="clipboard-write"></iframe>'; document.body.append(el)
-  ed = { el, p, frame: el.firstChild, back: document.activeElement, data: { id: p.id, head: pxHead(p), html: d.html, bg: d.bg, source: src } }
+  ed = { el, p, isNew: opt.isNew, frame: el.firstChild, back: document.activeElement, data: { id: p.id, head: pxHead(p), html: d.html, bg: d.bg, source: src, fresh: !isStk(p), content: contentOf(p, d.html), photos: lib_().map(({ u, n, p }) => ({ u, n, p })) } }
   ed.frame.src = 'studio/stack/'
 }
 function closeLayers() { if (!ed) return; const { el, back } = ed; ed = null; el.remove(); if (GA.lb) gaLbRender(); else { render(); try { back && back.focus() } catch (e) {} } }
@@ -33474,7 +33498,7 @@ addEventListener('message', async (e) => {
   const m = e.data || {}, post = (type, x) => ed && ed.frame.contentWindow.postMessage({ type: 'kurkoos-stack:' + type, ...x }, location.origin)
   if (m.type === 'kurkoos-stack:ready') { post('open', { post: ed.data }); ed.frame.focus() }
   if (m.type === 'kurkoos-stack:close') closeLayers()
-  if (m.type === 'kurkoos-stack:save') { try { await saveDesign(ed.p, m); delete DR[ed.p.id]; draft = null; closeLayers(); say('העיצוב נשמר') } catch (x) { console.error('stack save', x); post('failed') } }
+  if (m.type === 'kurkoos-stack:save') { try { if (ed.isNew && !AG.posts.includes(ed.p)) AG.posts.unshift(ed.p); await saveDesign(ed.p, m); delete DR[ed.p.id]; draft = null; closeLayers(); say('העיצוב נשמר') } catch (x) { console.error('stack save', x); post('failed') } }
 })
 // every "edit" of the engine leads here for a stack post
 peOpen = ((f) => function (p) { return isStk(p) ? editLayers(p) : f.apply(this, arguments) })(peOpen); window.peOpen = peOpen
@@ -33606,7 +33630,7 @@ addEventListener('click', async (e) => {
     try { d.blob = await R().jpeg(d); await saveDesign(p, d); delete DR[p.id]; if (draft && draft.id === p.id) draft = null; if (open_() === p) gaLbRender(); say('העיצוב נשמר') } catch (x) { console.error('stack save', x); b.disabled = false; s.textContent = 'השמירה נכשלה. נסו שוב.' }
   }
 }, true)
-window.__stack = { editLayers, isStk }
+window.__stack = { editLayers, isStk, contentOf, lib: lib_ }
 })()
 
 // ================= V254 · posts that were already used =================
@@ -33808,6 +33832,200 @@ document.addEventListener('click', async (e) => {
 document.addEventListener('toggle', (e) => { if (e.target.matches && e.target.matches('.q55l')) { V.late = e.target.open } }, true)
 window.__q55 = { split, state, refresh, fresh }
 })()
+/*V263*/// ================= V263 · a calm calendar and one window for a scheduled post, photos that open on all of them, clean template
+// samples, new designs for every post (studio/stack/designs.js), a simpler videos page and the animation library (fx-lib/). Style: pro.css
+;(() => {
+const H = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';'), say = (m) => { try { toast(m) } catch (e) {} }
+const LS = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || 'null') ?? d } catch (e) { return d } }, SS = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch (e) {} }
+const items = () => (APP.sched || {}).items || [], item = (id) => items().find((i) => i.id === id), byId = (id) => AG.posts.find((x) => x.id === id)
+const DAYS = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'], NN = { fb: 'פייסבוק', ig: 'אינסטגרם', tt: 'טיקטוק', gmb: 'גוגל עסקים' }
+const titleOf = (it) => { const p = itemPost(it); return String(it.label || (p && pxHead(p)) || itemText(it, 'fb') || 'פוסט').replace(/\s+/g, ' ').trim() }
+// one state for a person: is it going out by itself, does it wait for me, or is it already out
+function stateOf(it) {
+  const s = it.pub && it.pub.state
+  if (it.status === 'published' || s === 'done') return ['out', 'פורסם']
+  if (/error|nochannel|partial/.test(s || '')) return ['bad', 'לא עלה']
+  if (new Date(it.at) < new Date()) return ['late', 'המועד עבר']
+  if (it.pub && it.pub.on) return ['auto', 'יתפרסם לבד']
+  return ['wait', 'מחכה לאישור']
+}
+const net = (k, on) => `<i class="cw-n ${k}${on ? '' : ' off'}" title="${NN[k]}"></i>`, nets = (it) => ['fb', 'ig', 'tt', 'gmb'].filter((k) => it.nets && it.nets[k]).map((k) => net(k, 1)).join('')
+const pic = (it, w, h) => it.reel ? `<img src="${H(it.reel.poster || '')}" alt="" loading="lazy">` : `<canvas data-ti="${it.id}" width="${w}" height="${h}" aria-hidden="true"></canvas>`
+const card = (it) => { const [c, l] = stateOf(it); return `<button type="button" class="cw-c ${c}" draggable="true" data-drag="${it.id}" data-app="edit" data-id="${it.id}" aria-label="${H(hm(it.at) + ', ' + titleOf(it) + ', ' + l)}"><span class="cw-p">${pic(it, 240, 300)}${it.reel ? '<em>ריל</em>' : ''}</span><span class="cw-t"><b>${hm(it.at)}</b>${nets(it)}</span><span class="cw-h">${H(titleOf(it))}</span><span class="cw-s">${l}</span></button>` }
+const row = (it) => { const [c, l] = stateOf(it); return `<button type="button" class="cw-r ${c}" draggable="true" data-drag="${it.id}" data-app="edit" data-id="${it.id}" title="${H(titleOf(it) + ' · ' + l)}">${pic(it, 64, 80)}<span><b>${hm(it.at)}</b><small>${H(titleOf(it))}</small></span></button>` }
+let tray = LS('cw_tray', false)
+function calendar() {
+  const week = APP.calMode === 'week', now = new Date(), today = dkey(now), all = items().filter((i) => i.at), on = (d) => all.filter((i) => i.at.slice(0, 10) === d).sort((a, b) => a.at.localeCompare(b.at))
+  let start, n, title, sub, m0
+  if (week) { start = weekStart(APP.calOff); n = 7; const e = new Date(start); e.setDate(start.getDate() + 6); title = `${start.getDate()}${start.getMonth() !== e.getMonth() ? ' ב' + start.toLocaleDateString('he-IL', { month: 'long' }) : ''} עד ${e.getDate()} ב${e.toLocaleDateString('he-IL', { month: 'long' })}`; sub = { '-1': 'השבוע שעבר', 0: 'השבוע', 1: 'השבוע הבא' }[APP.calOff] || e.getFullYear() }
+  else { m0 = new Date(now.getFullYear(), now.getMonth() + APP.calOff, 1); start = new Date(m0); start.setDate(1 - m0.getDay()); n = Math.ceil((m0.getDay() + new Date(m0.getFullYear(), m0.getMonth() + 1, 0).getDate()) / 7) * 7; title = m0.toLocaleDateString('he-IL', { month: 'long', year: 'numeric' }); sub = '' }
+  const cells = [...Array(n)].map((_, k) => { const d = new Date(start); d.setDate(start.getDate() + k); const ds = dkey(d); return { d, ds, l: on(ds), out: m0 && d.getMonth() !== m0.getMonth(), past: ds < today } })
+  const shown = cells.filter((c) => !c.out).flatMap((c) => c.l), cnt = (k) => shown.filter((i) => stateOf(i)[0] === k).length
+  const sum = [['auto', 'יתפרסמו לבד'], ['wait', 'מחכים לאישור'], ['late', 'המועד עבר'], ['bad', 'לא עלו'], ['out', 'פורסמו']].map(([k, l]) => [k, cnt(k), l]).filter((x) => x[1])
+  const free = (c) => c.past ? [] : (APP.slots[c.d.getDay()] || []).map((t) => String(t).slice(0, 5)).filter((t) => new Date(c.ds + 'T' + t) > now && !c.l.some((i) => hm(i.at) === t))
+  const head = `<div class="cw-bar"><div class="cw-nav"><button type="button" data-app="coff" data-d="-1" aria-label="${week ? 'שבוע' : 'חודש'} קודם">${ico('right', 18)}</button><button type="button" data-app="coff" data-d="1" aria-label="${week ? 'שבוע' : 'חודש'} הבא">${ico('left', 18)}</button>${APP.calOff ? '<button type="button" data-app="coff" data-d="0">היום</button>' : ''}</div><h2>${title}${sub ? `<small>${sub}</small>` : ''}</h2><p class="cw-sum">${sum.map(([k, q, l]) => `<span class="${k}"><b>${q}</b> ${l}</span>`).join('') || 'אין פוסטים בתקופה הזאת'}</p><button type="button" class="cw-dr" data-cw="tray" aria-pressed="${tray}">מגירת טיוטות</button></div>`
+  const body = week
+    ? `<div class="cw-w">${cells.map((c) => `<section class="cw-d${c.ds === today ? ' now' : ''}${c.past ? ' past' : ''}" data-drop="${c.ds}"><header><span>${DAYS[c.d.getDay()]}</span><b>${c.d.getDate()}</b></header>${c.l.map(card).join('')}${free(c).slice(0, 2).map((t) => `<button type="button" class="cw-a" data-app="newat" data-at="${c.ds}T${t}" data-drop="${c.ds}" data-t="${t}">+ ${t}</button>`).join('') || (c.past ? '' : `<button type="button" class="cw-a" data-app="newat" data-at="${c.ds}T${c.ds === today ? two(Math.min(23, now.getHours() + 1)) + ':00' : '18:00'}" aria-label="הוספת פוסט ליום ${DAYS[c.d.getDay()]}">+</button>`)}</section>`).join('')}</div>`
+    : `<div class="cw-m"><div class="cw-dow">${DAYS.map((d) => `<span>${d}</span>`).join('')}</div>${cells.map((c) => `<section class="cw-x${c.ds === today ? ' now' : ''}${c.past ? ' past' : ''}${c.out ? ' out' : ''}${c.l.length ? '' : ' none'}" data-drop="${c.ds}" data-v28wk="${c.ds}"><header><b>${c.d.getDate()}</b><i>${DAYS[c.d.getDay()]}</i></header>${c.l.slice(0, 3).map(row).join('')}${c.l.length > 3 ? `<button type="button" class="cw-more" data-v28="more">עוד ${c.l.length - 3}</button>` : ''}</section>`).join('')}</div>`
+  return `<div class="cw${tray ? ' tr' : ''}"><div class="cw-main">${head}${body}<p class="cw-tip">גוררים פוסט ליום אחר, או על פוסט אחר כדי להחליף ביניהם. לחיצה פותחת אותו.</p></div>${tray ? v28Tray() : ''}</div>`
+}
+const two = (n) => String(n).padStart(2, '0')
+vCal = ((f) => function () { return APP.calMode === 'list' ? f.apply(this, arguments) : calendar() })(vCal)
+
+// ---------- the window of one scheduled post
+let W = null
+function openWin(it) {
+  const p = it.reel ? null : itemPost(it); if (!p && !it.reel) return false
+  W = { it, p, net: it.nets && !it.nets.fb && it.nets.ig ? 'ig' : 'fb', at: String(it.at || '').slice(0, 16), nets: { ...it.nets }, auto: !!(it.pub && it.pub.on), fb: it.reel ? it.reel.caption || '' : p.fb || '', ig: it.reel ? it.reel.caption || '' : p.ig || p.fb || '', back: document.activeElement, sure: 0 }
+  W.was = snap(); drawWin(); return true
+}
+const snap = () => JSON.stringify([W.at, W.nets, W.auto, W.fb, W.ig]), ready = (k) => { const X = window.__v177; if (!X || !X.ST || X.ST.state !== 'ok') return true; const b = W.it.brand === 'afik' || (W.p && W.p.brand === 'afik') ? 'afik' : 'kurkoos', a = X.ST.st.accounts || [], m = { fb: 'facebook', ig: 'instagram', tt: 'tiktok', gmb: 'google' }[k]; return a.some((x) => x.network === m && x.brand === b) || !!(b === 'kurkoos' && X.ST.st.mc && X.ST.st.mc.networks && X.ST.st.mc.networks[k === 'gmb' ? 'gmb' : m]) }
+const nice = (at) => at ? new Date(at).toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long' }) + ' בשעה ' + at.slice(11, 16) : 'בלי מועד'
+function lineWin() {
+  const [c] = stateOf(W.it); if (c === 'out') return ['out', 'הפוסט כבר פורסם']; if (!W.at) return ['wait', 'עוד לא נקבע מועד']; if (new Date(W.at) < new Date()) return ['late', 'המועד הזה כבר עבר. בחרו מועד חדש']
+  return W.auto ? ['auto', 'יתפרסם לבד ב' + nice(W.at)] : ['wait', 'לא יתפרסם לבד. הפעילו "פרסום אוטומטי" כדי שיעלה ב' + nice(W.at)]
+}
+function drawWin() {
+  let el = document.getElementById('pw'); if (!el) { el = document.createElement('div'); el.id = 'pw'; document.body.append(el) }
+  const { it, p } = W, [c, l] = lineWin(), done = c === 'out', reel = it.reel, keys = ['fb', 'ig', reel ? 'tt' : 'gmb']
+  let recs = []; try { recs = nextRecs(kindOf(p), 6).map((x) => String(x.at).slice(0, 16)).filter((a) => a !== W.at && !items().some((i) => i !== it && String(i.at).slice(0, 16) === a)).slice(0, 3) } catch (e) {}
+  el.innerHTML = `<div class="pw-bk" data-pw="x"></div><section class="pw" role="dialog" aria-modal="true" aria-labelledby="pw-t"><header><h2 id="pw-t">${H(titleOf(it))}</h2><button type="button" class="pw-i" data-pw="x" aria-label="סגירה">${ico('x', 18)}</button></header>
+  <p class="pw-l ${c}" id="pw-l" role="status">${H(l)}</p>
+  <div class="pw-b"><div class="pw-v">${reel ? `<video src="${H(reel.file)}" poster="${H(reel.poster || '')}" controls playsinline preload="none"></video>` : `<canvas data-tp="${p.id}" width="720" height="900" aria-label="תצוגת הפוסט"></canvas>`}${reel ? '' : `<div class="pw-r"><button type="button" class="pw-b1" data-pw="edit">עריכת עיצוב</button><button type="button" class="pw-b1" data-pw="dl">הורדה</button></div>`}</div>
+  <div class="pw-f"><fieldset ${done ? 'disabled' : ''}><legend>מתי</legend><input type="datetime-local" id="pw-at" aria-label="מועד הפרסום" value="${W.at}">${recs.length ? `<div class="pw-r">${recs.map((a) => `<button type="button" class="pw-ch" data-pw="at" data-at="${a}">${H(new Date(a).toLocaleDateString('he-IL', { weekday: 'short', day: 'numeric', month: 'numeric' }))} ${a.slice(11)}</button>`).join('')}</div>` : ''}</fieldset>
+  <fieldset ${done ? 'disabled' : ''}><legend>איפה</legend><div class="pw-r">${keys.map((k) => { const ok = ready(k); return `<button type="button" class="pw-nt" data-pw="net" data-k="${k}" aria-pressed="${!!W.nets[k]}" ${ok ? '' : 'title="הערוץ עוד לא מחובר"'}>${net(k, 1)}${NN[k]}${ok ? '' : '<small>לא מחובר</small>'}</button>` }).join('')}</div><button type="button" class="pw-au" role="switch" data-pw="auto" aria-checked="${W.auto}"><span></span>פרסום אוטומטי במועד</button></fieldset>
+  <div class="pw-tx"><div class="pw-tb"><label for="pw-tx">טקסט</label>${reel ? '' : `<div class="pw-sg" role="group" aria-label="הטקסט לאיזו רשת">${['fb', 'ig'].map((k) => `<button type="button" data-pw="tab" data-k="${k}" aria-pressed="${W.net === k}">${NN[k]}</button>`).join('')}</div>`}</div><textarea id="pw-tx" ${done ? 'readonly' : ''}>${H(W[W.net])}</textarea><div class="pw-m"><span id="pw-n"></span><span class="pw-r"><button type="button" class="pw-lk" data-pw="copy">העתקה</button>${KC.sample && !done && !reel ? `<select id="pw-ai" aria-label="שכתוב עם Claude"><option value="">שכתוב עם Claude</option><option value="קצר וחד יותר">קצר יותר</option><option value="חם ואנושי יותר">חם יותר</option><option value="עם קריאה ברורה לפעולה">עם קריאה לפעולה</option><option value="עם שאלה שמזמינה תגובות בסוף">עם שאלה לתגובות</option></select>` : ''}</span></div></div></div></div>
+  <footer>${done ? '' : `<button type="button" class="pw-del" data-pw="del">הסרה מהלוח</button>`}<span></span><button type="button" class="pw-b1" data-pw="x">${done ? 'סגירה' : 'ביטול'}</button>${done ? '' : '<button type="button" class="pw-go" data-pw="save">שמירה</button>'}</footer></section>`
+  paint(el); count(); if (!el.contains(document.activeElement)) el.querySelector('.pw-i').focus({ preventScroll: true })
+}
+const count = () => { const n = document.getElementById('pw-n'); if (!n) return; const t = W[W.net], mx = W.net === 'ig' || W.it.reel ? 2200 : 63206; n.textContent = `${t.length.toLocaleString('he-IL')} תווים${mx < 9999 ? ' מתוך 2,200' : ''}`; n.className = t.length > mx ? 'bad' : '' }
+const line = () => { const [c, l] = lineWin(), e = document.getElementById('pw-l'); e.className = 'pw-l ' + c; e.textContent = l }
+function closeWin(force) { if (!W) return; if (!force && snap() !== W.was && !W.sure) { W.sure = 1; const b = document.querySelector('#pw footer [data-pw="x"]'); if (b) b.textContent = 'לצאת בלי לשמור?'; return } const b = W.back; W = null; const e = document.getElementById('pw'); if (e) e.remove(); render(); try { b && b.isConnected && b.focus() } catch (e) {} }
+function saveWin() {
+  const { it, p } = W; if (W.at && W.at !== String(it.at).slice(0, 16) && !(new Date(W.at) > new Date())) return say('המועד כבר עבר. בחרו מועד חדש'); if (W.ig.length > 2200 && W.nets.ig) return say('הטקסט לאינסטגרם ארוך מ-2,200 תווים')
+  if (it.reel) it.reel.caption = W.fb; else if (W.fb !== (p.fb || '') || W.ig !== (p.ig || p.fb || '')) { try { pxVersion(p, 'לפני עריכת טקסט') } catch (e) {} if (W.fb !== (p.fb || '')) p.fb = W.fb; if (W.ig !== (p.ig || p.fb || '')) p.ig = W.ig; p.upd = new Date().toISOString(); saveAgent() }
+  const had = !!(it.pub && it.pub.on); it.at = W.at; it.nets = W.nets; if (W.auto !== had) it.pub = { ...(it.pub || {}), on: W.auto, state: '', err: '' }
+  saveSched(it); const X = window.__v177; if (X) { if (W.auto) X.enqueue(it, !!it.reel); else if (had) try { X.call('cancel', { item_ids: [it.id] }).catch(() => say('הביטול לא הגיע לשרת. בדקו את החיבור')) } catch (e) {} }
+  const m = W.auto ? 'נשמר. יתפרסם ב' + nice(W.at) : 'נשמר'; closeWin(true); say(m)
+}
+function openEditor2(p) { closeWin(true); peOpen(p); const id = p.id; const t = setInterval(() => { if (!document.getElementById('spEd') && !(typeof PE !== 'undefined' && PE.p)) { clearInterval(t); const it = items().find((i) => (i.pid || i.key) === id); if (it && !W && /calendar|queue|today/.test(APP.view)) openWin(it) } }, 500) }
+addEventListener('click', async (e) => {
+  const q = (s) => e.target.closest && e.target.closest(s), o = q('#appviews [data-app="edit"][data-id]')
+  if (o && !q('#pw') && /calendar|queue|today/.test(APP.view)) { const it = item(o.dataset.id); if (it && !(window.DD && DD.moved) && openWin(it)) { e.preventDefault(); e.stopImmediatePropagation() } return }
+  if (q('[data-cw="tray"]')) { tray = !tray; SS('cw_tray', tray); return render() }
+  const b = q('#pw [data-pw]'); if (!b || !W) return; e.preventDefault(); e.stopPropagation(); const a = b.dataset.pw
+  if (a !== 'x' && a !== 'del') W.sure = 0
+  if (a === 'x') closeWin(b.classList.contains('pw-bk') && snap() === W.was)
+  else if (a === 'save') saveWin()
+  else if (a === 'tab') { W.net = b.dataset.k; drawWin() }
+  else if (a === 'net') { W.nets[b.dataset.k] = !W.nets[b.dataset.k]; if (b.dataset.k === W.net && !W.nets[W.net]) W.net = W.nets.fb ? 'fb' : 'ig'; drawWin() }
+  else if (a === 'at') { W.at = b.dataset.at; drawWin() }
+  else if (a === 'auto') { W.auto = !W.auto; b.setAttribute('aria-checked', W.auto); line() }
+  else if (a === 'copy') { try { await navigator.clipboard.writeText(W[W.net]); b.textContent = 'הועתק' } catch (x) { say('לא הצלחתי להעתיק') } }
+  else if (a === 'dl') { const p = W.p; await ensureImgs(p); const c = document.createElement('canvas'); c.width = 1080; c.height = 1350; drawSlide(c, p, p.slide || 0); const u = document.createElement('a'); u.href = c.toDataURL('image/jpeg', .94); u.download = titleOf(W.it).replace(/[^\wא-ת ]/g, '').slice(0, 40) + '.jpg'; u.click() }
+  else if (a === 'edit') { if (snap() !== W.was) return say('שמרו קודם את השינויים, או לחצו ביטול'); openEditor2(W.p) }
+  else if (a === 'del') { if (!b.dataset.s) { b.dataset.s = 1; b.textContent = 'להסיר? הפוסט יישאר בטיוטות'; return } const it = W.it; closeWin(true); removeItem(it); render(); say('הוסר מהלוח. הפוסט עצמו נשמר') }
+}, true)
+addEventListener('input', (e) => { if (!W || !e.target.closest('#pw')) return; e.stopPropagation(); W.sure = 0; if (e.target.id === 'pw-tx') { W[W.net] = e.target.value; if (W.it.reel) W.ig = W.fb = e.target.value; count() } }, true)
+addEventListener('change', async (e) => {
+  if (!W || !e.target.closest('#pw')) return; const t = e.target
+  if (t.id === 'pw-at') { W.at = t.value.slice(0, 16); line() }
+  if (t.id === 'pw-ai' && t.value) { const w = W, how = t.value; t.disabled = true; try { const r = await KC.sample.json(`שכתב את הפוסט הזה של קבוצת קורקוס (חברת בנייה) לרשת ${NN[w.net]}: ${how}. שמור על כל העובדות, הקישורים וההאשטאגים, בלי להוסיף עובדות, בלי מקפים כסימן פיסוק. החזר JSON: {"text":"..."}\n\n"""${w[w.net]}"""`); if (W === w && r.text) { W[w.net] = r.text; drawWin() } } catch (x) { say('השכתוב לא הצליח. נסו שוב') } t.disabled = false; t.value = '' }
+}, true)
+addEventListener('keydown', (e) => { if (!W || document.getElementById('spEd')) return; if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); closeWin() } if (e.key === 'Tab') { const f = [...document.querySelectorAll('#pw button,#pw input,#pw textarea,#pw select')].filter((x) => !x.disabled && x.offsetParent), i = f.indexOf(document.activeElement); if (e.shiftKey ? i <= 0 : i === f.length - 1) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus() } } e.stopPropagation() }, true)
+
+// ---------- a new post from one of the new designs, or a new design for a post of the older editor
+const ST = 'studio/stack/', A = () => window.stackDesigns, SAMPLE = { head: 'בית טוב\nמתחיל בתכנון', sub: 'שעה אחת ליד השולחן חוסכת שבועות באתר', cta: 'דברו איתנו', eyebrow: 'קבוצת קורקוס', items: ['תוכנית עבודה מלאה', 'לוח זמנים כתוב', 'אחראי אחד באתר', 'בדיקה לפני כל יציקה'], num: '4', unit: 'בדיקות', place: 'הוד השרון' }
+let shots = null
+function photos2() { if (shots) return shots; const l = window.__stack.lib(), g = l.filter((x) => x.p && !/לוגו|logo/i.test(x.n)); shots = [0, 1, 2, 3, 4, 5].map((i) => (g[Math.floor(i * g.length / 6)] || l[i] || {}).u).filter(Boolean); return shots }
+const T2 = { cat: '', th: '', n: 24 }, made = (d, i = 0) => { const ph = photos2(); return d.make({ ...SAMPLE, photo: ph[i % (ph.length || 1)] || '', photo2: '' }, A().themes[T2.th || d.theme] || Object.values(A().themes)[0]) }
+const abs = (h) => h.replace(/src="i\//g, `src="${ST}i/`).replace(/\/image\/upload\/(?=v\d|kurkoos)/g, '/image/upload/w_640,q_auto,f_auto/')
+function useDesign(id) {
+  const d = A().list.find((x) => x.id === id), o = made(d, A().list.indexOf(d)), t = new Date().toISOString(), k = 'n' + uid(), head = SAMPLE.head.replace('\n', ' ')
+  window.__stack.editLayers({ id: 'px' + k, key: '', src: 'design', tab: 'fb', topic: '', hook: head, fb: '', ig: '', reel: '', slide: 0, theme: 0, layout: 'x_t_cp22', format: '', series: 'עיצוב חדש', visual: { eyebrow: SAMPLE.eyebrow, headline: head, sub: SAMPLE.sub, cta: SAMPLE.cta, items: SAMPLE.items, slides: [], layout: 'x_t_cp22' }, fx: { shot: { k: 'stk_' + k, r: [0, 0, 1, 1] }, s: ['stk_' + k], logo: 'none', canvaFull: 1, stk: { id: k, html: o.html, bg: o.bg } }, created: t, upd: t }, { isNew: 1 })
+}
+let io2 = null
+function designsPage() {
+  const root = document.getElementById('appviews'), a = A(); if (!root || !a) return
+  if (a.ready && !T2.ok) return void a.ready().catch(() => {}).then(() => { T2.ok = 1; if (APP.view === 'templates' && lib === 'new') designsPage() })
+  const l = a.list.filter((x) => !T2.cat || x.cat === T2.cat)
+  root.innerHTML = `<div class="nd"><div class="nd-top"><div class="nd-ch" role="group" aria-label="סוג העיצוב"><button type="button" data-nd="cat" data-k="" aria-pressed="${!T2.cat}">הכול</button>${a.cats.map(([k, n]) => `<button type="button" data-nd="cat" data-k="${k}" aria-pressed="${T2.cat === k}">${H(n)}</button>`).join('')}</div><div class="nd-th" role="group" aria-label="צבעים"><button type="button" data-nd="th" data-k="" aria-pressed="${!T2.th}">צבעים מגוונים</button>${Object.entries(a.themes).map(([k, t]) => `<button type="button" class="s" data-nd="th" data-k="${k}" title="${H(t.name)}" aria-label="${H(t.name)}" aria-pressed="${T2.th === k}"><i style="background:${t.bg}"></i><i style="background:${t.accent}"></i></button>`).join('')}</div></div>
+  <p class="nd-h">${l.length} עיצובים. בוחרים אחד, משנים מילים ותמונה, ושומרים כפוסט. כדי להלביש אותם על פוסט קיים: פותחים את הפוסט, "עריכת עיצוב", "עיצוב מחדש".</p>
+  <div class="nd-g">${l.slice(0, T2.n).map((x) => `<button type="button" class="nd-c" data-nd="use" data-id="${x.id}"><span class="nd-p"></span><b>${H(x.name)}</b></button>`).join('')}</div>${l.length > T2.n ? `<button type="button" class="nd-m" data-nd="more">עוד ${l.length - T2.n} עיצובים</button>` : ''}</div>`
+  if (io2) io2.disconnect(); io2 = new IntersectionObserver((es) => es.forEach((e) => { if (!e.isIntersecting) return; io2.unobserve(e.target); const x = a.list.find((q) => q.id === e.target.dataset.id), s = e.target.firstChild; try { const o = made(x, a.list.indexOf(x)); s.innerHTML = `<span class="nd-i" style="transform:scale(${s.clientWidth / 1080});background:${o.bg}">${abs(o.html)}</span>` } catch (err) { console.warn('design', x.id, err); e.target.remove() } }), { rootMargin: '400px' }); root.querySelectorAll('.nd-c').forEach((c) => io2.observe(c))
+}
+let lib = LS('nd_lib', 'new')
+render = ((f) => function () {
+  const tp = APP.view === 'templates'; document.getElementById('appviews')?.classList.toggle('nd-on', tp && lib === 'new' && !!A())
+  const r = f.apply(this, arguments)
+  if (tp && A()) { const v = document.getElementById('vact'); if (v) v.innerHTML = `<div class="seg" role="group" aria-label="איזו ספרייה"><button type="button" data-nd="lib" data-k="new" aria-pressed="${lib === 'new'}">עיצובים חדשים</button><button type="button" data-nd="lib" data-k="old" aria-pressed="${lib !== 'new'}">הספרייה המלאה</button></div>`; if (lib === 'new') designsPage() }
+  return r
+})(render)
+addEventListener('click', (e) => {
+  const b = e.target.closest && e.target.closest('[data-nd]'); if (!b) return; e.preventDefault(); e.stopPropagation(); const a = b.dataset.nd, k = b.dataset.k
+  if (a === 'lib') { lib = k; SS('nd_lib', k); return render() } if (a === 'use') return useDesign(b.dataset.id)
+  if (a === 'cat') { T2.cat = k; T2.n = 24 } if (a === 'th') T2.th = k; if (a === 'more') T2.n += 48; designsPage()
+}, true)
+// the older canvas editor gets the same new designs, one button away
+peRender = ((f) => function () { const r = f.apply(this, arguments); try { const p = PE.p, h = document.querySelector('#pe .pe-top, .pe-top, #pe header, .pe header'); if (p && h && !h.querySelector('.nd-pe')) { const b = document.createElement('button'); b.type = 'button'; b.className = 'nd-pe'; b.textContent = 'עיצוב מחדש'; b.title = 'הטקסט והתמונה של הפוסט בעשרות עיצובים חדשים, בעורך השכבות'; b.onclick = (ev) => { ev.stopPropagation(); const q = PE.p; try { peClose(true) } catch (x) {} setTimeout(() => window.__stack.editLayers(byId(q.id) || q), 60) }; h.append(b) } } catch (e) {} return r })(peRender)
+// ---------- the animation library: the page tab, the studio panel, and putting one on the video
+const FX = () => window.reelFx, V4 = () => window.__v204; let vq = '', vcat = '', vn = 24, media = null, vio = null, raf = 0; const live = new Set()
+const WHERE = { transition: 'בין שתי סצנות', text: 'על כותרת', camera: 'על הסצנה', overlay: 'מעל הסרטון' }
+;(function hook() { if (!FX() || !V4()) return setTimeout(hook, 600); FX().list.forEach((x) => { const o = ['x:' + x.id, x.name]; if (x.cat === 'transition') V4().TRANS.push(o); if (x.cat === 'text') { V4().ANIMIN.push(o); V4().ANIMOUT.push(o) } }) })()
+function mediaOf() { if (media) return media; media = {}; const l = photos2(), im = (u) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.src = String(u || '').replace('/image/upload/', '/image/upload/w_480,q_auto,f_auto/'); return i }; if (l.length) { media.a = im(l[0]); media.b = im(l[2] || l[1] || l[0]) } return media }
+function tick(t) { raf = 0; let n = 0; live.forEach((c) => { if (!c.isConnected) return live.delete(c); n++; try { FX().preview(c.dataset.id, c, matchMedia('(prefers-reduced-motion:reduce)').matches && !c.matches(':hover') ? 1.1 : t / 1000, mediaOf()) } catch (e) { live.delete(c); console.warn('fx', c.dataset.id, e) } }); if (n) raf = setTimeout(() => requestAnimationFrame(tick), 40) }
+function libHtml() {
+  const l = FX().list.filter((x) => (!vcat || x.cat === vcat) && (!vq || (x.name + ' ' + x.desc).includes(vq)))
+  return `<div class="vx-top"><input type="search" data-vx="q" placeholder="חיפוש אנימציה" aria-label="חיפוש אנימציה" value="${H(vq)}"><div class="nd-ch" role="group" aria-label="סוג"><button type="button" data-vx="cat" data-k="" aria-pressed="${!vcat}">הכול <small>${FX().list.length}</small></button>${FX().cats.map(([k, n]) => `<button type="button" data-vx="cat" data-k="${k}" aria-pressed="${vcat === k}">${H(n)} <small>${FX().list.filter((x) => x.cat === k).length}</small></button>`).join('')}</div></div>
+  ${l.length ? `<div class="vx-g">${l.slice(0, vn).map((x) => `<article class="vx-c"><canvas width="216" height="384" data-id="${x.id}" aria-hidden="true"></canvas><b>${H(x.name)}</b><small>${H(x.desc)}</small><button type="button" data-vx="use" data-id="${x.id}">הוספה לסרטון</button></article>`).join('')}</div>` : '<p class="nd-h">לא נמצאה אנימציה כזאת. נסו מילה אחרת.</p>'}${l.length > vn ? `<button type="button" class="nd-m" data-vx="more">עוד ${l.length - vn} אנימציות</button>` : ''}`
+}
+function fillLib(el) {
+  if (!FX()) { el.innerHTML = '<p class="nd-h">טוען את ספריית האנימציות…</p>'; return setTimeout(() => el.isConnected && fillLib(el), 500) }
+  el.className = 'vx nd ' + (el.dataset.vxlib === 'studio' ? 'vxst' : ''); el.innerHTML = (el.dataset.vxlib === 'studio' ? '<h4>אנימציות לרילס</h4>' : '') + libHtml()
+  if (!vio) vio = new IntersectionObserver((es) => { es.forEach((e) => e.isIntersecting ? live.add(e.target) : live.delete(e.target)); if (live.size && !raf) raf = requestAnimationFrame(tick) }, { rootMargin: '60px' }); el.querySelectorAll('canvas').forEach((c) => vio.observe(c))
+}
+new MutationObserver(() => { document.querySelectorAll('[data-vxlib]:empty').forEach(fillLib) }).observe(document.documentElement, { childList: true, subtree: true })
+let pend = null
+addEventListener('change', (e) => { const s = e.target; if (!s.dataset || s.dataset.vx !== 'cam') return; e.stopPropagation(); const id = s.value, cid = s.dataset.id, v = V4(); v.edit(id ? 'תנועת מצלמה' : 'הסרת תנועת מצלמה', (p) => { const c = p.clips.find((x) => x.id === cid); if (!id) delete c.cam; else c.cam = { id, at: 0 } }) }, true)
+function applyFx(id) {
+  const x = FX().get(id), v = V4(), s = v.S; if (!x) return
+  if (!s.p || !s.p.clips.length) { pend = id; go('vstudio'); return say(`"${x.name}" מחכה. פתחו סרטון והיא תתווסף אליו`) }
+  if (APP.view !== 'vstudio') go('vstudio'); pend = null; s.ltab = 'fx'
+  const a = v.at(s.t, s.p), t0 = +s.t.toFixed(2), total = a ? a.total : 4; let from = Math.max(0, t0 - .2)
+  if (x.cat === 'transition') {
+    if (s.p.clips.length < 2) { v.refresh(); return say('מעבר צריך שתי סצנות. פצלו את הסצנה במקום שבו רוצים את המעבר, ונסו שוב') }
+    let i = a.x.i; if (a.local > a.x.dur / 2 && i < s.p.clips.length - 1) i++; if (!i) i = 1; const cid = s.p.clips[i].id
+    v.edit('מעבר: ' + x.name, (p) => { p.clips.find((c) => c.id === cid).trans = { type: 'x:' + id, dur: x.dur || .8 } }); from = v.lay(s.p).L[i].start - .3
+  } else if (x.cat === 'camera') { const cid = a.x.c.id, l = +a.local.toFixed(2); v.edit('תנועת מצלמה: ' + x.name, (p) => { p.clips.find((c) => c.id === cid).cam = { id, at: l } }); if (x.use !== 'hit') from = a.x.start }
+  else if (x.cat === 'text') {
+    const L = s.p.layers.find((q) => q.id === s.obj && q.type === 'text'), d = x.dur || .9
+    if (L) { v.edit('אנימציית טקסט: ' + x.name, (p) => { const q = p.layers.find((w) => w.id === L.id); q.anim = { ...q.anim, in: 'x:' + id, dur: d } }); from = L.t0 }
+    else v.edit('כותרת: ' + x.name, (p) => { const q = v.mkLayer('text', { name: 'כותרת', text: 'כותרת חדשה', fs: .08, y: .3, t0, t1: Math.min(total, t0 + 3.2), anim: { in: 'x:' + id, out: 'fade', dur: d } }); p.layers.push(q); s.obj = q.id })
+  } else v.edit('אלמנט: ' + x.name, (p) => { const q = v.mkLayer('fx', { name: x.name, fx: id, text: '', color: '', t0, t1: Math.min(total, t0 + Math.max(1.2, x.dur || 2.5)) }); p.layers.push(q); s.obj = q.id })
+  v.seek(Math.max(0, from)); setTimeout(() => { if (!s.playing) try { v.playToggle() } catch (e) {} }, 350); say(`"${x.name}" נוסף. ביטול: Ctrl Z`)
+}
+setInterval(() => { if (pend && APP.view === 'vstudio' && V4() && V4().S.p && V4().S.p.clips.length && !V4().S.busy) applyFx(pend) }, 700)
+addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-vx]'); if (!b || b.tagName !== 'BUTTON') return; e.preventDefault(); e.stopPropagation(); const a = b.dataset.vx, w = b.closest('[data-vxlib]')
+  if (a === 'use') return applyFx(b.dataset.id); if (a === 'tab') { vtab = b.dataset.k; SS('vx_tab', vtab); return videosPage() } if (a === 'studio') return go('vstudio')
+  if (a === 'cat') { vcat = b.dataset.k; vn = 24 } if (a === 'more') vn += 36; if (w) fillLib(w) }, true)
+addEventListener('input', (e) => { if (!e.target.dataset || e.target.dataset.vx !== 'q') return; e.stopPropagation(); vq = e.target.value.trim(); vn = 24; const w = e.target.closest('[data-vxlib]'), p = e.target.selectionStart; fillLib(w); const i = w.querySelector('input'); i.focus(); i.setSelectionRange(p, p) }, true)
+
+// ---------- the videos page: three clear places instead of one long column
+let vtab = LS('vx_tab', 'mine')
+const PARTS = { mine: (c) => c.id === 'v262' || (!c.id && c.tagName === 'SECTION' && !c.classList.contains('v100top')), edit: (c) => /^(v127|v126)$/.test(c.id) || c.classList.contains('v100top'), fx: (c) => c.id === 'vxl' || c.id === 'v128' }
+function videosPage() {
+  const pg = document.getElementById('v100page'); if (!pg) return
+  if (!pg.querySelector('#vxt')) pg.insertAdjacentHTML('afterbegin', '<nav id="vxt" class="vx" aria-label="חלקי העמוד"></nav>')
+  if (!pg.querySelector('#vxl')) pg.insertAdjacentHTML('beforeend', '<div id="vxl"><div data-vxlib="page"></div></div>')
+  const n = FX() ? FX().list.length : '', want = [['mine', 'הסרטונים שלי', 'צפייה, הורדה ותזמון'], ['edit', 'עריכה חדשה', 'מעלים, מעצבים, מקבלים'], ['fx', 'אנימציות ואפקטים', n ? n + ' אנימציות, מתנגנות כאן' : '']], nav = pg.querySelector('#vxt'), key = vtab + n
+  if (nav.dataset.k !== key) { nav.dataset.k = key; nav.innerHTML = want.map(([k, a, b]) => `<button type="button" data-vx="tab" data-k="${k}" aria-pressed="${vtab === k}"><b>${a}</b><small>${b}</small></button>`).join('') + '<button type="button" class="go" data-vx="studio"><b>פתיחת סטודיו העריכה</b><small>ציר זמן, כתוביות ושכבות</small></button>' }
+  ;[...pg.children].forEach((c) => { if (c !== nav) c.classList.toggle('vx-off', !PARTS[vtab](c)) })
+}
+new MutationObserver(() => { if (APP.view === 'videos' && document.getElementById('v100page')) { const pg = document.getElementById('v100page'); if (!pg.querySelector('#vxt') || [...pg.children].some((c) => c.id !== 'vxt' && c.classList.contains('vx-off') === PARTS[vtab](c))) videosPage() } }).observe(document.getElementById('appviews') || document.body, { childList: true, subtree: true })
+window.__v263 = { openWin, calendar, useDesign, photos2, applyFx, videosPage }
+})()
+
+/*V263:END*/
 // ================= V260 · back goes to the page you came from. Newer pages (posts, templates, the agent) draw themselves and return
 // before the older render layers, so V102 never recorded them and "back" skipped them. This is the outermost layer: it sees every page.
 try { render = ((f) => function () { const r = f.apply(this, arguments); try { __v102.note() } catch (e) {} return r })(render) } catch (e) { console.warn('v260', e) }
@@ -33951,7 +34169,10 @@ textarea,input[type=text],input[type=search],input:not([type]),[contenteditable=
 <style id="v261css">.v261lk{display:grid;gap:6px;margin:4px 0 12px;font-weight:700;color:#07293a}.v261lk input{min-height:46px;border:1px solid #c9d8e0;border-radius:12px;padding:0 12px;font:16px Almoni,Heebo,Arial,sans-serif;width:100%;box-sizing:border-box}.v261lk small{font-weight:400;color:#4a6575;font-size:14px;line-height:1.45}.v261au{display:flex;align-items:center;gap:8px;min-height:44px;font-weight:700}.v261ol{margin:8px 0;padding-inline-start:20px;line-height:1.6;font-size:15px}</style>
 <!-- V260: the engine on a phone -->
 <link rel="stylesheet" href="mobile-app.css">
+<link rel="stylesheet" href="pro.css">
 <script src="studio/stack/render.js"></script>
+<script src="studio/stack/designs.js"></script>
+<script src="fx-lib/fx-lib.js" defer></script>
 <script src="mobile-app.js"></script>
 
 </body></html>

@@ -1,0 +1,148 @@
+{
+ "video_title": "Shlomi osse seder - <slug> - part {N}",
+ "user_intent": "Daily Kurkoos reel about <topic in English>: Pixar-style Shlomi, part {N} of 3",
+ "production_spec": {
+  "schema_version": 1,
+  "blueprint": {
+   "id": "generic",
+   "selection_reason": "A short character-led story in a daily series, built from an approved 3D character reference; the Hebrew voice, captions, logo and graphics are added in the edit."
+  },
+  "brief": {
+   "objective": "Part {N} of 3 of a 40-second reel in a daily series: <what the viewer sees in this part>.",
+   "audience": "Israeli home owners, plot owners and people who build or buy a home.",
+   "placement": "Instagram and Facebook Reels, vertical, sound on; captions are added in the edit.",
+   "subject": "Shlomi, the real founder of Kurkoos Group, as an established 3D animated character (supplied reference frame).",
+   "verified_claims": [],
+   "call_to_action": "none in this clip"
+  },
+  "output": {
+   "engine": "h3max",
+   "aspect_ratio": "9:16",
+   "duration_seconds": 15,
+   "resolution": "768p"
+  },
+  "visual_direction": {
+   "concept": "A warm, sharp builder shows the point instead of saying it: he acts it out with props, hands, eyes and eyebrows, in a small visual joke with a clear before and after. Expressive Pixar-like acting. A narrator's voice is added later, so he never talks.",
+   "setting": "<the one place of this story: his office, a private-house building site in the Sharon area of Israel, an empty plot, a finished villa ... Israeli light, low white buildings, orange roof tiles, palm and citrus trees>",
+   "look": "High-end 3D animated feature-film look, soft warm daylight from the window at screen left, gentle fill, clean saturated colours, shallow depth of field, navy and walnut tones with touches of red.",
+   "continuity": "Same man in every shot exactly as the reference: short silver-grey hair, black rectangular glasses, clean-shaven, warm tanned skin, 1.90 m tall with a slightly full build and broad shoulders, grey textured blazer over a light-blue open-collar shirt, navy trousers. The binder is plain matte black with no writing. The same office and desk in every shot.",
+   "style": "3d-render"
+  },
+  "storyboard": [
+   {
+    "id": "s1",
+    "start_ms": 0,
+    "end_ms": 3750,
+    "intention": "<Hook: the narration sentence this shot carries>",
+    "framing": "<medium, close-up or wide; his face in the middle third; the lower third calm, because captions go there>",
+    "action": "<one readable action with preparation, contact and result; his mouth stays closed: a smile, pressed lips, puffed cheeks or raised eyebrows, never speech>",
+    "camera_movement": "Locked-off.",
+    "lighting": "<same light in every shot of the place>",
+    "reference_ids": [
+     "shlomi_pixar",
+     "shlomi_photo"
+    ],
+    "dialogue": "",
+    "transition": "continuous"
+   },
+   {
+    "id": "s2",
+    "start_ms": 3750,
+    "end_ms": 7500,
+    "intention": "<Problem: the narration sentence this shot carries>",
+    "framing": "<medium, close-up or wide; his face in the middle third; the lower third calm, because captions go there>",
+    "action": "<one readable action with preparation, contact and result; his mouth stays closed: a smile, pressed lips, puffed cheeks or raised eyebrows, never speech>",
+    "camera_movement": "Locked-off.",
+    "lighting": "<same light in every shot of the place>",
+    "reference_ids": [
+     "shlomi_pixar",
+     "shlomi_photo"
+    ],
+    "dialogue": "",
+    "transition": "cut"
+   },
+   {
+    "id": "s3",
+    "start_ms": 7500,
+    "end_ms": 11250,
+    "intention": "<Turn: the narration sentence this shot carries>",
+    "framing": "<medium, close-up or wide; his face in the middle third; the lower third calm, because captions go there>",
+    "action": "<one readable action with preparation, contact and result; his mouth stays closed: a smile, pressed lips, puffed cheeks or raised eyebrows, never speech>",
+    "camera_movement": "Locked-off.",
+    "lighting": "<same light in every shot of the place>",
+    "reference_ids": [
+     "shlomi_pixar",
+     "shlomi_photo"
+    ],
+    "dialogue": "",
+    "transition": "cut"
+   },
+   {
+    "id": "s4",
+    "start_ms": 11250,
+    "end_ms": 15000,
+    "intention": "<Payoff: the narration sentence this shot carries>",
+    "framing": "<medium, close-up or wide; his face in the middle third; the lower third calm, because captions go there>",
+    "action": "<one readable action with preparation, contact and result; his mouth stays closed: a smile, pressed lips, puffed cheeks or raised eyebrows, never speech>",
+    "camera_movement": "Locked-off.",
+    "lighting": "<same light in every shot of the place>",
+    "reference_ids": [
+     "shlomi_pixar",
+     "shlomi_photo"
+    ],
+    "dialogue": "",
+    "transition": "cut"
+   }
+  ],
+  "reference_images": [
+   {
+    "id": "shlomi_pixar",
+    "role": "presenter",
+    "subject_kind": "real",
+    "description": "The approved 3D animated version of Shlomi from the previous company video, holding a plain black binder. Use this exact character design.",
+    "preserve_details": [
+     "short silver-grey hair",
+     "black rectangular glasses",
+     "clean-shaven face and warm smile",
+     "grey blazer, light-blue open-collar shirt, navy trousers",
+     "slightly full build, broad shoulders",
+     "plain black binder with no writing"
+    ],
+    "source": {
+     "kind": "canva_asset",
+     "asset_id": "MAHdyuwQYww"
+    }
+   },
+   {
+    "id": "shlomi_photo",
+    "role": "detail",
+    "subject_kind": "real",
+    "description": "A real photo of the same man, Shlomi, for facial likeness only.",
+    "preserve_details": [
+     "face shape and features",
+     "silver-grey hair",
+     "black rectangular glasses"
+    ],
+    "source": {
+     "kind": "canva_asset",
+     "asset_id": "MAHdIzhmK3A"
+    }
+   }
+  ],
+  "audio": {
+   "mode": "none",
+   "music": "none",
+   "ambience": "<quiet ambience of the place; no hiss, no static, no voices>"
+  },
+  "constraints": [
+   "He never speaks: the mouth stays closed in every shot, with no talking mouth shapes; feelings show in the eyes, eyebrows, cheeks and hands.",
+   "No text, letters, numbers or logos anywhere: binder, papers, walls, signs, vehicles and screens stay blank.",
+   "Keep his face, hair, glasses, build and clothes identical to the reference in every shot. He is 1.90 m tall with a slightly full build, taller than anyone next to him.",
+   "Hands with five fingers and a natural grip. Real Israeli construction: concrete, blocks, tiled roofs; never a wooden American frame house."
+  ],
+  "assumptions": [
+   "The Hebrew narration, music, captions, the company logo and all graphics are added in the edit; the clip carries only quiet ambience.",
+   "Four separate shots with hard cuts between them, each one continuous."
+  ]
+ }
+}

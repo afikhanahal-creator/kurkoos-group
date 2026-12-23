@@ -396,7 +396,7 @@ addEventListener('message', (e) => {
 ;(async () => {
   // opened by itself (an old link): the posts are in the posts screen of the engine
   if (parent == window) return location.replace('/engine/?posts=stack')
-  try { IMG = await (await fetch('images.json')).json() } catch (e) {}
+  try { IMG = await window.kcJson('images.json') } catch (e) {}
   for (const k of ['assets', 'sample']) try { svc[k] = await window.claude?.use?.(k) || null } catch (e) {}
   try { await window.stackDesigns?.ready?.() } catch (e) {} // the designs measure text, so the font comes first
   tell('ready')

@@ -80,3 +80,54 @@
 #ga-lb .sp-use{margin:0;padding:10px 12px;border-radius:12px;background:#e7eef1;color:#07293a;font-weight:700;font-size:15px;line-height:1.4}
 #v157 .v157used{margin:0;padding:12px 14px;border-radius:12px;background:#a90b0c;color:#fff;font-size:15px;line-height:1.45}
 #v157 .v157used b{display:block}
+
+/* V255: the queue as a list */
+.q55{max-width:1040px;font-family:Almoni,Heebo,Arial,sans-serif;color:#07293a}
+.q55 ul{list-style:none;margin:0;padding:0;background:#fff;border-radius:16px;overflow:hidden}
+.q55h{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:20px}
+.q55h h2{margin:0;font-size:28px;line-height:1.2;color:#07293a}
+.q55h p{margin:4px 0 0;font-size:17px;color:#3f5461}
+.q55d{display:flex;align-items:baseline;gap:10px;margin:28px 0 10px;font-size:20px;color:#07293a}
+.q55d small{font-size:15px;font-weight:400;color:#4d5f6b}
+.q55r{display:grid;grid-template-columns:84px minmax(0,1fr) auto;gap:18px;align-items:center;padding:16px}
+.q55r+.q55r{border-top:1px solid #e3e9ed}
+.q55 .q55th{width:84px;height:105px;border-radius:10px;background:#e7eef1;display:block}
+.q55m{display:grid;gap:3px;justify-items:start;min-width:0}
+.q55t{font-size:22px;line-height:1.2;font-variant-numeric:tabular-nums}
+.q55n{font-size:17px;font-weight:700;line-height:1.35}
+.q55m small{font-size:14px;color:#4d5f6b}
+.q55s{display:inline-flex;align-items:center;gap:7px;margin-top:3px;font-size:15px;font-weight:700;color:#4d5f6b}
+.q55s i{flex:none;width:9px;height:9px;border-radius:50%;background:#8896a0}
+.q55s.q55-ok{color:#17663b}.q55s.q55-ok i{background:#1f7a48}
+.q55s.q55-bad{color:#a90b0c}.q55s.q55-bad i{background:#a90b0c}
+.q55a{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:8px;max-width:430px}
+.q55b{min-height:44px;padding:0 16px;border:1px solid #c5d2d9;border-radius:12px;background:#fff;color:#07293a;font:700 15px/1 Almoni,Heebo,Arial,sans-serif;cursor:pointer}
+.q55b:hover{background:#eef3f5}
+.q55b.pri2{border-color:#105572;color:#105572}
+.q55b.pri,.q55b.add{background:#07293a;border-color:#07293a;color:#fff}
+.q55b.pri:hover,.q55b.add:hover{background:#105572}
+.q55b.del{color:#a90b0c}
+.q55b:disabled,.q55sw:disabled{opacity:.5;cursor:default}
+.q55b:focus-visible,.q55sw:focus-visible,.q55l summary:focus-visible{outline:3px solid #105572;outline-offset:2px}
+.q55sw{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:0 6px;border:0;background:none;color:#07293a;font:700 15px/1 Almoni,Heebo,Arial,sans-serif;cursor:pointer}
+.q55sw i{position:relative;width:46px;height:26px;border-radius:13px;background:#8896a0;transition:background .15s}
+.q55sw i:before{content:"";position:absolute;top:3px;inset-inline-start:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:inset-inline-start .15s}
+.q55sw[aria-checked=true] i{background:#105572}
+.q55sw[aria-checked=true] i:before{inset-inline-start:23px}
+.q55w{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:12px 16px;border-radius:14px;background:#e7eef1;font-size:16px;font-weight:700}
+.q55l{margin-top:32px}
+.q55l summary{display:flex;align-items:center;gap:10px;min-height:48px;font-size:17px;font-weight:700;cursor:pointer}
+.q55l summary:before{content:"";width:8px;height:8px;border:solid #07293a;border-width:0 0 2px 2px;transform:rotate(45deg);transition:transform .15s}
+.q55l[open] summary:before{transform:rotate(-45deg)}
+.q55l summary::-webkit-details-marker{display:none}
+.q55l summary b{padding:2px 9px;border-radius:10px;background:#e0e8ec;font-size:14px}
+@media (max-width:760px){
+ .q55h{flex-direction:column;align-items:stretch}.q55h h2{font-size:24px}
+ .q55r{grid-template-columns:72px minmax(0,1fr);gap:12px 14px;padding:14px}
+ .q55 .q55th{width:72px;height:90px}
+ .q55a{grid-column:1/-1;max-width:none;justify-content:stretch}
+ .q55a .q55b{flex:1 1 0;padding:0 8px;white-space:nowrap}
+ .q55a .q55b.pri{flex-basis:100%}
+ .q55sw{flex:1 0 100%;justify-content:space-between}
+}
+@media (prefers-reduced-motion:reduce){.q55 *{transition:none!important}}

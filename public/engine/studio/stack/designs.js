@@ -24,8 +24,9 @@ const more = (t) => ({ ...t, at: on(t.bg, t.accent, t.ink), as: seen(t.bg, t.acc
 
 // ---------- text
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
+let FAM = 'Almoni' // Rubik for a post of Afik HaNahal
 const NB = '\u00a0', mc = document.createElement('canvas').getContext('2d'), wc = new Map()
-const wide = (s, wt = 700) => { const k = wt + s; if (!wc.has(k)) { mc.font = `${wt} 100px Almoni, Arial`; if (wc.size > 9000) wc.clear(); wc.set(k, mc.measureText(s).width / 100) } return wc.get(k) }
+const wide = (s, wt = 700) => { const k = wt + s; if (!wc.has(k)) { mc.font = `${wt} 100px ${FAM}, Arial`; if (wc.size > 9000) wc.clear(); wc.set(k, mc.measureText(s).width / 100) } return wc.get(k) }
 // a number stays with the word after it
 const words = (s) => s.replace(/(^|\s)(\d[\d.,:%]*) (?=\S)/g, `$1$2${NB}`).split(/[ \t]+/).filter(Boolean)
 // n lines, the widest one as narrow as possible, then as even as possible
@@ -476,5 +477,5 @@ add('event', 'badge', 'תג כנס', 0, 'skynavy', (c, t) => { const r = flow(c,
   return sv(P('M300 -10H390L560 250H520Z', t.accent), P('M780 -10H690L520 250H560Z', near(t, t.accent, t.bg, t.mid)), R(500, 236, 80, 70, t.ink, 10)) + bx(130, 290, 820, 990, t.panel, 'border-radius:34px') + bx(450, 318, 180, 30, t.bg, 'border-radius:15px') + bx(130, 380, 820, 110, t.accent) + tx(f, 200, midY(f, 435), 680, t.onAccent) + r.html + mark(isDark(t.panel), 190, 1100, 136) + (c.cta ? tx(one(c.cta, 420, 48), 400, 1180, 480, t.onPanel) : '') })
 add('event', 'ribbon', 'גוזרים סרט', 0, 'paper', (c, t) => { const r = flow(c, { y: 84, h: 620, ink: t.ink, soft: t.soft, max: 210, lines: 4, sub: 0, cta: 0, ec: t.at }), s = c.sub ? fit(c.sub, 700, 170, 50, 32, 3, 400, 1.12) : null, a = t.as, k = t.ink
   return sv(P('M0 830C120 800 260 880 420 850L400 890L430 930C270 960 120 880 0 920Z', a), P('M1080 830C960 800 800 880 650 850L672 890L640 930C800 960 960 880 1080 920Z', a), gg(L('M530 760L640 1010M560 1010L650 770', k, 26, 'stroke-linecap="round"'), C(540, 1050, 48, 'none', `stroke="${k}" stroke-width="22"`), C(664, 1050, 48, 'none', `stroke="${k}" stroke-width="22"`), C(600, 896, 9, t.bg))) + r.html + (s ? tx(s, 72, 1282 - s.h, 936, t.soft) : '') + logo(t.dark, 'bl') })
-window.stackDesigns = { cats, themes, list, ready: () => Promise.all([300, 400, 700].map((w) => document.fonts.load(`${w} 40px Almoni`, 'אב12'))).then(() => { wc.clear() }) }
+window.stackDesigns = { font: (f) => { if (f !== FAM) { FAM = f; wc.clear() } }, cats, themes, list, ready: () => Promise.all(['Almoni', 'Rubik'].flatMap((f) => [300, 400, 700].map((w) => document.fonts.load(`${w} 40px ${f}`, 'אב12')))).then(() => { wc.clear() }) }
 }

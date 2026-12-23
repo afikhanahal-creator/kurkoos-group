@@ -6,6 +6,12 @@ The 36 flat originals have no layers, so their message goes into one of two plai
 the competitor's name, a phone or link that is not ours, and prices are taken out. A template made from an ad uses our palette only (`palette`).
 "Used" marks (V254) are kept per brand: a post that went out for Kurkoos is still free for Afik.
 
+**Afik's font and voice (owner, 2026-12-23).** Everything of Afik is in Rubik, the font of its site: canvas designs through the `font` hook of V178,
+layered posts through `rubik()` (each line keeps the width it had), the design editor and the reels. The files are `studio/stack/rubik-*.woff2` (OFL).
+A post about building may go out for Afik, written as a brokerage that writes about building and property, never as one that builds: the brief is
+`VOICE`, `DOES` refuses "we build", and `p.voice` is 2 (picture and text rewritten) or 1 (text only). Copies from before that are listed by `stale()`,
+with one button in the Afik tab. The AH mark is the official logo.
+
 **V262 · reels (`window.__v262`).** Photos + one sentence -> an editable branded reel, made in the browser (720x1280). Numbers that are not in the
 owner's sentence are refused. The video goes to Cloudinary only. No transition sounds.
 

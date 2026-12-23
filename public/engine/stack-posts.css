@@ -1,3 +1,5 @@
+@font-face{font-family:Rubik;src:url(studio/stack/rubik-he.woff2);font-weight:300 900;font-display:swap;unicode-range:U+0590-05FF,U+200C-2010,U+20AA,U+FB1D-FB4F}
+@font-face{font-family:Rubik;src:url(studio/stack/rubik-la.woff2);font-weight:300 900;font-display:swap;unicode-range:U+0000-00FF,U+2011-2027,U+20AC,U+2122}
 /* The side panel and the toolbar of the large post viewer (V252 in index.html). "#ga-lb#ga-lb" is there to win over the older layers of rules. */
 #ga-lb#ga-lb .ga-side.sp{display:flex!important;flex-direction:column;gap:14px!important;background:#fff!important;color:#07293a!important;border-radius:16px!important;padding:16px!important;font:400 16px/1.5 Almoni,Heebo,Arial,sans-serif;align-content:start;box-sizing:border-box}
 #ga-lb .sp *{box-sizing:border-box}

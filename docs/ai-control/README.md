@@ -39,6 +39,10 @@ the bill is there, the budget, the alerts and the forecast use it too.
 - The spend calendar (`SpendCalendar.jsx`) sits above the table when the bill comes from the analytics report. It asks for one month at a
   time (action `spend`, `readSpendMonth`: hourly rows by key, added up to Israeli days and projects) and adds up any span and any projects
   in the browser (`spendBetween`). No sum is shown while a month of the span is missing. It goes back to 1.2026, at most 12 months.
+- Under the calendar, `SpendDetail.jsx` says what the chosen days and projects went to (action `spend-detail`, spans of up to 93 days).
+  Anthropic gives the models, token kinds and calls (`readSpendDetail`). The operations and their schedules come from our own
+  `ai_usage` rows (`spendOps`), and the money nobody reported is written as unknown. The hours of the day hint at a schedule in a project
+  that does not report. `cheaperModels` prices the same tokens on the newer model of the family and on one step down: estimates only.
 - An account that gets 404 for that report is read from the older `cost_report` (billed money, whole UTC days, by model) and
   `usage_report/messages` (tokens by hour, key and model). Each billed day is divided between the keys by their tokens at list price;
   the days Anthropic has not billed yet stand at list price, and the screen says so.

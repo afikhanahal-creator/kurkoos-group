@@ -18,9 +18,9 @@
 // ============================================================
 import { adminUser } from './_auth.js'
 import { rest, gate, usageRow, runEffect } from './_ai-usage.js'
-import { bill, spendMonth } from './_ai-billing.js'
+import { bill, spendMonth, spendDetail } from './_ai-billing.js'
 import { REGISTRY, REGISTRY_BY_ID } from '../src/lib/aiControl/registry.js'
-import { aggregate, withBill, importedBill, mergeCostFile, alertsFor, recommend, monthForecast, combinedSaving, cleanCadence, israelParts, firstSpendMonth } from '../src/lib/aiControl/logic.js'
+import { aggregate, withBill, importedBill, mergeCostFile, alertsFor, recommend, monthForecast, combinedSaving, cleanCadence, israelParts, firstSpendMonth, daysBetween, spendOps, DETAIL_MAX_DAYS } from '../src/lib/aiControl/logic.js'
 
 const secretOk = (req) => {
   const given = String(req.headers?.authorization || '').replace(/^Bearer\s+/i, '').trim()
@@ -354,6 +354,16 @@ export default async function handler(req, res) {
       const month = String(b.month || ''), today = israelParts().date
       if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month) || month < firstSpendMonth(today) || month > today.slice(0, 7)) { res.status(400).json({ error: 'bad month' }); return }
       res.status(200).json(await spendMonth(month)); return
+    }
+    if (action === 'spend-detail') {
+      const from = String(b.from || ''), to = String(b.to || ''), today = israelParts().date
+      const day = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d) && new Date(`${d}T00:00:00Z`).toString() !== 'Invalid Date'
+      if (!day(from) || !day(to) || from > to || from < `${firstSpendMonth(today)}-01` || to > today || daysBetween(from, to) > DETAIL_MAX_DAYS) { res.status(400).json({ error: 'bad span' }); return }
+      const [detail, rows] = await Promise.all([
+        spendDetail(from, to),
+        rest(`ai_usage_day?day=gte.${from}&day=lte.${to}&provider=eq.anthropic&select=*&limit=50000`, {}, 10000).catch(() => null),
+      ])
+      res.status(200).json({ ...detail, ops: Array.isArray(rows) ? spendOps(rows) : null }); return
     }
     if (action === 'log') { res.status(200).json(await activityLog(b)); return }
     if (action === 'update-job') { res.status(200).json(await updateJob(b, user)); return }

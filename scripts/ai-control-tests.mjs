@@ -1,8 +1,8 @@
 // node scripts/ai-control-tests.mjs — the AI control center's logic (docs/ai-control/README.md). No network, no database.
 import assert from 'node:assert/strict'
 import { withBill, billRows, billModels, billDates, parseCostFile, mergeCostFile, importedBill, monthSpend, inBillProject, costOf, tokensOf, parseCron, cronRunsPerMonth, cronHuman, cronNext, isDue, cleanCadence, cadenceHuman, runsPerMonth, projectChange, aggregate, alertsFor, recommend, monthForecast, israelParts, projectUsage, modelAdvice, modelLabel, combinedSaving, MODEL_CHOICE, tokenPrice } from '../src/lib/aiControl/logic.js'
-import { spendBetween, daySpend, monthsBetween, daysBetween, firstSpendMonth, addMonths } from '../src/lib/aiControl/logic.js'
-import { readBill, readSpendMonth, billPeriods, israelMidnight } from '../server/_ai-billing.js'
+import { spendOps, spendHours, cheaperModels, spendBetween, daySpend, monthsBetween, daysBetween, firstSpendMonth, addMonths } from '../src/lib/aiControl/logic.js'
+import { readBill, readSpendMonth, readSpendDetail, billPeriods, israelMidnight } from '../server/_ai-billing.js'
 import { REGISTRY, REGISTRY_BY_ID, jobForRequest } from '../src/lib/aiControl/registry.js'
 import { decide, usageRow, withJob, currentJob } from '../server/_ai-usage.js'
 import { cadenceToCron, seedRows } from '../server/ai-control.js'
@@ -418,6 +418,28 @@ await t('spend calendar: Israeli days and projects of a month, every page, spans
   assert.deepEqual(r.days, { '2026-10-10': { 'סולאיה': 1 }, '2026-10-11': { 'סולאיה': 0.5 }, '2026-10-28': { 'אפיק הנחל': 0.3, 'לא משויך למפתח': 0.05 } })
   assert.equal(new Date(asked[0][0]).toISOString(), '2026-09-30T21:00:00.000Z'); assert.equal(new Date(Math.max(...asked.map((a) => a[1]))).toISOString(), '2026-10-31T22:00:00.000Z')
   assert.deepEqual(await readSpendMonth({ month: '2026-10', key: 'k', now: NOW2, fetchImpl: async () => ({ ok: false, status: 403 }) }), { status: 'error', code: 'auth' })
+})
+await t('spend detail: models, tokens and calls per project over any span, and an error instead of a part', async () => {
+  const asked = []
+  const f = (broken) => async (url) => {
+    const u = new URL(url), J = (data) => ({ ok: true, status: 200, json: async () => ({ data, has_more: false }) }), by = u.searchParams.getAll('group_by[]')
+    if (u.pathname.endsWith('/api_keys')) return J([{ id: 'a', name: 'solaya-chatbot' }])
+    if (broken && u.pathname.endsWith('/usage')) return { ok: false, status: 500 }
+    const [x, y] = ['starting_at', 'ending_at'].map((n) => Date.parse(u.searchParams.get(n))); asked.push([x, y]); assert.ok(y - x <= 31 * 864e5)
+    const group = { api_key_id: 'a', workspace_id: 'w', model: 'claude-sonnet-5' }
+    if (u.pathname.endsWith('/usage')) return J([{ group, usage: { uncached_input_tokens: 1000, output_tokens: 10 } }])
+    return by.includes('token_type') ? J([{ group: { ...group, cost_type: 'tokens', token_type: 'uncached_input_tokens' }, cost: { amount: '70' } }, { group: { ...group, cost_type: 'tokens', token_type: 'output_tokens' }, cost: { amount: '30' } }]) : J([{ group, cost: { amount: '100', requests: 4 } }])
+  }
+  const r = await readSpendDetail({ from: '2026-10-20', to: '2026-11-25', key: 'k', now: NOW2, fetchImpl: f(false) })   // two requests' worth of days
+  const s = r.projects['סולאיה'], m = s.models['claude-sonnet-5']
+  near(m.usd, 2); assert.equal(m.requests, 8); assert.equal(m.in, 2000); near(s.kinds.in, 1.4); near(s.kinds.out, 0.6)
+  assert.equal(new Date(Math.min(...asked.map((a) => a[0]))).toISOString(), '2026-10-19T21:00:00.000Z'); assert.equal(new Date(Math.max(...asked.map((a) => a[1]))).toISOString(), '2026-11-25T22:00:00.000Z')
+  assert.deepEqual(await readSpendDetail({ from: '2026-12-01', to: '2026-12-02', key: 'k', now: NOW2, fetchImpl: f(true) }), { status: 'error', code: 'detail' })
+  const ops = spendOps([{ job_id: 'A', model: 'x', calls: 2, cost_usd: 0.5, in_tokens: 10 }, { job_id: 'A', model: 'x', calls: 1, calls_unknown: 1, cost_usd: 0.25 }, { job_id: 'B', calls: 9, cost_usd: null, sub_usd: 4 }])
+  assert.deepEqual(ops, { A: { calls: 3, callsUnknown: 1, tokens: 10, usd: 0.75, models: ['x'] } })
+  const alt = cheaperModels('claude-haiku-4-5', { usd: 1, in: 1e6, out: 0 }); assert.equal(alt.length, 1); assert.equal(alt[0].kind, 'newer'); near(alt[0].save, 0.9)
+  assert.deepEqual(cheaperModels('claude-sonnet-5', { usd: 2, in: 1e6, out: 0 }).map((x) => [x.to, x.kind, x.save]), [['claude-haiku-5-5', 'lighter', 1.9]]); assert.deepEqual(cheaperModels('claude-new-9', { usd: 1, in: 5 }), [])
+  const h = spendHours({ '2026-12': { hours: { '2026-12-01': { A: { 8: 1 }, B: { 8: 2, 9: 1 } } } } }, '2026-12-01', '2026-12-02', ['B']); assert.equal(h[8], 2); assert.equal(h[9], 1); assert.equal(h[0], 0)
 })
 await t('spend calendar: a span over two months, chosen projects, and no sum while a month is missing', () => {
   const months = { '2026-11': { days: { '2026-11-30': { A: 1, B: 2 } } }, '2026-12': { days: { '2026-12-01': { A: 4 }, '2026-12-05': { B: 8 } } } }

@@ -753,3 +753,37 @@ export function spendBetween(months, from, to, chosen = []) {
   for (let d = from; d <= to; d = addDays(d, 1)) for (const [p, usd] of Object.entries(months[d.slice(0, 7)].days[d] || {})) projects[p] = (projects[p] || 0) + usd
   return { usd: daySpend(projects, chosen), projects }
 }
+
+/** the longest span whose detail is asked from Anthropic at once */
+export const DETAIL_MAX_DAYS = 93
+/** ai_usage_day rows of a span → what each operation used: { id: { calls, callsUnknown, tokens, usd, models: [names] } }. Subscription work is not money and is left out */
+export function spendOps(rows) {
+  const ops = {}
+  for (const r of rows || []) {
+    if (r.sub_usd != null && r.cost_usd == null) continue
+    const o = ops[r.job_id || '__unassigned__'] || (ops[r.job_id || '__unassigned__'] = { calls: 0, callsUnknown: 0, tokens: 0, usd: 0, models: [] })
+    o.calls += num(r.calls); o.callsUnknown += num(r.calls_unknown); o.usd += num(r.cost_usd)
+    o.tokens += num(r.in_tokens) + num(r.out_tokens) + num(r.cache_read) + num(r.cache_write)
+    if (r.model && !o.models.includes(r.model)) o.models.push(r.model)
+  }
+  return ops
+}
+/* one step down: a weaker model, so an idea to try and not a like-for-like change */
+const LIGHTER = { fable: 'claude-opus-5-5', opus: 'claude-sonnet-5-5', sonnet: 'claude-haiku-5-5' }
+/** a model and the tokens it used → the cheaper models for the same tokens: [{ to, kind: 'newer' | 'lighter', save }]. Estimates from the list prices */
+export function cheaperModels(model, v) {
+  const now = tokenPrice(model), base = now && costOf(model, v).usd
+  if (!(base > 0) || !(v.usd > 0)) return []
+  const family = /^claude-([a-z]+)/.exec(now.key)?.[1]
+  return [['newer', NEWER[now.key]], ['lighter', LIGHTER[family]]].flatMap(([kind, to]) => {
+    const next = to && costOf(to, v).usd
+    const save = next == null || !to ? 0 : v.usd * (1 - next / base)
+    return save >= 0.005 && save / v.usd >= 0.05 ? [{ to, kind, save: round4(save) }] : []
+  })
+}
+/** the hours of the day the money of a span went to: 24 sums */
+export function spendHours(months, from, to, chosen = []) {
+  const out = Array(24).fill(0)
+  for (let d = from; d <= to; d = addDays(d, 1)) for (const [p, h] of Object.entries(months[d.slice(0, 7)]?.hours?.[d] || {})) if (!chosen.length || chosen.includes(p)) for (const [i, usd] of Object.entries(h)) out[i] += usd
+  return out
+}

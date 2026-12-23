@@ -379,6 +379,17 @@ button.aic-answer:active { transform: scale(0.98); }
 .aic-det__ops li:last-child { border-block-end: 0; }
 .aic-det .aic-link { text-align: start; }
 .aic-det__ops small { display: inline; font-size: 1em; }
+.aic-spent { margin-block-start: 1.6rem; padding-block-start: 1.4rem; border-block-start: 1px solid var(--adm-border); }
+.aic-spent > h3 { margin: 0 0 0.4rem; font-family: var(--font-heading); font-weight: 700; font-size: 1.15rem; color: var(--adm-ink); }
+.aic-spent__group + .aic-spent__group { margin-block-start: 1.1rem; }
+.aic-spent__name { display: flex; justify-content: space-between; gap: 1rem; padding-block: 0.4rem; border-block-end: 1px solid var(--adm-border-strong); }
+.aic-det__ops .aic-spent__when { display: block; color: var(--adm-muted); font-size: 0.92em; }
+.aic-spent__to { display: grid; gap: 0.2rem; }
+.aic-hours { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 2px; direction: ltr; max-inline-size: 40rem; margin-block-end: 1.6rem; border-block-end: 1px solid var(--adm-border-strong); }
+.aic-hours > span { position: relative; display: flex; align-items: flex-end; block-size: 4.5rem; }
+.aic-hours i { inline-size: 100%; border-radius: 3px 3px 0 0; background: var(--aic-c-paid); }
+.aic-hours > span:hover i { filter: brightness(0.85); }
+.aic-hours small { position: absolute; inset-block-start: calc(100% + 3px); left: 0; color: var(--adm-muted); font-size: 0.85rem; }
 .aic-det__tip { margin: 0.8rem 0 0; max-inline-size: 75ch; line-height: 1.6; }
 .aic-unit { font-size: 0.62em; font-weight: 600; color: var(--adm-muted); letter-spacing: 0; white-space: nowrap; }
 small .aic-unit, .aic-det__ops .aic-unit { font-size: 1em; font-weight: inherit; }
@@ -481,6 +492,11 @@ small .aic-unit, .aic-det__ops .aic-unit { font-size: 1em; font-weight: inherit;
 .aic-cal { padding: 1.4rem 1.5rem; }
 .aic-cal__head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem 1.5rem; margin-block-end: 1.3rem; }
 .aic-cal__body { display: grid; grid-template-columns: minmax(16rem, 5fr) minmax(0, 7fr); gap: 2.5rem; align-items: start; }
+.aic-cal__dates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; margin-block-end: 1.3rem; }
+.aic-cal__dates label { display: grid; gap: 0.3rem; font-weight: 700; font-size: 0.95rem; }
+.aic-cal__dates input { inline-size: 100%; min-inline-size: 0; min-block-size: 2.75rem; padding: 0.4rem 0.7rem; border: 1px solid var(--adm-border-strong); border-radius: 10px; background: var(--adm-surface); color: var(--adm-ink); font: inherit; font-size: 1rem; font-weight: 400; cursor: pointer; }
+.aic-cal__dates input:focus-visible { outline: 2px solid var(--aic-accent); outline-offset: 2px; }
+.adm[data-theme="dark"] .aic-cal__dates input { color-scheme: dark; }
 .aic-cal__answer p { margin: 0; line-height: 1.6; }
 .aic-cal__answer strong { display: block; margin-block: 0.15rem 0.3rem; font-family: var(--font-heading); font-weight: 800; font-size: clamp(2.6rem, 2rem + 2vw, 3.6rem); line-height: 1.1; letter-spacing: -0.03em; }
 .aic-cal__answer .aic-muted { min-block-size: 2lh; font-size: 0.92rem; }
@@ -501,6 +517,7 @@ small .aic-unit, .aic-det__ops .aic-unit { font-size: 1em; font-weight: inherit;
 .aic-cal__proj > i { grid-column: 2 / -1; block-size: 6px; border-radius: 3px; background: var(--adm-border); overflow: hidden; }
 .aic-cal__proj > i > i { display: block; block-size: 100%; border-radius: 3px; background: var(--adm-border-strong); transition: inline-size 320ms cubic-bezier(0.16, 1, 0.3, 1); }
 .aic-cal__proj.is-on > i > i { background: var(--aic-c-paid); }
+.aic-cal__cal { container-type: inline-size; }
 .aic-cal__nav { display: flex; align-items: center; justify-content: space-between; margin-block-end: 0.6rem; }
 .aic-cal__nav button { display: grid; place-items: center; inline-size: 2.75rem; block-size: 2.75rem; border: 1px solid var(--adm-border-strong); border-radius: 10px; background: var(--adm-surface); color: var(--adm-ink); cursor: pointer; }
 .aic-cal__nav button:hover:not(:disabled) { background: var(--adm-bg); }
@@ -508,17 +525,25 @@ small .aic-unit, .aic-det__ops .aic-unit { font-size: 1em; font-weight: inherit;
 .aic-cal__week, .aic-cal__grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
 .aic-cal__week { margin-block-end: 0.3rem; color: var(--adm-muted); font-size: 0.85rem; text-align: center; }
 .aic-cal__grid.is-loading { opacity: 0.5; }
-.aic-cal__day { display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 0.2rem; min-inline-size: 0; min-block-size: 3.7rem; padding: 0.35rem 0.4rem; border: 0; border-radius: 8px; background: var(--adm-bg); color: var(--adm-muted); font: inherit; cursor: pointer; transition: background-color 200ms ease; }
-.aic-cal__day > span { display: grid; place-items: center; min-inline-size: 1.45rem; block-size: 1.45rem; border-radius: 6px; font-size: 0.8rem; }
-.aic-cal__day > b { align-self: flex-end; font-weight: 400; font-size: 0.88rem; }
+.aic-cal__day { display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 0.2rem; min-inline-size: 0; min-block-size: 4.5rem; padding: 0.35rem 0.45rem; position: relative; border: 0; border-radius: 8px; background: var(--adm-bg); color: var(--adm-muted); font: inherit; cursor: pointer; transition: background-color 200ms ease; }
+.aic-cal__day > span:first-child { display: grid; place-items: center; min-inline-size: 1.6rem; block-size: 1.6rem; border-radius: 6px; font-size: 0.92rem; }
+.aic-cal__day > b { align-self: flex-end; font-weight: 400; font-size: clamp(0.92rem, 2.8cqi, 1.35rem); line-height: 1.2; }
 .aic-cal__day:hover:not(:disabled) { box-shadow: inset 0 0 0 1.5px var(--adm-muted); }
 .aic-cal__day.is-in { background: color-mix(in oklab, var(--aic-c-paid) var(--heat), var(--adm-surface)); color: var(--adm-ink); }
 .aic-cal__day.is-in > b { font-weight: 700; }
-.aic-cal__day.is-edge > span { background: var(--adm-navy); color: #fff; font-weight: 700; }
-.adm[data-theme="dark"] .aic-cal__day.is-edge > span { background: var(--adm-ink); color: #08131c; }
+.aic-cal__day.is-edge > span:first-child { background: var(--adm-navy); color: #fff; font-weight: 700; }
+.adm[data-theme="dark"] .aic-cal__day.is-edge > span:first-child { background: var(--adm-ink); color: #08131c; }
+/* the day up close: a big number, and who spent it. Never in the way of the pointer */
+.aic-cal__pop { position: absolute; z-index: 5; inset-block-end: calc(100% + 8px); inset-inline-start: 50%; translate: 50% 0; display: grid; gap: 0.2rem; inline-size: max-content; min-inline-size: 11rem; max-inline-size: 17rem; padding: 0.7rem 0.9rem 0.8rem; border: 1px solid var(--adm-border-strong); border-radius: 12px; background: var(--adm-surface); color: var(--adm-ink); box-shadow: 0 10px 28px -8px rgba(7, 26, 40, 0.35); text-align: start; font-size: 0.95rem; font-weight: 400; pointer-events: none; animation: aic-pop 140ms cubic-bezier(0.16, 1, 0.3, 1); }
+.aic-cal__pop.at-start { inset-inline-start: 0; translate: none; }
+.aic-cal__pop.at-end { inset-inline: auto 0; translate: none; }
+.aic-cal__pop > small { color: var(--adm-muted); font-size: 0.9rem; }
+.aic-cal__pop > strong { margin-block-end: 0.25rem; font-family: var(--font-heading); font-weight: 800; font-size: 2.3rem; line-height: 1.1; letter-spacing: -0.02em; }
+.aic-cal__pop > span { display: flex; justify-content: space-between; gap: 1.2rem; line-height: 1.5; }
+@keyframes aic-pop { from { opacity: 0; } to { opacity: 1; } }
 .aic-cal__day:disabled { background: none; opacity: 0.45; cursor: default; }
 .aic-cal :is(.aic-cal__day, .aic-cal__proj, .aic-cal__nav button):focus-visible { outline: 2px solid var(--aic-accent); outline-offset: 2px; }
-.aic-cal__tip { display: flex; flex-wrap: wrap; gap: 0.1rem 1rem; min-block-size: 2lh; margin: 0.7rem 0 0; color: var(--adm-muted); font-size: 0.9rem; line-height: 1.6; align-content: flex-start; }
+.aic-cal__tip { display: flex; flex-wrap: wrap; gap: 0.1rem 1rem; min-block-size: 1lh; margin: 0 0 0.8rem; color: var(--adm-muted); font-size: 0.9rem; line-height: 1.6; align-content: flex-start; }
 .aic-cal__tip b { color: var(--adm-ink); }
 @media (max-width: 860px) {
   .aic-cal { padding: 1.1rem 1rem; }
@@ -527,7 +552,7 @@ small .aic-unit, .aic-det__ops .aic-unit { font-size: 1em; font-weight: inherit;
 @media (max-width: 480px) {
   .aic-cal .aic-seg button { padding-inline: 0.5rem; }
   .aic-cal__week, .aic-cal__grid { gap: 3px; }
-  .aic-cal__day { min-block-size: 3.3rem; padding: 0.2rem 0.15rem; align-items: center; }
-  .aic-cal__day > b { align-self: center; font-size: 0.76rem; }
+  .aic-cal__day { min-block-size: 3.7rem; padding: 0.2rem 0.15rem; align-items: center; }
+  .aic-cal__day > b { align-self: center; }
 }
-@media (prefers-reduced-motion: reduce) { .aic-cal * { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .aic-cal * { transition: none !important; animation: none !important; } }

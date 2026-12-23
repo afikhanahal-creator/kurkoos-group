@@ -4,7 +4,7 @@
 // cost_report (what was billed, per UTC day and model) and usage_report/messages (tokens per hour, key and model). Needs ANTHROPIC_ADMIN_KEY, which only an organization admin can create.
 // That key can manage the whole organization, so it stays here: it is sent to api.anthropic.com alone, with GET alone, and
 // neither it nor Anthropic's error text ever reaches the browser or the logs.
-import { israelParts, costOf, billDates, keyProject, addMonths } from '../src/lib/aiControl/logic.js'
+import { israelParts, costOf, billDates, keyProject, addMonths, addDays } from '../src/lib/aiControl/logic.js'
 
 const API = 'https://api.anthropic.com/v1/organizations'
 const HEADERS = (key, path) => ({ 'x-api-key': key, 'anthropic-version': '2026-10-21', ...(path.startsWith('analytics/') && { 'anthropic-beta': 'analytics-usage-cost-2026-08-24' }) })
@@ -287,16 +287,66 @@ export async function readSpendMonth({ month, key = process.env.ANTHROPIC_ADMIN_
     // the names are not only a label here: they decide the project, so without them there is no answer
     const [list, ...parts] = await Promise.all([get('api_keys', [['limit', '1000']], k, fetchImpl), rows(start, mid), rows(mid, end)])
     const name = Object.fromEntries((list.data || []).map((x) => [x.id, x.name]))
-    const days = {}
+    const days = {}, hours = {}   // hours: { date: { project: { hour: usd } } }, when in the day the money goes
     for (const x of parts.flat()) {
       const cents = Number(x.cost?.amount), at = Date.parse(x.starting_at)
       if (x.cost?.amount == null || !Number.isFinite(cents) || !Number.isFinite(at)) throw new BillError('shape')
-      const id = x.group?.api_key_id, day = israelParts(at).date, project = keyProject(id ? name[id] || id : null)
+      const id = x.group?.api_key_id, { date: day, hour } = israelParts(at), project = keyProject(id ? name[id] || id : null)
+      const h = (hours[day] = hours[day] || {}), hp = (h[project] = h[project] || {}); hp[hour] = r4((hp[hour] || 0) + cents / 100)
       const d = days[day] || (days[day] = {}); d[project] = (d[project] || 0) + cents / 100
     }
     for (const d of Object.values(days)) for (const p of Object.keys(d)) d[p] = r4(d[p])
-    return { status: 'ok', month, days }
+    return { status: 'ok', month, days, hours }
   } catch (e) { return { status: 'error', code: e instanceof BillError ? e.code : 'unknown' } }
+}
+/** what the money of any span went to → { status, projects: { name: { models: { id: { usd, requests|null, in, out, cache_read, cache_write } }, kinds } } }.
+    from and to are Israeli dates, both included */
+export async function readSpendDetail({ from, to, key = process.env.ANTHROPIC_ADMIN_KEY, now = Date.now(), fetchImpl = fetch }) {
+  const k = String(key || '').trim()
+  if (!k) return { status: 'off' }
+  const start = Math.max(israelMidnight(from), Date.parse('2026-01-01T00:00:00Z'))
+  const end = Math.min(israelMidnight(addDays(to, 1)), Math.floor(now / HOUR) * HOUR)
+  const spans = []
+  for (let t = start; t < end; t += 30 * DAY) spans.push([t, Math.min(end, t + 30 * DAY)])
+  if (!spans.length) return { status: 'ok', from, to, projects: {} }
+  try {
+    const [list, ...parts] = await Promise.all([
+      get('api_keys', [['limit', '1000']], k, fetchImpl),
+      ...spans.map(async ([a, b]) => {
+        const [detail, calls] = await Promise.all([
+          periodDetail(a, b, k, fetchImpl),
+          // apart from the detail: split by token type, one request would be counted once per type
+          buckets('analytics/cost', [['starting_at', iso(a)], ['ending_at', iso(b)], ['group_by[]', 'api_key_id'], ['group_by[]', 'model'], ['limit', '1000']], k, fetchImpl).catch(() => []),
+        ])
+        if (!detail) throw new BillError('detail')
+        return { detail, calls }
+      }),
+    ])
+    const name = Object.fromEntries((list.data || []).map((x) => [x.id, x.name])), projects = {}
+    const of = (id) => { const p = keyProject(id ? name[id] || id : null); return projects[p] || (projects[p] = { models: {}, kinds: {} }) }
+    for (const { detail, calls } of parts) {
+      for (const [id, d] of Object.entries(detail)) {
+        const x = of(id.split('|')[0])
+        for (const [m, v] of Object.entries(d.models)) { const into = modelOf(x, m); for (const f of Object.keys(v)) into[f] += v[f] }
+        for (const [kind, usd] of Object.entries(d.kinds)) x.kinds[kind] = (x.kinds[kind] || 0) + usd
+      }
+      for (const c of calls) {
+        const m = c.group?.model && of(c.group.api_key_id).models[c.group.model]
+        if (m && Number.isFinite(c.cost?.requests)) m.requests = (m.requests || 0) + c.cost.requests
+      }
+    }
+    return { status: 'ok', from, to, projects }
+  } catch (e) { return { status: 'error', code: e instanceof BillError ? e.code : 'unknown' } }
+}
+const detailCache = new Map()
+export function spendDetail(from, to, now = Date.now()) {
+  const id = `${from}|${to}`, c = detailCache.get(id)
+  if (c && now < c.until) return c.value
+  if (detailCache.size > 100) detailCache.clear()
+  const mine = { until: now + TTL_OK, value: readSpendDetail({ from, to, now }) }
+  detailCache.set(id, mine)
+  mine.value.then((v) => { if (v.status !== 'ok') mine.until = 0 })
+  return mine.value
 }
 const monthCache = {}
 /** readSpendMonth, kept: a closed month for hours, this month as long as the bill */

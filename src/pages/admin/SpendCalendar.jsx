@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
+import SpendDetail from './SpendDetail.jsx'
 import { addDays, addMonths, daysBetween, monthsBetween, daySpend, spendBetween, firstSpendMonth, DAY_NAMES } from '../../lib/aiControl/logic.js'
 
 /* The spend calendar: the calendar is the chart. Every day carries what it cost, the chosen days light up, and the projects
@@ -11,9 +12,15 @@ const monthName = (m) => new Date(`${m}-01T12:00:00Z`).toLocaleDateString('he-IL
 const dayName = (d) => new Date(`${d}T12:00:00Z`).toLocaleDateString('he-IL', { weekday: 'long', timeZone: 'UTC' })
 const Money = ({ v }) => <bdi dir="ltr">{usd(v)}</bdi>
 const Chevron = ({ back }) => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={back ? 'M9 5l7 7-7 7' : 'M15 5l-7 7 7 7'} /></svg>
+const Box = ({ on }) => <span className="aic-cal__box" aria-hidden="true">{on && <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M2.5 6.3l2.4 2.4 4.6-5.2" /></svg>}</span>
+/* keeps what is being typed until the field is left: a year passes through 0002 and 0020 on its way to 2026 */
+function DateField({ label, value, onPick, ...rest }) {
+  const [draft, setDraft] = useState(null)
+  return <label>{label}<input type="date" {...rest} value={draft ?? value} onChange={(e) => { setDraft(e.target.value); onPick(e.target.value) }} onBlur={() => setDraft(null)} /></label>
+}
 const COMPARE_MAX = 62   // days; a longer span would load months only for one line
 
-export default function SpendCalendar({ load, today, refreshedAt }) {
+export default function SpendCalendar({ load, loadDetail, jobs, onManage, today, refreshedAt }) {
   const thisMonth = today.slice(0, 7), first = firstSpendMonth(today)
   const [months, setMonths] = useState({})   // { month: { days } | { failed } }
   const [span, setSpan] = useState([`${thisMonth}-01`, today])
@@ -37,7 +44,7 @@ export default function SpendCalendar({ load, today, refreshedAt }) {
     try { r = await load(m) } catch { /* shown as failed */ }
     if (asked.current[m] !== mine) return
     asked.current[m] = null
-    setMonths((all) => ({ ...all, [m]: r?.status === 'ok' ? { days: r.days } : all[m]?.days ? all[m] : { failed: true } }))
+    setMonths((all) => ({ ...all, [m]: r?.status === 'ok' ? { days: r.days, hours: r.hours } : all[m]?.days ? all[m] : { failed: true } }))
   }
   useEffect(() => { if (next && !asked.current[next]) read(next) }, [next])   // eslint-disable-line react-hooks/exhaustive-deps
   // newer figures at Anthropic: read this month again, the old ones stay on the screen meanwhile
@@ -68,7 +75,12 @@ export default function SpendCalendar({ load, today, refreshedAt }) {
     if (!anchor) { setAnchor(d); setSpan([d, d]); return }
     setSpan([anchor, d].sort()); setAnchor(null); setOver(null)
   }
-  const jump = (a, b) => { setSpan([a, b]); setAnchor(null); setOver(null); setView(b.slice(0, 7)); setCursor(null) }
+  const jump = (a, b, at = b) => { setSpan([a, b]); setAnchor(null); setOver(null); setView(at.slice(0, 7)); setCursor(null) }
+  // typed dates: a half-typed year or a day outside the report changes nothing; a start after the end moves the end along
+  const type = (which, d) => {
+    if (!d || d < `${first}-01` || d > today) return
+    jump(...(which === 'from' ? [d, d > to ? d : to] : [d < from ? d : from, d]), d)
+  }
   const keys = (e) => {
     if (e.key === 'Escape' && anchor) { setAnchor(null); setOver(null); return }
     const step = { ArrowLeft: 1, ArrowRight: -1, ArrowUp: -7, ArrowDown: 7 }[e.key]
@@ -91,8 +103,7 @@ export default function SpendCalendar({ load, today, refreshedAt }) {
     { label: 'החודש', at: [`${thisMonth}-01`, today] },
     ...(thisMonth > first ? [{ label: 'החודש הקודם', at: [`${addMonths(thisMonth, -1)}-01`, addDays(`${thisMonth}-01`, -1)] }] : []),
   ]
-  const told = over || (anchor ? anchor : null)
-  const toldDay = told && months[told.slice(0, 7)]?.days ? Object.entries(months[told.slice(0, 7)].days[told] || {}).filter(([p, v]) => v > 0 && (!chosen.length || chosen.includes(p))).sort((a, b) => b[1] - a[1]) : null
+  const parts = (d) => Object.entries(days?.[d] || {}).filter(([p, v]) => v > 0 && (!chosen.length || chosen.includes(p))).sort((a, b) => b[1] - a[1])
   const change = sum && past && past.usd > 0 ? Math.round((sum.usd / past.usd - 1) * 100) : null
 
   return (
@@ -106,6 +117,10 @@ export default function SpendCalendar({ load, today, refreshedAt }) {
 
       <div className="aic-cal__body">
         <div className="aic-cal__side">
+          <div className="aic-cal__dates">
+            <DateField label="מתאריך" value={from} min={`${first}-01`} max={today} onPick={(d) => type('from', d)} />
+            <DateField label="עד תאריך" value={to} min={`${first}-01`} max={today} onPick={(d) => type('to', d)} />
+          </div>
           <div className="aic-cal__answer" aria-live="polite">
             <p>{from === to ? <>{dayName(from)}, {dm(from)}</> : <>{dm(from)} עד {dm(to)}</>}, {chosen.length ? chosen.map((p, i) => <span key={p}>{i > 0 && ' + '}<bdi>{p}</bdi></span>) : 'כל הפרויקטים'}</p>
             <strong>{sum ? <Money v={sum.usd} /> : failed.length ? <span className="aic-cal__none">לא ידוע</span> : <span className="aic-cal__wait">מחשב…</span>}</strong>
@@ -117,14 +132,19 @@ export default function SpendCalendar({ load, today, refreshedAt }) {
             </p>
           </div>
           <div className="aic-cal__who">
-            <h3>איזה פרויקטים לחשב</h3>
+            <h3>על אילו פרויקטים לחשב</h3>
             <ul>
+              <li>
+                <button type="button" className="aic-cal__proj is-on" aria-pressed={!chosen.length} onClick={() => setChosen([])}>
+                  <Box on={!chosen.length} /><span>כל הפרויקטים</span><b>{sum ? <Money v={daySpend(sum.projects)} /> : '…'}</b>
+                </button>
+              </li>
               {projects.map((p) => {
                 const on = !chosen.length || chosen.includes(p.name)
                 return (
                   <li key={p.name}>
                     <button type="button" className={`aic-cal__proj ${on ? 'is-on' : ''}`} aria-pressed={chosen.includes(p.name)} onClick={() => toggle(p.name)}>
-                      <span className="aic-cal__box" aria-hidden="true">{chosen.includes(p.name) && <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M2.5 6.3l2.4 2.4 4.6-5.2" /></svg>}</span>
+                      <Box on={chosen.includes(p.name)} />
                       <bdi>{p.name}</bdi><b>{sum ? <Money v={p.usd} /> : '…'}</b>
                       <i aria-hidden="true"><i style={{ inlineSize: `${top > 0 ? (p.usd / top) * 100 : 0}%` }} /></i>
                     </button>
@@ -132,11 +152,16 @@ export default function SpendCalendar({ load, today, refreshedAt }) {
                 )
               })}
             </ul>
-            {chosen.length > 0 ? <button type="button" className="aic-link" onClick={() => setChosen([])}>חזרה לכל הפרויקטים</button> : <p className="aic-muted">לחיצה על פרויקט מראה רק אותו. אפשר לבחור כמה.</p>}
+            <p className="aic-muted">מסמנים פרויקט אחד או יותר, והסכום והפירוט שלמטה מתעדכנים.</p>
           </div>
         </div>
 
         <div className="aic-cal__cal">
+          <p className="aic-cal__tip">
+            {months[view]?.failed ? <>הנתונים של {monthName(view)} לא הגיעו מ-Anthropic. <button type="button" className="aic-link" onClick={() => setMonths((all) => { const n = { ...all }; for (const m of failed) delete n[m]; return n })}>לנסות שוב</button></>
+              : anchor ? <b>עכשיו לוחצים על יום הסיום.</b>
+                : 'בחירת טווח: לוחצים על יום התחלה ואז על יום סיום. צבע חזק יותר הוא יום יקר יותר.'}
+          </p>
           <div className="aic-cal__nav">
             <button type="button" aria-label="החודש שלפני" disabled={view <= first} onClick={() => setView(addMonths(view, -1))}><Chevron back /></button>
             <h3 aria-live="polite">{monthName(view)}</h3>
@@ -154,19 +179,21 @@ export default function SpendCalendar({ load, today, refreshedAt }) {
                   aria-label={`${dayName(d)} ${dm(d)}${v == null || future ? '' : `, ${usd(v)}`}`}
                   onClick={() => pick(d)} onMouseEnter={() => setOver(future ? null : d)} onFocus={() => setOver(d)} onBlur={() => setOver(null)}>
                   <span>{+d.slice(8)}</span>{!future && v != null && <b><bdi dir="ltr">{short(v)}</bdi></b>}
+                  {d === over && !future && v != null && (
+                    <span className={`aic-cal__pop ${(lead + i) % 7 < 2 ? 'at-start' : (lead + i) % 7 > 4 ? 'at-end' : ''}`} aria-hidden="true">
+                      <small>{dayName(d)}, {dm(d)}{d === today && ' (עד כה)'}</small>
+                      <strong><Money v={v} /></strong>
+                      {chosen.length !== 1 && parts(d).map(([p, x]) => <span key={p}><bdi>{p}</bdi><Money v={x} /></span>)}
+                    </span>
+                  )}
                 </button>
               )
             })}
           </div>
-          <p className="aic-cal__tip">
-            {months[view]?.failed ? <>הנתונים של {monthName(view)} לא הגיעו מ-Anthropic. <button type="button" className="aic-link" onClick={() => setMonths((all) => { const n = { ...all }; for (const m of failed) delete n[m]; return n })}>לנסות שוב</button></>
-              : anchor && (!over || over === anchor) ? <b>עכשיו לוחצים על יום הסיום.</b>
-                : toldDay ? <><b>{dm(told)}{told === today && ' (עד כה)'}</b>{toldDay.length ? toldDay.map(([p, v]) => <span key={p}><bdi>{p}</bdi> <Money v={v} /></span>) : <span>לא הייתה הוצאה</span>}</>
-                  : 'לוחצים על יום התחלה ואז על יום סיום. ככל שהצבע חזק יותר, היום עלה יותר.'}
-          </p>
           {failed.length > 0 && !months[view]?.failed && <p className="aic-cal__tip">חלק מהחודשים לא הגיעו מ-Anthropic. <button type="button" className="aic-link" onClick={() => setMonths((all) => { const n = { ...all }; for (const m of failed) delete n[m]; return n })}>לנסות שוב</button></p>}
         </div>
       </div>
+      <SpendDetail load={loadDetail} from={from} to={to} chosen={chosen} sum={sum} months={months} jobs={jobs} onManage={onManage} refreshedAt={refreshedAt} />
     </section>
   )
 }

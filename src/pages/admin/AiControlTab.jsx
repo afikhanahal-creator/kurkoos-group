@@ -474,7 +474,7 @@ function Bill({ billing, spend, s, range, today, byId, onManage, entering, setEn
   const forecast = billed && total.month > 0 ? monthForecast(total.month) : null
   return (
     <>
-    {live && <SpendCalendar load={(month) => api('spend', { month })} today={today} refreshedAt={billing.refreshedAt} />}
+    {live && <SpendCalendar load={(month) => api('spend', { month })} loadDetail={(from, to) => api('spend-detail', { from, to })} jobs={Object.values(byId)} onManage={onManage} today={today} refreshedAt={billing.refreshedAt} />}
     <section className="aic-card aic-bill" aria-labelledby="aic-bill-h">
       <div className="aic-card__head">
         <div><h2 id="aic-bill-h">כסף ששילמנו על קריאות Claude API</h2><p className="aic-muted aic-sum__lead">לחיצה על פרויקט מראה על מה הלכו הטוקנים שלו.</p></div>

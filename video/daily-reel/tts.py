@@ -1,5 +1,5 @@
 """Nimrod's voice-over for the daily Shlomi reel, with a time for every word. The voice is always Nimrod (the owner,
-2026-12-23): this script refuses any other ElevenLabs voice and has no fallback voice.
+2026-12-23): this script refuses any other ElevenLabs voice, also in a recording, and has no fallback voice.
 
     python3 video/daily-reel/tts.py --check                                    exit 0: the key works and Nimrod is there; 3: no key
     python3 video/daily-reel/tts.py --text script.txt --out <job>/vo           records through the ElevenLabs API
@@ -31,6 +31,14 @@ def find_voice(name):
     vs = [v for v in call('/voices').get('voices', []) if v['name'].lower().startswith('nimrod')]
     if not vs: sys.exit('no Nimrod voice in this ElevenLabs account')
     return next((v for v in vs if v['name'].lower().startswith(name.lower())), vs[0])
+
+def check_recording(path, confirmed):
+    """A recording must be Nimrod too. ElevenLabs writes the voice into the file name (ElevenLabs_<date>T<time>_<voice>_...)."""
+    n = os.path.basename(path); m = re.search(r'ElevenLabs_[\d-]+T[\d_]+?_([^\W\d_][^_]*)_', n)
+    if m and m.group(1).lower().startswith('nimrod'): return m.group(1)
+    if m: sys.exit(f'this recording is in the voice {m.group(1)}, not Nimrod; ask the owner to record the script again with Nimrod')
+    if not confirmed: sys.exit(f'the file name {n} does not say whose voice it is; ask the owner, and add --nimrod-confirmed only after they say it is Nimrod')
+    return 'Nimrod (confirmed by the owner)'
 
 def find_model(want):
     if want != 'auto': return want
@@ -88,7 +96,7 @@ def words_from_audio(text, wav):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--check', action='store_true'); ap.add_argument('--text'); ap.add_argument('--out'); ap.add_argument('--audio')
+    ap.add_argument('--check', action='store_true'); ap.add_argument('--text'); ap.add_argument('--out'); ap.add_argument('--audio'); ap.add_argument('--nimrod-confirmed', action='store_true')
     ap.add_argument('--voice', default='Nimrod2'); ap.add_argument('--model', default='auto')
     ap.add_argument('--speed', type=float, default=1.06)
     ap.add_argument('--stability', type=float, default=0.5); ap.add_argument('--similarity', type=float, default=0.75)
@@ -100,7 +108,7 @@ def main():
     wav = os.path.join(a.out, 'vo.wav')
     def tempo(src): subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', src, '-af', f'atempo={a.speed}', '-ac', '1', '-ar', '48000', wav], check=True)
     if a.audio:
-        tempo(a.audio); name, model = 'recording', 'owner'
+        name, model = check_recording(a.audio, a.nimrod_confirmed), 'owner recording'; tempo(a.audio)
         ws = words_from_audio(text, wav)
     else:
         v = find_voice(a.voice); name, model = v['name'], find_model(a.model)

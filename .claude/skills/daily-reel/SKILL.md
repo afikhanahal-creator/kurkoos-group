@@ -11,7 +11,7 @@ character people follow: the same Shlomi, the same series name, one useful thing
 
 ## What the owner decided (do not reopen)
 - Vertical 9:16, about 40 seconds (35 to 45), subtitles, a cover, a caption for every video.
-- **The voice is Nimrod, always.** `tts.py` refuses any other voice. No key or no Nimrod: the reel waits for a recording. Never
+- **The voice is Nimrod, always.** `tts.py` refuses any other voice, by API or in a recording, and `build.py` refuses a job without it. No key or no Nimrod: the reel waits for a recording. Never
   another voice, never another TTS engine.
 - Shlomi **acts and shows, he does not talk**: his mouth stays closed, and Nimrod narrates over him. So there is no lip sync and
   none is needed. A clip where he visibly talks is a failed clip.
@@ -60,6 +60,8 @@ its slug to used.txt for this run and pick again.
   paste into ElevenLabs, voice Nimrod2, stability 50, similarity 75), save `waiting__<slug>.txt`, and finish the turn with the script in
   the message and one request: record it with Nimrod and attach the mp3 here. When the file arrives in this session:
   `bash $R/setup.sh audio && python3 $R/tts.py --text $J/script.txt --out $J/vo --audio <file>` and go on from step 5.
+  `tts.py` reads the voice from the ElevenLabs file name and stops on any voice but Nimrod (Eilai, Itamar and others were sent for other videos).
+  A file with no voice in its name: ask the owner whose voice it is, and only after they say Nimrod add `--nimrod-confirmed`.
   Say once that saving an ElevenLabs API key in the environment's network secrets (host api.elevenlabs.io, header xi-api-key) makes this
   step automatic. Do not open the credential form: the owner closed it.
 Then `python3 $R/build.py $J --plan` prints every word with its number and time.

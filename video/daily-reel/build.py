@@ -71,6 +71,7 @@ def main():
     J = os.path.abspath(sys.argv[1]); O = os.path.join(J, 'out'); os.makedirs(O, exist_ok=True)
     if '--clips' in sys.argv: return look(J, O)
     vo = json.load(open(f'{J}/vo/words.json', encoding='utf-8')); ws = vo['words']
+    if not str(vo.get('voice', '')).lower().startswith('nimrod'): die(f"the voice is {vo.get('voice')}, not Nimrod; make vo/ again with tts.py")
     if '--plan' in sys.argv:
         for i, w in enumerate(ws): print(i, f"{w['s']:.2f}", w['w'])
         print('voice', vo['duration'], 's'); return

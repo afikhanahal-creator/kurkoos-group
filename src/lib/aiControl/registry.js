@@ -47,6 +47,7 @@ export const REGISTRY = [
   kg('KG-GH-CONSTRUCTION', 'מאמרים', 'כתבת השבוע: ביצוע ובנייה', { kind: 'workflow', provider: 'anthropic', trigger: 'github_actions', trigger_schedule: '10 5 * * 0', trigger_ref: '.github/workflows/weekly-construction.yml', monitored: 'yes' }),
   kg('KG-GH-SUPERVISION', 'מאמרים', 'כתבת השבוע: פיקוח בנייה', { kind: 'workflow', provider: 'anthropic', trigger: 'github_actions', trigger_schedule: '20 5 * * 0', trigger_ref: '.github/workflows/weekly-supervision.yml', monitored: 'yes' }),
   kg('KG-GH-MENTOR', 'מאמרים', 'כתבת השבוע: מדריך המנטור', { kind: 'workflow', provider: 'anthropic', trigger: 'github_actions', trigger_schedule: '40 5 * * 0', trigger_ref: '.github/workflows/weekly-mentorguide.yml', monitored: 'yes' }),
+  kg('KG-GH-SHLOMI', 'וידאו', 'הרילס היומי של שלומי', { kind: 'workflow', provider: 'anthropic', trigger: 'github_actions', trigger_schedule: '20 1 * * *', trigger_ref: '.github/workflows/daily-shlomi.yml', monitored: 'yes', gap: 'העלות ב-fal.ai (קול, תמונות, אנימציה) נרשמת בכל פרק במנוע התוכן, לא כאן' }),
   kg('KG-VIDEO-LOCAL', 'וידאו', 'מנוע הווידאו המקומי (Gemini TTS, OpenAI)', { kind: 'local', provider: 'google', model: 'gemini tts', trigger: 'on_demand', monitored: 'no', gap: 'סקריפטים של Python שמורצים ידנית מהמחשב (video/engine, video/studio). לא מדווחים.' }),
 
   // ---- Afik Hanahal (its own Vercel + Supabase; every call goes through lib/ai-usage.js recordAiUsage) ----

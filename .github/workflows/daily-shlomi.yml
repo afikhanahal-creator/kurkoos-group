@@ -1,0 +1,99 @@
+name: הרילס היומי של שלומי
+
+# כתבה אחת מהאתר → תסריט → קריינות של נמרוד → סרטון מונפש של 40 שניות עם כתוביות וקאבר.
+# הסרטון מחכה לאישור במנוע התוכן, "סרטונים ורילס". כלום לא מתפרסם מכאן. docs/engine/shlomi-daily.md
+on:
+  schedule:
+    - cron: '20 1 * * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'סרטון מלא (עולה כסף) או תסריט בלבד'
+        type: choice
+        options: [full, script]
+        default: full
+      force:
+        description: 'גם אם כבר יש פרק של היום'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-shlomi
+  cancel-in-progress: false
+
+jobs:
+  reel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: יש מפתח?
+        id: key
+        env:
+          FAL_KEY: ${{ secrets.FAL_KEY }}
+        run: |
+          if [ -n "$FAL_KEY" ] || [ "${{ inputs.mode }}" = "script" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"
+          else echo "ok=false" >> "$GITHUB_OUTPUT"; echo "חסר הסוד FAL_KEY. לא נוצר סרטון ולא חויב דבר." >> "$GITHUB_STEP_SUMMARY"; fi
+
+      - name: בדיקה במרכז הבקרה
+        id: gate
+        if: steps.key.outputs.ok == 'true'
+        env:
+          AI_CONTROL_SECRET: ${{ secrets.AI_CONTROL_SECRET }}
+        run: node scripts/ai-control/gate.mjs KG-GH-SHLOMI
+
+      - name: כלים
+        if: steps.key.outputs.ok == 'true' && steps.gate.outputs.run != 'false'
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg libfribidi0 > /dev/null
+          pip install -q pillow numpy
+          npm install --no-save --no-audit --no-fund @anthropic-ai/sdk
+          node scripts/shlomi/test.mjs
+
+      - name: הפרק של היום
+        if: steps.key.outputs.ok == 'true' && steps.gate.outputs.run != 'false'
+        env:
+          FAL_KEY: ${{ secrets.FAL_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          AI_CONTROL_SECRET: ${{ secrets.AI_CONTROL_SECRET }}
+          AI_JOB: KG-GH-SHLOMI
+          NODE_OPTIONS: --import ./scripts/ai-control/track-preload.mjs
+          FORCE: ${{ inputs.force }}
+          MODE: ${{ inputs.mode }}
+        run: |
+          if [ "$MODE" = "script" ]; then node scripts/shlomi/run.mjs --script; else node scripts/shlomi/run.mjs; fi
+
+      - name: גיבוי של הקבצים
+        if: always() && steps.key.outputs.ok == 'true' && steps.gate.outputs.run != 'false'
+        uses: actions/upload-artifact@v4
+        with:
+          name: shlomi-${{ github.run_id }}
+          path: |
+            video/projects/shlomi/*/reel.mp4
+            video/projects/shlomi/*/cover.jpg
+            video/projects/shlomi/*/clip*.mp4
+            video/projects/shlomi/*/shot*.png
+            video/projects/shlomi/*/*.json
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: הפרק מחכה לאישור במנוע
+        if: steps.key.outputs.ok == 'true' && steps.gate.outputs.run != 'false'
+        run: |
+          git config user.name "Kurkoos Content Bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add public/engine/shlomi.json
+          if git diff --staged --quiet; then echo "אין פרק חדש."; exit 0; fi
+          git commit -m 'הרילס היומי של שלומי, ממתין לאישור (אוטומטי)'
+          for i in 1 2 3 4; do
+            git pull --rebase --autostash origin main && git push origin HEAD:main && exit 0
+            sleep $((i * 5))
+          done
+          exit 1

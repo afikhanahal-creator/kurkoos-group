@@ -1,0 +1,17 @@
+{
+ "title": "ההדמיה והצינור",
+ "cover": ["ההדמיה מושלמת.", "איפה הצינור?"],
+ "sub": "השאלה שחוסכת החלטות באתר",
+ "moral": "חלום יפה צריך גם מישהו ששואל איפה עובר הצינור",
+ "shots": [
+  {"kind": "talk", "shlomi": true, "say": "זוג אחד הראה לי הדמיה מושלמת. שאלתי אותם שאלה אחת, והיה שקט.", "image": "Medium close-up of Shlomi on a bright empty building plot at golden hour, warm half smile, one eyebrow raised, looking into the camera, mouth relaxed, low white houses with red roofs far behind", "motion": "Shlomi leans in slightly and raises one finger. Slow push in."},
+  {"kind": "action", "shlomi": true, "say": "סלון גבוה, חלון ענק, תקרה נקייה. ואיפה עובר הצינור של המזגן?", "image": "Shlomi and a young couple around an outdoor wooden table, the woman holds a tablet with a glowing villa picture, Shlomi points at its ceiling, three-quarter angle", "motion": "The couple look at the tablet, then at each other, puzzled. Gentle slide to the right."},
+  {"kind": "action", "shlomi": false, "say": "אף אחד לא ידע. ובאתר, מי שהחליט בסוף היה מנהל העבודה.", "image": "Inside a raw concrete house shell, a site foreman in an orange vest and white helmet scratches his head under a big beam, a silver air duct on the floor beside him, wide low angle, dusty sun rays", "motion": "The foreman looks from the duct up to the beam and shrugs. Slow tilt up."},
+  {"kind": "talk", "shlomi": true, "say": "היתר בנייה הוא לא תוכנית ביצוע. הוועדה רואה קווים וגבהים. הקבלן צריך פרטים.", "image": "Medium close-up of Shlomi inside a house shell, rolled blueprint under his arm, calm serious look into the camera, eye level, soft daylight from a window opening", "motion": "Shlomi taps the rolled plan and nods. Camera almost still."},
+  {"kind": "action", "shlomi": true, "say": "אז בפגישה הראשונה, בקשו לראות סט ביצוע מפרויקט קודם. לא רק הדמיות.", "image": "Over the shoulder of the young couple in a bright architect studio, Shlomi unrolls a large sheet of thin blue construction lines on the desk, no writing on it", "motion": "Shlomi rolls the sheet open and the couple lean closer. Slow push in."},
+  {"kind": "action", "shlomi": true, "say": "ושאלו מי מתאם את כל היועצים. התשובה צריכה להיות שם של אדם.", "image": "Shlomi in front of the couple's plot, with an architect holding a tube, an engineer with a helmet and an electrician with a cable coil standing in a row behind him, all different people, wide shot", "motion": "Shlomi turns to the three professionals and one of them raises a hand. Slow arc."},
+  {"kind": "talk", "shlomi": true, "say": "חלום יפה צריך גם מישהו ששואל איפה עובר הצינור. בבית, וגם בחיים.", "image": "Medium close-up of Shlomi in front of a finished white villa at sunset, warm proud smile, looking into the camera, eye level", "motion": "Shlomi smiles, adjusts his glasses and winks. Slow pull back."}
+ ],
+ "caption": "ההדמיה מראה איך הבית ייראה. היא לא אומרת לקבלן איך לבנות אותו.\n\nלפני שבוחרים אדריכל, שתי בקשות פשוטות:\nלראות סט ביצוע מפרויקט קודם.\nלשאול מי מתאם את היועצים, ולקבל שם של אדם.\n\nמה אתם שאלתם בפגישה הראשונה?",
+ "hashtags": ["#קבוצתקורקוס", "#שלומיקורקוס", "#בנייתבית", "#אדריכלות", "#ביתפרטי", "#הודהשרון"]
+}

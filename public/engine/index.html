@@ -33600,6 +33600,69 @@ addEventListener('click', async (e) => {
 window.__stack = { editLayers, isStk }
 })()
 
+// ================= V262 · the daily Shlomi reel (docs/engine/shlomi-daily.md). A GitHub job leaves one episode a day in
+// /engine/shlomi.json; it waits at the top of "סרטונים ורילס" until the owner schedules or drops it. Nothing goes out without that press.
+;(() => {
+const S = { eps: [], st: {}, ready: false, open: {} }
+const X = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
+const media = (u) => /^https:\/\/res\.cloudinary\.com\/hb7875r8\//.test(String(u || '')) ? u : ''
+const db = () => { try { return window.__vid.VD.db || KC.db } catch (e) { return null } }
+const items = () => ((APP.sched || {}).items || [])
+const two = (n) => String(n).padStart(2, '0')
+function nextAt() { // one episode a day at 18:30, the first day that has none
+  const has = new Set(items().filter((i) => i.shlomi).map((i) => String(i.at).slice(0, 10)))
+  for (let k = 0; k < 90; k++) { const d = new Date(); d.setDate(d.getDate() + k); d.setHours(18, 30, 0, 0); const day = `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`; if (d > new Date(Date.now() + 9e5) && !has.has(day)) return day + 'T18:30' }
+  return ''
+}
+const when = (at) => new Date(at).toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'numeric' }) + ' ' + String(at).slice(11, 16)
+async function load() {
+  try { const r = await fetch('/engine/shlomi.json?' + Date.now(), { cache: 'no-store' }); if (r.ok) S.eps = ((await r.json()).episodes || []).filter((e) => e && e.id && media(e.video)).reverse() } catch (e) {}
+  try { const d = db(); if (d) { const q = await d.collection('shlomi').get(); (q.docs || []).forEach((x) => { S.st[x.id] = x.data() }) } } catch (e) {}
+  S.ready = true; paint()
+}
+const mark = async (id, v) => { S.st[id] = v; const d = db(); if (!d) throw new Error('אין חיבור לשמירה'); await d.collection('shlomi').doc(id).set(v) }
+function card(e) {
+  const st = S.st[e.id] || {}, it = st.item && items().find((i) => i.id === st.item), done = st.state === 'approved' && it, no = st.state === 'rejected'
+  const tag = no ? 'לא נבחר' : done ? (it.status === 'published' ? 'פורסם' : 'בלוח: ' + when(it.at)) : 'ממתין לאישור שלך'
+  return `<article class="v262c" data-ep="${X(e.id)}"><video controls playsinline preload="none" poster="${X(media(e.cover))}" src="${X(media(e.video))}"></video><div class="v262m">
+   <span class="v100st ${done ? 'd' : 'q'}">${X(tag)}</span><b>${X(e.title)}</b><p>${X(e.moral)}</p>
+   <small>מתוך הכתבה: <a href="${X(/^https:\/\/www\.kurkoos-group\.co\.il\//.test(e.link) ? e.link : '#')}" target="_blank" rel="noopener">${X(e.article)}</a>${e.cost ? ` · עלות משוערת ${X(e.cost)}$` : ''}</small>
+   ${(e.notes || []).length ? `<small class="v262w">לבדוק לפני אישור: ${X(e.notes.join(' · '))}</small>` : ''}
+   ${done || no ? '' : `<label>כיתוב הפוסט<textarea data-v262t rows="5">${X(S.open[e.id]?.t ?? e.caption)}</textarea></label><label>מועד<input type="datetime-local" data-v262d value="${X(S.open[e.id]?.d ?? nextAt())}"></label>`}
+   <div class="v100b">${done ? `<button type="button" class="px-btn sm" data-v262="cal">פתיחה בלוח</button>` : no ? `<button type="button" class="px-btn sm" data-v262="back">החזרה להמתנה</button>` : `<button type="button" class="px-btn sm pri" data-v262="ok">אישור ותזמון</button><button type="button" class="px-btn sm ghost" data-v262="no">לא לפרסם</button>`}<a class="px-btn sm ghost" href="${X(media(e.video).replace('/upload/', '/upload/fl_attachment/'))}">הורדה</a></div></div></article>`
+}
+function paint() {
+  const pg = document.getElementById('v100page'); if (!pg) return
+  if (pg.querySelector('#v262')?.contains(document.activeElement) && /TEXTAREA|INPUT/.test(document.activeElement.tagName)) return
+  const wait = S.eps.filter((e) => !S.st[e.id]), rest = S.eps.filter((e) => S.st[e.id])
+  let el = pg.querySelector('#v262'); if (!el) { el = document.createElement('section'); el.id = 'v262'; pg.prepend(el) }
+  el.innerHTML = `<h3>הרילס היומי של שלומי${wait.length ? ` · ${wait.length} ממתינים לאישור` : ''}</h3>` + (S.eps.length ? `<div class="v262g">${wait.concat(rest.slice(0, 12)).map(card).join('')}</div>` : `<p class="v100note">${S.ready ? 'עדיין אין פרקים. כל לילה הסוכן בוחר כתבה אחת והופך אותה לסרטון של 40 שניות, והוא מחכה כאן לאישור.' : 'טוען…'}</p>`)
+}
+document.addEventListener('input', (ev) => { const c = ev.target.closest && ev.target.closest('.v262c'); if (!c) return; const o = S.open[c.dataset.ep] = S.open[c.dataset.ep] || {}; if (ev.target.matches('[data-v262t]')) o.t = ev.target.value; if (ev.target.matches('[data-v262d]')) o.d = ev.target.value })
+document.addEventListener('click', async (ev) => {
+  const b = ev.target.closest && ev.target.closest('[data-v262]'); if (!b) return
+  const c = b.closest('.v262c'), e = S.eps.find((x) => x.id === c.dataset.ep), a = b.dataset.v262; if (!e) return
+  if (a === 'cal') return go('calendar')
+  if (S.busy) return; S.busy = true; b.disabled = true
+  try {
+    if (a === 'no') { await mark(e.id, { state: 'rejected', at: new Date().toISOString() }); toast('הפרק לא יפורסם') }
+    if (a === 'back') { delete S.st[e.id]; await db().collection('shlomi').doc(e.id).delete() }
+    if (a === 'ok') {
+      const at = c.querySelector('[data-v262d]').value, text = c.querySelector('[data-v262t]').value.trim()
+      if (!at || !(new Date(at) > new Date())) throw new Error('בחרו מועד שעוד לא עבר')
+      if (text.length > 2200) throw new Error('הכיתוב ארוך מ-2,200 תווים, אינסטגרם לא מקבל')
+      const it = { id: 's' + uid(), pid: null, key: null, brand: 'kurkoos', shlomi: e.id, reel: { file: media(e.video), poster: media(e.cover), caption: text }, link: e.link, at, nets: { fb: true, ig: true }, status: 'approved', label: e.title.slice(0, 80), pub: { on: true } }
+      await mark(e.id, { state: 'approved', item: it.id, at: new Date().toISOString() }) // first the mark, so the same episode is never scheduled twice
+      APP.sched.items.push(it); saveSched(it); toast('אושר. יעלה לפייסבוק ולאינסטגרם ב' + when(at))
+    }
+  } catch (x) { toast('לא נשמר: ' + (x && x.message || x)) }
+  S.busy = false; document.activeElement && document.activeElement.blur && document.activeElement.blur(); paint()
+})
+document.head.insertAdjacentHTML('beforeend', `<style>#v262{margin-bottom:22px}.v262g{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,430px),1fr));gap:16px}.v262c{display:grid;grid-template-columns:150px minmax(0,1fr);gap:14px;padding:12px;background:var(--surface,#fff);border:1px solid var(--line,#dbe8ee);border-radius:14px;align-items:start}.v262c video{width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:10px;background:#07293a}.v262m{display:flex;flex-direction:column;gap:8px;min-width:0}.v262m b{font-size:17px}.v262m p{margin:0;line-height:1.5}.v262m small{line-height:1.5}.v262m .v100st{align-self:flex-start}.v262m label{display:grid;gap:4px;font-size:13px}.v262m textarea,.v262m input{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:9px 10px;border:1px solid var(--line,#dbe8ee);border-radius:10px;background:transparent;color:inherit;min-height:44px}.v262w{color:#a90b0c;font-weight:700}.v262m .px-btn{min-height:44px}@media(max-width:560px){.v262c{grid-template-columns:1fr}.v262c video{width:min(100%,250px);justify-self:center}}</style>`)
+render = ((f) => function () { const r = f.apply(this, arguments); try { if (APP.view === 'videos') { paint(); if (!S.ready && !S.asked) { S.asked = true; setTimeout(load, 300) } } } catch (e) {} return r })(render)
+window.__shlomi = { S, load, paint, nextAt }
+})()
+
 // ================= V260 · back goes to the page you came from. Newer pages (posts, templates, the agent) draw themselves and return
 // before the older render layers, so V102 never recorded them and "back" skipped them. This is the outermost layer: it sees every page.
 try { render = ((f) => function () { const r = f.apply(this, arguments); try { __v102.note() } catch (e) {} return r })(render) } catch (e) { console.warn('v260', e) }

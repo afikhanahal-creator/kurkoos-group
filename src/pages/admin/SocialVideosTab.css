@@ -56,6 +56,10 @@
 .adm[data-theme='dark'] .sv-sync__nets .is-ok em { color: #74d3a2; }
 .adm[data-theme='dark'] .sv-sync__nets .is-off em { color: #ff9d9e; }
 
+/* פרסום מהשבוע האחרון שלא זוהה */
+.sv-fresh { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem 1rem; margin: 0; padding: 0.7rem 1rem; border: 1px solid var(--adm-border-strong); border-radius: var(--adm-radius); background: var(--adm-surface); font-size: 0.95rem; }
+.sv-fresh span { flex: 1 1 16rem; min-width: 0; overflow-wrap: anywhere; }
+
 /* הרשימה: הקאבר הוא הכרטיס, והכותרת והתאריכים מתחתיו */
 .sv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(208px, 1fr)); gap: 1.8rem 1.2rem; list-style: none; padding: 0; margin: 0.3rem 0 0; }
 .sv-card { display: flex; flex-direction: column; min-width: 0; }
@@ -76,6 +80,7 @@
 .sv-card__wait { margin: 0 0 0.8rem; font-size: 0.88rem; font-weight: 600; color: #8a5a00; }
 .sv-card__wait span { font-weight: 400; color: var(--adm-muted); }
 .adm[data-theme='dark'] .sv-card__wait { color: #f0bf5e; }
+.sv-card__wait.is-checking, .adm[data-theme='dark'] .sv-card__wait.is-checking { color: var(--adm-muted); font-weight: 400; }
 .sv-card__acts { margin-top: auto; display: grid; grid-template-columns: 1.35fr 1fr; gap: 0.5rem; }
 .sv-card__acts .sv-btn { padding: 0 0.4rem; }
 .sv-empty { padding: 3.5rem 1rem; text-align: center; color: var(--adm-muted); background: var(--adm-surface); border: 1.5px dashed var(--adm-border-strong); border-radius: var(--adm-radius); }

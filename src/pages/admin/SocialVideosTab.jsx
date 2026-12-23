@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Icon from '../../components/ui/Icon.jsx'
 import { compressImage, uploadMedia } from '../../lib/cms.js'
 import { toast } from '../../lib/toast.js'
-import { NETS, NET_IDS, STYLES, driveView, factCheck, groupPosts, israelDate, israelToIso, netOfUrl, postKey } from '../../lib/socialVideos/core.js'
+import { NETS, NET_IDS, STYLES, driveView, factCheck, groupPosts, israelDate, israelToIso, netOfUrl, postKey, published } from '../../lib/socialVideos/core.js'
 import { adoptPosts, loadAll, rewrite, savePost, saveVideo, syncNow } from '../../lib/socialVideos/api.js'
 import './SocialVideosTab.css'
 
@@ -13,9 +13,9 @@ import './SocialVideosTab.css'
    הכללים: src/lib/socialVideos/core.js
    ============================================================ */
 
-const STALE = 30 * 60 * 1000   // בדיקה חדשה מול הרשתות אם האחרונה ישנה מזה
+const STALE = 2 * 60 * 1000    // בכניסה ללשונית ובחזרה אליה: בדיקה חדשה מול הרשתות אם האחרונה ישנה מזה
+const FRESH = 7 * 86400000     // פרסום שלא זוהה מהשבוע האחרון מוצג למעלה
 const IG_MAX = 2200
-const when = (list) => list.map((p) => p.at).sort()[0]
 const clock = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`
 
 export default function SocialVideosTab() {
@@ -26,28 +26,32 @@ export default function SocialVideosTab() {
   const [q, setQ] = useState('')
   const [open, setOpen] = useState(null)      // id של סרטון, או 'new'
 
-  const reload = useCallback(async () => { const d = await loadAll(); setData(d); return d }, [])
+  const last = useRef(0), running = useRef(false), othersRef = useRef(null)
+
+  const reload = useCallback(async () => { const d = await loadAll(); last.current = d.sync ? Date.parse(d.sync.at) : 0; setData(d); return d }, [])
   const check = useCallback(async (quiet) => {
-    setChecking(true)
+    if (running.current) return
+    running.current = true; setChecking(true)
     try {
       const r = await syncNow()
       await reload()
       if (!quiet) toast.success(r.added ? `נרשמו ${r.added} פרסומים חדשים` : 'הכול מעודכן, אין פרסומים חדשים')
-    } catch (e) { if (!quiet) toast.error(e.message) } finally { setChecking(false) }
+    } catch (e) { if (!quiet) toast.error(e.message) } finally { running.current = false; setChecking(false) }
   }, [reload])
   useEffect(() => {
     let live = true
-    reload().then((d) => { if (live && (!d.sync || Date.now() - Date.parse(d.sync.at) > STALE)) check(true) })
+    const look = () => { if (live && Date.now() - last.current > STALE) check(true) }
+    const back = () => { if (document.visibilityState === 'visible') look() }
+    reload().then(() => { look(); if (live) document.addEventListener('visibilitychange', back) })
       .catch(() => live && setError('הרשימה לא נטענה. בודקים את החיבור לאינטרנט ומרעננים את העמוד'))
-    return () => { live = false }
+    return () => { live = false; document.removeEventListener('visibilitychange', back) }
   }, [reload, check])
 
   const list = useMemo(() => {
     if (!data) return []
-    const by = {}
-    for (const [key, p] of Object.entries(data.posts)) if (p.video) (by[p.video] = by[p.video] || []).push({ key, ...p })
+    const by = published(data.posts)
     return Object.entries(data.videos).filter(([, v]) => !v.hidden)
-      .map(([id, v]) => { const pub = (by[id] || []).sort((a, b) => (a.at < b.at ? -1 : 1)); return { id, ...v, pub, first: when(pub) } })
+      .map(([id, v]) => { const pub = by[id] || []; return { id, ...v, pub, first: pub[0]?.at } })
       .sort((a, b) => ((a.first || a.made || '') < (b.first || b.made || '') ? 1 : -1))
   }, [data])
   const others = useMemo(() => (data ? groupPosts(data.posts) : []), [data])
@@ -60,6 +64,7 @@ export default function SocialVideosTab() {
   const shown = (filter === 'out' ? out : filter === 'wait' ? waiting : list).filter((v) => !term || `${v.title} ${v.caption}`.includes(term))
   const setPost = async (key, post) => { await savePost(key, post); setData((d) => ({ ...d, posts: { ...d.posts, [key]: post } })) }
   const setVideo = async (id, v) => { await saveVideo(id, v); setData((d) => ({ ...d, videos: { ...d.videos, [id]: v } })) }
+  const fresh = others.filter((g) => Date.now() - Date.parse(g.at) < FRESH)
   const current = open && open !== 'new' ? list.find((v) => v.id === open) : null
 
   return (
@@ -78,17 +83,23 @@ export default function SocialVideosTab() {
       </div>
 
       <SyncLine sync={data.sync} checking={checking} onCheck={() => check(false)} />
+      {fresh.length > 0 && (
+        <p className="sv-fresh">
+          <span>{fresh.length === 1 ? <>פורסם ב-{israelDate(fresh[0].at)} ולא זוהה: <b>{fresh[0].title}</b></> : `${fresh.length} פרסומים מהשבוע האחרון לא זוהו לפי הטקסט שלהם`}</span>
+          <button type="button" className="sv-btn" onClick={() => { othersRef.current.open = true; othersRef.current.scrollIntoView({ block: 'start' }) }}>לבחור סרטון</button>
+        </p>
+      )}
 
       {shown.length ? (
         <ul className="sv-grid">
-          {shown.map((v) => <Card key={v.id} v={v} onOpen={() => setOpen(v.id)} />)}
+          {shown.map((v) => <Card key={v.id} v={v} checking={checking} onOpen={() => setOpen(v.id)} />)}
         </ul>
       ) : (
         <p className="sv-empty">{term ? `לא נמצא סרטון עם "${term}"` : filter === 'wait' ? 'כל הסרטונים כבר פורסמו' : 'אין כאן סרטונים עדיין'}</p>
       )}
 
       {others.length > 0 && (
-        <Others groups={others} videos={list} posts={data.posts} setPost={setPost} onAdopt={async (g) => {
+        <Others boxRef={othersRef} groups={others} videos={list} posts={data.posts} setPost={setPost} onAdopt={async (g) => {
           const r = await adoptPosts(g.keys)
           await reload()
           setOpen(r.id)
@@ -110,6 +121,7 @@ export default function SocialVideosTab() {
 
 /* ---------- מצב הבדיקה מול הרשתות ---------- */
 function SyncLine({ sync, checking, onCheck }) {
+  const down = sync ? NET_IDS.filter((n) => !sync.nets[n]?.ok).map((n) => NETS[n].name) : []
   return (
     <div className="sv-sync">
       <span role="status">{checking ? 'בודק מה פורסם ברשתות…' : sync ? `תאריכי הפרסום נבדקו ב-${israelDate(sync.at)}` : 'תאריכי הפרסום עוד לא נבדקו מול הרשתות'}</span>
@@ -123,7 +135,7 @@ function SyncLine({ sync, checking, onCheck }) {
         </ul>
       )}
       <button type="button" className="sv-link" onClick={onCheck} disabled={checking}>בדיקה עכשיו</button>
-      {sync && sync.nets.tt?.off && <p>התאריכים מטיקטוק יירשמו לבד אחרי שיתווסף ב-Vercel המפתח METRICOOL_USER_TOKEN. עד אז אפשר לרשום אותם ביד בחלון של כל סרטון.</p>}
+      {down.length > 0 && !checking && <p>פרסומים ב{down.join(' וב')} לא נקראו בבדיקה האחרונה. הבדיקה תחזור לבד, ועד אז אפשר לרשום אותם ביד בחלון של הסרטון.</p>}
     </div>
   )
 }
@@ -131,7 +143,7 @@ function SyncLine({ sync, checking, onCheck }) {
 /* ---------- כרטיס סרטון ---------- */
 const Cover = ({ v }) => (v.cover ? <img src={v.cover} alt="" width="540" height="960" loading="lazy" decoding="async" /> : <span className="sv-card__none">אין קאבר</span>)
 
-function Card({ v, onOpen }) {
+function Card({ v, checking, onOpen }) {
   // פרסום אחד לכל רשת: הראשון. כל הפרסומים מופיעים בחלון הסרטון
   const nets = NET_IDS.map((n) => v.pub.find((p) => p.net === n)).filter(Boolean)
   return (
@@ -154,7 +166,7 @@ function Card({ v, onOpen }) {
             </li>
           ))}
         </ul>
-      ) : <p className="sv-card__wait">עוד לא פורסם{v.made ? <span> · הוכן {israelDate(v.made, { dateOnly: true })}</span> : null}</p>}
+      ) : checking ? <p className="sv-card__wait is-checking">בודק אם פורסם…</p> : <p className="sv-card__wait">עוד לא פורסם{v.made ? <span> · הוכן {israelDate(v.made, { dateOnly: true })}</span> : null}</p>}
       <div className="sv-card__acts">
         {v.drive ? <a className="sv-btn" href={v.drive} target="_blank" rel="noopener noreferrer">צפייה בדרייב</a> : <button type="button" className="sv-btn" onClick={onOpen}>הוספת קישור</button>}
         <button type="button" className="sv-btn" onClick={onOpen} aria-label={`הכיתוב של ${v.title}`}>כיתוב</button>
@@ -164,12 +176,12 @@ function Card({ v, onOpen }) {
 }
 
 /* ---------- פורסמו ולא ברשימה ---------- */
-function Others({ groups, videos, posts, setPost, onAdopt }) {
+function Others({ boxRef, groups, videos, posts, setPost, onAdopt }) {
   const [busy, setBusy] = useState('')
   const run = async (g, fn) => { setBusy(g.keys[0]); try { await fn() } catch (e) { toast.error(e.message) } finally { setBusy('') } }
   const each = (g, patch) => Promise.all(g.keys.map((k) => setPost(k, { ...posts[k], ...patch })))
   return (
-    <details className="sv-others">
+    <details className="sv-others" ref={boxRef}>
       <summary><Icon name="chevron" size={18} /> פורסמו ברשתות ועדיין לא ברשימה <b>{groups.length}</b></summary>
       <ul>
         {groups.map((g) => (

@@ -515,6 +515,30 @@
     {
       "path": "/api/budget?action=cron",
       "schedule": "7 5 * * *"
+    },
+    {
+      "path": "/api/social-videos?check=6",
+      "schedule": "11 6 * * *"
+    },
+    {
+      "path": "/api/social-videos?check=8",
+      "schedule": "11 8 * * *"
+    },
+    {
+      "path": "/api/social-videos?check=10",
+      "schedule": "11 10 * * *"
+    },
+    {
+      "path": "/api/social-videos?check=12",
+      "schedule": "11 12 * * *"
+    },
+    {
+      "path": "/api/social-videos?check=15",
+      "schedule": "11 15 * * *"
+    },
+    {
+      "path": "/api/social-videos?check=19",
+      "schedule": "11 19 * * *"
     }
   ]
 }

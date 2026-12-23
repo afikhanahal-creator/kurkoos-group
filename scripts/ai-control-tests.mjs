@@ -1,6 +1,6 @@
 // node scripts/ai-control-tests.mjs — the AI control center's logic (docs/ai-control/README.md). No network, no database.
 import assert from 'node:assert/strict'
-import { costOf, tokensOf, parseCron, cronRunsPerMonth, cronHuman, cronNext, isDue, cleanCadence, cadenceHuman, runsPerMonth, projectChange, aggregate, alertsFor, recommend, monthForecast, israelParts, projectSpend, modelAdvice, modelLabel, combinedSaving, MODEL_CHOICE, tokenPrice } from '../src/lib/aiControl/logic.js'
+import { costOf, tokensOf, parseCron, cronRunsPerMonth, cronHuman, cronNext, isDue, cleanCadence, cadenceHuman, runsPerMonth, projectChange, aggregate, alertsFor, recommend, monthForecast, israelParts, projectUsage, modelAdvice, modelLabel, combinedSaving, MODEL_CHOICE, tokenPrice } from '../src/lib/aiControl/logic.js'
 import { REGISTRY, REGISTRY_BY_ID, jobForRequest } from '../src/lib/aiControl/registry.js'
 import { decide, usageRow, withJob, currentJob } from '../server/_ai-usage.js'
 import { cadenceToCron, seedRows } from '../server/ai-control.js'
@@ -267,18 +267,6 @@ await t('seeding: every row has the same keys (PostgREST bulk insert), not-null 
   for (const r of rows) { assert.equal(typeof r.critical, 'boolean'); assert.ok(r.status); assert.ok(r.kind) }
 })
 
-await t('money per project: paid = API + subscriptions; the Claude Code value is shown apart, never added', () => {
-  const jobs = [{ id: 'A', project: 'הנהלת חשבונות' }, { id: 'B', project: 'הנהלת חשבונות' }, { id: 'C', project: 'עבודה ידנית' }, { id: 'D', project: 'SEO' }]
-  const usage = { A: { month: { cost: 2, sub: 0 } }, B: { month: { cost: 0.5, sub: 0 } }, C: { month: { cost: 0, sub: 584 } } }
-  const r = projectSpend({ jobs, usage, fixed: [{ name: 'Claude Max', usd: 100, project: 'עבודה ידנית' }, { name: 'Metricool', usd: 0 }], now: NOW })
-  const fin = r.rows.find((x) => x.project === 'הנהלת חשבונות')
-  near(fin.api, 2.5); near(fin.total, 2.5); assert.ok(fin.forecast > 2.5)
-  const cc = r.rows.find((x) => x.project === 'עבודה ידנית')
-  near(cc.total, 100); near(cc.subValue, 584)
-  assert.equal(r.rows[0].project, 'עבודה ידנית')            // sorted by money paid
-  assert.ok(!r.rows.some((x) => x.project === 'SEO'))         // nothing spent, nothing listed
-  near(r.total.total, 102.5); near(r.total.subValue, 584)
-})
 
 await t('model advice: the measured tokens at the recommended price; only dearer models are repriced', () => {
   const rows = [
@@ -304,6 +292,29 @@ await t('savings together never pass what the job costs', () => {
   const a = { jobs: { A: { last30: { cost: 10, sub: 0 } }, B: { last30: { cost: 0, sub: 100 } } } }
   const r = combinedSaving([{ job: 'A', saveUsd: 5 }, { job: 'A', saveUsd: 5 }, { job: 'B', sub: true, saveUsd: 90 }, { job: 'B', sub: true, saveUsd: 90 }], a)
   near(r.month, 7.5); near(r.sub, 99)
+})
+
+await t('projects: manual Claude work split by folder, paid and plan never mixed, missing is not 0', () => {
+  const pc = (job_id, calls, sub_usd) => ({ day: day(0), job_id, provider: 'claude-code', model: 'claude-opus-5-5', calls, in_tokens: 100 * calls, sub_usd })
+  const jobs = [
+    { id: 'PC-CC-SESSIONS', name: 'x', project: 'עבודה ידנית', provider: 'claude-code', system: 'pc' },
+    { id: 'PC-CC-MARKETPLACE', name: 'סוכן', project: 'אפיק הנחל', provider: 'claude-code', system: 'pc' },
+    { id: 'KG-FIN-APP', name: 'חשבונות', project: 'הנהלת חשבונות', provider: 'anthropic', system: 'kg' },
+    { id: 'AF-PROBE', name: 'p', project: 'CRM', provider: 'anthropic', system: 'afik' },
+  ]
+  const a = aggregate([pc('PC-CC-SESSIONS', 30, 9), pc('PC-CC-MARKETPLACE', 5, 1),
+    { day: day(0), job_id: 'KG-FIN-APP', provider: 'anthropic', calls: 2, in_tokens: 10, cost_usd: 1 },
+    { day: day(0), job_id: 'KG-FIN-APP', provider: 'anthropic', calls: 0, calls_unknown: 3, tokens_unknown: 3, cost_usd: 0.5 }], NOW)
+  const f = aggregate([pc('PC-CC-SESSIONS::afik-hanahal', 20, 6), pc('PC-CC-SESSIONS::new-folder', 10, 3)], NOW).jobs
+  const r = projectUsage({ jobs, usage: a.jobs, folders: f, fixed: [{ name: 'Claude', usd: '100' }, { name: 'ריק', usd: '' }] })
+  const afik = r.plan.rows.find((x) => x.project === 'אפיק הנחל')
+  assert.equal(afik.month.calls, 25); assert.equal(afik.items.length, 2)          // manual + the agent, one project
+  assert.ok(r.plan.rows.some((x) => x.project === 'new-folder'))                    // an unknown folder is still shown
+  assert.equal(r.plan.total.month.calls, 35); assert.equal(r.plan.total.month.usd, 0)
+  assert.equal(r.paid.rows.length, 1); near(r.paid.total.month.usd, 1.5)
+  assert.equal(r.paid.total.month.calls, 5); assert.equal(r.paid.total.month.atLeast, true)
+  assert.deepEqual(r.silent, ['afik']); assert.equal(r.fixed.total, 100)
+  assert.equal(projectUsage({ jobs, usage: a.jobs }).plan.total.month.calls, 35)     // no folders yet: nothing is lost
 })
 
 console.log(process.exitCode ? `failed (${n} passed)` : `ai-control: ${n} tests passed`)

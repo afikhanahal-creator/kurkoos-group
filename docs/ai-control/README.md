@@ -17,7 +17,15 @@ A price the code does not know is saved as `null` and shown as missing ("—"), 
 priced as its parent (`claude-opus-5-6` stays unknown until it is added to `TOKEN_PRICES` in
 `src/lib/aiControl/logic.js`).
 
-## The first screen, and the recommended model
+## The first screen: one list of projects
+
+"סיכום לפי פרויקט" (`projectUsage` in `src/lib/aiControl/logic.js`) shows calls, tokens and money per project for today, this
+week or this month, in two parts that are never added together: projects billed per call (API), and Claude Code work, which the
+subscription covers. Manual Claude Code sessions are split by folder; `FOLDER_PROJECT` gives a folder its project name, and a
+folder that is not there shows under its own name. A system that never reported is marked "not connected", never 0. "לפחות" (at
+least) marks counts that include the imported finance history, which kept the cost but not the number of calls.
+
+## The detail screen, and the recommended model
 
 Three cards (today, week, month) show the subscription's API value and the money paid side by side; a click sets the period
 of the whole screen. "על מה זה הולך" ranks the jobs in two groups with separate scales, because the two kinds of dollars are

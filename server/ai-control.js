@@ -60,7 +60,7 @@ async function overview() {
   await seed()
   const since62 = israelParts(Date.now() - 62 * DAY).date
   const since30 = new Date(Date.now() - 30 * DAY).toISOString()
-  const [jobs, days, runs, cronRuns, cronJobs, settingsRows, log, recent, prompts] = await Promise.all([
+  const [jobs, days, runs, cronRuns, cronJobs, settingsRows, log, recent, prompts, pcRows] = await Promise.all([
     rest('ai_jobs?select=*&order=id'),
     rest(`ai_usage_day?day=gte.${since62}&select=*&limit=50000`, {}, 10000),
     rest(`ai_runs?at=gte.${encodeURIComponent(since30)}&select=job_id,outcome,effect,at,why&order=at.desc&limit=50000`, {}, 10000),
@@ -70,11 +70,16 @@ async function overview() {
     rest('ai_job_log?select=*&order=at.desc&limit=40'),
     rest(`ai_usage?at=gte.${encodeURIComponent(new Date(Date.now() - 7 * DAY).toISOString())}&select=job_id,status,at,error&order=at.desc&limit=5000`),
     rest(`ai_usage?at=gte.${encodeURIComponent(since30)}&prompt_hash=not.is.null&select=job_id,prompt_hash&limit=50000`, {}, 10000),
+    // Claude Code by folder: the day view has no folder, and the folder is what tells one project from another
+    rest(`ai_usage?source=eq.collector&at=gte.${encodeURIComponent(new Date(Date.now() - 40 * DAY).toISOString())}&select=at,job_id,feature,calls,in_tokens,out_tokens,cache_read,cache_write,cost_usd&order=at.desc&limit=5000`, {}, 10000),
   ])
   if (!Array.isArray(jobs)) return { installed: false, registry: REGISTRY }
 
   const settings = Object.fromEntries((settingsRows || []).map((r) => [r.key, r.value]))
   const agg = aggregate(days || [])
+  agg.folders = Object.fromEntries(Object.entries(aggregate((pcRows || []).map((r) => ({
+    ...r, day: israelParts(new Date(r.at).getTime()).date, job_id: `${r.job_id}::${r.feature || ''}`, sub_usd: r.cost_usd, cost_usd: 0,
+  }))).jobs).map(([k, v]) => [k, { today: v.today, week: v.week, month: v.month }]))
 
   // runs per job: the gate's records, and pg_cron's own history for the jobs it fires
   const runStats = {}

@@ -498,41 +498,58 @@ function round4(n) { return n == null || !Number.isFinite(n) ? null : Math.round
 function clampInt(v, a, b, d) { const n = parseInt(v, 10); return Number.isFinite(n) ? Math.min(b, Math.max(a, n)) : d }
 function clampNum(v, a, b, d) { const n = Number(v); return Number.isFinite(n) ? Math.min(b, Math.max(a, n)) : d }
 
-/* ---------------- money per project ---------------- */
+/* ---------------- calls, use and money per project ---------------- */
+/** the project a Claude Code folder belongs to. A folder that is not here is shown under its own name */
+export const FOLDER_PROJECT = {
+  'afik-hanahal': 'אפיק הנחל',
+  'kurkoos-group': 'אתר קורקוס',
+  'kurkoos-ai-control': 'מרכז הבקרה של AI',
+  'budget-app-base44-source': 'מרכז הבקרה של AI',
+  's-HP-Desktop-Downloads------------------': 'עריכת וידאו',
+  'OpenMontage-main': 'עריכת וידאו',
+  'instagram-dm-template-main-instagram-dm-template-main': 'הודעות אינסטגרם',
+  scratch: 'שיחות כלליות',
+}
 /**
- * What each project costs this month, in dollars actually paid:
- *   api      the calls billed per use (measured tokens × list price, or the provider's own figure)
- *   fixed    the monthly subscriptions the owner entered (Claude plan, Metricool …), counted in full
- *   total    api + fixed: the money that leaves the account
- *   forecast api projected to the end of the month (an estimate) + fixed
- *   subValue what the Claude Code work would cost at API prices. NOT paid: shown apart, never added to a total.
- * fixed: [{ name, usd, project }]. A subscription without a project goes under "כללי".
+ * The first screen: one list of projects, in two parts that are never added together.
+ *   paid  projects that are billed per call (API)     usd = money paid
+ *   plan  Claude Code work, covered by the subscription   usd = 0, value = what it would cost at API prices
+ *   silent  systems that never reported: unknown, not 0
+ * Every row has today / week / month: { calls, atLeast, tokens, tokensUnknown, usd, value }. atLeast: some records (the
+ * imported history) did not keep their number of calls; each is at least one, so the number is a minimum.
+ * folders: usage by `job::folder` (server/ai-control.js), which splits the manual sessions by project.
  */
-export function projectSpend({ jobs = [], usage = {}, fixed = [], now = Date.now() }) {
-  const m = {}
-  const row = (p) => m[p] || (m[p] = { project: p, api: 0, fixed: 0, fixedItems: [], subValue: 0, jobs: 0, unknown: 0 })
+export function projectUsage({ jobs = [], usage = {}, folders = {}, fixed = [] }) {
+  const P = ['today', 'week', 'month']
+  const zero = () => ({ calls: 0, atLeast: false, tokens: 0, tokensUnknown: 0, usd: 0, value: 0 })
+  const add = (a, u) => {
+    a.calls += num(u.calls) + num(u.callsUnknown); a.atLeast = a.atLeast || num(u.callsUnknown) > 0
+    a.tokens += num(u.tokens); a.tokensUnknown += num(u.tokensUnknown); a.usd += num(u.cost); a.value += num(u.sub)
+  }
+  const blank = () => Object.fromEntries(P.map((k) => [k, zero()]))
+  const parts = { paid: {}, plan: {} }
+  const put = (part, project, id, name, u) => {
+    const r = parts[part][project] || (parts[part][project] = { project, ...blank(), items: {} })
+    const it = r.items[id] || (r.items[id] = { id, name, ...blank() })
+    for (const k of P) if (u[k]) { add(r[k], u[k]); add(it[k], u[k]) }
+  }
   for (const j of jobs) {
-    const u = usage[j.id]?.month
-    const r = row(j.project || 'לא משויך')
-    r.jobs++
+    const u = usage[j.id]
     if (!u) continue
-    r.api += u.cost || 0
-    r.subValue += u.sub || 0
-    r.unknown += u.costUnknown || 0
+    if (j.provider !== 'claude-code') { put('paid', j.project || 'לא משויך', j.id, j.name, u); continue }
+    const split = Object.entries(folders).filter(([k]) => k.startsWith(`${j.id}::`))
+    if (j.id === 'PC-CC-SESSIONS' && split.length) for (const [k, f] of split) { const folder = k.slice(j.id.length + 2); put('plan', FOLDER_PROJECT[folder] || folder || 'ללא תיקייה', j.id, 'שיחות ידניות', f) }
+    else put('plan', j.project || 'לא משויך', j.id, j.name, u)
   }
-  for (const f of fixed || []) {
-    const usd = Number(f?.usd)
-    if (!(usd > 0)) continue
-    const r = row(f.project || 'כללי')
-    r.fixed += usd
-    r.fixedItems.push({ name: f.name || 'מנוי', usd })
+  if (usage.__unassigned__) put('paid', 'לא משויך', '__unassigned__', 'קריאות בלי שיוך', usage.__unassigned__)
+  const done = (m, by) => {
+    const rows = Object.values(m).map((r) => ({ ...r, items: Object.values(r.items).sort((a, b) => b.month[by] - a.month[by]) })).filter((r) => r.month.calls > 0 || r.week.calls > 0)
+    const total = blank()
+    for (const r of rows) for (const k of P) for (const f of ['calls', 'tokens', 'tokensUnknown', 'usd', 'value']) total[k][f] += r[k][f]
+    for (const k of P) total[k].atLeast = rows.some((r) => r[k].atLeast)
+    return { rows, total }
   }
-  const rows = Object.values(m).map((r) => {
-    const api = round4(r.api)
-    const apiForecast = monthForecast(api, now)
-    return { ...r, api, total: round4(api + r.fixed), forecast: round4(apiForecast + r.fixed), subValue: round4(r.subValue) }
-  }).filter((r) => r.total > 0 || r.subValue > 0 || r.fixed > 0)
-    .sort((a, b) => b.total - a.total || b.subValue - a.subValue)
-  const sum = (k) => round4(rows.reduce((s, r) => s + r[k], 0))
-  return { rows, total: { api: sum('api'), fixed: sum('fixed'), total: sum('total'), forecast: sum('forecast'), subValue: sum('subValue') } }
+  const subs = (fixed || []).map((f) => ({ name: f?.name || 'מנוי', project: f?.project || '', usd: Number(f?.usd) })).filter((f) => f.usd > 0)
+  const silent = [...new Set(jobs.map((j) => j.system))].filter((sys) => sys && !jobs.some((j) => j.system === sys && usage[j.id]))
+  return { paid: done(parts.paid, 'usd'), plan: done(parts.plan, 'calls'), fixed: { rows: subs, total: round4(subs.reduce((a, f) => a + f.usd, 0)) }, silent }
 }

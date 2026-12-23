@@ -434,7 +434,6 @@ body.v122-open #v66tp,body.v122-open #v68sp{filter:blur(2px)}
 .v126f{margin:12px 0 0;font-size:13px;color:#243b4c;line-height:1.5}
 @media (max-width:700px){.v126{margin:12px}.v126row{flex-wrap:wrap}}
 </style>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&display=swap" media="print" onload="this.media='all'">
 <style id="k127">
 .v127{margin:14px 16px 4px;background:#fff;border:1px solid #dde2e8;border-radius:16px;direction:rtl;color:#07293a;overflow:hidden}
 .v127head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:16px 18px 10px}
@@ -17283,8 +17282,8 @@ function renderComposer(){let r=document.getElementById('cmp-root');if(!r){r=doc
   </div></div>`;paint(r)}
 function pvHtml(){const C=APP.cmp,p=C.p,it=C.it;const isReel=it&&it.reel;const t=isReel?(it.reel.caption||''):p?((C.pv==='ig'?p.ig:p.fb)||''):C.draftTxt;const short=t.length>220?esc(t.slice(0,220))+'… <span class="more">עוד</span>':esc(t);
   const media=isReel?`<img src="${esc(it.reel.poster)}" alt="" style="width:100%;display:block">`:p?`<canvas data-tp="${p.id}" width="1080" height="1350"></canvas>`:'<div style="aspect-ratio:4/5;background:#f0f2f5;display:grid;place-items:center;color:#65676b">העיצוב יופיע כאן</div>';
-  return C.pv==='fb'?`<div class="pv"><div class="ph"><i>${MARK(18)}</i><div><b>קבוצת קורקוס</b><small>${C.at?fmtD(C.at)+' '+hm(C.at):'עכשיו'} · ציבורי</small></div></div><div class="ptx">${short}</div>${media}<div class="pa"><span>אהבתי</span><span>תגובה</span><span>שיתוף</span></div></div>`:
-  `<div class="pv ig"><div class="ph"><i>${MARK(18)}</i><div><b>kurkoos_group</b></div></div>${media}<div class="pa"><span>♡</span><span>💬</span><span>➤</span></div><div class="ptx"><b>kurkoos_group</b> ${short}</div></div>`}
+  return C.pv==='fb'?`<div class="pv"><div class="ph"><i>${MARK(18)}</i><div><b>${p&&p.brand==='afik'?'אפיק הנחל':'קבוצת קורקוס'}</b><small>${C.at?fmtD(C.at)+' '+hm(C.at):'עכשיו'} · ציבורי</small></div></div><div class="ptx">${short}</div>${media}<div class="pa"><span>אהבתי</span><span>תגובה</span><span>שיתוף</span></div></div>`:
+  `<div class="pv ig"><div class="ph"><i>${MARK(18)}</i><div><b>${p&&p.brand==='afik'?'אפיק הנחל':'kurkoos_group'}</b></div></div>${media}<div class="pa"><span>♡</span><span>💬</span><span>➤</span></div><div class="ptx"><b>${p&&p.brand==='afik'?'אפיק הנחל':'kurkoos_group'}</b> ${short}</div></div>`}
 function exportFmt(p,f){const b=bigOf(p,p.slide||0);if(f==='45')return b;if(f==='916')return storyCanvas(p);const th=(p.fx&&TH_SW[p.fx.theme||DEF_THEME[p.layout]])||['#07293a'];const c=document.createElement('canvas');
   if(f==='11'){c.width=1080;c.height=1080;const x=c.getContext('2d');x.fillStyle=th[0];x.fillRect(0,0,1080,1080);x.drawImage(b,(1080-864)/2,0,864,1080)}
   else{c.width=1920;c.height=1080;const x=c.getContext('2d');x.fillStyle=th[0];x.fillRect(0,0,1920,1080);x.drawImage(b,1920-864-96,0,864,1080);x.fillStyle=th[1];x.fillRect(96,480,16,16)}return c}
@@ -17506,7 +17505,7 @@ function vFeed(){const n=30;const list=pxFeedList(n);const {w,g}=pxFeedWarn(list
   <h4 class="px-sub">תמהיל התוכן</h4>${pxMixHtml()}</aside></div>`}
 
 // ---------- AGENT workspace ----------
-function pxList(){const q=PRO.q.trim();let l=AG.posts.filter(p=>/^(ed|x)_/.test(p.layout));
+function pxList(){const q=PRO.q.trim();let l=AG.posts.filter(p=>!p.brand&&/^(ed|x)_/.test(p.layout));
   if(PRO.st!=='all')l=l.filter(p=>{const s=pxWf(p).stage;return PRO.st==='review'?['ai','design','copy'].includes(s):s===PRO.st});
   if(PRO.ser!=='all')l=l.filter(p=>(p.series||'ללא סדרה')===PRO.ser);
   if(PRO.ql!=='all')l=l.filter(p=>pxQuality(p).v===PRO.ql);
@@ -18190,7 +18189,7 @@ document.addEventListener('click',e=>{if(e.target.classList&&e.target.classList.
 
 // ---------- drafts drawer (drag into the calendar) ----------
 function v28Drafts(){const inS=new Set(APP.sched.items.filter(i=>i.at).map(i=>i.pid||i.key).filter(Boolean));const q=DD.V.tq.trim();
-  let l=AG.posts.filter(p=>/^(ed|x)_/.test(p.layout)&&!inS.has(p.id)&&!(p.key&&inS.has(p.key)));
+  let l=AG.posts.filter(p=>!p.brand&&/^(ed|x)_/.test(p.layout)&&!inS.has(p.id)&&!(p.key&&inS.has(p.key)));
   try{l=l.filter(p=>pxWf(p).stage!=='published'&&!(window.__used&&__used.of(p)))}catch(e){}
   const F={all:()=>1,art:p=>!!p.article,proj:p=>pxCat(p)==='proj',edu:p=>pxCat(p)==='edu',ok:p=>{try{return pxQuality(p).v==='ok'}catch(e){return true}}};l=l.filter(F[DD.V.tf]||F.all);
   if(q)l=l.filter(p=>(pxHead(p)+' '+(p.series||'')+' '+(p.fb||'')).includes(q));const n=l.length;
@@ -26230,12 +26229,12 @@ const DAYS=['א׳','ב׳','ג׳','ד׳','ה׳','ו׳','ש׳'];const pad=n=>Strin
 const esc2=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function lbl(at){const d=new Date(at);if(isNaN(d))return at;const t=new Date();const tm=new Date(t);tm.setDate(t.getDate()+1);
   const same=(a,b)=>a.toDateString()===b.toDateString();const day=same(d,t)?'היום':same(d,tm)?'מחר':`יום ${DAYS[d.getDay()]} ${pad(d.getDate())}.${pad(d.getMonth()+1)}`;return `${day} · ${pad(d.getHours())}:${pad(d.getMinutes())}`}
-function slots(n){let out=[];try{out=pxFreeSlots(28).map(k=>{const [d,h]=k.split('T');const t=((APP.slots||{})[new Date(d+'T12:00').getDay()]||[]).find(x=>String(x).slice(0,2)===h)||h+':00';return d+'T'+t})}catch(e){}
+function slots(n){if(S.p&&S.p.brand==='afik'&&window.__v266)return __v266.slots(n);let out=[];try{out=pxFreeSlots(28).map(k=>{const [d,h]=k.split('T');const t=((APP.slots||{})[new Date(d+'T12:00').getDay()]||[]).find(x=>String(x).slice(0,2)===h)||h+':00';return d+'T'+t})}catch(e){}
   return [...new Set(out)].sort().slice(0,n)}
 const S={p:null,at:'',nets:{fb:true,ig:true},fromEditor:false,done:false};
 function itemFor(p){try{const u=window.__used&&__used.of(p),it=itemOf(p);return it&&it.at&&u&&!u.sim&&u.k==='pub'?null:it||null}catch(e){return null}}
-function open(p,fromEditor){if(!p)return;const it=itemFor(p);const sl=slots(6);S.p=p;S.link=null;S.fromEditor=!!fromEditor;S.done=false;
-  S.at=(it&&it.at&&Date.parse(it.at)>Date.now()&&it.at)||sl[0]||'';S.nets=it&&it.nets?Object.assign({fb:true,ig:true},it.nets):(window.__v173?__v173.defNets():{fb:true,ig:true});draw();
+function open(p,fromEditor){if(!p)return;S.p=p;const it=itemFor(p);const sl=slots(6);S.link=null;S.fromEditor=!!fromEditor;S.done=false;
+  S.at=(it&&it.at&&Date.parse(it.at)>Date.now()&&it.at)||sl[0]||'';S.nets=it&&it.nets?Object.assign({fb:true,ig:true},it.nets):p.brand==='afik'?{fb:true,ig:true}:(window.__v173?__v173.defNets():{fb:true,ig:true});draw();
   setTimeout(()=>{const f=document.querySelector('#v157 .v157chip[aria-pressed="true"],#v157 .v157chip,#v157 input');f&&f.focus()},30)}
 function close(){const el=document.getElementById('v157');if(el)el.remove();document.body.classList.remove('v157on')}
 function head(p){const h=((p.visual&&p.visual.headline)||p.hook||'').replace(/\*/g,'').replace(/\n/g,' ');return h.slice(0,80)}
@@ -26256,7 +26255,7 @@ function draw(){let el=document.getElementById('v157');if(!el){el=document.creat
    <label class="v157exact"><span>או מועד מדויק</span><input type="datetime-local" data-v157="exact" value="${esc2((S.at||'').slice(0,16))}"></label>
    <fieldset class="v157set"><legend>איפה</legend><div class="v157nets">
     <button type="button" class="v157net" data-v157="net" data-n="fb" aria-pressed="${!!S.nets.fb}">פייסבוק</button>
-    <button type="button" class="v157net" data-v157="net" data-n="ig" aria-pressed="${!!S.nets.ig}">אינסטגרם</button>     <button type="button" class="v157net" data-v157="net" data-n="tt" aria-pressed="${!!S.nets.tt}">טיקטוק</button>     <button type="button" class="v157net" data-v157="net" data-n="yt" aria-pressed="${!!S.nets.yt}">יוטיוב</button>     <button type="button" class="v157net" data-v157="net" data-n="gmb" aria-pressed="${!!S.nets.gmb}">גוגל עסקים</button>${S.nets.yt?'<span class="v157ytn">יוטיוב מקבל רק סרטונים. פוסט תמונה יישלח לשאר הערוצים</span>':''}</div></fieldset>
+    <button type="button" class="v157net" data-v157="net" data-n="ig" aria-pressed="${!!S.nets.ig}">אינסטגרם</button>     ${p.brand==='afik'?'':`<button type="button" class="v157net" data-v157="net" data-n="tt" aria-pressed="${!!S.nets.tt}">טיקטוק</button>     <button type="button" class="v157net" data-v157="net" data-n="yt" aria-pressed="${!!S.nets.yt}">יוטיוב</button>     <button type="button" class="v157net" data-v157="net" data-n="gmb" aria-pressed="${!!S.nets.gmb}">גוגל עסקים</button>`}${S.nets.yt?'<span class="v157ytn">יוטיוב מקבל רק סרטונים. פוסט תמונה יישלח לשאר הערוצים</span>':''}</div>${p.brand==='afik'&&window.__v266?__v266.to():''}</fieldset>
    ${S.nets.gmb?`<label class="v261lk"><span>הקישור של הכפתור בגוגל</span><input type="url" inputmode="url" dir="ltr" data-v157="link" value="${esc2(linkOf(p))}"><small>בפוסט בגוגל יופיע כפתור שמוביל לכאן. מספרי טלפון והאשטגים יורדים מהטקסט, כי גוגל לא מקבלת אותם.</small></label>`:''}
    <footer class="v157f"><button type="button" class="px-btn red v157go" data-v157="go" ${S.at&&(S.nets.fb||S.nets.ig||S.nets.tt||S.nets.yt||S.nets.gmb)?'':'disabled'}>${S.at?`${dirty?'שמירה ותזמון':'תזמון'} ל${esc2(lbl(S.at))}`:'בחרו מועד'}</button><button type="button" class="px-btn" data-v157="x">ביטול</button></footer>
   </section>`}
@@ -27628,7 +27627,7 @@ function rel(at){const d=new Date(at);if(isNaN(d))return '';const t=new Date();c
 function slotLbl(at){const d=new Date(at);if(isNaN(d))return at;return `יום ${DAYS[d.getDay()]} ${pad(d.getDate())}.${pad(d.getMonth()+1)} · ${pad(d.getHours())}:${pad(d.getMinutes())}`}
 let v157p=null;
 function fixSheet(el){const box=el.querySelector('.v157chips');if(!box||box.dataset.v176)return;box.dataset.v176='1';
- const S=window.__v157&&__v157.S;if(!S)return;const sl=freeSlots(4);const cur=S.at;
+ const S=window.__v157&&__v157.S;if(!S)return;const sl=S.p&&S.p.brand==='afik'&&window.__v266?__v266.slots(4):freeSlots(4);const cur=S.at;
  const list=sl.slice();if(cur&&!list.includes(cur))list.unshift(cur);
  if(!list.length)return;
  box.innerHTML=list.map(at=>`<button type="button" class="v157chip v176chip" data-v157="at" data-at="${E(at)}" aria-pressed="${at===cur}"><b>${E(slotLbl(at))}</b><small>${E(at===cur&&!sl.includes(at)?'המועד הנוכחי':rel(at))}</small></button>`).join('');
@@ -27798,12 +27797,12 @@ const STATE_HE={queued:'ממתין למועד',publishing:'מתפרסם עכשי
 function fmt(iso){try{const d=new Date(iso);return d.toLocaleDateString('he-IL',{weekday:'short',day:'2-digit',month:'2-digit'})+' · '+d.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'})}catch(e){return iso}}
 function guide(){const r=ST.st&&ST.st.redirect||'https://filnzlnvujnlazwcxbuq.supabase.co/functions/v1/social/callback';
  return `<details class="v177g"${ST.form?' open':''}><summary>איך מחברים בפעם הראשונה (כ 10 דקות, חינם)</summary><ol>
-  <li>נכנסים ל <b>developers.facebook.com</b> עם החשבון שמנהל את עמוד קבוצת קורקוס, ולוחצים <b>My Apps</b> ואז <b>Create App</b>.</li>
+  <li>נכנסים ל <b>developers.facebook.com</b> עם החשבון שמנהל את העמודים של קבוצת קורקוס ושל אפיק הנחל, ולוחצים <b>My Apps</b> ואז <b>Create App</b>.</li>
   <li>בוחרים סוג <b>Business</b> (או השימוש "ניהול עמוד" ו"תוכן באינסטגרם"), ונותנים שם, למשל "קורקוס מנוע תוכן".</li>
   <li>מוסיפים את המוצר <b>Facebook Login for Business</b>. בהגדרות שלו, תחת <b>Valid OAuth Redirect URIs</b>, מדביקים את הכתובת הזו:<div class="v177copy"><code>${E(r)}</code><button type="button" class="px-btn sm" data-v177="copy" data-t="${E(r)}">העתקה</button></div></li>
   <li>תחת <b>Configurations</b> יוצרים הגדרה עם סוג טוקן <b>User access token</b>, ומסמנים את ההרשאות: pages_show_list, pages_read_engagement, pages_manage_posts, business_management, instagram_basic, instagram_content_publish. מעתיקים את ה <b>Configuration ID</b>.</li>
   <li>ב <b>App settings</b> ואז <b>Basic</b> מעתיקים את <b>App ID</b> ואת <b>App Secret</b>, ומדביקים כאן למטה.</li>
-  <li>לוחצים "התחברות עם פייסבוק", בוחרים את עמוד קבוצת קורקוס ואת חשבון האינסטגרם, ומאשרים. האפליקציה יכולה להישאר במצב פיתוח, כי רק אתם משתמשים בה.</li></ol>
+  <li>לוחצים "התחברות עם פייסבוק", מסמנים את העמודים ואת חשבונות האינסטגרם של קבוצת קורקוס ושל אפיק הנחל, ומאשרים. האפליקציה יכולה להישאר במצב פיתוח, כי רק אתם משתמשים בה.</li></ol>
   <p class="muted">אינסטגרם צריך להיות חשבון עסקי או חשבון יוצר שמקושר לעמוד הפייסבוק.</p></details>`}
 function formHtml(){return `<form class="v177form" data-v177="cfg"><label>App ID<input name="app_id" inputmode="numeric" autocomplete="off" required></label><label>App Secret<input name="app_secret" type="password" autocomplete="off" required></label><label>Configuration ID<input name="config_id" inputmode="numeric" autocomplete="off" placeholder="מומלץ"></label><button type="submit" class="px-btn red">שמירה</button></form>`}
 function rowsHtml(){const accs=ST.st&&ST.st.accounts||[];
@@ -27866,12 +27865,12 @@ function cardHtml(){const s=ST.st;let head='',body='';
    ${on?bulkHtml():''}`}
  return `<section class="v173card v177card" id="v177card" aria-labelledby="v177h"><div class="v173top"><h2 class="vh" id="v177h" style="margin:0">פרסום ותזמון לכל הערוצים</h2>${head}<button type="button" class="px-btn sm" data-v177="re">רענון</button></div>
   <p class="muted v173p">המערכת מפרסמת בעצמה, בדיוק במועד שנקבע, בכל הערוצים שסימנתם: לעמוד ולחשבון של המותג (קבוצת קורקוס או אפיק הנחל). ערוץ שעוד לא מחובר מחכה במועד ב"להעלות עכשיו". עמוד שמסומן "לא בשימוש" לא מקבל כלום. רק פוסטים שסימנתם "פרסום אוטומטי" יוצאים.</p>${body}</section>`}
-function lateList(){const now=Date.now();return ((APP.sched&&APP.sched.items)||[]).filter(it=>(!it.reel||reelUrl(it))&&it.at&&it.status==='ready'&&anyNet(it)&&['fb','ig','tt','yt','gmb'].some(n=>it.nets[n]&&routeOk(n,it.reel?'kurkoos':brandOf(it),!!it.reel))&&!(ST.q.get(it.id)&&['done','publishing','queued'].includes(ST.q.get(it.id).status))&&(()=>{const t=new Date(it.at.length===16?it.at+':00':it.at).getTime();return t<now&&now-t<7*864e5})())}
+function lateList(){const now=Date.now();return ((APP.sched&&APP.sched.items)||[]).filter(it=>(!it.reel||reelUrl(it))&&it.at&&it.status==='ready'&&anyNet(it)&&['fb','ig','tt','yt','gmb'].some(n=>it.nets[n]&&routeOk(n,brandOf(it),!!it.reel))&&!(ST.q.get(it.id)&&['done','publishing','queued'].includes(ST.q.get(it.id).status))&&(()=>{const t=new Date(it.at.length===16?it.at+':00':it.at).getTime();return t<now&&now-t<7*864e5})())}
 function lateHtml(){const l=lateList();if(!l.length)return '';
  return `<h3 class="v177h3">המועד עבר והפוסט לא יצא</h3><ul class="v177ql">${l.map(it=>`<li class="v177q s-error"><span class="v177qt"><b>${E(it.label||'פוסט')}</b><span>${fmt(new Date(it.at.length===16?it.at+':00':it.at).toISOString())} · ${BRAND_HE[brandOf(it)]}</span><span class="v177err">${it.pub&&it.pub.on?E(it.pub.err||'לא נשלח לתור'):'נשמר בלי פרסום אוטומטי'}</span></span><span class="v177qa"><button type="button" class="px-btn sm red" data-v177="late" data-id="${E(it.id)}">פרסום עכשיו</button></span></li>`).join('')}</ul>`}
 function bulkHtml(){const n=((APP.sched&&APP.sched.items)||[]).filter(it=>(!it.reel||reelUrl(it))&&it.at&&new Date(it.at)>new Date()&&!(it.pub&&it.pub.on)&&anyNet(it)).length;
  return n?`<div class="v177bulk"><span>${n} פוסטים מתוזמנים בלוח עדיין בלי פרסום אוטומטי</span><button type="button" class="px-btn sm" data-v177="bulk">להפעיל לכולם</button></div>`:''}
-function paint(){const el=document.getElementById('v177card');if(el)el.outerHTML=cardHtml()}
+function paint(){const el=document.getElementById('v177card');if(el)el.outerHTML=cardHtml();try{ST.watch&&ST.watch()}catch(e){}}
 try{vSettings=(f=>function(){return cardHtml()+f.apply(this,arguments)})(vSettings)}catch(e){}
 try{render=(f=>function(){const r=f.apply(this,arguments);try{if(APP.view==='settings'&&ST.state==='idle')load()}catch(e){}return r})(render)}catch(e){}
 
@@ -27901,7 +27900,7 @@ document.addEventListener('submit',async e=>{const f=e.target;if(!f||f.dataset.v
 
 // back from Facebook
 try{const u=new URL(location.href);const s=u.searchParams.get('social');if(s){const m=u.searchParams.get('m');u.searchParams.delete('social');u.searchParams.delete('m');u.searchParams.delete('n');history.replaceState(null,'',u.pathname+(u.search||'')+u.hash);
- setTimeout(()=>{try{go('settings')}catch(x){}toast(s==='ok'?'העמודים חוברו. אפשר לתזמן פרסום אוטומטי':'החיבור לא הושלם: '+(m||''))},1500)}}catch(e){}
+ setTimeout(()=>{try{const af=sessionStorage.getItem('v266_back');sessionStorage.removeItem('v266_back');go(af?'afik':'settings')}catch(x){}toast(s==='ok'?'העמודים חוברו. אפשר לתזמן פרסום אוטומטי':'החיבור לא הושלם: '+(m||''))},1500)}}catch(e){}
 
 // keep statuses fresh while the engine is open
 setTimeout(()=>{if(ON_SITE())load()},3000);
@@ -27982,6 +27981,8 @@ const LOGO={};['white','black'].forEach(k=>{const im=new Image();im.src='data:im
 let ON=0;const P=CanvasRenderingContext2D.prototype,G=window.CanvasGradient&&CanvasGradient.prototype;
 function hook(proto,prop){const d=Object.getOwnPropertyDescriptor(proto,prop);if(!d||!d.set)return;Object.defineProperty(proto,prop,{configurable:true,enumerable:d.enumerable,get:d.get,set(v){return d.set.call(this,ON?mapColor(v):v)}})}
 ['fillStyle','strokeStyle','shadowColor'].forEach(k=>hook(P,k));
+// the font of Afik's site is Rubik. Its letters are wider, so the size is a little smaller and every line keeps its place
+{const d=Object.getOwnPropertyDescriptor(P,'font');if(d&&d.set)Object.defineProperty(P,'font',{configurable:true,enumerable:d.enumerable,get:d.get,set(v){return d.set.call(this,ON&&typeof v==='string'&&/Almoni|Heebo|Assistant/.test(v)&&!/Rubik/.test(v)?v.replace(/([\d.]+)px\s+.*$/,(m,n)=>+(n*.88).toFixed(2)+'px Rubik, Heebo, Arial, sans-serif'):v)}})}
 if(G){const a=G.addColorStop;G.addColorStop=function(o,c){return a.call(this,o,ON?mapColor(c):c)}}
 ['fillText','strokeText'].forEach(k=>{const f=P[k];P[k]=function(t,...r){return f.call(this,ON?swapWords(t):t,...r)}});
 {const f=P.measureText;P.measureText=function(t){return f.call(this,ON?swapWords(t):t)}}
@@ -27995,7 +27996,8 @@ try{const lk=window.__lockup;if(typeof lk==='function')window.__lockup=function(
 window.__v178mark=function(c,x,y,h,col){if(!ON)return false;const w=h*432/1250;const mw=Math.max(w*1.6,h*.42),sc=mw/352;const mh=262*sc;const ox=x+w/2-mw/2-52*sc,oy=y+h/2-mh/2-46*sc;
  c.save();c.strokeStyle=col;c.lineWidth=Math.max(1.5,11*sc);c.lineCap='butt';c.beginPath();[[182,46,52,308],[182,46,312,308],[272,46,272,308],[404,46,404,308],[118,191,404,191]].forEach(([a,b,d,e])=>{c.moveTo(ox+a*sc,oy+b*sc);c.lineTo(ox+d*sc,oy+e*sc)});c.stroke();c.restore();return true};
 // the logo images load once; repaint what was drawn before they were ready
-let painted=false;Promise.all(Object.values(LOGO).map(im=>im.decode?im.decode().catch(()=>{}):null)).then(()=>{painted=true;try{if(APP.view==='afik')render()}catch(e){}});
+const RUBIK=Promise.all([300,400,700,800].map(w=>document.fonts.load(`${w} 40px Rubik`,'אב12'))).catch(()=>{});
+let painted=false;Promise.all(Object.values(LOGO).map(im=>im.decode?im.decode().catch(()=>{}):null).concat(RUBIK)).then(()=>{painted=true;try{if(APP.view==='afik')render()}catch(e){}});
 
 /* ---------- the copy ---------- */
 function swapCopy(t){let s=String(t||'');
@@ -28026,20 +28028,32 @@ async function rewrite(p){const sample=await (window.claude&&window.claude.use?w
   try{saveAgent()}catch(e){}toast('הטקסט נוסח מחדש');render()}catch(e){toast('הניסוח לא הצליח. אפשר לערוך ידנית בעורך')}}
 
 /* ---------- the tab ---------- */
-try{VTITLE.afik=['אפיק הנחל','פוסטים שהועתקו למותג של אפיק הנחל: צבעים, לוגו וטקסט']}catch(e){}
+try{VTITLE.afik=['אפיק הנחל','הפוסטים והעמודים של משרד התיווך']}catch(e){}
 try{if(Array.isArray(VIEWS)&&!VIEWS.some(g=>g[1].some(v=>v[0]==='afik'))){(VIEWS[1]||VIEWS[0])[1].push(['afik','אפיק הנחל','layers'])}}catch(e){}
-const AF={q:'',sel:new Set()};
-function list(){return AG.posts.filter(isAfik).filter(p=>!AF.q||((p.visual&&p.visual.headline)||'').includes(AF.q))}
-function card(p){const h=String((p.visual&&p.visual.headline)||p.hook||'').replace(/\*/g,'').replace(/\n/g,' ').slice(0,70);
- return `<figure class="v178c" data-afid="${E(p.id)}"><button type="button" class="v178open" data-pe="${E(p.id)}" aria-label="עריכה: ${E(h)}"><canvas data-tp="${E(p.id)}" width="216" height="270"></canvas></button>
-  <figcaption><b>${E(h)}</b></figcaption>
-  <div class="v178a"><button type="button" class="px-btn sm" data-v178="sched" data-id="${E(p.id)}">תזמון</button><button type="button" class="px-btn sm" data-pe="${E(p.id)}">${I('edit')} עריכה</button><button type="button" class="px-btn sm" data-v178="dl" data-id="${E(p.id)}">${I('dl')} הורדה</button><button type="button" class="px-btn sm" data-v178="ai" data-id="${E(p.id)}">${I('wand')} התאמת הטקסט</button><button type="button" class="px-btn sm v178del" data-v178="del" data-id="${E(p.id)}" aria-label="מחיקה">${I('trash')}</button></div></figure>`}
-function vAfik(){const l=list();
- const brand=`<div class="v178brand"><span class="v178sw" style="background:${AFIK.pal.night}"></span><span class="v178sw" style="background:${AFIK.pal.cream}"></span><span class="v178sw" style="background:${AFIK.pal.peri}"></span><span class="v178sw" style="background:${AFIK.pal.green}"></span><span><b>${AFIK.name}</b> · ${AFIK.line} · ${AFIK.site}</span></div>`;
- if(!l.length)return brand+`<div class="v178empty"><b>עוד אין פוסטים של אפיק הנחל</b><p>בטאב "פוסטים" מסמנים פוסט אחד או כמה, ולוחצים "שכפול לאפיק הנחל". הצבעים, הלוגו והטקסט מוחלפים לבד.</p><button type="button" class="px-btn red" data-view="gallery">לפוסטים</button></div>`;
- return brand+`<div class="v178bar"><label class="v178q">${I('search')}<input type="search" data-v178q value="${E(AF.q)}" placeholder="חיפוש בפוסטים של אפיק" aria-label="חיפוש בפוסטים של אפיק הנחל"></label><span class="v178n">${l.length} פוסטים</span></div><div class="v178grid">${l.slice(0,120).map(card).join('')}</div>`}
+const AF=Object.assign({q:'',set:'',cat:'',use:'free',lim:48,plan:7},(()=>{try{return JSON.parse(localStorage.getItem('v178_f')||'{}')}catch(e){return {}}})(),{q:'',lim:48});
+const stk=p=>!!(p.fx&&p.fx.stk&&p.fx.stk.af),useOf=p=>{const u=window.__used&&__used.of(p);return u&&!u.sim?u:null};
+const dHe=d=>String(d||'').slice(0,10).split('-').reverse().map(Number).join('.');
+const all=()=>AG.posts.filter(isAfik);
+function list(){const q=AF.q.toLowerCase();return all().filter(p=>(!AF.set||(AF.set==='own')===stk(p))&&(!AF.cat||p.cat===AF.cat)&&(!AF.use||(AF.use==='free')===!useOf(p))&&(!q||(((p.visual&&p.visual.headline)||'')+' '+(p.fb||'')).toLowerCase().includes(q))).sort((a,b)=>stk(a)-stk(b)||(stk(a)?a.stack.date<b.stack.date?-1:1:0))}
+function card(p){const h=String((p.visual&&p.visual.headline)||p.hook||'').replace(/\*/g,'').replace(/\n/g,' ').slice(0,70),u=useOf(p),own=stk(p);
+ return `<figure class="v178c" data-afid="${E(p.id)}"><button type="button" class="v178open" data-v178="view" data-id="${E(p.id)}" aria-label="פתיחה: ${E(h)}"><canvas data-tp="${E(p.id)}" width="216" height="270"></canvas>${u?`<span class="v178u">${u.k==='pub'?'פורסם':u.k==='sched'?'בתזמון':'היה בלוח'} ${dHe(u.at)}</span>`:''}</button>
+  <figcaption><b>${E(h)}</b><small>${E(own?[p.cat,'מוצע ל-'+dHe(p.stack.date)].join(' · '):'שוכפל מפוסט של קורקוס')}</small></figcaption>
+  <div class="v178a"><button type="button" class="px-btn sm pri" data-v178="sched" data-id="${E(p.id)}">${u&&u.k==='sched'?'שינוי מועד':'תזמון'}</button><button type="button" class="px-btn sm" data-v178="view" data-id="${E(p.id)}">טקסט ועריכה</button><button type="button" class="px-btn sm" data-v178="dl" data-id="${E(p.id)}" aria-label="הורדה">${I('dl')}</button>${own?'':`<button type="button" class="px-btn sm" data-v178="ai" data-id="${E(p.id)}">${I('wand')} התאמת הטקסט</button>`}<button type="button" class="px-btn sm v178del" data-v178="del" data-id="${E(p.id)}" aria-label="מחיקה">${I('trash')}</button></div></figure>`}
+// the posts that can be put on the calendar on their suggested dates, for the coming days
+function planIds(){const to=Date.now()+AF.plan*864e5;return window.__stackPlan?list().filter(p=>stk(p)&&__stackPlan.can(p.id)&&Date.parse(p.stack.date)<to).map(p=>p.id):[]}
+function vAfik(){const A=all(),l=list(),W=window.__v266,old=window.__v265.stale().length;const top=W?W.card()+W.bulk():'';
+ const sel=(k,name,o)=>`<label class="v178s"><span>${name}</span><select data-v178f="${k}">${o.map(([v,t])=>`<option value="${E(v)}"${String(AF[k])===String(v)?' selected':''}>${E(t)}</option>`).join('')}</select></label>`;
+ if(!A.length)return top+`<div class="v178empty"><b>עוד אין פוסטים של אפיק הנחל</b><p>הפוסטים המוכנים נטענים תוך כמה שניות. אפשר גם לסמן פוסטים בטאב "פוסטים" וללחוץ "שכפול לאפיק הנחל".</p><button type="button" class="px-btn red" data-view="gallery">לפוסטים</button></div>`;
+ const n=k=>A.filter(p=>stk(p)===k).length,cats=[...new Set(A.map(p=>p.cat).filter(c=>c&&A.some(p=>stk(p)&&p.cat===c)))],plan=planIds().length;
+ return top+`<div class="v178bar"><label class="v178q">${I('search')}<input type="search" data-v178q value="${E(AF.q)}" placeholder="חיפוש בכותרת ובטקסט" aria-label="חיפוש בפוסטים של אפיק הנחל"></label>
+  ${sel('set','סדרה',[['','כל הפוסטים ('+A.length+')'],['own','תיווך ונדל"ן ('+n(true)+')'],['copy','ששוכפלו מקורקוס ('+n(false)+')']])}${sel('cat','נושא',[['','כל הנושאים'],...cats.map(c=>[c,c])])}${sel('use','מצב',[['free','עוד לא בשימוש'],['used','כבר בשימוש'],['','הכול']])}</div>
+  <div class="v178sub"><b class="v178n" role="status">${l.length===1?'פוסט אחד':l.length+' פוסטים'}</b>${window.__stackPlan?`<span class="v178pl">${sel('plan','לפי התאריכים המוצעים',[[7,'השבוע הקרוב'],[14,'שבועיים'],[31,'חודש']])}<button type="button" class="px-btn red" data-v178="plan"${plan?'':' disabled'}>${plan===1?'הכנסת פוסט אחד ללוח':plan?`הכנסת ${plan} פוסטים ללוח`:'אין מה להכניס ללוח'}</button></span>`:''}
+  ${old?`<button type="button" class="px-btn" data-v178="fresh">עדכון ${old===1?'פוסט אחד':old+' פוסטים'} לפונט ולסגנון של אפיק</button>`:''}</div>
+  ${l.length?`<div class="v178grid">${l.slice(0,AF.lim).map(card).join('')}</div>`:'<div class="v178empty"><b>אין פוסטים בסינון הזה</b></div>'}${l.length>AF.lim?`<button type="button" class="px-btn v178more" data-v178="more">עוד פוסטים (${l.length-AF.lim})</button>`:''}`}
+function again(){const box=document.getElementById('appviews');if(APP.view!=='afik'||!box)return;box.innerHTML=vAfik();try{paint(box)}catch(x){}}
+document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.v178f)return;const k=t.dataset.v178f;AF[k]=k==='plan'?+t.value:t.value;AF.lim=48;try{localStorage.setItem('v178_f',JSON.stringify({set:AF.set,cat:AF.cat,use:AF.use,plan:AF.plan}))}catch(x){}again();const n=document.querySelector(`[data-v178f="${k}"]`);if(n)n.focus({preventScroll:true})});
 try{render=(f=>function(){if(APP.view!=='afik'){document.querySelectorAll('.wrap > footer.view-hidden').forEach(x=>x.classList.remove('view-hidden'));return f.apply(this,arguments)}renderNav();const [t,s]=VTITLE.afik;document.getElementById('vt').textContent=t;document.getElementById('vs').textContent=s;
- document.body.dataset.pxview='afik';document.querySelectorAll('.wrap > section,.wrap > footer').forEach(sec=>sec.classList.add('view-hidden'));const act=document.getElementById('vact');if(act)act.innerHTML='';const box=document.getElementById('appviews');box.innerHTML=vAfik();try{paint(box)}catch(e){}})(render)}catch(e){console.error('v178 view',e)}
+ document.body.dataset.pxview='afik';document.querySelectorAll('.wrap > section,.wrap > footer').forEach(sec=>sec.classList.add('view-hidden'));const act=document.getElementById('vact');if(act)act.innerHTML='';const box=document.getElementById('appviews');box.innerHTML=vAfik();try{paint(box)}catch(e){}try{window.__v266&&__v266.opened()}catch(e){}})(render)}catch(e){console.error('v178 view',e)}
 
 
 /* ---------- entry points ---------- */
@@ -28058,15 +28072,19 @@ new MutationObserver(()=>{
 
 document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-v178]');if(!b)return;const a=b.dataset.v178;e.preventDefault();e.stopPropagation();
  if(a==='clone'){const ids=String(b.dataset.ids||'').split(',').filter(Boolean);try{window.__v172&&__v172.close()}catch(x){}window.__v265.start(ids);try{GA.sel&&GA.sel.clear()}catch(x){}return}
+ if(a==='fresh'){window.__v265.refresh();return}
+ if(a==='more'){AF.lim+=48;again();return}
+ if(a==='plan'){const n=__stackPlan(planIds());toast(n===1?'פוסט אחד נכנס ללוח השנה':n+' פוסטים נכנסו ללוח השנה');again();return}
+ if(a==='view'){v33Open(b.dataset.id,list().map(p=>p.id));return}
  const p=AG.posts.find(x=>x.id===b.dataset.id);if(!p)return;
  if(a==='dl'){try{await ensureImgs(p)}catch(x){}const cv=document.createElement('canvas');cv.width=1080;cv.height=1350;drawSlide(cv,p,p.slide||0);saveCanvas(cv,'afik-'+p.id+'.png');return}
  if(a==='sched'){window.__v157.open(p);return}
  if(a==='ai'){b.disabled=true;b.textContent='מתאים את הטקסט…';toast(await window.__v265.fitNow(p)?'הטקסט הותאם לאפיק הנחל':'ההתאמה לא הצליחה. אפשר לערוך את הטקסט לבד');render();return}
  if(a==='del'){if(b.dataset.ok!=='1'){b.dataset.ok='1';b.innerHTML='בטוח?';setTimeout(()=>{if(b.isConnected){b.dataset.ok='';b.innerHTML=I('trash')}},2500);return}try{v36Delete([p.id])}catch(x){AG.posts=AG.posts.filter(x=>x.id!==p.id);saveAgent()}render();return}
 },true);
-document.addEventListener('input',e=>{const t=e.target;if(t&&t.matches&&t.matches('[data-v178q]')){AF.q=t.value.trim();clearTimeout(AF.t);AF.t=setTimeout(()=>{const box=document.getElementById('appviews');if(!box)return;const pos=t.selectionStart;box.innerHTML=vAfik();try{paint(box)}catch(x){}const n=box.querySelector('[data-v178q]');if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(x){}}},250)}});
+document.addEventListener('input',e=>{const t=e.target;if(t&&t.matches&&t.matches('[data-v178q]')){AF.q=t.value.trim();clearTimeout(AF.t);AF.t=setTimeout(()=>{const box=document.getElementById('appviews');if(!box)return;const pos=t.selectionStart;AF.lim=48;box.innerHTML=vAfik();try{paint(box)}catch(x){}const n=box.querySelector('[data-v178q]');if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(x){}}},250)}});
 
-window.__v178={AFIK,LOGO,logoSvg,mapColor,swapWords,cloneOne,cloneMany,isAfik};
+window.__v178={RUBIK,AFIK,LOGO,logoSvg,mapColor,swapWords,cloneOne,cloneMany,isAfik};
 })();
 
 // ================= V179 · Meta Ads library: the ads every competitor runs in the Meta Ad Library, written by the daily scan agent
@@ -33374,7 +33392,7 @@ window.__v242={open,close,thumb,apply,undo};
 })();
 
 // ================= V252 · the post stack inside "פוסטים" =================
-//  1. the 460 ready posts (studio/stack/engine.json, made by scripts/post-stack/engine.mjs) become ordinary posts, once. A post that was
+//  1. the ready posts (studio/stack/engine.json, made by scripts/post-stack/engine.mjs) become ordinary posts, once. A post that was
 //     deleted stays deleted: the id is fixed (stk_<number>) and the sync keeps deleted ids.
 //  2. their design is a picture made of layers: quick text edits here, everything else in the layer editor (studio/stack/).
 //  3. the large viewer gets one tidy side panel for every post: the captions, the design, and the checks.
@@ -33417,7 +33435,8 @@ const make = (x, i) => ({
   id: 'stk_' + x.id, key: '', src: 'stack', tab: 'fb', topic: x.cat, cat: x.cat, hook: x.head, fb: x.fb, ig: x.ig, reel: '', slide: 0, theme: 0, layout: LAY, format: '', series: x.fmt || SERIES[x.set],
   visual: { eyebrow: '', headline: x.head, sub: x.sub, cta: x.cta, items: [], slides: [], layout: LAY },
   ...(x.proj ? { project: x.proj } : {}), stack: { date: x.date, ...(x.chk ? { chk: x.chk } : {}) },
-  fx: { shot: { k: 'stk_' + x.id, r: [0, 0, 1, 1] }, s: ['stk_' + x.id], logo: 'none', canvaFull: 1, stk: { id: x.id, ...(x.img ? { img: x.img } : {}), ...(x.flat ? { flat: 1 } : {}), ...(x.ill ? { ill: 1 } : {}) } },
+  fx: { shot: { k: 'stk_' + x.id, r: [0, 0, 1, 1] }, s: ['stk_' + x.id], logo: 'none', canvaFull: 1, stk: { id: x.id, ...(x.set === 'afik' ? { af: 1 } : {}), ...(x.img ? { img: x.img } : {}), ...(x.flat ? { flat: 1 } : {}), ...(x.ill ? { ill: 1 } : {}) } },
+  ...(x.set === 'afik' ? { brand: 'afik', voice: 2, stkAfik: 1 } : {}), // written for Afik in its own colours: nothing to convert
   created: new Date((x.set === 'lead' ? T0 + 7 * 36e5 : T0) - i * 1000).toISOString(), upd: new Date(T0).toISOString(),
 })
 async function addAll() {
@@ -33437,8 +33456,9 @@ if (new URLSearchParams(location.search).get('posts') === 'stack') { history.rep
 
 // the suggested date of a post, with an hour: the first hour of that day in the weekly plan, and an evening hour for the opinion series,
 // which is the second post of its day. When the hour is taken, the next free one
-const taken = (at) => ((APP.sched || {}).items || []).some((i) => String(i.at || '').slice(0, 16) === at)
+const taken = (at) => ((APP.sched || {}).items || []).some((i) => String(i.at || '').slice(0, 16) === at && !(window.__v266 && __v266.ofItem(i)))
 const planAt = (p) => {
+  if (p.brand === 'afik') return __v266.at(p.stack.date) // its own pages, its own hours
   const d = p.stack.date, day = ((APP.slots || {})[new Date(d + 'T12:00').getDay()] || []).map((t) => String(t).slice(0, 5)), late = p.fx.stk.id > 1000
   const hours = late ? [day[1] || '19:00', '19:00', '20:00', '18:00', '21:00'] : [day[0] || '12:00', '12:00', '13:00', '11:00', '14:00']
   return `${d}T${hours.find((h) => !taken(`${d}T${h}`)) || hours[0]}`
@@ -33448,7 +33468,7 @@ window.__stackPlan = (ids) => {
   const made = []
   for (const id of ids) {
     if (!canPlan(id)) continue
-    const p = byId(id), it = { id: 's' + uid(), pid: p.id, key: p.key || null, at: planAt(p), nets: { fb: true, ig: true }, status: 'draft', label: p.visual.headline.slice(0, 60) }
+    const p = byId(id), it = { id: 's' + uid(), pid: p.id, key: p.key || null, at: planAt(p), nets: { fb: true, ig: true }, status: 'draft', label: p.visual.headline.slice(0, 60), ...(p.brand ? { brand: p.brand } : {}) }
     APP.sched.items.push(it); saveSched(it); made.push(it.id)
   }
   if (made.length) try { ddPush([], made) } catch (e) {}
@@ -33471,7 +33491,7 @@ const layers = async (p) => p.fx.stk.html ? { html: p.fx.stk.html, bg: p.fx.stk.
 const dom = (html) => { const d = document.implementation.createHTMLDocument('').createElement('div'); d.innerHTML = html; return d } // off the page, so its pictures are not requested
 const T = (d) => R().texts(d).map((e) => e.textContent)
 async function saveDesign(p, d) {
-  if (!isStk(p) && p.brand === 'afik') { d = { ...d, ...window.__v265.dress(d) }; d.blob = await R().jpeg(d) } // a new design for an Afik post, in Afik's colours and logo
+  if (p.brand === 'afik') { const f = await window.__v265.rubik(window.__v265.dress(d)); if (f.html !== d.html || f.bg !== d.bg) { d = { ...d, ...f }; d.blob = await R().jpeg(d) } } // always Afik's colours, logo and font
   const stk = isStk(p) ? p.fx.stk : { id: 'c' + p.id }, old = isStk(p) ? await layers(p) : { html: '' }, img = await store(d.blob), src = isStk(p) ? await source(p) : null, k = `stk_${stk.id}_${Date.now().toString(36)}`
   try { pxVersion(p, 'עריכת עיצוב') } catch (e) {}
   // the title of the post follows the headline on the picture
@@ -33504,7 +33524,7 @@ async function editLayers(p, opt = {}) {
   let d, src; try { d = !isStk(p) ? { html: '', bg: '#f7f8fa' } : draftDirty(p) ? { html: draft.root.innerHTML, bg: draft.bg } : await layers(p); src = isStk(p) ? await source(p) : null } catch (e) { return say('העיצוב לא נטען. בדקו את החיבור ונסו שוב') }
   if (!d) return say('העיצוב של הפוסט לא נמצא')
   const el = document.createElement('div'); el.id = 'spEd'; el.innerHTML = '<iframe title="עריכת עיצוב" allow="clipboard-write"></iframe>'; document.body.append(el)
-  ed = { el, p, isNew: opt.isNew, frame: el.firstChild, back: document.activeElement, data: { id: p.id, head: pxHead(p), html: d.html, bg: d.bg, source: src, fresh: !isStk(p), content: contentOf(p, d.html), photos: lib_().map(({ u, n, p }) => ({ u, n, p })) } }
+  ed = { el, p, isNew: opt.isNew, frame: el.firstChild, back: document.activeElement, data: { id: p.id, head: pxHead(p), html: d.html, bg: d.bg, source: src, fresh: !isStk(p), afik: p.brand === 'afik', content: contentOf(p, d.html), photos: lib_().map(({ u, n, p }) => ({ u, n, p })) } }
   ed.frame.src = 'studio/stack/'
 }
 function closeLayers() { if (!ed) return; const { el, back } = ed; ed = null; el.remove(); if (GA.lb) gaLbRender(); else { render(); try { back && back.focus() } catch (e) {} } }
@@ -33762,7 +33782,7 @@ function row(it, late) {
   const b = (a, l, c = '') => `<button type="button" class="q55b ${c}" data-q55="${a}" data-id="${id}" aria-label="${l}: ${n}" ${w ? 'disabled' : ''}>${l}</button>`
   const can = !s.lock && !it.orph, sw = can && !late && site() && s.t !== 'להעלות ידנית במועד'
   return `<li class="q55r">${it.orph ? '<span class="q55th"></span>' : `<canvas class="q55th" data-ti="${id}" width="168" height="210" aria-hidden="true"></canvas>`}
-  <div class="q55m"><b class="q55t">${late ? esc(dayName(it.at.slice(0, 10)).pop()) + ' · ' : ''}${esc(it.at.slice(11, 16))}</b><span class="q55n">${n}</span><small>${esc(nets)}</small>
+  <div class="q55m"><b class="q55t">${late ? esc(dayName(it.at.slice(0, 10)).pop()) + ' · ' : ''}${esc(it.at.slice(11, 16))}</b><span class="q55n">${n}</span><small>${esc(nets)}${window.__v266 && __v266.ofItem(it) ? ' · <b class="v266tag">אפיק הנחל</b>' : ''}</small>
   ${late ? (s.e ? `<span class="q55s q55-bad"><i></i>${esc(s.e)}</span>` : '') : `<span class="q55s q55-${s.k}"><i></i>${s.t}</span>${s.e ? `<small class="q55e">${esc(s.e)}</small>` : ''}`}</div>
   <div class="q55a">${sw ? `<button type="button" class="q55sw" role="switch" aria-checked="${live(it)}" data-q55="auto" data-id="${id}" aria-label="פרסום אוטומטי: ${n}" ${w ? 'disabled' : ''}><span>פרסום אוטומטי</span><i></i></button>` : ''}
   ${s.retry && !late ? b('retry', 'לנסות שוב', 'pri') : ''}${can ? b('move', late ? 'מועד חדש' : 'שינוי מועד', 'pri2') : ''}${can && !it.reel && itemPost(it) ? b('edit', 'עריכה') : ''}${s.lock ? '' : b('del', 'הסרה', 'del')}</div></li>`
@@ -33864,6 +33884,8 @@ const SIG = `${A.name}. ${A.line}.\n${PHONE}\n${SITE.afik}`, TAGS = '#אפיקה
 const OTHER = /ראיתה|שכינתא/, KUR = /קורקוס|kurkoos/i
 const WORK = /קבלן|קבלנ|בנייה|בנינו|בונים|נבנה|פיקוח|מפקח|שלד|יציק|יצקו|יסודות|שיפוץ|מנהל עבודה|מנהל העבודה|ביצוע|פועל|טיח|איטום|ריצוף|ברזל|באתר/
 const nums = (t) => String(t).match(/\d[\d.,:]*\d|\d/g) || []
+// a brokerage may write about building. It may not say that it builds
+const DOES = /(אנחנו|אנו)\s+(בונים|יוצקים|מפקחים|משפצים|מתכננים|מבצעים)|בנינו|יצקנו|שיפצנו|הקמנו|פיקחנו|מנהלי? העבודה שלנו|הקבלנ?ים? שלנו|המהנדס(ים)? שלנו|אתר(י)?( הבנייה)? שלנו|(הצוות|האנשים) שלנו ב(אתר|שטח)|אצלנו באתר/
 const SAID = /הכי טוב|מוביל|ללא פשרות|בית החלומות|הזדמנות שלא/
 // the text without its signature and hashtags
 const body = (t) => String(t || '').replace(/\n+#[^\n]*\s*$/, '').replace(/\n+(?:קבוצת קורקוס|אפיק הנחל)\.[^\n]*(?:\n+(?:0\d[\d-]+[^\n]*|(?:https?:\/\/|www\.)?[\w.-]*(?:kurkoos-group|afikhanahal)[^\n]*))*\s*$/, '').trim()
@@ -33879,12 +33901,27 @@ const colours = (h) => h.replace(/#[0-9a-f]{6}\b/gi, (m) => V.mapColor(m)).repla
 const dress = (d) => ({ html: V.swapWords(colours(d.html)).replace(/[^"'(]*i\/l([wd])\.png/g, (m, k) => mark(k === 'd')), bg: V.mapColor(d.bg) })
 const dom = (h) => { const n = document.implementation.createHTMLDocument('').createElement('div'); n.innerHTML = h; return n }
 const words = (h) => stackRender.texts(dom(h)).map((e) => e.textContent)
+function host(html) { const h = document.createElement('div'); h.className = 'sp-m'; h.style.cssText = 'position:absolute;left:-9999px;top:0;width:1080px;height:1350px;font-family:Almoni;direction:rtl;text-align:start;line-height:normal;visibility:hidden'; h.innerHTML = html; document.body.append(h); return h }
 function overflow(html) { // a piece of text that leaves the canvas
-  const h = document.createElement('div'); h.className = 'sp-m'; h.style.cssText = 'position:absolute;left:-9999px;top:0;width:1080px;height:1350px;font-family:Almoni;direction:rtl;text-align:start;line-height:normal;visibility:hidden'; h.innerHTML = html; document.body.append(h)
-  const o = h.getBoundingClientRect(), g = document.createRange(), bad = stackRender.texts(h).some((e) => { g.selectNodeContents(e); const r = g.getBoundingClientRect(); return r.left - o.left < 10 || r.right - o.left > 1070 || r.top < o.top - 2 || r.bottom - o.top > 1350 }); h.remove(); return bad
+  const h = host(html), o = h.getBoundingClientRect(), g = document.createRange(), bad = stackRender.texts(h).some((e) => { g.selectNodeContents(e); const r = g.getBoundingClientRect(); return r.left - o.left < 10 || r.right - o.left > 1070 || r.top < o.top - 2 || r.bottom - o.top > 1350 }); h.remove(); return bad
+}
+// new words in the place of the old ones. A longer line gets smaller letters, so it does not run into what is next to it
+function put(html, tx, was) {
+  const h = host(html), g = document.createRange(), wide = (e) => { g.selectNodeContents(e); return g.getBoundingClientRect().width }
+  stackRender.texts(h).forEach((e, i) => { if (tx[i] === was[i].trim()) return; const w = Math.max(wide(e) * 1.06, 120); e.textContent = tx[i]; const k = w / wide(e); if (k < 1) e.style.fontSize = +(parseFloat(getComputedStyle(e).fontSize) * Math.max(k, 0.72)).toFixed(2) + 'px' })
+  const out = h.innerHTML; h.remove(); return out
 }
 
 /* ---------- what is on a post, and what is wrong with it ---------- */
+// the font of Afik's site. Rubik is wider than Almoni, so every piece of text is made smaller until it takes the room it had
+async function rubik(d) {
+  await V.RUBIK; await Promise.all([300, 400, 700].map((w) => document.fonts.load(`${w} 40px Almoni`, 'אב12'))).catch(() => {})
+  const h = host(d.html), todo = [...h.children].filter((n) => !/Rubik/.test(n.style.fontFamily) && /[\wא-ת]/.test(n.textContent)), g = document.createRange()
+  const lines = todo.flatMap((n) => [n, ...n.querySelectorAll('*')]).filter((e) => !/^(STYLE|TITLE)$/i.test(e.tagName) && [...e.childNodes].some((t) => t.nodeType === 3 && t.data.trim())), wide = (e) => { g.selectNodeContents(e); return g.getBoundingClientRect().width }
+  const was = lines.map(wide); todo.forEach((n) => { n.style.fontFamily = 'Rubik'; n.querySelectorAll('[font-family]').forEach((e) => e.setAttribute('font-family', 'Rubik')); n.querySelectorAll('*').forEach((e) => { if (e.style.fontFamily) e.style.fontFamily = 'Rubik' }); if (n.hasAttribute('font-family')) n.setAttribute('font-family', 'Rubik') })
+  lines.forEach((e, i) => { const k = was[i] ? was[i] * 1.02 / wide(e) : 1; if (k < 1) e.style.fontSize = +(parseFloat(getComputedStyle(e).fontSize) * Math.max(k, 0.7)).toFixed(2) + 'px' })
+  const out = todo.length ? h.innerHTML : d.html; h.remove(); return { ...d, html: out }
+}
 const FLD = ['headline', 'sub', 'eyebrow', 'cta', 'stat']
 const onPic = (p) => { const s = p.fx && p.fx.stk; if (s && s.html) return words(s.html); const v = p.visual || {}; return FLD.map((k) => v[k]).concat(v.items || [], (p.fx && Array.isArray(p.fx.items) && p.fx.items) || []).filter((x) => typeof x === 'string' && x.trim()) }
 const COMMON = /^(קבוצת|קבוצה|חברת|נדל"?ן|נדלן|יזמות|בנייה|ובנייה|השקעות|גרופ|group|מתחרה|השראה|בע"מ|real|estate|ישראל|בית|הבית|מגורים)$/i
@@ -33901,15 +33938,18 @@ function wrong(t, p) {
   if (afik(p) && OTHER.test(t)) return 'שם של חברת בנייה מהקבוצה'
   return ''
 }
+const old = (p) => { const s = p.fx && p.fx.stk; return !!(s && s.html && !/Rubik/.test(s.html)) }
 function check(p) {
   const out = [], pic = onPic(p), cap = body(p.fb) + '\n' + body(p.ig), bad = [...new Set(pic.concat(cap.split('\n')).map((t) => wrong(t, p)).filter(Boolean))], s = p.fx && p.fx.stk
   if (afik(p)) {
     const flat = !!(s && !s.html && (s.flat || !p.stkAfik)); out.push({ ok: !flat, t: flat ? 'התמונה עוד בצבעים של קבוצת קורקוס' : 'צבעים ולוגו של אפיק הנחל' })
+    if (!flat) out.push({ ok: !old(p), t: old(p) ? 'הפונט עוד לא של אפיק הנחל' : 'הפונט של אפיק הנחל, רוביק' })
   }
   out.push({ ok: !bad.length, t: bad.length ? 'יש בטקסט: ' + bad.join(', ') : 'אין שם, טלפון או קישור זרים' })
   if (afik(p)) {
     const f = p.fb || ''; out.push({ ok: f.includes(PHONE) && /afikhanahal/.test(f), t: f.includes(PHONE) && /afikhanahal/.test(f) ? 'חתימה, טלפון ואתר של אפיק' : 'חסרים בטקסט הטלפון או האתר של אפיק' })
-    const w = WORK.test(pic.join(' ') + ' ' + cap); out.push({ ok: !w, t: w ? 'הטקסט מדבר על בנייה. אפיק הנחל עוסקת בשיווק ותיווך' : 'הניסוח מתאים לשיווק ותיווך' })
+    const all = pic.join(' ') + ' ' + cap, we = DOES.test(all), left = !p.voice && WORK.test(all) || p.voice === 1 && WORK.test(pic.join(' '))
+    out.push({ ok: !we && !left, t: we ? 'כתוב שאפיק הנחל בונה או מפקחת' : left ? (p.voice ? 'המילים שעל התמונה נשארו מהמקור' : 'הטקסט עוד לא נכתב מחדש בעיניים של משרד תיווך') : 'כתוב בעיניים של משרד תיווך' })
   }
   return out
 }
@@ -33927,30 +33967,57 @@ function finish(p) {
 const suspect = (res, p) => JSON.stringify(res || {}).split(/\\n|"/).map((t) => wrong(t, p)).filter(Boolean)
 
 /* ---------- fitting the words: one question to Claude, and every answer is checked ---------- */
+// The voice: a broker who writes about building and property. Every post is written again, also when its subject is concrete or permits
+const VOICE = `אתה הכותב של "${A.name}", משרד תיווך ושיווק נדל"ן מהשרון. המשרד משווק ומתווך בתים, דירות, מגרשים וקרקעות, ומלווה קונים ומוכרים.
+הפוסט שלמטה נכתב לחברת בנייה. כתוב אותו מחדש כך שייקרא כמו משהו שמתווך כתב על עולם הבנייה והנדל"ן.
+נקודת המבט:
+- הנושא נשאר, גם אם הוא בטון, היתר, גג או איטום. משתנה מי שמדבר: לא מי שבונה, אלא מי שנכנס לנכסים עם קונים ומוכרים.
+- שלב בבנייה או פרט טכני הופך למה שזה אומר לקונה, למוכר או לבעל מגרש: מה רואים בביקור, מה שואלים, איזה מסמך מבקשים, מה כדאי להכין לפני מכירה.
+- בשאלה הנדסית, משפטית או של מיסוי מפנים לבעל המקצוע המתאים. לא קובעים במקומו.
+סגנון הכתיבה שונה מהמקור:
+- המקור מדבר מהאתר, קצר ויבש. כאן מדברים אל אדם שמחפש בית או מוכר אחד: "אתם", בגובה העיניים, חם, סקרן ומעשי.
+- פותחים ברגע מתוך חיפוש, ביקור או מכירה. ממשיכים בדבר אחד שימושי. מסיימים בשאלה או בהצעה פשוטה.
+- שומרים על הרעיון ועל ההומור של המקור, לא על המשפטים שלו.
+אסור:
+- לכתוב שאפיק הנחל בונה, מבצעת, מפקחת, משפצת או מתכננת, או שיש לה אתר, קבלן או מנהל עבודה.
+- להמציא לקוח, עסקה, ניסיון, מספר, מחיר, כתובת, שם או הבטחה שלא מופיעים במקור. לא מבטיחים רווח או עליית ערך.
+- להזכיר את קורקוס, ראיתה או שכינתא. טלפון, קישור, חתימה, האשטגים, קו מפריד, סימני קריאה, "הכי טוב", "מוביל", "בית החלומות".
+דוגמאות לשינוי:
+מקור: "הטפסות הן הגבס של הבטון. אף אחד לא מוריד גבס כי נמאס לו. מתי מפרקים? ההחלטה של המהנדס."
+אפיק: "קונים דירה שעוד נבנית? יום אחד תבואו לביקור ותראו קרשים מחזיקים תקרה. זה לא עיכוב. זה הגבס של הבטון, ומי שמחליט מתי מורידים אותו הוא המהנדס. מה שכן כדאי לשאול בביקור: באיזה שלב הבניין, ומה השלב הבא."
+מקור: "יסודות, איטום, מערכות. מה שרואים, ומה שמחזיק."
+אפיק: "בביקור בדירה כולם מסתכלים על המטבח. אנחנו מציעים להסתכל גם על מה שלא מצטלם יפה: כתם ליד החלון, ארון החשמל, הקיר מאחורי הארון. ואם משהו מדליק נורה, מביאים איש מקצוע לפני שחותמים."
+מקור: "ההיתר הגיע. עכשיו מתחילים לבנות."
+אפיק: "מגרש עם היתר ומגרש בלי היתר הם שני סיפורים שונים. לפני שמתאהבים בנוף, מבקשים לראות מה כבר אושר ומה עוד מחכה."`
 async function adapt(p, d) {
   const list = d ? words(d.html) : onPic(p), cap = body(p.fb), ig = body(p.ig), src = list.concat(cap, ig).join(' '); if (!(KC && KC.sample)) return false
-  const ask = `אתה קופירייטר של "${A.name}", חברת ${A.line} נדל"ן. ${A.about}. הפוסט הבא נכתב לחברת בנייה מאותה קבוצה. התאם אותו לאפיק הנחל, שמשווקת ומתווכת בתים, דירות, מגרשים וקרקעות, ומלווה קונים ומוכרים. היא לא בונה ולא מפקחת.
-שמור על הרעיון, על ההומור ועל הטון. שנה רק מה שלא מתאים: "אנחנו בונים" הופך לזווית של מי שבודק נכס, מוכר או קונה.
-כללים: עברית טבעית וקצרה. אסור להוסיף מספר, מחיר, כתובת, שם או הבטחה שלא מופיעים במקור. אסור להזכיר את קורקוס, ראיתה או שכינתא. בלי קו מפריד. בלי סימני קריאה. בלי "הכי טוב", "מוביל", "בית החלומות". בלי טלפון, קישור, חתימה או האשטגים.
-"texts" הן המילים שעל התמונה. יש ציור שמתאים להן, לכן שמור על אותו נושא. החזר בדיוק ${list.length} פריטים, באותו סדר, אותו מספר שורות (\\n) ולא ארוך מהמקור. פריט שמתאים כבר, החזר אותו כמו שהוא.
+  const ask = `${VOICE}
+"texts" הן המילים שעל התמונה. יש ציור או צילום שמתאים להן, לכן הנושא והדימוי נשארים, והמילים מתאימות לזווית החדשה. החזר בדיוק ${list.length} פריטים, באותו סדר, לא יותר שורות (\\n) מהמקור, ובאורך דומה. תווית קצרה שמתארת את הציור, שם של נכס, כתובת ומספר נשארים כמו שהם.
+"fb": 40 עד 110 מילים, בפסקאות קצרות. "ig": עד 60 מילים.
 המקור: ${JSON.stringify({ texts: list, fb: cap, ig })}
 החזר JSON בלבד: {"texts":[...],"fb":"...","ig":"..."}`
-  const ab = new AbortController(), tm = setTimeout(() => ab.abort(), 45000)
-  let r; try { r = await KC.sample.json(ask, { modelTier: 'default', signal: ab.signal }) } catch (e) { return false } finally { clearTimeout(tm) }
-  const tidy = (t) => String(t || '').replace(/[ \t]*[–—][ \t]*/g, ', ').replace(/!+/g, '.').trim(), known = nums(src), ok = (t) => !wrong(t, p) && !SAID.test(t) && nums(t).every((n) => known.includes(n))
-  if (!r || !Array.isArray(r.texts) || r.texts.length !== list.length || typeof r.fb !== 'string' || r.fb.length < 30) return false
-  const tx = r.texts.map(tidy), fb = tidy(r.fb), i2 = tidy(r.ig) || fb; if (!ok(fb) || !ok(i2)) return false
-  const good = tx.every((t, i) => ok(t) && (t || !list[i].trim()) && t.length <= Math.max(list[i].trim().length * 1.15 + 2, 6) && t.split('\n').length <= list[i].trim().split('\n').length)
-  p.fb = sign(fb); p.ig = sign(i2, 1)
-  if (good) {
-    const old = (p.visual || {}).headline || '', bare = (s) => String(s || '').replace(/[\s.,!?:*"'״׳]/g, ''), hi = list.findIndex((t) => bare(t) === bare(old))
-    if (d) { const n = dom(d.html); stackRender.texts(n).forEach((e, i) => { if (tx[i] !== list[i].trim()) e.textContent = tx[i] }); if (!overflow(n.innerHTML)) { d.html = n.innerHTML; if (hi >= 0) p.visual = { ...p.visual, headline: tx[hi].replace(/\s*\n\s*/g, ' ') } } }
+  const tidy = (t) => String(t || '').replace(/[ \t]*[–—][ \t]*/g, ', ').replace(/!+/g, '.').trim(), known = nums(src)
+  const why = (t) => wrong(t, p) || (SAID.test(t) ? 'ביטוי אסור' : DOES.test(t) ? 'כתוב שאפיק הנחל בונה או מפקחת' : nums(t).every((n) => known.includes(n)) ? '' : 'מספר שלא היה במקור')
+  let best = null, note = ''
+  for (let i = 0; i < 2; i++) { // a second try gets the reason the first one was refused
+    const ab = new AbortController(), tm = setTimeout(() => ab.abort(), 45000)
+    let r; try { r = await KC.sample.json(ask + note, { modelTier: 'default', signal: ab.signal }) } catch (e) { break } finally { clearTimeout(tm) }
+    if (!r || typeof r.fb !== 'string' || r.fb.length < 30) { note = '\nהתשובה הקודמת לא הייתה במבנה שביקשתי.'; continue }
+    const fb = tidy(r.fb), i2 = tidy(r.ig) || fb, bad = why(fb) || why(i2); if (bad) { note = `\nהתשובה הקודמת נפסלה: ${bad}. תקן.`; continue }
+    const tx = Array.isArray(r.texts) ? r.texts.map(tidy) : [], n = tx.length !== list.length ? 'מספר הפריטים ב-texts שונה מהמקור' : tx.map((t, k) => why(t) || (!t && list[k].trim() ? 'פריט ריק' : t.length > Math.max(list[k].trim().length * 1.35 + 2, 6) ? `הפריט "${t}" ארוך מדי` : t.split('\n').length > list[k].trim().split('\n').length ? `בפריט "${t}" יש יותר מדי שורות` : '')).find(Boolean)
+    let html = ''; if (!n && d) { html = put(d.html, tx, list); if (overflow(html)) html = '' }
+    best = { fb, i2, tx: n || (d && !html) ? null : tx, html }; if (best.tx) break; note = `\nבתשובה הקודמת: ${n || 'המילים שעל התמונה ארוכות מדי'}. תקן.`
+  }
+  if (!best) return false
+  p.fb = sign(best.fb); p.ig = sign(best.i2, 1); p.voice = best.tx ? 2 : 1
+  if (best.tx) {
+    const tx = best.tx, was = (p.visual || {}).headline || '', bare = (s) => String(s || '').replace(/[\s.,!?:*"'״׳]/g, ''), hi = list.findIndex((t) => bare(t) === bare(was))
+    if (d) { d.html = best.html; if (hi >= 0) p.visual = { ...p.visual, headline: tx[hi].replace(/\s*\n\s*/g, ' ') } }
     else { const v = { ...p.visual }; let i = 0; FLD.forEach((k) => { if (typeof v[k] === 'string' && v[k].trim()) v[k] = tx[i++] }); if (Array.isArray(v.items)) v.items = v.items.map((x) => typeof x === 'string' && x.trim() ? tx[i++] : x); if (p.fx && Array.isArray(p.fx.items)) p.fx = { ...p.fx, items: p.fx.items.map((x) => typeof x === 'string' && x.trim() ? tx[i++] : x) }; p.visual = v }
     p.hook = String((p.visual || {}).headline || p.hook || '').replace(/\n/g, ' ')
   }
   return true
 }
-const needs = (p, d) => WORK.test((d ? words(d.html) : onPic(p)).join(' ') + ' ' + body(p.fb) + ' ' + body(p.ig)) || OTHER.test(p.fb + p.ig)
 
 /* ---------- one copy ---------- */
 async function redraw(p, d) { // the finished picture of a ready post
@@ -33977,10 +34044,10 @@ function rebuild(src) {
 }
 async function cloneOne(src, ai) {
   const stk = __stack.isStk(src), flat = stk && !!src.fx.stk.flat && !src.fx.stk.html; let d = null
-  if (stk && !flat) { d = src.fx.stk.html ? { html: src.fx.stk.html, bg: src.fx.stk.bg } : await stackRender.source(src.fx.stk.id); if (!d) throw new Error('העיצוב של הפוסט לא נטען'); d = dress(d) }
+  if (stk && !flat) { d = src.fx.stk.html ? { html: src.fx.stk.html, bg: src.fx.stk.bg } : await stackRender.source(src.fx.stk.id); if (!d) throw new Error('העיצוב של הפוסט לא נטען'); d = await rubik(dress(d)) }
   const c = V.cloneOne(flat ? rebuild(src) : src); c.clonedFrom = src.id; c.fb = caption(src.fb); c.ig = caption(src.ig || src.fb, 1); if (src.stack && src.stack.chk) c.stack = { chk: src.stack.chk }; else delete c.stack
   if (!stk) try { c.typo = window.__v151.styleOf(src) } catch (e) {}
-  let fit = 'same'; if (ai !== false && needs(c, d)) fit = await adapt(c, d) ? 'ai' : 'no'
+  delete c.voice; let fit = 'same'; if (ai !== false) fit = await adapt(c, d) ? 'ai' : 'no'
   finish(c); if (d) { d.html = V.swapWords(d.html); await redraw(c, d) } if (flat) c.rebuilt = 1
   AG.posts.unshift(c); saveAgent(); return { c, fit }
 }
@@ -33991,19 +34058,20 @@ const thumb = (id) => `<canvas data-v265c="${E(id)}" width="1080" height="1350">
 const list = (p) => `<ul class="v265ck">${check(p).map((x) => `<li class="${x.ok ? 'v265y' : 'v265n'}"><b>${x.ok ? 'תקין' : 'לבדוק'}</b> ${E(x.t)}</li>`).join('')}</ul>`
 const acts = (j) => `<div class="v262row"><button type="button" class="v262b pri" data-v265="sched" data-id="${E(j.c.id)}">תזמון</button><button type="button" class="v262b" data-v265="edit" data-id="${E(j.c.id)}">עריכת העיצוב</button><button type="button" class="v262b" data-v265="view" data-id="${E(j.c.id)}">הטקסט לפרסום</button>${j.old ? `<button type="button" class="v262b" data-v265="again" data-id="${E(j.src.id)}">יצירת עותק נוסף</button>` : ''}</div>`
 function html() {
-  const n = S.jobs.length, ok = S.jobs.filter((j) => j.c).length, one = n === 1, i = S.jobs.findIndex((j) => !j.c && !j.err)
-  const head = S.run ? `משכפל לאפיק הנחל${one ? '' : ` · ${i + 1} מתוך ${n}`}` : ok ? (one ? (S.jobs[0].old ? 'הפוסט כבר שוכפל קודם' : 'העותק של אפיק הנחל מוכן') : `${ok} עותקים מוכנים`) : 'השכפול לא הצליח'
-  const job = (j) => `<article class="v265j"><div class="v265im"><figure>${thumb(j.src.id)}<figcaption>המקור</figcaption></figure><figure>${j.c ? thumb(j.c.id) : `<div class="v265wait">${j.err ? '' : S.run ? '<span class="v206spin"></span>' : ''}</div>`}<figcaption>אפיק הנחל</figcaption></figure></div><div class="v265tx">${j.err ? `<p class="v262err" role="alert">${E(j.err)}</p><button type="button" class="v262b" data-v265="retry" data-id="${E(j.src.id)}">ניסיון נוסף</button>` : j.c ? `${j.c.rebuilt ? '<p class="v262nt">הפוסט המקורי הוא תמונה מוכנה שאי אפשר לצבוע, אז המסר שלו נבנה מחדש בעיצוב שלנו.</p>' : ''}${j.fit === 'no' ? '<p class="v262err">הטקסט לא הותאם. אפשר לנסות שוב או לערוך לבד.</p><button type="button" class="v262b" data-v265="words" data-id="' + E(j.c.id) + '">התאמת הטקסט</button>' : ''}${list(j.c)}${acts(j)}` : `<p>${S.run ? 'צובע מחדש, מחליף לוגו ומתאים את הטקסט' : ''}</p>`}</div></article>`
+  const n = S.jobs.length, ok = S.jobs.filter((j) => j.c).length, up = S.jobs.some((j) => j.up), one = n === 1, i = S.jobs.findIndex((j) => !j.c && !j.err)
+  const head = S.run ? `${up ? 'מעדכן פוסטים של אפיק הנחל' : 'משכפל לאפיק הנחל'}${one ? '' : ` · ${i + 1} מתוך ${n}`}` : ok && up ? (one ? 'הפוסט עודכן' : `${ok} פוסטים עודכנו`) : ok ? (one ? (S.jobs[0].old ? 'הפוסט כבר שוכפל קודם' : 'העותק של אפיק הנחל מוכן') : `${ok} עותקים מוכנים`) : 'השכפול לא הצליח'
+  const job = (j) => `<article class="v265j"><div class="v265im">${j.up && !byId(j.src.clonedFrom) ? '' : `<figure>${thumb(j.up ? j.src.clonedFrom : j.src.id)}<figcaption>המקור</figcaption></figure>`}<figure>${j.c ? thumb(j.c.id) : `<div class="v265wait">${j.err ? '' : S.run ? '<span class="v206spin"></span>' : ''}</div>`}<figcaption>אפיק הנחל</figcaption></figure></div><div class="v265tx">${j.err ? `<p class="v262err" role="alert">${E(j.err)}</p><button type="button" class="v262b" data-v265="retry" data-id="${E(j.src.id)}">ניסיון נוסף</button>` : j.c ? `${j.c.rebuilt ? '<p class="v262nt">הפוסט המקורי הוא תמונה מוכנה שאי אפשר לצבוע, אז המסר שלו נבנה מחדש בעיצוב שלנו.</p>' : ''}${j.fit === 'no' ? '<p class="v262err">הטקסט לא הותאם. אפשר לנסות שוב או לערוך לבד.</p><button type="button" class="v262b" data-v265="words" data-id="' + E(j.c.id) + '">התאמת הטקסט</button>' : ''}${list(j.c)}${acts(j)}` : `<p>${S.run ? 'מחליף צבעים, לוגו ופונט, וכותב את הטקסט מחדש' : ''}</p>`}</div></article>`
   return `<section class="v265sh" role="dialog" aria-modal="true" aria-label="${E(head)}"><header><h2 role="status">${head}</h2><button type="button" class="v262b" data-v265="x">${S.run ? 'עצירה' : 'סגירה'}</button></header><div class="v265b${one ? ' one' : ''}">${S.jobs.map(job).join('')}</div>${S.run ? '' : '<footer><button type="button" class="v262b" data-v265="tab">לכל הפוסטים של אפיק הנחל</button></footer>'}</section>`
 }
 function paint() { const el = document.getElementById('v265'); if (!el) return; const b = el.querySelector('.v265b'), y = b ? b.scrollTop : 0; el.innerHTML = html(); el.querySelector('.v265b').scrollTop = y; el.querySelectorAll('canvas[data-v265c]').forEach((cv) => { const p = byId(cv.dataset.v265c); if (p) Promise.resolve(ensureImgs(p)).catch(() => {}).then(() => { try { drawSlide(cv, p, p.slide || 0) } catch (e) {} }) }) }
 function close() { S.stop = true; const el = document.getElementById('v265'); if (el) el.remove(); try { if (APP.view === 'afik' || APP.view === 'gallery') render() } catch (e) {} try { S.back && S.back.isConnected && S.back.focus() } catch (e) {} }
-async function work() { S.run = true; S.stop = false; paint(); for (const j of S.jobs) { if (S.stop) break; if (j.c || j.err) continue; try { Object.assign(j, await cloneOne(j.src)) } catch (e) { console.warn('v265', e); j.err = 'השכפול לא הצליח. ' + (/storage|network|fetch|load|נטען/i.test(String(e && e.message)) ? 'בדקו את האינטרנט ונסו שוב.' : 'נסו שוב.') } paint() } S.run = false; S.jobs = S.jobs.filter((j) => j.c || j.err || !S.stop); if (document.getElementById('v265')) paint() }
+async function work() { S.run = true; S.stop = false; paint(); for (const j of S.jobs) { if (S.stop) break; if (j.c || j.err) continue; try { Object.assign(j, await (j.up ? update(j.src) : cloneOne(j.src))) } catch (e) { console.warn('v265', e); j.err = 'השכפול לא הצליח. ' + (/storage|network|fetch|load|נטען/i.test(String(e && e.message)) ? 'בדקו את האינטרנט ונסו שוב.' : 'נסו שוב.') } paint() } S.run = false; S.jobs = S.jobs.filter((j) => j.c || j.err || !S.stop); if (document.getElementById('v265')) paint() }
 function start(ids, again) {
   if (S.run) return say('שכפול אחד כבר רץ'); const src = ids.map(byId).filter((p) => p && !afik(p)); if (!src.length) return
   S.back = document.activeElement; S.jobs = src.map((p) => { const c = !again && AG.posts.find((x) => x.clonedFrom === p.id && afik(x)); return { src: p, c: c || null, old: !!c } })
-  let el = document.getElementById('v265'); if (!el) { el = document.createElement('div'); el.id = 'v265'; document.body.append(el) } work(); const b = el.querySelector('button'); b && b.focus()
+  show()
 }
+function show() { let el = document.getElementById('v265'); if (!el) { el = document.createElement('div'); el.id = 'v265'; document.body.append(el) } work(); const b = el.querySelector('button'); b && b.focus() }
 document.addEventListener('click', async (e) => {
   const el = document.getElementById('v265'); if (!el || !el.contains(e.target)) return; if (e.target === el && !S.run) return close(); const b = e.target.closest('[data-v265]'); if (!b) return
   const a = b.dataset.v265, p = byId(b.dataset.id), leave = () => { close(); try { GA.lb = null; const l = document.getElementById('ga-lb'); l && l.remove() } catch (x) {} }
@@ -34013,7 +34081,11 @@ document.addEventListener('click', async (e) => {
   if (a === 'retry') { const j = S.jobs.find((x) => x.src === p); if (j) { delete j.err; work() } return }
   if (a === 'words') { b.disabled = true; b.textContent = 'מתאים את הטקסט…'; const j = S.jobs.find((x) => x.c === p); if (j) { j.fit = await fitNow(p) ? 'ai' : 'no'; if (j.fit === 'no') say('ההתאמה לא הצליחה. אפשר לערוך את הטקסט לבד'); paint() } }
 })
-async function fitNow(p) { const s = p.fx && p.fx.stk, d = s && s.html ? { html: s.html, bg: s.bg } : null, was = d && d.html; try { pxVersion(p, 'לפני התאמת הטקסט') } catch (e) {} if (!await adapt(p, d)) return false; finish(p); try { if (d && d.html !== was) await redraw(p, d) } catch (e) { return false } p.upd = new Date().toISOString(); saveAgent(); return true }
+async function fitNow(p) { const s = p.fx && p.fx.stk, d = s && s.html ? await rubik(dress({ html: s.html, bg: s.bg })) : null, was = s && s.html; try { pxVersion(p, 'לפני התאמת הטקסט') } catch (e) {} if (!await adapt(p, d)) return false; finish(p); try { if (d && d.html !== was) await redraw(p, d) } catch (e) { return false } p.upd = new Date().toISOString(); saveAgent(); return true }
+// copies that were made before the font and the voice of Afik. What already went out stays as it was published
+const stale = () => AG.posts.filter((p) => afik(p) && (old(p) || !p.voice && WORK.test(onPic(p).join(' ') + ' ' + body(p.fb))) && (__used.of(p) || {}).k !== 'pub')
+function refresh() { if (S.run) return say('עדכון אחד כבר רץ'); const l = stale(); if (!l.length) return; S.back = document.activeElement; S.jobs = l.map((p) => ({ src: p, up: true })); show() }
+async function update(p) { if (await fitNow(p)) return { c: p, fit: 'ai' }; if (old(p)) { const s = p.fx.stk; await redraw(p, await rubik(dress({ html: s.html, bg: s.bg }))); p.upd = new Date().toISOString(); saveAgent() } return { c: p, fit: 'no' } }
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.getElementById('v265') && !S.run) { e.stopPropagation(); close() } }, true)
 
 /* ---------- the colours of a template built from a competitor's ad: only ours, and always readable ---------- */
@@ -34047,7 +34119,7 @@ function tidy() {
 let q = 0; new MutationObserver(() => { if (!q) q = requestAnimationFrame(() => { q = 0; try { tidy() } catch (e) {} }) }).observe(document.body, { childList: true, subtree: true })
 // the note about the September numbers belongs to the research screens only
 renderNav = ((f) => function () { document.documentElement.classList.toggle('v265nosrc', !['analyze', 'times'].includes(APP.view)); return f.apply(this, arguments) })(renderNav)
-window.__v265 = { start, dress, check, list, finish, suspect, palette, snap, adapt, fitNow, caption, wrong, body }
+window.__v265 = { rubik, stale, refresh, start, dress, check, list, finish, suspect, palette, snap, adapt, fitNow, caption, wrong, body }
 })()
 
 // ================= V262 · "ריל מתמונות": property photos and one sentence become a branded vertical reel, all in the browser =================
@@ -34062,8 +34134,8 @@ const say = (m) => { try { toast(m) } catch (e) { console.log(m) } }
 const W = 720, H = 1280, FADE = 0.45, END = 2.6, MAX = 8, KEY = 'v262_draft'
 const AF = window.__v178.AFIK
 const BR = {
-  kurkoos: { n: 'קבוצת קורקוס', bg: '#07293a', fg: '#ffffff', acc: '#a90b0c', soft: '#8fb6c8', line: 'מקרקע ועד מסירת מפתח', phone: AF.phone, site: 'kurkoos-group.co.il', tag: 'קבוצת קורקוס' },
-  afik: { n: 'אפיק הנחל', bg: AF.pal.night, fg: AF.pal.cream, acc: AF.pal.peri, soft: AF.pal.peri, line: AF.line, phone: AF.phone, site: AF.site, tag: 'אפיק הנחל' },
+  kurkoos: { n: 'קבוצת קורקוס', bg: '#07293a', fg: '#ffffff', acc: '#a90b0c', soft: '#8fb6c8', line: 'מקרקע ועד מסירת מפתח', phone: AF.phone, site: 'kurkoos-group.co.il', tag: 'קבוצת קורקוס', font: 'Almoni, Heebo, Arial, sans-serif' },
+  afik: { n: 'אפיק הנחל', bg: AF.pal.night, fg: AF.pal.cream, acc: AF.pal.peri, soft: AF.pal.peri, line: AF.line, phone: AF.phone, site: AF.site, tag: 'אפיק הנחל', font: 'Rubik, Heebo, Arial, sans-serif' },
 }
 const uid = () => 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)
 const fresh = () => ({ id: uid(), brand: 'kurkoos', prompt: '', len: 15, music: true, slides: [], cta: '', caption: '', made: false })
@@ -34084,7 +34156,7 @@ const got = (s) => { const p = IM.get(s.k); return p && p.im }
 async function ready() {
   if (!LOGO.kurkoos) await new Promise((ok) => { const i = new Image(); i.onload = () => { LOGO.kurkoos = i; ok() }; i.onerror = ok; i.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(LOGO_SVG({ fg: '#ffffff', o1: '#8fb6c8', o2: '#dbe8ee' })) })
   LOGO.afik = (window.__v178.LOGO || {}).white
-  await Promise.all([document.fonts.load('800 60px Almoni', 'אבג'), document.fonts.load('500 40px Almoni', 'אבג')]).catch(() => {})
+  await Promise.all([document.fonts.load('800 60px Almoni', 'אבג'), document.fonts.load('500 40px Almoni', 'אבג'), window.__v178.RUBIK]).catch(() => {})
   const r = await Promise.all(P.slides.map(img)); return r.filter(Boolean).length
 }
 
@@ -34103,7 +34175,7 @@ function title(c, s, i, q, b) {
   const t = String(s.text || '').trim(); if (!t) return
   const d = per() * q, a = ease((d - 0.15) / 0.5) * (1 - clamp((d - (per() - 0.3)) / 0.3)); if (a <= 0) return
   c.save(); c.globalAlpha = a; c.direction = 'rtl'; c.textAlign = 'right'
-  let px = i ? 66 : 82, L; for (;;) { c.font = `800 ${px}px Almoni, Heebo, Arial, sans-serif`; L = wrap(c, t, W - 128); if ((L.length <= 3 && L.every((l) => c.measureText(l).width <= W - 128)) || px <= 40) break; px -= 4 }
+  let px = i ? 66 : 82, L; for (;;) { c.font = `800 ${px}px ${BR[P.brand].font}`; L = wrap(c, t, W - 128); if ((L.length <= 3 && L.every((l) => c.measureText(l).width <= W - 128)) || px <= 40) break; px -= 4 }
   L = L.slice(0, 4); const lh = px * 1.08, y = H - 262 - (L.length - 1) * lh + (1 - ease((d - 0.15) / 0.6)) * 26
   c.fillStyle = b.acc; c.fillRect(W - 64 - 72, y - px - 22, 72, 8)
   c.fillStyle = '#ffffff'; L.forEach((l, n) => c.fillText(l, W - 64, y + n * lh)); c.restore()
@@ -34123,9 +34195,9 @@ function draw(c, t) {
   if (t > endAt || !n) {
     const e = n ? t - endAt : END, a = n ? clamp(e / FADE) : 1; c.globalAlpha = a; c.fillStyle = b.bg; c.fillRect(0, 0, W, H); const u = n ? ease((e - 0.2) / 0.6) : 1; c.globalAlpha = 1
     logo(c, W / 2, 380 + (1 - u) * 20, P.brand === 'afik' ? 270 : 150, u); c.globalAlpha = u; c.direction = 'rtl'; c.textAlign = 'center'; c.fillStyle = b.fg
-    let px = 54; const cta = String(P.cta || b.line).trim(); c.font = `800 ${px}px Almoni, Heebo, Arial`; let L = wrap(c, cta, W - 140); while (L.length > 2 && px > 36) { px -= 4; c.font = `800 ${px}px Almoni, Heebo, Arial`; L = wrap(c, cta, W - 140) }
+    let px = 54; const cta = String(P.cta || b.line).trim(); c.font = `800 ${px}px ${BR[P.brand].font}`; let L = wrap(c, cta, W - 140); while (L.length > 2 && px > 36) { px -= 4; c.font = `800 ${px}px ${BR[P.brand].font}`; L = wrap(c, cta, W - 140) }
     L.slice(0, 3).forEach((l, k) => c.fillText(l, W / 2, 740 + k * px * 1.12)); const y = 740 + L.length * px * 1.12
-    c.fillStyle = b.acc; c.fillRect(W / 2 - 36, y - 8, 72, 6); c.fillStyle = b.fg; c.direction = 'ltr'; c.font = '800 58px Almoni, Heebo, Arial'; c.fillText(b.phone, W / 2, y + 80); c.fillStyle = b.soft; c.font = '500 34px Almoni, Heebo, Arial'; c.fillText(b.site, W / 2, y + 134)
+    c.fillStyle = b.acc; c.fillRect(W / 2 - 36, y - 8, 72, 6); c.fillStyle = b.fg; c.direction = 'ltr'; c.font = '800 58px ' + BR[P.brand].font; c.fillText(b.phone, W / 2, y + 80); c.fillStyle = b.soft; c.font = '500 34px ' + BR[P.brand].font; c.fillText(b.site, W / 2, y + 134)
   }
   c.restore()
 }
@@ -34298,6 +34370,81 @@ if (window.__ENGINE_HOST === 'site') document.documentElement.classList.add('v26
 window.__v262 = { get P() { return P }, set P(v) { P = v; paint() }, S, draw, finish, addFiles, split, words, BR }
 })()
 
+// ================= V266 · the channel of Afik HaNahal: its own Facebook page and Instagram account, and its own plan =================
+// One card at the top of the Afik tab says whether its pages are connected and may be published to. Set up once: log in with Facebook,
+// say which page is Afik's, done. An Afik post goes to Afik's pages only: the server has no fallback to Kurkoos, and Metricool (which
+// knows only Kurkoos) refuses it here. The posts have their own hour, so they never move a Kurkoos post.
+;(() => {
+const X = window.__v177, E = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';'), say = (m) => { try { toast(m) } catch (e) {} }
+const NETS_ = [['fb', 'facebook', 'פייסבוק'], ['ig', 'instagram', 'אינסטגרם']], isA = (p) => !!p && p.brand === 'afik'
+const K = { check: null, at: 0, busy: false, arm: 0, run: '' }
+const accs = () => (X.ST.st && X.ST.st.accounts) || [], mine = (n) => accs().find((a) => a.network === n && a.brand === 'afik'), nameOf = (a) => a.username ? '@' + a.username : a.name || ''
+const both = () => NETS_.every(([, n]) => mine(n)), some = () => NETS_.some(([, n]) => mine(n)), site = () => window.__ENGINE_HOST === 'site'
+
+/* ---------- is it connected, and may we publish ---------- */
+async function verify(loud) {
+  if (K.busy || !some()) return; K.busy = true; draw()
+  try { const d = await X.call('check', { brand: 'afik' }); K.check = new Map((d.checked || []).map((c) => [c.id, c])) } catch (e) { K.check = null; K.old = /לא מוכרת/.test(e.message); if (loud && !K.old) say('הבדיקה לא הצליחה: ' + String(e.message).slice(0, 100)) }
+  K.at = Date.now(); K.busy = false; draw()
+  if (loud) { const bad = K.check && [...K.check.values()].find((c) => !c.ok); if (K.old) say('העמודים רשומים כמחוברים. בדיקת ההרשאות תעבוד אחרי עדכון השרת'); else if (K.check) say(bad ? 'יש בעיה בחיבור. הפרטים בכרטיס' : both() ? 'שני העמודים מוכנים לפרסום' : 'העמוד המחובר מוכן לפרסום') }
+}
+const stat = (a) => { const c = K.check && K.check.get(a.id); return K.busy ? ['wait', 'בודק…'] : c ? c.ok ? ['good', 'מוכן לפרסום'] : ['bad', c.error || 'לא ניתן לפרסם'] : ['good', 'מחובר'] }
+function netRow([k, n, he]) {
+  const a = mine(n), free = accs().filter((x) => x.network === n && !x.brand)
+  const st = a ? stat(a) : free.length ? ['wait', 'צריך לבחור עמוד'] : ['bad', 'לא מחובר']
+  return `<li><span class="v266n ${k}" aria-hidden="true">${k === 'fb' ? 'f' : 'ig'}</span><div><b>${he}</b><span>${a ? E(nameOf(a)) : free.length ? 'איזה מהם שייך לאפיק הנחל?' : k === 'fb' ? 'העמוד של אפיק הנחל עוד לא חובר' : 'החשבון של אפיק הנחל עוד לא חובר'}</span>
+  ${!a && free.length ? `<div class="v266r">${free.map((x) => `<button type="button" class="px-btn sm" data-v266="mine" data-id="${E(x.id)}">${E(nameOf(x))}</button>`).join('')}</div>` : ''}</div><em class="${st[0]}">${E(st[1])}</em></li>`
+}
+function card() {
+  const s = X.ST, wrap = (t, x, c = '') => `<section class="v266 ${c}" id="v266" aria-label="הערוץ של אפיק הנחל"><div class="v266h"><h2>הערוץ של אפיק הנחל</h2>${t}</div>${x}</section>`
+  if (!site()) return wrap('', '<p>חיבור העמודים ופרסום אוטומטי עובדים כשנכנסים למערכת דרך עמוד הניהול של האתר.</p>')
+  if (s.state === 'err') return wrap('', `<p>לא הצלחתי לבדוק את החיבור. ${E(s.err)}</p><div class="v266r"><button type="button" class="px-btn" data-v266="reload">לנסות שוב</button></div>`)
+  if (!s.st) return wrap('', '<p role="status">בודק את החיבור…</p>')
+  if (!s.st.app) return wrap('', '<p>לפני שמחברים עמודים מגדירים פעם אחת את האפליקציה של פייסבוק. ההוראות המלאות בהגדרות.</p><div class="v266r"><button type="button" class="px-btn red" data-view="settings">להגדרות</button></div>')
+  const bad = K.check && [...K.check.values()].some((c) => !c.ok), ok = both() && !bad
+  const rows = `<ul>${NETS_.map(netRow).join('')}</ul>`, btn = (a, l, c = '') => `<button type="button" class="px-btn ${c}" data-v266="${a}">${l}</button>`
+  const how = `<details class="v266g"${some() ? '' : ' open'}><summary>איך מחברים, פעם אחת</summary><ol><li>מוודאים שחשבון האינסטגרם של אפיק הנחל הוא חשבון עסקי, ושהוא מקושר לעמוד הפייסבוק שלה.</li><li>לוחצים "חיבור העמודים" ונכנסים עם חשבון הפייסבוק שמנהל את העמוד של אפיק.</li><li>בחלון של פייסבוק מסמנים את העמוד ואת האינסטגרם של אפיק הנחל, וגם את אלה של קבוצת קורקוס. מה שלא מסומן מתנתק.</li><li>חוזרים לכאן. אם העמוד לא זוהה לבד, בוחרים אותו בלחיצה.</li></ol></details>`
+  return wrap(`<span class="v266s ${ok ? 'good' : bad ? 'bad' : 'wait'}">${ok ? 'מחובר' : bad ? 'צריך לתקן' : some() ? 'מחובר חלקית' : 'עוד לא מחובר'}</span>`,
+    `${rows}<div class="v266r">${!ok ? btn('login', some() ? 'חיבור מחדש' : 'חיבור העמודים', 'red') : ''}${some() ? btn('check', K.busy ? 'בודק…' : 'בדיקת החיבור') : ''}${ok ? btn('login', 'חיבור מחדש') : ''}</div>${ok ? '' : how}`, ok ? 'fine' : '')
+}
+function draw() { const el = document.getElementById('v266'); if (el) { el.outerHTML = card() } const n = document.querySelector('#v157 .v266to'); if (n) n.outerHTML = to(); const b = document.getElementById('v266b'); if (b) b.outerHTML = bulk() }
+function opened() { // the Afik tab is on the screen
+  if (!site()) return
+  if (X.ST.state === 'idle') X.load().then(() => { draw(); verify() }); else if (X.ST.state === 'ok' && some() && Date.now() - K.at > 6e5) verify()
+}
+X.ST.watch = () => { draw(); if (APP.view === 'afik' && X.ST.state === 'ok' && some() && !K.at) verify() }
+
+/* ---------- the plan of Afik: one post a day in the morning, never on Saturday ---------- */
+const HOURS = ['10:00', '13:30', '20:30'], z = (n) => String(n).padStart(2, '0'), dk = (d) => `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`
+const ofItem = (it) => it.brand === 'afik' || isA(!it.reel && itemPost(it)), items = () => APP.sched.items.filter((i) => i.at && ofItem(i))
+const at = (d) => { const used = new Set(items().map((i) => i.at.slice(0, 16))); return `${d}T${HOURS.find((h) => !used.has(`${d}T${h}`)) || HOURS[0]}` }
+function slots(n) { const days = new Set(items().map((i) => i.at.slice(0, 10))), out = [], d = new Date(); for (let i = 0; i < 90 && out.length < n; i++, d.setDate(d.getDate() + 1)) { const k = dk(d), t = `${k}T${HOURS[0]}`; if (d.getDay() !== 6 && !days.has(k) && new Date(t) > new Date()) out.push(t) } return out }
+const waiting = () => items().filter((i) => new Date(i.at) > new Date() && i.status !== 'published' && !(i.pub && i.pub.on))
+function bulk() { const l = site() && some() ? waiting() : []; return `<div id="v266b"${l.length || K.run ? '' : ' hidden'}><span>${K.run || (l.length === 1 ? 'פוסט אחד של אפיק בלוח, ולא יתפרסם לבד' : `${l.length} פוסטים של אפיק בלוח, ולא יתפרסמו לבד`)}</span>${K.run ? '' : `<button type="button" class="px-btn sm" data-v266="auto">${K.arm ? `לפרסם במועד ${l.length === 1 ? 'את הפוסט' : 'את כל ' + l.length + ' הפוסטים'}? לחצו שוב` : 'הפעלת פרסום אוטומטי'}</button>`}</div>` }
+
+/* ---------- the schedule sheet says where the post goes ---------- */
+function to() { const f = mine('facebook'), g = mine('instagram'); return `<p class="v266to${f && g ? '' : ' no'}" role="note">${!site() ? 'הפוסט של אפיק הנחל, ויתפרסם רק בעמודים שלה.' : f || g ? `יתפרסם רק בעמודים של אפיק הנחל: ${[f && 'פייסבוק ' + E(nameOf(f)), g && 'אינסטגרם ' + E(nameOf(g))].filter(Boolean).join(', ')}.${f && g ? '' : ` ${f ? 'האינסטגרם' : 'הפייסבוק'} עוד לא מחובר.`}` : 'העמודים של אפיק הנחל עוד לא מחוברים, ולכן הפוסט יישמר בלוח ולא יתפרסם לבד. מחברים בטאב "אפיק הנחל".'}</p>` }
+
+sendMC = ((f) => async function (it) { if (it && ofItem(it)) return say('Metricool מחובר רק לקבוצת קורקוס. פוסט של אפיק הנחל מתפרסם מכאן, לעמודים שלה'); return f.apply(this, arguments) })(sendMC)
+
+addEventListener('click', async (e) => {
+  const b = e.target.closest && e.target.closest('[data-v266]'); if (!b) return; const a = b.dataset.v266; e.preventDefault()
+  try {
+    if (a === 'reload') { await X.load(); draw(); verify() }
+    if (a === 'check') { await X.load(); K.at = 0; await verify(true) }
+    if (a === 'login') { b.disabled = true; const d = await X.call('start', { back: location.origin + location.pathname }); try { sessionStorage.setItem('v266_back', '1') } catch (x) {} location.href = d.url }
+    if (a === 'mine') { b.disabled = true; await X.call('assign', { id: b.dataset.id, brand: 'afik' }); say('העמוד יקבל רק פוסטים של אפיק הנחל'); K.at = 0; await X.load(); await verify() }
+    if (a === 'auto') {
+      if (!K.arm) { K.arm = 1; draw(); setTimeout(() => { K.arm = 0; draw() }, 6000); return }
+      K.arm = 0; const l = waiting(); let n = 0, ok = 0
+      for (const it of l) { K.run = `מכין ${++n} מתוך ${l.length}…`; draw(); it.pub = { ...(it.pub || {}), on: true }; await X.enqueue(it, true); if (it.pub.state === 'queued') ok++ }
+      K.run = ''; draw(); say(ok === l.length ? `${ok} פוסטים יתפרסמו לבד במועד` : `${ok} מתוך ${l.length} יתפרסמו לבד. השאר מסומנים בלוח השנה`)
+    }
+  } catch (x) { K.run = ''; say(String(x.message || 'הפעולה לא הצליחה').slice(0, 140)); draw() }
+})
+window.__v266 = { card, opened, bulk, slots, at, to, ofItem, items, K, mc: (it) => sendMC(it) }
+})()
+
 /*V263*/// ================= V263 · a calm calendar and one window for a scheduled post, photos that open on all of them, clean template
 // samples, new designs for every post (studio/stack/designs.js), a simpler videos page and the animation library (fx-lib/). Style: pro.css
 ;(() => {
@@ -34317,7 +34464,7 @@ function stateOf(it) {
 }
 const net = (k, on) => `<i class="cw-n ${k}${on ? '' : ' off'}" title="${NN[k]}"></i>`, nets = (it) => ['fb', 'ig', 'tt', 'gmb'].filter((k) => it.nets && it.nets[k]).map((k) => net(k, 1)).join('')
 const pic = (it, w, h) => it.reel ? `<img src="${H(it.reel.poster || '')}" alt="" loading="lazy">` : `<canvas data-ti="${it.id}" width="${w}" height="${h}" aria-hidden="true"></canvas>`
-const card = (it) => { const [c, l] = stateOf(it); return `<button type="button" class="cw-c ${c}" draggable="true" data-drag="${it.id}" data-app="edit" data-id="${it.id}" aria-label="${H(hm(it.at) + ', ' + titleOf(it) + ', ' + l)}"><span class="cw-p">${pic(it, 240, 300)}${it.reel ? '<em>ריל</em>' : ''}</span><span class="cw-t"><b>${hm(it.at)}</b>${nets(it)}</span><span class="cw-h">${H(titleOf(it))}</span><span class="cw-s">${l}</span></button>` }
+const card = (it) => { const [c, l] = stateOf(it); return `<button type="button" class="cw-c ${c}" draggable="true" data-drag="${it.id}" data-app="edit" data-id="${it.id}" aria-label="${H(hm(it.at) + ', ' + titleOf(it) + ', ' + l)}"><span class="cw-p">${pic(it, 240, 300)}${it.reel ? '<em>ריל</em>' : ''}</span><span class="cw-t"><b>${hm(it.at)}</b>${nets(it)}</span><span class="cw-h">${__v266.ofItem(it) ? '<b class="v266tag">אפיק הנחל</b> ' : ''}${H(titleOf(it))}</span><span class="cw-s">${l}</span></button>` }
 const row = (it) => { const [c, l] = stateOf(it); return `<button type="button" class="cw-r ${c}" draggable="true" data-drag="${it.id}" data-app="edit" data-id="${it.id}" title="${H(titleOf(it) + ' · ' + l)}">${pic(it, 64, 80)}<span><b>${hm(it.at)}</b><small>${H(titleOf(it))}</small></span></button>` }
 let tray = LS('cw_tray', false)
 function calendar() {

@@ -33414,7 +33414,7 @@ const URLS = {}, ILL = {}, DRAW = {}, OWN = {}
 // a post of the opinion series has no stored picture: it is drawn from its layers the first time it is shown, four at a time
 let busy = 0; const line = []
 const turn = () => new Promise((ok) => { const go = () => { busy++; ok() }; busy < 4 ? go() : line.push(go) }), done = () => { busy--; const n = line.shift(); if (n) n() }
-const drawn = (id) => DRAW[id] || (DRAW[id] = (async () => { await turn(); try { const d = await R().source(id); return d ? URL.createObjectURL(await R().jpeg(d)) : null } finally { done() } })().catch((e) => { console.warn('stack draw', id, e); delete DRAW[id]; return null }))
+const drawn = (id) => DRAW[id] || (DRAW[id] = (async () => { for (let i = 0; !R() && i < 150; i++) await new Promise((ok) => setTimeout(ok, 100)); await turn(); try { const d = await R().source(id); return d ? URL.createObjectURL(await R().jpeg(d)) : null } finally { done() } })().catch((e) => { console.warn('stack draw', id, e); delete DRAW[id]; return null }))
 // bulk tools (photo variety, new template) replace the picture or the layout of many posts: a stack post is one finished picture, so it is put back
 const note = (p) => {
   if (!isStk(p)) return

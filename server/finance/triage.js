@@ -30,13 +30,17 @@ const addrOf = (from) => (String(from || '').match(/<([^>]+)>/)?.[1] || String(f
 const domainOf = (addr) => addr.split('@')[1] || ''
 
 /* rules only. ctx: { supplierAddrs: Set of known supplier e-mail addresses and domains, noiseSenders: Set of addresses
-   that only ever sent skipped files } */
+   that only ever sent skipped files, team: Set of the finance members' addresses, forwardedBy: who forwarded this email } */
 export function gate({ name = '', subject = '', from = '' }, ctx = {}) {
   const addr = addrOf(from); const domain = domainOf(addr)
   const file = String(name).replace(/[_.-]+/g, ' ')
   if (POSITIVE.test(file)) return { verdict: 'invoice', reason: 'שם הקובץ' }
   if (NOISE_FILE.test(file)) return { verdict: 'noise', reason: `שם הקובץ (${file.slice(0, 60)})`, cls: NOISE_CLASS(file) }
   if (addr && (ctx.supplierAddrs?.has(addr) || (domain && ctx.supplierAddrs?.has(`@${domain}`)))) return { verdict: 'invoice', reason: 'ספק מוכר' }
+  // a forward by a team member is a document they chose to send to the finance mailbox: read it in full. A team member is never a
+  // "noise sender" either, even after a few forwards that were not invoices (forwarded.js)
+  if (ctx.forwardedBy && ctx.team?.has(ctx.forwardedBy)) return { verdict: 'invoice', reason: 'הועבר לתיבה ע״י חבר צוות' }
+  if (addr && ctx.team?.has(addr)) return { verdict: 'unsure', reason: 'נשלח ע״י חבר צוות' }
   if (addr && ctx.noiseSenders?.has(addr)) return { verdict: 'noise', reason: 'שולח ששלח רק מסמכים לא רלוונטיים', cls: 'marketing' }
   if (POSITIVE.test(String(subject))) return { verdict: 'invoice', reason: 'נושא המייל' }
   return { verdict: 'unsure', reason: 'לא ברור מהשם, מהשולח ומהנושא' }

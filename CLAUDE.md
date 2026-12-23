@@ -1,5 +1,12 @@
 # Kurkoos Group website
 
+## Checks and hard limits
+
+`bash scripts/check.sh` runs the fast tests (finance rules, page-editor coverage, sign-in) in a few seconds. In cloud
+sessions a Stop hook (`.claude/hooks/on-stop.sh`) runs it before Claude finishes and sends a failure back. It gives up
+after three tries, so run it again before a merge, together with `npm run build` and, after a finance change, `scripts/finance-e2e`.
+Claude does not read `.env` files, because they hold live keys (denied in `.claude/settings.json`).
+
 ## Supabase free plan — storage budget (the project was restricted on 2026-11-06)
 
 The free plan's 1 GB of files and 5 GB of traffic are per Supabase **organization**. This project and the Afik Hanahal one
@@ -23,7 +30,9 @@ site and the engine manifest point there, and the Supabase copies were deleted. 
 
 `supabase/README.md` lists every SQL file, the order they run in and the rules. Two that matter most: a policy that must
 stay strict is defined in one file only (permissive policies are OR-ed, so a looser twin cancels it), and every table the
-code uses has its `create table` in `supabase/`. The owner runs SQL in the Supabase editor; give only the block.
+code uses has its `create table` in `supabase/`. The owner runs SQL in the Supabase editor; give only the block. Claude never
+runs SQL or migrations on the live project: the free plan has no point-in-time restore, and one wrong statement can drop
+data or open the RLS that guards finance and admin. The Supabase SQL tools are denied in `.claude/settings.json`.
 
 ## Every page lives in the page editor
 

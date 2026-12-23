@@ -3302,7 +3302,7 @@ html.v202-on,html.v202-on body{overflow:hidden}
 .v204busy{position:absolute;inset:auto 16px 16px auto;z-index:5;display:grid;gap:6px;min-width:260px;padding:12px 14px;border-radius:12px;background:#0f2a3a;border:1px solid var(--ac);box-shadow:0 12px 30px rgba(0,0,0,.45)}.v204busy b{font-size:13px}
 .v204spin{width:22px;height:22px;border-radius:50%;border:3px solid var(--b3);border-top-color:var(--ac);animation:v204s 1s linear infinite}@keyframes v204s{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){.v204spin{animation:none}}
 /* the library */
-.v204l{padding:16px}.v204lib{display:grid;gap:12px}.v204lib h3{margin:6px 0 0;font-size:16px}
+.v204l{padding:16px}.v204lib{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}.v204lib h3{margin:6px 0 0;font-size:16px}
 .v204drop{display:grid;gap:4px;place-items:center;text-align:center;padding:28px 16px;border:2px dashed #2d5a74;border-radius:14px;cursor:pointer;background:var(--b1)}.v204drop b{font-size:17px}.v204drop span{font-size:13px;color:var(--mu)}
 .v204grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
 .v204pc{position:relative;background:var(--b1);border:1px solid var(--ln);border-radius:12px;overflow:hidden}.v204pc>button:first-child{display:grid;gap:4px;width:100%;padding:0 0 10px;border:0;background:none;color:inherit;font:inherit;text-align:start;cursor:pointer}
@@ -4821,7 +4821,7 @@ body.pro-on .kc-lab{font-size:12px;letter-spacing:.03em;text-transform:none;marg
 <div class="wrap">
 
 <header class="hero">
-  <div class="meta"><span class="chip live">מתעדכן כל יום ראשון 08:45</span><span class="chip">Metricool · 5 מתחרים · 40 פוסטים</span><span class="chip">15 פוסטים שלכם</span><span class="chip">29.06 – 27.09.2026</span></div>
+  <div class="meta"><span class="chip">Metricool · 5 מתחרים · 40 פוסטים</span><span class="chip">15 פוסטים שלכם</span><span class="chip">29.06 – 27.09.2026</span></div>
   <h1>מה עובד למתחרים בבניית וילות בשרון, ומה קבוצת קורקוס מפרסמת השבוע</h1>
   <p class="lead">ניתוח פוסטים אמיתיים של חברות בנייה וביצוע בשרון והמרכז, זמני הפרסום של הקהל שלכם, 12 פוסטים כתובים ומוכנים, ומדריך להעלאה אוטומטית דרך Metricool.</p>
   <div class="kpis">
@@ -5140,7 +5140,7 @@ body.pro-on .kc-lab{font-size:12px;letter-spacing:.03em;text-transform:none;marg
   </div>
 </section>
 
-<footer>מקור הנתונים: Metricool, מותג "אפיק הנחל" (afik.hanahal): מתחרי פייסבוק (40 פוסטים) והפוסטים של המותג (15 פייסבוק, 4 אינסטגרם), 29.06–27.09.2026. זמני פרסום: Metricool best time to post, פייסבוק, 21–27.09.2026 (אינסטגרם: אין נתונים). עודכן לאחרונה: 27.09.2026.</footer>
+<footer class="v263src">מקור הנתונים: Metricool, מותג "אפיק הנחל" (afik.hanahal): מתחרי פייסבוק (40 פוסטים) והפוסטים של המותג (15 פייסבוק, 4 אינסטגרם), 29.06–27.09.2026. זמני פרסום: Metricool best time to post, פייסבוק, 21–27.09.2026 (אינסטגרם: אין נתונים). עודכן לאחרונה: 27.09.2026.</footer>
 </div>
 <div class="toast" id="toast"></div>
 
@@ -16630,7 +16630,7 @@ const STYLES=[['Editorial','עריכתי'],['Premium','פרימיום'],['Bold',
 function styleLayout(st,proj,c){const sales=['leads','sales','property','launch'].includes(KC.goal);
   if(KC.fmt&&st==='Editorial')return [KC.fmt,DEF_THEME[KC.fmt]];
   return ({Editorial:[(c.items||[]).length>=3?'ed_article':'ed_photo',(c.items||[]).length>=3?'mist':'light'],Premium:['ed_cover','lux'],Bold:['ed_quote','red'],Minimal:[sales&&(PF[proj]||{}).specs&&PF[proj].specs.length?'ed_listing':'ed_photo',sales?'light':'white'],'Social First':[c.question?'ed_quote':'ed_contact',c.question?'dark':'ink'],Experimental:[hasRender(proj)?'ed_loupe':(proj==='general'?'ed_stages':'ed_data'),'light']})[st]}
-async function genConcepts(){const proj=KC.project,topic=KC.topic.trim();if(!topic){toast('כתבו במשפט על מה הפוסט');return}
+async function genConcepts(){const proj=KC.project,topic=KC.topic.trim();if(!topic){toast('כתבו קודם במשפט על מה הפוסט');const t=document.querySelector('#kc-pane textarea,#kc-pane input[type=text]');if(t){t.focus();t.scrollIntoView({block:'center'})}return}
   let cs=null;const gl=KGOALS.find(g=>g[0]===KC.goal)[1];
   const r=await askJSON(`אתה הקריאייטיב דיירקטור של קבוצת קורקוס (יזמות, בנייה, פיקוח ותיווך בהוד השרון). כתוב 6 קונספטים לפוסט אחד בסושיאל, אחד לכל סגנון: ${STYLES.map(s=>s[0]).join(', ')}.
 נושא: ${topic}
@@ -17026,7 +17026,7 @@ const MARK=(h=22,c='#fff')=>`<svg width="${Math.round(h*432/1250)+2}" height="${
 const NETS={fb:{n:'פייסבוק',c:'#1877F2',l:'f',max:63206},ig:{n:'אינסטגרם',c:'#C13584',l:'IG',max:2200}};
 const netb=(k,on=true)=>`<span class="netb${on?'':' off'}" style="background:${NETS[k].c}" title="${NETS[k].n}">${NETS[k].l}</span>`;
 const DOW2=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'];
-const APP={view:lsGet('app_view','queue'),qf:'queue',calMode:'list',calOff:0,sched:lsGet('app_sched',null),slots:lsGet('app_slots',{0:['10:00'],2:['12:00'],3:['17:30']}),comps:{},mcp:null,db:null,cmp:null,cform:false,bf:'all',art:null,artF:'all',artQ:''};
+const APP={view:lsGet('app_view','today'),qf:'queue',calMode:'list',calOff:0,sched:lsGet('app_sched',null),slots:lsGet('app_slots',{0:['10:00'],2:['12:00'],3:['17:30']}),comps:{},mcp:null,db:null,cmp:null,cform:false,bf:'all',art:null,artF:'all',artQ:''};
 const VIEWS=[['פרסום',[['queue','תור','queue'],['calendar','לוח שנה','cal'],['ideas','רעיונות וטיוטות','ideas']]],['תוכן',[['articles','כתבות מהאתר','art'],['create','סטודיו קריאייטיב','studio'],['agent','סוכן המעצב','agent']]],['מודיעין',[['competitors','מתחרים','comp'],['analyze','ניתוח','an'],['times','זמנים מומלצים','time']]],['הגדרות',[['settings','לוח זמנים והגדרות','set']]]];
 const VTITLE={queue:['תור הפרסום','מה עולה, מתי ולאן'],calendar:['לוח שנה','גררו פוסט כדי להזיז אותו'],ideas:['רעיונות וטיוטות','מהרעיון ועד פוסט מוכן'],articles:['כתבות מהאתר','כל כתבה הופכת לחבילת תוכן'],create:['סטודיו קריאייטיב','יצירה, עריכה, וריאציות ותמונות'],agent:['סוכן המעצב','סדרות פוסטים מנתוני המתחרים'],competitors:['מתחרים','מוסיפים מתחרה, והמערכת חוקרת אותו ומייצרת פוסטים בהשראתו'],analyze:['ניתוח','מה עובד למתחרים ולעמוד שלכם'],times:['זמנים מומלצים','לפי הקהל שלכם והפוסטים החזקים של המתחרים'],settings:['לוח זמנים והגדרות','משבצות קבועות, Metricool ומדריכים']};
 const SECS={create:['create'],agent:['agent'],analyze:['overview','top10','templates','bank'],times:['timing'],settings:['queue','auto','guide','plan']};
@@ -17076,7 +17076,7 @@ function counts(){const now=new Date();const q=APP.sched.items.filter(i=>i.at&&n
 function buildShell(){if(document.querySelector('.app'))return;document.body.classList.add('app-on');
   const app=document.createElement('div');app.className='app';
   app.innerHTML=`<a class="skip" href="#appmain">דלג לתוכן</a><aside class="side" id="side" aria-label="ניווט ראשי"><div class="brandrow"><span style="background:#07293a;border-radius:8px;width:32px;height:32px;display:grid;place-items:center">${MARK(20)}</span><span>קבוצת קורקוס<br><small class="muted" style="font-weight:500">מנוע התוכן</small></span></div>
-    <button class="newbtn" type="button" data-app="new">${ico('plus')} פוסט חדש</button><nav id="sidenav"></nav><div class="foot"><div class="conn2" id="conn2"><i></i><span>Metricool: בודק…</span></div><div style="margin-top:6px">מתעדכן כל יום ראשון 08:45</div></div></aside>
+    <button class="newbtn" type="button" data-app="new">${ico('plus')} פוסט חדש</button><nav id="sidenav"></nav><div class="foot"><div class="conn2" id="conn2"><i></i><span>Metricool: בודק…</span></div></div></aside>
     <div class="mainc"><div class="tbar"><button class="ibtn menu" type="button" data-app="menu" aria-label="תפריט">${ico('menu')}</button><div><h1 id="vt"></h1><div class="sub" id="vs"></div></div><span class="sp"></span><div id="vact" class="kc-row"></div><button class="ibtn pri" type="button" data-app="new">${ico('plus',16)} פוסט חדש</button></div><main class="appbody" id="appmain" tabindex="-1"><div id="appviews"></div></main></div>`;
   const wrap=document.querySelector('body > .wrap')||document.querySelector('.wrap');document.body.insertBefore(app,document.body.firstChild);app.querySelector('#appmain').appendChild(wrap);
   document.body.addEventListener('click',onAppClick);document.body.addEventListener('change',onAppChange);document.body.addEventListener('input',onAppInput);
@@ -17103,11 +17103,11 @@ function itemCard(it){const p=itemPost(it);const st=stOf(it.status);const txt=it
     <p class="qt">${esc(txt.slice(0,260))||'<span class="muted">אין טקסט</span>'}</p></div>
     <div class="qa">${p&&!it.reel?`<button class="ibtn sm pri" type="button" data-pe="${p.id}">${ico('sun',15)} עיצוב ותמונה</button>`:''}<button class="ibtn sm" type="button" data-app="edit" data-id="${it.id}">${ico('edit',15)} טקסט ותזמון</button><button class="ibtn sm" type="button" data-app="copyt" data-id="${it.id}" aria-label="העתק טקסט">${ico('copy',15)} טקסט</button>${it.reel?`<button class="ibtn sm" type="button" data-app="reeldl" data-id="${it.id}" aria-label="הורד וידאו">${ico('dl',15)}</button>`:`<button class="ibtn sm" type="button" data-app="copyi" data-id="${it.id}" aria-label="העתק תמונה">${ico('img',15)}</button><button class="ibtn sm" type="button" data-app="dl" data-id="${it.id}" aria-label="הורד">${ico('dl',15)}</button>`}<button class="ibtn sm" type="button" data-app="dup" data-id="${it.id}" aria-label="שכפל">${ico('dup',15)}</button>${!it.reel?`<button class="ibtn sm" type="button" data-app="mc" data-id="${it.id}" aria-label="שלח ל-Metricool">${ico('send',15)}</button>`:''}<button class="ibtn sm red" type="button" data-app="del" data-id="${it.id}" aria-label="מחק מהתור">${ico('trash',15)}</button>
     <select data-app="st" data-id="${it.id}" aria-label="סטטוס" style="height:30px;border-radius:8px;border:1px solid var(--line-2);font:inherit;font-size:13px;background:var(--surface);color:var(--ink)">${ST.map(([k,l])=>`<option value="${k}"${k===it.status?' selected':''}>${l}</option>`).join('')}</select></div></div>`}
-function vQueue(){const now=new Date();const all=APP.sched.items.filter(i=>i.at);const F={queue:i=>new Date(i.at)>=now&&i.status!=='published',drafts:i=>i.status==='draft'&&new Date(i.at)>=now,approved:i=>['ready','approved','scheduled'].includes(i.status),sent:i=>i.status==='published'||!!i.sent||new Date(i.at)<now};
+function vQueue(){const now=new Date();const all=APP.sched.items.filter(i=>i.at);const F={queue:i=>new Date(i.at)>=now&&i.status!=='published',drafts:i=>i.status==='draft'&&new Date(i.at)>=now,approved:i=>['ready','approved','scheduled'].includes(i.status),late:i=>new Date(i.at)<now&&i.status!=='published'&&!i.sent,sent:i=>i.status==='published'||!!i.sent};
   const list=all.filter(F[APP.qf]).sort((a,b)=>a.at.localeCompare(b.at));const nxt=all.filter(F.queue).sort((a,b)=>a.at.localeCompare(b.at))[0];
   const wk=all.filter(i=>{const d=new Date(i.at);return d>=now&&d<new Date(Date.now()+7*864e5)}).length;const ns=nextSlot('post');const noTime=APP.sched.items.filter(i=>!i.at).length;
   let h=`<div class="sumr"><div class="s"><span>הבא בתור</span><b>${nxt?fmtD(nxt.at)+' '+hm(nxt.at):'אין'}</b><small>${nxt?esc((nxt.label||itemText(nxt,'fb')).slice(0,42)):''}</small></div><div class="s"><span>7 הימים הקרובים</span><b>${wk} פוסטים</b><small>יעד: 3 בשבוע</small></div><div class="s"><span>המשבצת הפנויה הבאה</span><b>${ns?fmtD(ns)+' '+hm(ns):'—'}</b><small>לפי לוח הזמנים שלכם</small></div><div class="s"><span>טיוטות בלי זמן</span><b>${noTime+counts().ideas}</b><small><button class="ibtn sm" type="button" data-view="ideas">לרעיונות</button></small></div></div>`;
-  const cnt=k=>all.filter(F[k]).length;h+=`<div class="qtabs" role="tablist">${[['queue','בתור'],['drafts','טיוטות'],['approved','מאושרים'],['sent','נשלחו ופורסמו']].map(([k,l])=>`<button type="button" role="tab" data-app="qf" data-k="${k}" aria-selected="${APP.qf===k}">${l}<span class="cnt">${cnt(k)}</span></button>`).join('')}<span style="flex:1"></span>${mcpNS?`<button class="ibtn sm" type="button" data-app="mcall">${ico('send',15)} שלח מאושרים ל-Metricool</button>`:''}</div>`;
+  const cnt=k=>all.filter(F[k]).length;h+=`<div class="qtabs" role="tablist">${[['queue','בתור'],['drafts','טיוטות'],['approved','מאושרים'],['late','המועד עבר'],['sent','נשלחו ופורסמו']].map(([k,l])=>`<button type="button" role="tab" data-app="qf" data-k="${k}" aria-selected="${APP.qf===k}">${l}<span class="cnt">${cnt(k)}</span></button>`).join('')}<span style="flex:1"></span>${mcpNS?`<button class="ibtn sm" type="button" data-app="mcall">${ico('send',15)} שלח מאושרים ל-Metricool</button>`:''}</div>`;
   if(APP.qf==='queue'){const last=list.length?new Date(list[list.length-1].at):now;const end=new Date(Math.max(+last,Date.now()+13*864e5));
     for(let d=new Date(now.getFullYear(),now.getMonth(),now.getDate());d<=end;d.setDate(d.getDate()+1)){const ds=dkey(d);const items=list.filter(i=>i.at.slice(0,10)===ds);const slots=(APP.slots[d.getDay()]||[]).filter(t=>!items.some(i=>hm(i.at)===t)&&new Date(ds+'T'+t)>now);
       if(!items.length&&!slots.length)continue;const rows=[...items.map(i=>({t:hm(i.at),i})),...slots.map(t=>({t,slot:1}))].sort((a,b)=>a.t.localeCompare(b.t));
@@ -17316,7 +17316,7 @@ async function onAppClick(e){const b=e.target.closest('[data-app],[data-view]');
    case 'reeldl':{try{const blob=await (await fetch(it.reel.file)).blob();if(dlNS)await dlNS.save({filename:it.reel.file,data:blob});else window.open(it.reel.file,'_blank')}catch(err){toast('לא הצלחתי להוריד')}return}
    case 'dup':{const p=itemPost(it);if(!p)return;const q=clonePost(p);AG.posts.unshift(q);const n={id:'s'+uid(),pid:q.id,key:null,at:nextSlot(kindOf(q)),nets:Object.assign({},it.nets),status:'draft',label:(it.label||'')+' (עותק)'};APP.sched.items.push(n);saveSched(n);saveAgent();toast('שוכפל למשבצת הפנויה הבאה');render();return}
    case 'mc':await sendMC(it);render();return;
-   case 'mcall':{const list=APP.sched.items.filter(i=>['approved','ready'].includes(i.status)&&!i.sent&&i.at&&new Date(i.at)>new Date()&&!i.reel);for(const i of list)await sendMC(i);toast(list.length?`${list.length} נשלחו ל-Metricool`:'אין פוסטים מאושרים שעוד לא נשלחו');render();return}
+   case 'mcall':{const list=APP.sched.items.filter(i=>['approved','ready'].includes(i.status)&&!i.sent&&i.at&&new Date(i.at)>new Date()&&!i.reel);for(const i of list)await sendMC(i);const ok=list.filter(i=>i.sent).length,no=list.length-ok;toast(!list.length?'אין פוסטים מאושרים שעוד לא נשלחו':no?`${ok} נשלחו ל-Metricool, ${no} לא נשלחו. בדקו את החיבור ונסו שוב`:`${ok} נשלחו ל-Metricool`);render();return}
    case 'del':if(!it)return;if(b.dataset.ok!=='1'){b.dataset.ok='1';b.innerHTML='בטוח?';setTimeout(()=>{if(b.isConnected){b.dataset.ok='';b.innerHTML=ico('trash',15)}},2500);return}removeItem(it);toast('הוסר מהתור. הפוסט נשאר בטיוטות');render();return;
    case 'delp':if(!pp)return;if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent='בטוח?';return}AG.posts=AG.posts.filter(x=>x!==pp);saveAgent();render();return;
    case 'qf':APP.qf=b.dataset.k;render();return;case 'cm':APP.calMode=b.dataset.m;APP.calOff=0;render();return;
@@ -18042,8 +18042,8 @@ function prPanel(compact){const list=prItems();const hits=prScan(list);const wk=
    ${!compact&&hits.length?`<ul class="pr-list">${hits.slice(0,14).map(h=>{const p=itemPost(h.it);return `<li><span class="pr-d">${fmtD(h.it.at)} ${hm(h.it.at)}</span><em class="t-${h.t}">${T[h.t]}</em><span class="pr-m">${peEsc(h.msg)}</span><button class="px-btn sm" type="button" data-pe="${p?p.id:''}">${ico('edit',13)} ערוך</button><button class="px-btn sm ghost" type="button" data-pr="unq" data-id="${h.it.id}">הוצא מהלוח</button></li>`}).join('')}</ul>`:''}
    ${!compact&&PR._rules?`<div class="pr-rules">${[['renderMonth','הדמיות של אותו פרויקט בחודש, לכל היותר'],['imgDays','ימים בין שתי הופעות של אותה תמונה'],['layoutDays','ימים בין שתי הופעות של אותו עיצוב'],['artShare','אחוז פוסטים שמפנים לכתבות, לפחות']].map(([k,l])=>`<label><span>${l}</span><input type="number" min="0" max="100" value="${PR[k]}" data-pr-rule="${k}"></label>`).join('')}</div>`:''}</section>`}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-pr]');if(!b)return;e.preventDefault();e.stopPropagation();const a=b.dataset.pr;
-  if(a==='fix')prFix();else if(a==='plan')prPlan(28);else if(a==='rules'){PR._rules=!PR._rules;render()}else if(a==='unq'){const it=APP.sched.items.find(i=>i.id===b.dataset.id);if(it){it.at='';it.status='draft';saveSched(it);toast('הוצא מהלוח וחזר לטיוטות');render()}}
-  else if(a==='arts'){const n=artAuto(true);toast(n?`נוצרו ${n} פוסטים חדשים מכתבות האתר, בסוכן המעצב`:'לכל הכתבות כבר יש פוסט');render()}},true);
+  if(a==='fix')prFix();else if(a==='plan'){if(confirm('למלא את כל המשבצות הפנויות בארבעת השבועות הקרובים בטיוטות? שום דבר לא יתפרסם לבד'))prPlan(28)}else if(a==='rules'){PR._rules=!PR._rules;render()}else if(a==='unq'){const it=APP.sched.items.find(i=>i.id===b.dataset.id);if(it){it.at='';it.status='draft';saveSched(it);toast('הוצא מהלוח וחזר לטיוטות');render()}}
+  else if(a==='arts'){if(!confirm('ליצור פוסט לכל כתבה שעוד אין לה? הם ייכנסו לטיוטות'))return;const n=artAuto(true);toast(n?`נוצרו ${n} פוסטים חדשים מכתבות האתר, בסוכן המעצב`:'לכל הכתבות כבר יש פוסט');render()}},true);
 document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.prRule)return;PR[t.dataset.prRule]=Math.max(0,+t.value||0);try{const o={};['seriesGap','layoutDays','imgDays','renderMonth','dupDays','artShare'].forEach(k=>o[k]=PR[k]);localStorage.setItem('pr_rules',JSON.stringify(o))}catch(err){}render()},true);
 vToday=(f=>function(){return prPanel(true)+f.apply(this,arguments)})(vToday);
 vQueue=(f=>function(){PR._hm={};try{prScan().forEach(h=>{PR._hm[h.it.id]=(PR._hm[h.it.id]?PR._hm[h.it.id]+' · ':'')+h.msg})}catch(e){}return prPanel(false)+f.apply(this,arguments)})(vQueue);
@@ -21938,7 +21938,7 @@ const css=`
 #appviews{overflow-x:clip}
 .v40tbl,.cs-t,.v43tbl{display:block;max-width:100%;overflow-x:auto}
 .v43card{min-width:0;max-width:100%}
-@media (max-width:1200px){.v40>div:has(.v40grid){grid-template-columns:1fr!important}}
+@media (max-width:1600px){.v40>div:has(.v40grid),.v40grid{grid-template-columns:minmax(0,1fr)!important}}
 a.skip:not(:focus){position:fixed!important;top:0!important;right:0!important;left:auto!important;width:1px!important;height:1px!important;overflow:hidden!important;clip-path:inset(50%)!important;white-space:nowrap}
 html{-webkit-text-size-adjust:100%}
 button,a,[role=tab],input,select{touch-action:manipulation;-webkit-tap-highlight-color:rgba(16,85,114,.12)}
@@ -23311,7 +23311,7 @@ window.__v99={decorate,ensureNav,postOfCanvas};
 try{IC.play='<polygon points="6 3 20 12 6 21 6 3"/>';IC.refresh='<path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/>'}catch(e){}
 const VIDEO_TRIGGER='trig_01E37BdRRUdgin2XXQVpx7hN';
 const ART='https://claude.ai/artifact/FGRUkHgHBjpBLHXFjbztz4';
-const KNOWN=[['kurkoos-v1.mp4','רילס מפוסט · 1'],['kurkoos-v2.mp4','רילס מפוסט · 2'],['kurkoos-v3.mp4','רילס מפוסט · 3'],['reel-1.mp4','רילס · 1'],['reel-2.mp4','רילס · 2'],['reel-3.mp4','רילס · 3']];
+const KNOWN=[];
 const VD={db:null,assets:null,mcp:null,docs:[],ready:false,auto:(function(){try{return localStorage.getItem('vid_auto')==='1'}catch(e){return false}})(),style:(function(){try{return localStorage.getItem('vid_style')||'clean'}catch(e){return 'clean'}})()};
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>'v'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -23325,21 +23325,21 @@ async function init(){const use=n=>(window.claude&&window.claude.use)?window.cla
 async function queueDoc(doc){if(!VD.db)throw new Error('nodb');const d=Object.assign({status:'queued',created:new Date().toISOString(),style:VD.style,brand:'full',hook:'',cta:'',keywords:[]},doc);await VD.db.collection('videos').doc(d.id).set(d);return d}
 async function fire(d){if(!VD.mcp)throw new Error('nomcp');const payload={id:d.id,name:d.name||'',asset:d.srcId||null,path:d.path||null,brand:d.brand||'full',style:d.preset||d.style||VD.style,preset:d.preset||d.style||VD.style,effects:d.effects||null,hook:d.hook||'',cta:d.cta||'',keywords:d.keywords||[],emojis:d.emojis||{},kit:d.kit||null,parts:d.parts||null,mode:d.mode||null,trim:d.trim||null,mute:!!d.mute,pro:d.pro||null,sig:d.sig||null,stylemaker:d.stylemaker||null,phase:d.phase||null,base:d.base||null,planNote:d.planNote||null,reel:d.reel||null,reelPrompt:d.reelPrompt||null,fixes:d.fixes||null,fixNote:d.fixNote||null,prompt:d.prompt||null,len:d.len||null,fmt:d.fmt||null,firstFrame:d.firstFrame||null,artifact:ART};
  await VD.mcp.callTool('Claude Code Remote','fire_trigger',{trigger_id:VIDEO_TRIGGER,text:JSON.stringify(payload)},{cache:false})}
-async function editVideo(d){try{await fire(d);toastSafe('הסרטון נשלח לעורך. העריכה לוקחת כמה דקות ותופיע בעמוד "סרטונים"');return true}catch(e){const c=e&&e.code;toastSafe(c==='not_granted'?'אשרו לדף גישה ל-Claude Code Remote כדי לשלוח לעורך':'לא הצלחתי לשלוח לעורך: '+(e&&e.message||e));return false}}
+async function editVideo(d){if(window.__ENGINE_HOST==='site'){toastSafe('העורך בענן לא מחובר לאתר. אפשר לערוך כאן, בכפתור "עריכה בעורך"');return false}try{await fire(d);toastSafe('הסרטון נשלח לעורך. העריכה לוקחת כמה דקות ותופיע בעמוד "סרטונים"');return true}catch(e){const c=e&&e.code;toastSafe(c==='not_granted'?'אשרו לדף גישה ל-Claude Code Remote כדי לשלוח לעורך':'לא הצלחתי לשלוח לעורך: '+(e&&e.message||e));return false}}
 async function uploadAndQueue(file,opts={}){if(!VD.assets||!VD.db){toastSafe('העלאת סרטונים לעריכה זמינה כשהדף פתוח ב-claude.ai עם הרשאת עריכה');return null}
  if(file.size>19.5*1024*1024){toastSafe('הסרטון גדול מ-20MB. דוחס אותו בדפדפן לפני ההעלאה, זה לוקח כאורך הסרטון');try{file=await window.__v128.shrink(file)}catch(e){toastSafe('הדחיסה נכשלה: '+(e&&e.message||e));return null}}
  const id=uid();toastSafe('מעלה את הסרטון…');
- try{const r=await VD.assets.upload(file);const d=await queueDoc({id,name:(file.name||'סרטון').replace(/\.[^.]+$/,'').slice(0,60),srcId:r.id,srcUrl:r.url,size:r.sizeBytes,source:opts.source||'upload',brand:opts.brand||'full',style:opts.style||VD.style,hook:opts.hook||'',cta:opts.cta||''});
-  if(VD.auto||opts.force)await (window.__vid.editVideo)(d);return d}catch(e){const c=e&&e.code;toastSafe(c==='too_large'?'הסרטון גדול מדי':c==='quota_or_state'?'נגמר המקום בספריית הנכסים':'ההעלאה נכשלה');return null}}
+ try{const r=await VD.assets.upload(file);const d=await queueDoc({status:window.__ENGINE_HOST==='site'?'library':'queued',id,name:(file.name||'סרטון').replace(/\.[^.]+$/,'').slice(0,60),srcId:r.id,srcUrl:r.url,size:r.sizeBytes,source:opts.source||'upload',brand:opts.brand||'full',style:opts.style||VD.style,hook:opts.hook||'',cta:opts.cta||''});
+  if((VD.auto||opts.force)&&window.__ENGINE_HOST!=='site')await (window.__vid.editVideo)(d);return d}catch(e){const c=e&&e.code;toastSafe(c==='too_large'?'הסרטון גדול מדי':c==='quota_or_state'?'נגמר המקום בספריית הנכסים':'ההעלאה נכשלה');return null}}
 window.__vid={uploadAndQueue,editVideo,queueDoc,VD};
 // every video that enters through any file input or drop zone in the system is queued (images keep their normal path)
-document.addEventListener('change',e=>{const t=e.target;if(!t||t.type!=='file'||!t.files||!t.files.length)return;const vids=[...t.files].filter(f=>/^video\//.test(f.type));if(!vids.length)return;
+document.addEventListener('change',e=>{const t=e.target;if(!t||t.type!=='file'||!t.files||!t.files.length||t.dataset.v204==='file')return;const vids=[...t.files].filter(f=>/^video\//.test(f.type));if(!vids.length)return;
  const src=t.closest('.v51')||t.closest('[data-v51drop]')?'cloner':t.closest('.v48')?'agent':t.closest('#kc-drop')?'studio':'upload';vids.forEach(f=>uploadAndQueue(f,{source:src}))},true);
 document.addEventListener('drop',e=>{const dt=e.dataTransfer;if(!dt||!dt.files||!dt.files.length)return;if(e.target.closest&&e.target.closest('#v100page'))return;const vids=[...dt.files].filter(f=>/^video\//.test(f.type));if(!vids.length)return;
  const src=e.target.closest&&(e.target.closest('.v51')?'cloner':e.target.closest('.v48')?'agent':'drop');vids.forEach(f=>uploadAndQueue(f,{source:src}))},true);
 // ---------- the videos page ----------
 const grp=VIEWS.find(g=>g[0]==='תוכן');if(grp&&!grp[1].some(v=>v[0]==='videos'))grp[1].push(['videos','סרטונים ורילס','play']);
-VTITLE.videos=['סרטונים ורילס','כל סרטון שנכנס למערכת נערך לרילס ברמה של עורך וידאו'];
+VTITLE.videos=['סרטונים ורילס','ריל מוכן מתמונות וממשפט אחד'];
 const STATUS={queued:['בתור לעריכה','q'],editing:['בעריכה…','e'],done:['מוכן','d'],failed:['נכשל','f'],plan_requested:['מכין תוכנית…','e'],planning:['מכין תוכנית…','e'],awaiting_approval:['ממתין לאישור שלך','q'],approved:['אושר, בעריכה…','e'],library:['בספרייה','d']};
 function page(){const docs=VD.docs;const known=KNOWN.filter(([p])=>!docs.some(d=>d.path===p));
  return `<div id="v100page" class="v100">
@@ -24201,7 +24201,7 @@ function logos(){if(LOGO.p)return LOGO.p;const mk=(k,c)=>new Promise(r=>{const i
 const fontsReady=()=>Promise.all(FONTS.flatMap(([f])=>[document.fonts.load(`800 40px "${f}"`,'קורקוס'),document.fonts.load(`500 40px "${f}"`,'קורקוס')])).catch(()=>{});
 
 // ---------- the tray ----------
-function addFiles(files){const vids=[...files].filter(f=>/^video\//.test(f.type)||/\.(mp4|mov|webm|m4v)$/i.test(f.name||''));if(!vids.length){toastSafe('לא נמצאו סרטונים בקבצים שנגררו');return}
+function addFiles(files){const vids=[...files].filter(f=>/^video\//.test(f.type)||/\.(mp4|mov|webm|m4v)$/i.test(f.name||''));if(!vids.length){if(window.__v262&&[...files].some(f=>/^image\//.test(f.type)))return void __v262.addFiles(files);toastSafe('לא נמצאו סרטונים בקבצים שנגררו');return}
  vids.forEach(f=>{const it={id:uid(),file:f,url:URL.createObjectURL(f),name:(f.name||'סרטון').replace(/\.[^.]+$/,'').slice(0,60),size:f.size,dur:0,w:0,h:0,in:0,out:0,mute:false,thumb:''};T.items.push(it);probe(it)});
  if(!T.sel)T.sel=T.items[0].id;toastSafe(vids.length>1?`${vids.length} סרטונים נוספו למגש`:'הסרטון נוסף למגש');refresh()}
 function probe(it){const v=document.createElement('video');v.muted=true;v.preload='auto';v.playsInline=true;v.src=it.url;
@@ -24791,14 +24791,14 @@ function buildRecipe(id){const p=E.p;if(!E.urls[p.id]){toastSafe('הסרטון �
   const s=seq(),a0=s.intro,a1=s.clipsEnd,len=a1-a0;
   if(id==='clean'){q.look='none';q.capStyle='pill';q.progress=false;Object.assign(k,{intro:'logo',outro:'logo',frame:'none',logo:true,lower:false})}
   if(id==='energy'){q.look='vivid';q.capStyle='karaoke';q.progress=true;Object.assign(k,{intro:'logo',outro:k.cta?'cta':'logo',frame:'none',logo:true,lower:false});
-   add({type:'fx',fx:'flash',start:a0,end:a0+0.35,snd:'sig-impact'});add({type:'fx',fx:'shake',start:a0,end:a0+0.5});
-   for(let t=a0+2.6,i=0;t<a1-1;t+=2.8,i++)add({type:'fx',fx:i%3===2?'glitch':'zoom',start:t,end:t+(i%3===2?0.45:1.6),amt:0.12,snd:i%3===2?'glitch-blip':'whoosh-quick'});
-   if(len>4)add({type:'fx',fx:'confetti',start:a1-1.9,end:a1-0.1,snd:'sig-confetti'})}
+   add({type:'fx',fx:'flash',start:a0,end:a0+0.35});add({type:'fx',fx:'shake',start:a0,end:a0+0.5});
+   for(let t=a0+2.6,i=0;t<a1-1;t+=2.8,i++)add({type:'fx',fx:i%3===2?'glitch':'zoom',start:t,end:t+(i%3===2?0.45:1.6),amt:0.12});
+   if(len>4)add({type:'fx',fx:'confetti',start:a1-1.9,end:a1-0.1})}
   if(id==='cinematic'){q.look='cinematic';q.capStyle='bold';q.progress=false;Object.assign(k,{intro:'logo',outro:'logo',frame:'none',logo:false,lower:false});
-   add({type:'fx',fx:'blur',start:a0,end:a0+0.9,snd:'swipe'});add({type:'fx',fx:'leak',start:a0+0.2,end:a0+2.4});if(len>5)add({type:'fx',fx:'leak',start:a1-2.6,end:a1-0.4});add({type:'fx',fx:'dipb',start:a1-0.5,end:a1+0.1})}
+   add({type:'fx',fx:'blur',start:a0,end:a0+0.9});add({type:'fx',fx:'leak',start:a0+0.2,end:a0+2.4});if(len>5)add({type:'fx',fx:'leak',start:a1-2.6,end:a1-0.4});add({type:'fx',fx:'dipb',start:a1-0.5,end:a1+0.1})}
   if(id==='brand'){q.look='brand';q.capStyle='brand';q.progress=true;Object.assign(k,{intro:'logo',outro:k.cta?'cta':'logo',frame:'bar',logo:true,lower:false});
-   add({type:'lower',text:k.lname||'קבוצת קורקוס',sub:k.ltitle||'',start:a0+0.6,end:Math.min(a1,a0+4.6),x:0.62,y:0.72,scale:1,anim:'slide',snd:'swipe'});
-   add({type:'el',el:'dot',start:a0+0.3,end:a1,x:0.9,y:0.16,scale:0.5,anim:'pop',color:'#a90b0c'});add({type:'fx',fx:'shine',start:a0+0.1,end:a0+0.9,snd:'sparkle'})}
+   add({type:'lower',text:k.lname||'קבוצת קורקוס',sub:k.ltitle||'',start:a0+0.6,end:Math.min(a1,a0+4.6),x:0.62,y:0.72,scale:1,anim:'slide'});
+   add({type:'el',el:'dot',start:a0+0.3,end:a1,x:0.9,y:0.16,scale:0.5,anim:'pop',color:'#a90b0c'});add({type:'fx',fx:'shine',start:a0+0.1,end:a0+0.9})}
   const tx=(document.getElementById('v129paste')||{}).value;if(tx&&tx.trim())spread(q,tx)});
  toastSafe('הגרסה מוכנה. אפשר לשנות כל דבר בצד ובציר הזמן, ולשמור גרסה')}
 
@@ -25122,7 +25122,7 @@ async function scheduleVideo(at){const V=window.__vid,VD=V&&V.VD,v=S.video;let u
  try{if(v.blob){if(!VD||!VD.assets){toastSafe('התזמון של סרטון זמין כשהדף פתוח ב-claude.ai עם הרשאת עריכה');return}
    const sv=document.querySelector('#v131 .v131save');if(sv){sv.disabled=true;sv.textContent='מעלה את הסרטון…'}
    let f=new File([v.blob],v.file||'reel.mp4',{type:v.type||'video/mp4'});if(f.size>19.5*1024*1024&&window.__v128)f=await __v128.shrink(f);const r=await VD.assets.upload(f);url=r.url}
-  const it={id:'s'+uid(),pid:null,key:null,at:'',nets:Object.assign({},S.nets),pub:{on:S.auto!==false},status:'ready',label:v.name||'רילס',reel:{file:url,poster:'',caption:v.name||''}};APP.sched.items.push(it);close();commit(it,at,null,'הסרטון נקבע ל'+nice(at))}
+  const it={id:'s'+uid(),pid:null,key:null,at:'',nets:Object.assign({},S.nets),pub:{on:S.auto!==false},status:'ready',label:v.name||'רילס',brand:v.brand==='afik'?'afik':undefined,reel:{file:window.__mp4of?__mp4of(url):url,poster:'',caption:v.caption||v.name||''}};APP.sched.items.push(it);close();commit(it,at,null,'הסרטון נקבע ל'+nice(at))}
  catch(e){toastSafe('התזמון נכשל: '+(e&&e.message||e))}}
 
 // ---------- events in the sheet
@@ -25150,7 +25150,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
  if(k==='item'){const it=APP.sched.items.find(i=>i.id===b.dataset.id);if(it)open({it})}
  else if(k==='pe'){try{if(peDirty())peSave()}catch(x){}open({p:PE.orig})}
  else if(k==='veditor'){const E=window.__v129&&__v129.E;if(!E||!E.p)return;const o=E.outs&&E.outs[0];if(!o){toastSafe('קודם מייצאים את הסרטון. הייצוא מתחיל עכשיו, ואז אפשר לתזמן');__v129.doExport();return}open({video:{blob:o.blob,file:o.file,type:o.type,name:E.p.name}})}
- else if(k==='doc'){const d=window.__vid&&__vid.VD.docs.find(x=>x.id===b.dataset.id);if(d&&d.out)open({video:{url:d.out,name:d.name}})}},true);
+ else if(k==='doc'){const d=window.__vid&&__vid.VD.docs.find(x=>x.id===b.dataset.id);if(d&&d.out)open({video:{url:d.out,name:d.name,caption:d.caption||'',brand:d.brand||''}})}},true);
 // calendar items open the sheet (text editing stays one tap away inside it)
 document.addEventListener('click',e=>{if(typeof APP==='undefined'||APP.view!=='calendar')return;const b=e.target.closest&&e.target.closest('#appviews [data-app="edit"][data-id]');if(!b||b.closest('#v131'))return;
  if(typeof DD!=='undefined'&&DD.just&&Date.now()-DD.just<450)return;const it=APP.sched.items.find(i=>i.id===b.dataset.id);if(!it)return;e.preventDefault();e.stopImmediatePropagation();open({it})},true);
@@ -25277,9 +25277,9 @@ ${JSON.stringify(state())}
 - recipe: סגנון שלם בלחיצה: clean (נקי), energy (אנרגטי), cinematic (קולנועי), brand (מותג קורקוס).
 - look: none, brand, vivid, cinematic, warm, cool, bw. captionStyle: pill, bold, brand, karaoke. progress: פס התקדמות.
 - kit: pal (navy, teal, paper, mist), font (Almoni, Heebo, Rubik), logo (true/false), lpos (tr, tl, br, bl), lsize (s, m, l), frame (none, thin, bar), intro (none, logo, headline), introText, outro (none, logo, cta), cta, fmt (9:16, 1:1, 16:9, orig), fit (fill, frame).
-- add: שכבות. text {text, start, end, x, y (0 עד 1 מהמסך), scale, anim (pop, slide, fade, zoom, bounce, words, type), color (#hex), bg (none, pill, #a90b0c, #07293a), snd}; lower {text, sub, start, end}; el {el: ${Object.keys(ELS).join(', ')}, start, end, x, y, scale, color, snd}; fx {fx: ${Object.keys(BFX).join(', ')}, start, end, amt (0.3 עד 2.5), snd}.
+- add: שכבות. text {text, start, end, x, y (0 עד 1 מהמסך), scale, anim (pop, slide, fade, zoom, bounce, words, type), color (#hex), bg (none, pill, #a90b0c, #07293a)}; lower {text, sub, start, end}; el {el: ${Object.keys(ELS).join(', ')}, start, end, x, y, scale, color}; fx {fx: ${Object.keys(BFX).join(', ')}, start, end, amt (0.3 עד 2.5)}.
 - captions: כתוביות [{text, start, end}] בציר. רק מטקסט שהמשתמש כתב, 3 עד 5 מילים לכתובית, ברצף לאורך הסרטון.
-- sfx: צלילים [{name, at, vol}] מתוך: ${SFXN.join(', ')}. לכל אפקט או כותרת אפשר גם snd באותה שכבה.
+- צלילים: לא מוסיפים שום צליל, אלא אם הבקשה מבקשת צליל במפורש. רק אז: sfx [{name, at, vol}] מתוך: ${SFXN.join(', ')}.
 - trim: {start, end} בשניות בתוך הסרטון המקורי (לא בציר). remove: רשימת id של שכבות למחיקה. clear: {captions, layers, sfx} כשצריך להתחיל מחדש.
 - music: {vol (0 עד 0.8), duck}. אם ביקשו מוזיקה ואין קובץ, כתוב ב-say שצריך לבחור שיר בלשונית סאונד.
 מה נעשה אצל העורך בענן (cloud): אפקטים קולנועיים שצריכים הפרדה של הדמות או מילה מדויקת: ${Object.entries(SIG).map(([k,v])=>k+' ('+v+')').join(', ')}. כל אחד {id, at (שנייה בתוך הסרטון), word (אם נאמרה מילה), text (לכותרת)}. ושלבים מקצועיים pro: {cut, reframe, grade, captions, loudness} (true/false).
@@ -25308,7 +25308,7 @@ function apply(o){const p=P(),s=__v129.seq(),T=s.total,I=s.intro,changes=[];if(!
   if(Array.isArray(o.captions)&&o.captions.length){q.layers=q.layers.filter(l=>l.type!=='cap');o.captions.slice(0,80).forEach(c=>{const t=String(c.text||'').trim();if(!t)return;const a=tt(c.start),b=Math.max(a+0.4,tt(c.end));q.layers.push({id:'c'+Math.random().toString(36).slice(2,9),type:'cap',text:t.slice(0,80),start:a,end:b,y:q.capY})});changes.push(o.captions.length+' כתוביות')}
   let added=0;(Array.isArray(o.add)?o.add:[]).slice(0,40).forEach(a=>{if(!a||typeof a!=='object')return;const st=tt(a.start),en=Math.max(st+0.2,tt(a.end!=null?a.end:st+2));const snd=SFXN.includes(a.snd)?a.snd:'';const id=(a.type||'l')[0]+Math.random().toString(36).slice(2,9);
    if(a.type==='text'&&a.text)q.layers.push({id,type:'text',text:String(a.text).slice(0,80),start:st,end:en,x:clamp(num(a.x,0.5),0.05,0.95),y:clamp(num(a.y,0.2),0.05,0.95),scale:clamp(num(a.scale,1),0.4,2.6),anim:/^(pop|slide|fade|zoom|bounce|words|type|none)$/.test(a.anim)?a.anim:'pop',color:/^#[0-9a-f]{6}$/i.test(a.color)?a.color:undefined,bg:a.bg||'none',snd});
-   else if(a.type==='lower'&&a.text)q.layers.push({id,type:'lower',text:String(a.text).slice(0,60),sub:String(a.sub||'').slice(0,60),start:st,end:en,x:0.62,y:0.8,scale:1,anim:'slide',snd:snd||'swipe'});
+   else if(a.type==='lower'&&a.text)q.layers.push({id,type:'lower',text:String(a.text).slice(0,60),sub:String(a.sub||'').slice(0,60),start:st,end:en,x:0.62,y:0.8,scale:1,anim:'slide',snd});
    else if(a.type==='el'&&ELS[a.el])q.layers.push({id,type:'el',el:a.el,text:a.text?String(a.text).slice(0,20):undefined,start:st,end:en,x:clamp(num(a.x,0.5),0.05,0.95),y:clamp(num(a.y,0.42),0.05,0.95),scale:clamp(num(a.scale,1),0.3,2.6),anim:'pop',color:/^#[0-9a-f]{6}$/i.test(a.color)?a.color:(a.el==='logo'?null:'#a90b0c'),snd});
    else if(a.type==='fx'&&BFX[a.fx])q.layers.push({id,type:'fx',fx:a.fx,start:st,end:en,amt:clamp(num(a.amt,1),0.3,2.5),snd});else return;added++});
   if(added)changes.push(added+' שכבות חדשות');
@@ -25752,7 +25752,7 @@ function names(){document.querySelectorAll('#v127 .v129go').forEach(b=>setT(b,'�
  document.querySelectorAll('#v100page video:not([poster])').forEach(v=>{if(v.dataset.v142)return;v.dataset.v142=1;const s=v.getAttribute('src');if(s&&!/#t=/.test(s)&&!/^blob:/.test(s)){v.preload='metadata';v.setAttribute('src',s+'#t=0.6')}})}
 // ---------- the live status card
 const SENT=[];let hidden={};
-function track(id){if(id&&!SENT.includes(id)){SENT.push(id);hidden={};job()}}
+function track(id){if(window.__ENGINE_HOST==='site')return; /* the site has no cloud editor to wait for */ if(id&&!SENT.includes(id)){SENT.push(id);hidden={};job()}}
 if(window.__vid){const V=__vid;const q=V.queueDoc;V.queueDoc=async function(d){const r=await q.apply(this,arguments);try{track((r&&r.id)||(d&&d.id))}catch(e){}return r};
  const ev=V.editVideo;V.editVideo=async function(d){try{track(d&&d.id)}catch(e){}return ev.apply(this,arguments)}}
 const STEPS=[['sent','נשלח לעורך'],['plan','מכין תוכנית'],['approve','מחכה לאישור שלך'],['edit','עורך את הסרטון'],['done','מוכן']];
@@ -26560,11 +26560,11 @@ const projLabel=k=>k==='general'||!k?'כללי':(PJ()[k]||k);
 function startOfToday(){const d=new Date();d.setHours(0,0,0,0);return d.getTime()}
 
 // ============ 1. side menu: three groups, advanced tools folded ============
-const G_WORK=['today','gallery','calendar'],G_MAT=['photos','templates','articles','videos','afik'];
+const G_WORK=['today','gallery','calendar','create','videos','dm'],G_MAT=['photos','templates','articles','competitors','afik'];
 const ADV_ORDER=['queue','ideas','feed','create','agent','dupes','cloner','veditor','competitors','metaads','analyze','times','settings','fonts'];
 const GN={work:'עבודה',mat:'חומרים',adv:'כלים מתקדמים'};
 function regroup(){try{const all=[];VIEWS.forEach(g=>g[1].forEach(v=>{if(!all.some(x=>x[0]===v[0]))all.push(v)}));
-  all.forEach(v=>{if(v[0]==='gallery')v[1]='פוסטים';if(v[0]==='photos')v[1]='תמונות'});
+  all.forEach(v=>{if(v[0]==='gallery')v[1]='פוסטים';if(v[0]==='photos')v[1]='תמונות';if(v[0]==='create')v[1]='יצירת פוסט';if(v[0]==='competitors')v[1]='מתחרים';if(v[0]==='carousel')v[1]='קרוסלות';if(v[0]==='dm')v[1]='הודעות'});
   const pick=ids=>ids.map(id=>all.find(v=>v[0]===id)).filter(Boolean);
   const used=new Set([...G_WORK,...G_MAT]);
   const adv=all.filter(v=>!used.has(v[0])).sort((a,b)=>{const ia=ADV_ORDER.indexOf(a[0]),ib=ADV_ORDER.indexOf(b[0]);return (ia<0?99:ia)-(ib<0?99:ib)});
@@ -26764,6 +26764,7 @@ function vPhotos170(S,keep){const inv=__v144.inventory();const um=useMap();const
  const all=inv.map(it=>({it,n:(um.get(it.k)||[]).length}));
  const pre=all.filter(({it})=>(!PF.proj||(PF.proj==='none'?!it.proj:it.proj===PF.proj))&&(!q||norm2(it.name+' '+projLabel(it.proj)+' '+(KINDN[it.kind]||'')+' '+it.from+' '+((it.u&&it.u.tags)||'')).includes(q)));
  const cnt={};PV.forEach(([k])=>cnt[k]=pre.filter(x=>pvOk(x.it,k,x.n)).length);
+ if(PF.v==='new'&&!cnt.new)PF.v='all'; // no new photos: show the library, not an empty page
  let l=pre.filter(x=>pvOk(x.it,PF.v,x.n));
  const byName=(a,b)=>String(a.it.name).localeCompare(String(b.it.name),'he');
  if(PF.sort==='use')l.sort((a,b)=>b.n-a.n||atOf(b.it)-atOf(a.it));else if(PF.sort==='name')l.sort(byName);else l.sort((a,b)=>atOf(b.it)-atOf(a.it)||b.n-a.n);
@@ -27387,7 +27388,7 @@ function view(S,keep){const X=window.__v170x(),PF=__v170.PF;
  if(PF.v==='up'){PF.v='new';PF.mine=true;PF.d='all';X.saveP()}
  if(!PV2.some(v=>v[0]===PF.v))PF.v='all';if(!DV.some(v=>v[0]===PF.d))PF.d='all';
  const inv=__v144.inventory(),um=X.useMap(),q=X.norm2(PF.q);
- const all=inv.map(it=>({it,n:(um.get(it.k)||[]).length,t:atIt(it)}));
+ const all=inv.map(it=>({it,n:(um.get(it.k)||[]).length,t:atIt(it)}));if(PF.v==='new'&&!all.some(x=>isNewT(x.t)))PF.v='all'; // nothing new: the whole library, not an empty page
  const pre=all.filter(({it,t})=>(!PF.proj||(PF.proj==='none'?!it.proj:it.proj===PF.proj))&&(!PF.mine||it.src==='up')&&dOk(t,PF.d)&&(!q||X.norm2(it.name+' '+X.projLabel(it.proj)+' '+(X.KINDN[it.kind]||'')+' '+it.from+' '+((it.u&&it.u.tags)||'')).includes(q)));
  const ok=(x,v)=>v==='new'?isNewT(x.t):X.pvOk(x.it,v,x.n);
  const cnt={};PV2.forEach(([k])=>cnt[k]=pre.filter(x=>ok(x,k)).length);
@@ -28031,10 +28032,10 @@ function list(){return AG.posts.filter(isAfik).filter(p=>!AF.q||((p.visual&&p.vi
 function card(p){const h=String((p.visual&&p.visual.headline)||p.hook||'').replace(/\*/g,'').replace(/\n/g,' ').slice(0,70);
  return `<figure class="v178c" data-afid="${E(p.id)}"><button type="button" class="v178open" data-pe="${E(p.id)}" aria-label="עריכה: ${E(h)}"><canvas data-tp="${E(p.id)}" width="216" height="270"></canvas></button>
   <figcaption><b>${E(h)}</b></figcaption>
-  <div class="v178a"><button type="button" class="px-btn sm" data-pe="${E(p.id)}">${I('edit')} עריכה</button><button type="button" class="px-btn sm" data-v178="dl" data-id="${E(p.id)}">${I('dl')} הורדה</button><button type="button" class="px-btn sm" data-v178="ai" data-id="${E(p.id)}">${I('wand')} ניסוח לאפיק</button><button type="button" class="px-btn sm v178del" data-v178="del" data-id="${E(p.id)}" aria-label="מחיקה">${I('trash')}</button></div></figure>`}
+  <div class="v178a"><button type="button" class="px-btn sm" data-v178="sched" data-id="${E(p.id)}">תזמון</button><button type="button" class="px-btn sm" data-pe="${E(p.id)}">${I('edit')} עריכה</button><button type="button" class="px-btn sm" data-v178="dl" data-id="${E(p.id)}">${I('dl')} הורדה</button><button type="button" class="px-btn sm" data-v178="ai" data-id="${E(p.id)}">${I('wand')} התאמת הטקסט</button><button type="button" class="px-btn sm v178del" data-v178="del" data-id="${E(p.id)}" aria-label="מחיקה">${I('trash')}</button></div></figure>`}
 function vAfik(){const l=list();
  const brand=`<div class="v178brand"><span class="v178sw" style="background:${AFIK.pal.night}"></span><span class="v178sw" style="background:${AFIK.pal.cream}"></span><span class="v178sw" style="background:${AFIK.pal.peri}"></span><span class="v178sw" style="background:${AFIK.pal.green}"></span><span><b>${AFIK.name}</b> · ${AFIK.line} · ${AFIK.site}</span></div>`;
- if(!l.length)return brand+`<div class="v178empty"><b>עוד אין פוסטים של אפיק הנחל</b><p>בטאב "פוסטים": לחיצה ארוכה על פוסט (או קליק ימני במחשב) ואז "שכפול לאפיק הנחל". אפשר גם לבחור כמה פוסטים ולשכפל את כולם.</p><button type="button" class="px-btn red" data-view="gallery">לפוסטים</button></div>`;
+ if(!l.length)return brand+`<div class="v178empty"><b>עוד אין פוסטים של אפיק הנחל</b><p>בטאב "פוסטים" מסמנים פוסט אחד או כמה, ולוחצים "שכפול לאפיק הנחל". הצבעים, הלוגו והטקסט מוחלפים לבד.</p><button type="button" class="px-btn red" data-view="gallery">לפוסטים</button></div>`;
  return brand+`<div class="v178bar"><label class="v178q">${I('search')}<input type="search" data-v178q value="${E(AF.q)}" placeholder="חיפוש בפוסטים של אפיק" aria-label="חיפוש בפוסטים של אפיק הנחל"></label><span class="v178n">${l.length} פוסטים</span></div><div class="v178grid">${l.slice(0,120).map(card).join('')}</div>`}
 try{render=(f=>function(){if(APP.view!=='afik'){document.querySelectorAll('.wrap > footer.view-hidden').forEach(x=>x.classList.remove('view-hidden'));return f.apply(this,arguments)}renderNav();const [t,s]=VTITLE.afik;document.getElementById('vt').textContent=t;document.getElementById('vs').textContent=s;
  document.body.dataset.pxview='afik';document.querySelectorAll('.wrap > section,.wrap > footer').forEach(sec=>sec.classList.add('view-hidden'));const act=document.getElementById('vact');if(act)act.innerHTML='';const box=document.getElementById('appviews');box.innerHTML=vAfik();try{paint(box)}catch(e){}})(render)}catch(e){console.error('v178 view',e)}
@@ -28055,16 +28056,16 @@ new MutationObserver(()=>{
 }).observe(document.body,{childList:true,subtree:true});
 
 document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-v178]');if(!b)return;const a=b.dataset.v178;e.preventDefault();e.stopPropagation();
- if(a==='clone'){const ids=String(b.dataset.ids||'').split(',').filter(Boolean);try{window.__v172&&__v172.close()}catch(x){}const made=cloneMany(ids);
-  if(made.length){try{GA.sel&&GA.sel.clear()}catch(x){}setTimeout(()=>{try{go('afik')}catch(x){APP.view='afik';render()}},250)}return}
+ if(a==='clone'){const ids=String(b.dataset.ids||'').split(',').filter(Boolean);try{window.__v172&&__v172.close()}catch(x){}window.__v263.start(ids);try{GA.sel&&GA.sel.clear()}catch(x){}return}
  const p=AG.posts.find(x=>x.id===b.dataset.id);if(!p)return;
  if(a==='dl'){try{await ensureImgs(p)}catch(x){}const cv=document.createElement('canvas');cv.width=1080;cv.height=1350;drawSlide(cv,p,p.slide||0);saveCanvas(cv,'afik-'+p.id+'.png');return}
- if(a==='ai'){b.disabled=true;await rewrite(p);return}
+ if(a==='sched'){window.__v157.open(p);return}
+ if(a==='ai'){b.disabled=true;b.textContent='מתאים את הטקסט…';toast(await window.__v263.fitNow(p)?'הטקסט הותאם לאפיק הנחל':'ההתאמה לא הצליחה. אפשר לערוך את הטקסט לבד');render();return}
  if(a==='del'){if(b.dataset.ok!=='1'){b.dataset.ok='1';b.innerHTML='בטוח?';setTimeout(()=>{if(b.isConnected){b.dataset.ok='';b.innerHTML=I('trash')}},2500);return}try{v36Delete([p.id])}catch(x){AG.posts=AG.posts.filter(x=>x.id!==p.id);saveAgent()}render();return}
 },true);
 document.addEventListener('input',e=>{const t=e.target;if(t&&t.matches&&t.matches('[data-v178q]')){AF.q=t.value.trim();clearTimeout(AF.t);AF.t=setTimeout(()=>{const box=document.getElementById('appviews');if(!box)return;const pos=t.selectionStart;box.innerHTML=vAfik();try{paint(box)}catch(x){}const n=box.querySelector('[data-v178q]');if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(x){}}},250)}});
 
-window.__v178={AFIK,mapColor,swapWords,cloneOne,cloneMany,isAfik};
+window.__v178={AFIK,LOGO,logoSvg,mapColor,swapWords,cloneOne,cloneMany,isAfik};
 })();
 
 // ================= V179 · Meta Ads library: the ads every competitor runs in the Meta Ad Library, written by the daily scan agent
@@ -28305,7 +28306,7 @@ function applyTo(p,res,a,o){const P=res.post||{},A=res.analysis||{};const items=
  if(p.layout==='ed_article'){p.fx=Object.assign({},p.fx||{},{items})}
  const fb=cleanTxt(P.fb);if(fb){let sig='';if(p.brand==='afik'&&window.__v178&&__v178.AFIK){const A=__v178.AFIK;sig=`\n\n${A.name}. ${A.line}.\n${A.phone}\n#אפיקהנחל`}else if(!p.brand&&typeof KIT!=='undefined')sig=`\n\n${KIT.signoff||''}\n055-981-1814 · ${KIT.handle||'kurkoos-group.co.il'}\n${KIT.hashtags||''}`;p.fb=fb+sig;p.ig=p.fb.slice(0,700)}
  p.metaAnalysis={message:cleanTxt(A.message),value_prop:cleanTxt(A.value_prop),hook:cleanTxt(A.hook),structure:cleanTxt(A.structure),cta:cleanTxt(A.cta),principle:cleanTxt(A.principle)};p.angle=p.metaAnalysis.principle||'';
- p.metaSource={id:String(a.id),title:String(a.title||'').trim(),page_name:a.page_name||'',comp_name:a.comp_name||'',days:daysOf(a),start:a.start||null,snapshot_url:safeUrl(a.snapshot_url),versions:groupOf(a).length};p.metaBrand=o.brand;p.metaGoal=o.goal;p.metaNote=o.note||'';p.upd=new Date().toISOString();return p}
+ p.metaSource={id:String(a.id),title:String(a.title||'').trim(),page_name:a.page_name||'',comp_name:a.comp_name||'',days:daysOf(a),start:a.start||null,snapshot_url:safeUrl(a.snapshot_url),versions:groupOf(a).length};p.metaBrand=o.brand;p.metaGoal=o.goal;p.metaNote=o.note||'';p.upd=new Date().toISOString();if(window.__v263)__v263.finish(p);return p}
 function makePost(a,res,o){const P=res.post||{};const items=Array.isArray(P.items)?P.items.filter(Boolean):[];const L=items.length>=3?'ed_article':'ed_quote';const proj=o.goal==='project'&&o.project?o.project:'general';
  let p=mkPost({layout:L,project:proj,label:o.goal==='leads'?'לפרטים':o.goal==='brand'?'מי אנחנו':'',head:cleanTxt(P.headline)||'פוסט חדש',sub:cleanTxt(P.sub),items:items.map(cleanTxt),cta:cleanTxt(P.cta),fb:cleanTxt(P.fb)||undefined,why:'גרסה למותג שלנו, מתוך מודעה של '+(a.comp_name||'')});
  if(!p)throw new Error('mkPost');
@@ -28636,7 +28637,7 @@ async function askAI(p,images){let s=null;try{s=window.claude&&window.claude.use
 const asAd=post=>({id:post.id,comp_id:post.comp_id,comp_name:shortName(post),page_name:'',title:excerpt(post.text,90),start:null,snapshot_url:''});
 function srcFields(post){if(isShot(post))return {id:String(post.id),kind:'shot',comp_name:shortName(post),published:post.added||null,text:String(post.note||post.ad_title||'').slice(0,600),reactions:0,comments:0,shares:0,link:safeUrl(post.enh||post.url),img:safeUrl(post.enh||post.url),w:post.ew||post.w||0,h:post.eh||post.h||0,ad_id:post.ad_id||''};
  return {id:String(post.id),comp_name:shortName(post),published:post.published||null,text:String(post.text||'').slice(0,600),reactions:+post.reactions||0,comments:+post.comments||0,shares:+post.shares||0,link:safeUrl(post.link),img:post.thumb||safeUrl(post.image)}}
-function finish(p,post,res,o){V().applyTo(p,res,asAd(post),o);delete p.metaSource;p.src='comppost';p.compPostId=String(post.id);p.compSource=srcFields(post);const vis=res&&res.analysis&&res.analysis.visual;if(vis)p.metaAnalysis=Object.assign({},p.metaAnalysis||{},{visual:(V().cleanTxt||String)(vis)});return p}
+function finish(p,post,res,o){V().applyTo(p,res,asAd(post),o);delete p.metaSource;p.src='comppost';p.compPostId=String(post.id);p.compSource=srcFields(post);const vis=res&&res.analysis&&res.analysis.visual;if(vis)p.metaAnalysis=Object.assign({},p.metaAnalysis||{},{visual:(V().cleanTxt||String)(vis)});if(window.__v263)__v263.finish(p);return p}
 // the layout family Claude saw, mapped onto our own layouts (every one of them already carries our colours and font)
 const DESIGN={photo:'ed_photo',statement:'statement',numbers:'numbers',list:'tips',quote:'quote',question:'question',split:'split',carousel:'carousel'};
 const DESIGN_HE={photo:'תמונה גדולה וכותרת',statement:'משפט אחד גדול',numbers:'מספר במרכז',list:'רשימת נקודות',quote:'ציטוט',question:'שאלה',split:'לפני ואחרי',carousel:'קרוסלה'};
@@ -28858,7 +28859,7 @@ const isNew=p=>{const t=Date.parse(String(p.added||p.first_seen||p.published||''
 
 /* ---------- the button in the header ---------- */
 function mountBtn(){const tb=document.querySelector('.tbar');if(!tb||tb.querySelector('[data-v186="open"]'))return;
- const b=document.createElement('button');b.type='button';b.className='ibtn v186btn';b.dataset.v186='open';b.setAttribute('aria-label','גלריית המתחרים');b.title='גלריית המתחרים: כל המודעות והפוסטים';b.innerHTML=IC.gal+'<span>גלריה</span>';
+ const b=document.createElement('button');b.type='button';b.className='ibtn v186btn';b.dataset.v186='open';b.setAttribute('aria-label','גלריית המתחרים');b.title='גלריית המתחרים: כל המודעות והפוסטים';b.innerHTML=IC.gal+'<span>מתחרים</span>';
  const anchor=tb.querySelector('#v102back')||tb.querySelector('[data-app="menu"]');if(anchor)anchor.insertAdjacentElement('afterend',b);else tb.prepend(b)}
 try{new MutationObserver(()=>{try{mountBtn()}catch(e){}}).observe(document.body,{childList:true,subtree:true})}catch(e){}
 try{mountBtn()}catch(e){}
@@ -31007,7 +31008,7 @@ window.addEventListener('keydown',e=>{if(typeof APP==='undefined'||APP.view!=='v
 window.addEventListener('resize',()=>{if(S.p&&typeof APP!=='undefined'&&APP.view==='vstudio'){paint();drawTL()}});
 
 // ---------- the tab ----------
-try{const grp=VIEWS.find(g=>g[0]==='תוכן');if(grp&&!grp[1].some(v=>v[0]==='vstudio'))grp[1].push(['vstudio','סטודיו עריכה','play']);VTITLE.vstudio=['סטודיו עריכה','עריכת וידאו מקצועית: אלמנטים על המסך, מסלולים, שמע, כתוביות ועוזר AI']}catch(e){}
+try{const grp=VIEWS.find(g=>g[0]==='תוכן')||VIEWS[VIEWS.length-1];if(grp&&!VIEWS.some(g=>g[1].some(v=>v[0]==='vstudio')))grp[1].push(['vstudio','סטודיו עריכה','play']);VTITLE.vstudio=['סטודיו עריכה','עריכת וידאו מקצועית: אלמנטים על המסך, מסלולים, שמע, כתוביות ועוזר AI']}catch(e){}
 try{render=(f=>function(){const v=typeof APP!=='undefined'?APP.view:'';if(v!=='vstudio'){if(S.playing)stopPlay();return f.apply(this,arguments)}renderNav();const [t,s]=VTITLE[v];$('vt').textContent=t;$('vs').textContent=s;document.querySelectorAll('.wrap > section').forEach(sec=>sec.classList.add('view-hidden'));
   $('vact').innerHTML='';const root=$('appviews');if(root){root.innerHTML=pageHtml();if(S.p){paint();drawTL()}}try{window.__v99&&__v99.ensureNav()}catch(e){}if(!S.pulled){S.pulled=1;pull().then(()=>{if(!S.p)refresh()})}})(render)}catch(e){console.warn('v204 view',e)}
 window.__v204={S,WS,P,lay,at,applyOps,validate,aiPrompt,opText,rules,learn,keysOf,PREF:()=>PREF,openProject,fromFile,fromSource,analyze,gaps,subFile,parseSub,fromTimeline,planScript,doExport,seek,playToggle,stopPlay,refresh,ask,acceptProp,rejectProp,previewProp,transcribe,undo,redo,AUD,AAUD,tlSegs,compose,outDims,addLayer,addAudioFile,syncOffset,BOX:()=>BOX,scopeOf,mkLayer,Mixer,lstate,MX:()=>MX,WSsave:()=>saveL(WKEY,WS)};
@@ -31225,7 +31226,7 @@ function card(r){const p=r.p,m=r.m,on=G.sel.has(p.id);return `<article class="v2
   <div class="v207in"><div class="v207top">${chip(m.st,m.at)}<span class="v207pl">${m.plat.map(k=>`<abbr title="${PLAT[k]||k}">${PLAT[k]||k}</abbr>`).join(' · ')||'בלי פלטפורמה'}</span></div><h3>${E(m.head)}</h3>
    <p class="v207mt">${E(TYPES[m.type]||'פוסט')}${CATS()[m.cat]?' · '+E(CATS()[m.cat]):''}${m.proj?' · '+E(PH()[m.proj]||m.proj):''}${p.stack&&p.stack.date&&!m.at?' · מוצע ל-'+p.stack.date.split('-').reverse().map(Number).join('.'):m.upd?' · עודכן '+fmtD(m.upd):''}</p>
    <div class="v207ac"><button type="button" class="v207b pri" data-v207="edit" data-id="${p.id}">עריכה</button><button type="button" class="v207b" data-v207="open" data-id="${p.id}">תצוגה</button><button type="button" class="v207b ib" data-v207="menu" data-id="${p.id}" aria-haspopup="menu" aria-expanded="${G.menu===p.id}" aria-label="עוד פעולות ל${E(m.head)}">⋯</button>
-   ${G.menu===p.id?`<div class="v207menu" role="menu"><button type="button" role="menuitem" data-v207="sched" data-id="${p.id}">${m.st==='scheduled'?'שינוי מועד או פרסום':'תזמון או פרסום'}</button><button type="button" role="menuitem" data-v207="dup" data-id="${p.id}">שכפול</button><button type="button" role="menuitem" data-v207="dl" data-id="${p.id}">הורדה (PNG)</button>${m.st!=='approved'&&m.st!=='published'&&m.st!=='scheduled'?`<button type="button" role="menuitem" data-v207="ok" data-id="${p.id}">סימון כמאושר</button>`:''}<button type="button" role="menuitem" class="dz" data-v207="del" data-id="${p.id}">מחיקה</button></div>`:''}</div></div></article>`}
+   ${G.menu===p.id?`<div class="v207menu" role="menu"><button type="button" role="menuitem" data-v207="sched" data-id="${p.id}">${m.st==='scheduled'?'שינוי מועד או פרסום':'תזמון או פרסום'}</button><button type="button" role="menuitem" data-v207="dup" data-id="${p.id}">שכפול</button>${p.brand==='afik'?'':`<button type="button" role="menuitem" data-v178="clone" data-ids="${p.id}">שכפול לאפיק הנחל</button>`}<button type="button" role="menuitem" data-v207="dl" data-id="${p.id}">הורדה (PNG)</button>${m.st!=='approved'&&m.st!=='published'&&m.st!=='scheduled'?`<button type="button" role="menuitem" data-v207="ok" data-id="${p.id}">סימון כמאושר</button>`:''}<button type="button" role="menuitem" class="dz" data-v207="del" data-id="${p.id}">מחיקה</button></div>`:''}</div></div></article>`}
 function page(){const {out,facets,total}=list();const f=G.f;const F=facets;const P=PH(),C=CATS();
   const stk=facets.stack||f.ser==='stack'?`<button type="button" class="v207stk" aria-pressed="${f.ser==='stack'}" data-v207="stack">הסדרות שלנו<small>${facets.stack}</small></button>`:'';
   const use=[['free','עוד לא בשימוש'],['used','כבר בשימוש']].map(([k,l])=>`<button type="button" class="v207stk" aria-pressed="${f.use===k}" data-v207="use" data-k="${k}">${l}<small>${facets.use[k]}</small></button>`).join('');
@@ -31238,7 +31239,7 @@ function page(){const {out,facets,total}=list();const f=G.f;const F=facets;const
    ${G.fopen?`<div class="v207flt">${sel('plat','פלטפורמה',Object.keys(F.plat).map(k=>[k,PLAT[k]||k,F.plat[k]]),'כל הפלטפורמות')}${sel('type','סוג תוכן',Object.keys(F.type).map(k=>[k,TYPES[k]||k,F.type[k]]),'כל הסוגים')}${sel('cat','קטגוריה',Object.keys(F.cat).map(k=>[k,C[k]||k,F.cat[k]]),'כל הקטגוריות')}${sel('proj','פרויקט',Object.keys(F.proj).sort().map(k=>[k,P[k]||k,F.proj[k]]),'כל הפרויקטים')}${sel('ser','סדרה או קמפיין',(F.stack?[['stack','כל הסדרות שלנו',F.stack]]:[]).concat(Object.keys(F.ser).sort((a,b)=>a.localeCompare(b,'he')).slice(0,80).map(k=>[k,k,F.ser[k]])),'כל הסדרות')}${sel('date','תאריך',[['week','עודכנו השבוע'],['month','עודכנו החודש'],['planned','מתוכננים לעתיד']],'כל התאריכים')}${active?'<button type="button" class="v207b" data-v207="clear">ניקוי הסינון</button>':''}</div>`:''}
    <p class="v207cnt" role="status">${out.length===total?total+' פוסטים':out.length+' מתוך '+total+' פוסטים'}</p>
    ${out.length?`<div class="v207grid">${out.slice(0,G.lim).map(card).join('')}</div>${out.length>G.lim?`<button type="button" class="v207more" data-v207="more">עוד ${Math.min(48,out.length-G.lim)} פוסטים (נשארו ${out.length-G.lim})</button>`:''}`:`<div class="v207empty sm"><h2>אין פוסטים שמתאימים</h2><p>נסו מילה אחרת או נקו את הסינון.</p><button type="button" class="v207b" data-v207="clear">ניקוי הסינון והחיפוש</button></div>`}
-   ${G.sel.size?`<div class="v207sel" role="region" aria-label="פעולות לנבחרים"><b>${G.sel.size} נבחרו</b>${window.__stackPlan&&[...G.sel].some(window.__stackPlan.can)?'<button type="button" class="v207b pri" data-v207="bplan">תזמון לפי התאריך המוצע</button>':''}<button type="button" class="v207b pri" data-v207="bsched">תזמון במשבצות הפנויות</button><button type="button" class="v207b" data-v207="bok">סימון כמאושרים</button><button type="button" class="v207b" data-v207="bdup">שכפול</button><button type="button" class="v207b" data-v207="bdl">הורדה</button><button type="button" class="v207b dz" data-v207="bdel">מחיקה</button><button type="button" class="v207b ghost" data-v207="ball">בחירת כל ${Math.min(out.length,500)} המוצגים</button><button type="button" class="v207b ghost" data-v207="bnone">ביטול הבחירה</button></div>`:''}</div>`}
+   ${G.sel.size?`<div class="v207sel" role="region" aria-label="פעולות לנבחרים"><b>${G.sel.size} נבחרו</b>${window.__stackPlan&&[...G.sel].some(window.__stackPlan.can)?'<button type="button" class="v207b pri" data-v207="bplan">תזמון לפי התאריך המוצע</button>':''}<button type="button" class="v207b pri" data-v207="bsched">תזמון במשבצות הפנויות</button><button type="button" class="v207b" data-v207="bok">סימון כמאושרים</button><button type="button" class="v207b" data-v178="clone" data-ids="${[...G.sel].join(',')}">שכפול לאפיק הנחל</button><button type="button" class="v207b" data-v207="bdup">שכפול</button><button type="button" class="v207b" data-v207="bdl">הורדה</button><button type="button" class="v207b dz" data-v207="bdel">מחיקה</button><button type="button" class="v207b ghost" data-v207="ball">בחירת כל ${Math.min(out.length,500)} המוצגים</button><button type="button" class="v207b ghost" data-v207="bnone">ביטול הבחירה</button></div>`:''}</div>`}
 // ---------- drawing ----------
 let IO=null;
 function kpaint(cv){const p=(AG.posts||[]).find(x=>x.id===cv.dataset.ktp);if(!p)return;Promise.resolve(ensureImgs(p)).catch(()=>{}).then(()=>{try{thumb(cv,p,0)}catch(e){}})}
@@ -31750,7 +31751,7 @@ if(window.__v215)return;window.__v215=1;
 const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=s=>document.querySelector(s);
 const C={st:null,err:'',tests:{},busy:{},mode:''};
-async function load(){if(window.__v215mock){C.st=await window.__v215mock('status');C.mode='site';return paint()}try{let onClaude=false;try{onClaude=!!(window.claude&&window.claude.use&&location.hostname.includes('claude'))}catch(e){}if(location.protocol==='file:'||onClaude){C.mode='claude';C.st={claude:true,openai:false,video:{configured:false},metricool:false,storage:false,models:{}};return paint()}C.mode='site';const r=await fetch('/api/status',{cache:'no-store'});C.st=await r.json()}catch(e){C.err='לא הצלחתי לקרוא את מצב החיבורים מהשרת'}paint()}
+async function load(){if(window.__v215mock){C.st=await window.__v215mock('status');C.mode='site';return paint()}try{let onClaude=false;try{onClaude=!!(window.claude&&window.claude.use&&location.hostname.includes('claude'))}catch(e){}if(location.protocol==='file:'||onClaude){C.mode='claude';C.st={claude:true,openai:false,video:{configured:false},metricool:false,storage:false,models:{}};return paint()}C.mode='site';const r=await fetch('/api/status',{cache:'no-store'});if(!r.ok)throw new Error('status '+r.status);C.st=await r.json();C.err=''}catch(e){C.err='לא הצלחתי לקרוא את מצב החיבורים מהשרת'}paint()}
 async function test(k){C.busy[k]=true;paint();try{if(window.__v215mock){C.tests[k]=await window.__v215mock('test',k)}else{const tok=window.__engineToken?await window.__engineToken():null;if(!tok)throw new Error('צריך להתחבר לאדמין');const r=await fetch('/api/status?test='+k,{headers:{Authorization:'Bearer '+tok},cache:'no-store'});C.tests[k]=await r.json()}}catch(e){C.tests[k]={ok:false,detail:(e&&e.message)||'נכשל'}}C.busy[k]=false;paint()}
 const ROWS=()=>{const s=C.st||{};const v=s.video||{};return [
  {k:'claude',name:'Claude (עוזר העריכה, הסוכן, שכתובים)',on:!!s.claude,env:'ANTHROPIC_API_KEY',where:'console.anthropic.com > API keys',note:s.models&&s.models.default?'מודל: '+s.models.default:''},
@@ -31759,12 +31760,13 @@ const ROWS=()=>{const s=C.st||{};const v=s.video||{};return [
  {k:'metricool',name:'Metricool (תזמון לערוצים)',on:!!s.metricool,env:'METRICOOL_USER_TOKEN',where:'Metricool > Account settings > API',notest:true},
  {k:'storage',name:'כתיבה לענן מהשרת (סרטוני AI נשמרים ישירות)',on:!!s.storage,env:'SUPABASE_SERVICE_ROLE_KEY',where:'Supabase > Project settings > API',notest:true}]};
 function html(){if(C.mode==='claude')return `<section class="v215" id="v215"><h2 class="vh" style="margin-top:0">חיבורים</h2><p class="v215ok">המנוע פתוח בתוך claude.ai, ולכן העוזר, הסוכן והשכתובים עובדים דרך חשבון Claude שלכם ישירות. יצירת תמונות, תמלול, קריינות וסרטוני AI זמינים כשפותחים את המנוע מתוך האתר (ניהול > מנוע תוכן).</p></section>`;
+  if(C.err&&!C.st)return `<section class="v215" id="v215"><h2 class="vh" style="margin-top:0">חיבורים</h2><p class="v215bad" role="alert">${E(C.err)}. שום דבר לא נותק, רק הבדיקה נכשלה.</p><button type="button" class="px-btn sm" data-v215="reload">ניסיון נוסף</button></section>`;
   return `<section class="v215" id="v215"><h2 class="vh" style="margin-top:0">חיבורים</h2><p class="muted" style="font-size:13px;margin-bottom:10px">מה מחובר למנוע עכשיו. המפתחות יושבים רק ב-Vercel (Settings > Environment Variables), אף פעם לא בקוד. אחרי שמוסיפים מפתח, פריסה מחדש ב-Vercel ואז "בדיקה".</p>${C.err?`<p class="v215bad">${E(C.err)}</p>`:''}
   <div class="v215rows">${ROWS().map(r=>{const t=C.tests[r.k];return `<div class="v215row ${r.on?'on':'off'}"><i aria-hidden="true"></i><div><b>${E(r.name)}</b><small>${r.on?'מוגדר':'לא מוגדר'}${r.note?' · '+E(r.note):''}${!r.on?' · מוסיפים <code>'+r.env+'</code> ('+E(r.where)+')':''}</small>${t?`<em class="${t.ok?'ok':'bad'}">${t.ok?'עובד':'נכשל'}: ${E(t.detail||'')}${t.ms?' · '+t.ms+' מ״ש':''}</em>`:''}</div>${r.notest?'':`<button type="button" class="px-btn sm" data-v215="test" data-k="${r.k}" ${!r.on||C.busy[r.k]?'disabled':''}>${C.busy[r.k]?'בודק…':'בדיקה'}</button>`}</div>`}).join('')}</div>
   <button type="button" class="px-btn sm ghost" data-v215="reload">רענון המצב</button></section>`}
 function paint(){const el=$('#v215');if(el)el.outerHTML=html();const chip=$('#v215chip');if(chip)chip.outerHTML=chipHtml()}
 function chipHtml(){const s=C.st;const on=C.mode==='claude'||(s&&s.claude);return `<span id="v215chip" class="v215chip ${s||C.mode==='claude'?(on?'on':'off'):''}">${!s&&C.mode!=='claude'?'בודק חיבור ל-Claude…':on?(C.mode==='claude'?'מחובר לחשבון Claude שלכם':'Claude מחובר'+(s.models&&s.models.default?' · '+s.models.default:'')):'Claude לא מחובר. הגדרות > חיבורים'}</span>`}
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-v215]');if(!b)return;e.preventDefault();if(b.dataset.v215==='test')test(b.dataset.k);else if(b.dataset.v215==='reload'){C.st=null;C.tests={};load()}},true);
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-v215]');if(!b)return;e.preventDefault();if(b.dataset.v215==='test')test(b.dataset.k);else if(b.dataset.v215==='reload'){C.st=null;C.err='';C.tests={};load()}},true);
 try{if(typeof vSettings==='function')vSettings=(f=>function(){if(!C.st&&!C.err)setTimeout(load,0);return html()+f.apply(this,arguments)})(vSettings)}catch(e){}
 // the chip in the agent tab header
 let obT=0;new MutationObserver(()=>{clearTimeout(obT);obT=setTimeout(()=>{const h=$('.v208hd > div');if(h&&!$('#v215chip')){h.insertAdjacentHTML('beforeend',chipHtml());if(!C.st&&!C.err)load()}},80)}).observe(document.body,{childList:true,subtree:true});
@@ -31915,7 +31917,7 @@ const toastS=m=>{try{toast(m)}catch(e){console.log(m)}};
 const W=1080,H=1350,FAM='cloned';
 const PROJS=[['general','קבוצת קורקוס (כללי)'],['hankin','חנקין 41'],['henrietta','הנרייטה סאלד 22-24'],['yordei','יורדי הים 3'],['bengurion','בן גוריון 17']];
 const LSK='v222_specs',COL='cloned_templates';
-const ST={open:false,src:'',name:'',blob:null,project:'general',brand:'kurkoos',nposts:2,note:'',busy:'',err:'',spec:null,conf:0,topic:'',saved:false,posts:[],round:0,preview:'',from:''};
+const ST={open:false,src:'',name:'',blob:null,project:'general',brand:(()=>{try{return localStorage.getItem('v263_brand')==='afik'?'afik':'kurkoos'}catch(e){return 'kurkoos'}})(),nposts:1,note:'',busy:'',err:'',spec:null,conf:0,topic:'',saved:false,posts:[],round:0,preview:'',from:''};
 const STEPS=[['read','קורא את התמונה'],['map','Claude מודד את המבנה'],['draw','מצייר את התבנית'],['verify','משווה למקור ומתקן'],['posts','כותב פוסטים לנושא'],['done','מוכן']];
 
 // ---------- the vocabulary Claude may use (every type here is drawn by the template engine) ----------
@@ -31937,7 +31939,7 @@ Return ONE JSON object and nothing else:
 {"t":"specs","x":110,"y":860,"w":860,"n":3,"size":96,"lsize":28,"col":"#rrggbb","lcol":"#rrggbb","rule":"rgba(...)"} a row of n big figures with small labels.
 {"t":"icons","x":20,"y":790,"w":560,"size":22,"r":46,"bg":"#rrggbb","ifg":"#rrggbb","fg":"#rrggbb","icons":["doc","check","shield","key","home","phone","pin","star","calendar","ruler"]} a row of icon circles with short labels.
 {"t":"marker","x":440,"y":1174,"rad":16,"col":"#rrggbb"} a dot.
-Rules: measure first (the edges of every block, margins, the colours you actually see, the height of the lettering) and match them. Keep the proportions of the text: a headline that fills the width stays that big. Never copy words from the post, the template gets new text. Skip logos, handles, watermarks and the brand footer: the system adds its own. Photographs are regions only. At most 22 elements.`;
+Rules: measure first (the edges of every block, margins, the height of the lettering) and match them. For colours keep only the roles (dark or light background, accent, quiet tone): the system paints them in our own palette. Keep the proportions of the text: a headline that fills the width stays that big. Never copy words from the post, the template gets new text. Skip logos, handles, watermarks and the brand footer: the system adds its own. Photographs are regions only. At most 22 elements.`;
 const num=(v,a,b,d)=>{v=+v;return Number.isFinite(v)?Math.max(a,Math.min(b,v)):d};
 const okCol=v=>typeof v==='string'&&/^(#[0-9a-f]{3,8}|rgba?\([\d\s.,%]+\)|none)$/i.test(v.trim());
 const col=(v,d)=>okCol(v)?v.trim():d;
@@ -31962,7 +31964,7 @@ function sanitize(raw){const list=Array.isArray(raw&&raw.el)?raw.el.slice(0,30):
     else if(t==='marker'){out.push({t,x:Math.round(x),y:Math.round(y),rad:Math.round(num(e.rad,4,60,16)),col:col(e.col,'#a90b0c')})}}
   if(!out.some(e=>e.t==='text'||e.t==='caption'))return null;
   if(!out.some(e=>(e.t==='text'&&e.f==='head')||(e.t==='caption'&&e.f==='head')))out.push({t:'text',f:'head',x:W-72,y:H-420,maxW:W-144,size:72,max:3,w:800,col:ink,align:'right',lh:1.1});
-  out.push({t:'chrome',o:{noIndex:true}});return out.slice(0,24)}
+  out.push({t:'chrome',o:{noIndex:true}});const fin=out.slice(0,24);return window.__v263?__v263.palette(fin):fin}
 
 // ---------- images ----------
 const dataBlob=u=>{const [h,b]=u.split(',');const bin=atob(b);const a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return new Blob([a],{type:(h.match(/:(.*?);/)||[])[1]||'image/jpeg'})};
@@ -31979,7 +31981,9 @@ async function askJson(prompt,images,tag){if(window.__v222mock)return window.__v
   return s.json(prompt,{images:imgs,modelTier:'complex',cache:false})}
 
 // ---------- the template ----------
-function demoPost(){const ok=p=>p&&!/^x_t_(v202|cl_|c27_)/.test(p.layout)&&!['comp','comppost','clone','inspo','cloned'].includes(p.src)&&!(p.series&&/שכפול|מתחרים|השראה|שוכפל/.test(p.series))&&!p.compId&&!p.compPostId;
+function demoPost(){const d=demoPost0();if(!d||!d.fx||!d.fx.stk)return d; // a ready picture is never a base: only its words are used
+  const q=clonePost(d);delete q.stack;delete q.fx;q.layout='';q.visual=Object.assign({},q.visual);delete q.visual.layout;return q}
+function demoPost0(){const ok=p=>p&&!(p.fx&&p.fx.stk)&&!/^x_t_(v202|cl_|c27_)/.test(p.layout)&&!['comp','comppost','clone','inspo','cloned'].includes(p.src)&&!(p.series&&/שכפול|מתחרים|השראה|שוכפל/.test(p.series))&&!p.compId&&!p.compPostId;
   return (AG.posts||[]).find(p=>ok(p)&&/^x_t_/.test(p.layout)&&p.visual&&(p.visual.sub||'').length>20&&peSlots(p).length)||(AG.posts||[]).find(p=>ok(p)&&/^(x_t_|ed_)/.test(p.layout)&&peSlots(p).length)||(AG.posts||[]).find(ok)||AG.posts[0]}
 function register(spec,meta){const T=window.TPL;if(!T||!T.register)return false;T.fam[FAM]=T.fam[FAM]||'שוכפל מהמתחרים';if(T.famNote&&!T.famNote[FAM])T.famNote[FAM]='מבנה, צבעים ויחסים שנלקחו מפוסטים של מתחרים. התמונות, הלוגואים והטקסטים שלהם לא נשמרים, התוכן מגיע מהפוסטים שלכם';
   const ph=spec.el.filter(e=>/photo/.test(e.t));const shots=ph.length?Math.max(...ph.map(e=>e.s||0))+1:0;
@@ -31996,10 +32000,10 @@ function sampleCanvas(specId){const d=demoPost();if(!d)return null;const q=clone
 function renderBlob(specId){const cv=sampleCanvas(specId);if(!cv)return null;const c=document.createElement('canvas');c.width=540;c.height=675;c.getContext('2d').drawImage(cv,0,0,540,675);ST.preview=c.toDataURL('image/jpeg',.82);return dataBlob(ST.preview)}
 
 // ---------- posts on the same subject ----------
-function postsPrompt(n,topic,project){const B=ST.brand==='afik'?'אפיק הנחל':'קבוצת קורקוס';const pn=(PROJS.find(p=>p[0]===project)||[])[1]||'';
-  return `אתה הקריאייטיב דיירקטור של "${B}" (יזמות, בנייה וניהול פרויקטים של בתים פרטיים ודירות גן בהוד השרון והשרון). לפניך תמונה של פוסט או מודעה של מתחרה. הנושא שלה: ${topic||'לא ידוע, קרא מהתמונה'}.
+function postsPrompt(n,topic,project){const af=ST.brand==='afik';const B=af?'אפיק הנחל':'קבוצת קורקוס';const pn=(PROJS.find(p=>p[0]===project)||[])[1]||'';
+  return `אתה הקריאייטיב דיירקטור של "${B}" (${af?'שיווק ותיווך של בתים, דירות, מגרשים וקרקעות בשרון ובמרכז. החברה לא בונה ולא מפקחת':'יזמות, בנייה וניהול פרויקטים של בתים פרטיים ודירות גן בהוד השרון והשרון'}). לפניך תמונה של פוסט או מודעה של מתחרה. הנושא שלה: ${topic||'לא ידוע, קרא מהתמונה'}.
 כתוב ${n} פוסטים מקוריים שלנו שעוסקים באותו נושא ובאותו סוג תוכן (אם זו מודעה על פרויקט, פוסט על הפרויקט שלנו; אם טיפ, טיפ שלנו; אם רגע מהשטח, רגע מהשטח שלנו), כך שהם מתאימים לתבנית שנבנתה מהעיצוב של הפוסט הזה.
-${project&&project!=='general'?'הפרויקט שלנו: '+pn+'. ':''}אסור להעתיק מילים, משפטים, שמות, מחירים או מספרים מהפוסט של המתחרה, ואסור להזכיר את המתחרה. בלי להמציא מספרים, כתובות, מחירים, תאריכים או שמות אנשים. טלפון מותר: 055-981-1814. בלי מקפים כסימן פיסוק. בלי שמות של עובדים.
+${project&&project!=='general'?'הפרויקט שלנו: '+pn+'. ':''}אסור להעתיק מילים, משפטים, שמות, מחירים או מספרים מהפוסט של המתחרה, ואסור להזכיר את המתחרה. בלי להמציא מספרים, כתובות, מחירים, תאריכים או שמות אנשים. בלי טלפון, קישור, חתימה או האשטגים, המערכת מוסיפה אותם. בלי מקפים כסימן פיסוק. בלי שמות של עובדים.
 החזר JSON בלבד: {"posts":[{"headline":"עד 7 מילים","sub":"עד 16 מילים","eyebrow":"עד 3 מילים או ריק","items":["עד 3 שורות קצרות, או ריק"],"num":"מספר או ריק (רק אם הוא עובדה שלנו, אחרת ריק)","cta":"עד 4 מילים","fb":"טקסט הפוסט לפייסבוק, 40 עד 80 מילים, בשורות קצרות"}]}`}
 function makePosts(res,spec){const ct=x=>String(x||'').replace(/\s+/g,' ').trim();const list=Array.isArray(res&&res.posts)?res.posts.slice(0,ST.nposts):[];const base=demoPost();if(!base||!list.length)return [];
   const shots=spec.el.filter(e=>/photo/.test(e.t)).length;const kinds=ST.project!=='general'&&typeof hasRender==='function'&&hasRender(ST.project)?['render','site','aerial']:['site','aerial','render'];
@@ -32008,7 +32012,7 @@ function makePosts(res,spec){const ct=x=>String(x||'').replace(/\s+/g,' ').trim(
     try{if(shots&&typeof pickShots==='function'){const sh=pickShots(kinds,shots,{project:ST.project,minW:.5});peSlots(q).forEach((s,k)=>{const x=sh[k%sh.length];if(x&&s.o){s.o.k=x.k;s.o.r=x.r.slice();delete s.o.src;delete s.o.url}})}}catch(e){}
     q.project=ST.project;q.series='שוכפל מהמתחרים · '+spec.name;q.src='cloned';q.tpl=1;q.compName=ST.name||'';q.why='תבנית ופוסט מתוך עיצוב של '+(ST.name||'מתחרה')+(ST.topic?'. הנושא: '+ST.topic:'');q.upd=new Date().toISOString();q.flag='';delete q.key;
     if(ST.brand==='afik'&&window.__v178&&__v178.cloneOne){try{const a=__v178.cloneOne(q);delete a.clonedFrom;q=a}catch(e){q.brand='afik'}}
-    return q})}
+    if(window.__v263)__v263.finish(q);return q})}
 
 // ---------- the run ----------
 function step(k){ST.busy=k;render()}
@@ -32023,31 +32027,40 @@ async function run(opts){opts=opts||{};if(ST.busy)return;ST.err='';try{
   if(!opts.refine&&ST.conf<0.97){step('verify');try{const cur=renderBlob(id);const raw2=await askJson(PROMPT+'\n\nImage 1 is the original post. Image 2 is our template drawn from the JSON below with placeholder text and our own photos. Compare them like an art director and return a corrected full JSON so image 2 matches the composition of image 1 as closely as possible (block edges, photo regions, text sizes and positions, colours). If it already matches, return the same JSON.\nCurrent JSON: '+JSON.stringify({name:spec.name,theme:spec.theme,el:el.filter(e=>e.t!=='chrome')}),cur?[ST.img.blob,cur]:[ST.img.blob],'verify');const el2=sanitize(raw2);if(el2){spec.el=el2;const s=TPL.specs.find(x=>x.id===id);if(s){s.el=el2}ST.round++;renderBlob(id)}}catch(e){console.warn('v222 verify',e)}}
   // save the template (local + cloud) with the source thumbnail for comparison
   const rec={id,name:spec.name,theme:spec.theme,el:spec.el,srcThumb:ST.img.thumb,srcName:ST.name||'',topic:ST.topic,at:new Date().toISOString(),project:ST.project};await persist(rec);ST.saved=true;
-  if(ST.nposts>0&&!opts.refine){step('posts');try{const res=await askJson(postsPrompt(ST.nposts,ST.topic,ST.project),[ST.img.blob],'posts');const made=makePosts(res,spec);if(made.length){made.forEach(q=>AG.posts.unshift(q));try{saveAgent()}catch(e){}for(const q of made){try{await ensureImgs(q)}catch(e){}}ST.posts=made}}catch(e){ST.err='התבנית נשמרה, אבל כתיבת הפוסטים נכשלה: '+((e&&e.message)||'')}}
+  if(ST.nposts>0&&!opts.refine){step('posts');try{const ask0=postsPrompt(ST.nposts,ST.topic,ST.project);let res=await askJson(ask0,[ST.img.blob],'posts');const bad=window.__v263?__v263.suspect(res,{brand:ST.brand,compName:ST.name}):[];if(bad.length)try{res=await askJson(ask0+'\nבתשובה הקודמת הופיעו דברים אסורים: '+[...new Set(bad)].join(', ')+'. כתוב מחדש בלעדיהם.',[ST.img.blob],'posts')}catch(e){}const made=makePosts(res,spec);if(made.length){made.forEach(q=>AG.posts.unshift(q));try{saveAgent()}catch(e){}for(const q of made){try{await ensureImgs(q)}catch(e){}}ST.posts=made}}catch(e){ST.err='התבנית נשמרה, אבל כתיבת הפוסטים נכשלה: '+((e&&e.message)||'')}}
   step('done');ST.busy='';render();toastS('התבנית "'+spec.name+'" נשמרה בתבניות'+(ST.posts.length?', ו-'+ST.posts.length+' פוסטים נוספו לטיוטות':''))}
   catch(e){ST.busy='';ST.err=e&&e.code==='rate_limited'?'יותר מדי בקשות, נסו בעוד דקה':e&&e.code==='not_granted'?'Claude לא זמין בתצוגה הזו':(e&&e.message)||'השכפול נכשל';render()}}
 
+// new words on the same design
+async function again(){if(ST.busy||!ST.spec)return;ST.err='';step('posts');try{const res=await askJson(postsPrompt(1,ST.topic,ST.project)+'\nכתוב זווית אחרת מזו: '+(ST.posts[0]?ST.posts[0].visual.headline:''),[ST.img.blob],'posts');const made=makePosts(res,ST.spec);if(!made.length)throw new Error('לא חזר טקסט. נסו שוב');made.forEach(q=>AG.posts.unshift(q));saveAgent();for(const q of made)try{await ensureImgs(q)}catch(e){}ST.posts=made}catch(e){ST.err=(e&&e.message)||'הכתיבה נכשלה'}ST.busy='';render()}
 // ---------- the dialog ----------
 function html(){const busy=!!ST.busy;const steps=busy?`<ol class="v222steps" aria-live="polite">${STEPS.filter(s=>s[0]!=='done'&&(s[0]!=='posts'||ST.nposts>0)).map(([k,l])=>`<li class="${k===ST.busy?'on':''}">${l}</li>`).join('')}</ol>`:'';
-  const right=ST.preview?`<img src="${ST.preview}" alt="התבנית שלנו">`:`<p class="v222ph">${busy?'':'התבנית תצויר כאן'}</p>`;
-  return `<div class="v222bg" data-v222="close"></div><section class="v222box" role="dialog" aria-modal="true" aria-label="תבנית מהעיצוב"><header class="v222h"><h2>תבנית אמיתית מהעיצוב${ST.name?' · '+E(ST.name):''}</h2><button type="button" class="v222x" data-v222="close" aria-label="סגירה">✕</button></header>
-  <div class="v222body"><div class="v222cmp"><figure class="v222pane"><figcaption>המקור</figcaption><div class="v222img">${ST.src?`<img src="${E(ST.src)}" alt="המקור" referrerpolicy="no-referrer">`:''}</div></figure>
-   <figure class="v222pane"><figcaption>${ST.spec?`התבנית שלנו · סבב ${ST.round}${ST.saved?' · נשמרה בתבניות':''}`:'התבנית שלנו'}</figcaption><div class="v222img${busy?' busy':''}">${right}${steps}</div></figure></div>
-   <div class="v222ctl"><label>שם התבנית<input type="text" data-v222f="name0" value="${E(ST.name0||(ST.spec&&ST.spec.name)||'')}" placeholder="נקבע לבד לפי העיצוב"></label>
+  const post=ST.posts[0];if(!ST.spec&&!busy)return `<div class="v222bg" data-v222="close"></div><section class="v222box v263first" role="dialog" aria-modal="true" aria-label="שכפול המודעה"><header class="v222h"><h2>שכפול המודעה${ST.name?' של '+E(ST.name):''}</h2><button type="button" class="v222x" data-v222="close" aria-label="סגירה">✕</button></header>
+   <div class="v263pick"><div class="v222img">${ST.src?`<img src="${E(ST.src)}" alt="המודעה המקורית" referrerpolicy="no-referrer">`:''}</div><div class="v263form"><h3>לאיזה מותג?</h3><div class="v263br" role="group" aria-label="מותג">${[['kurkoos','קבוצת קורקוס','בנייה, יזמות ופיקוח',['#07293a','#105572','#a90b0c','#f7f8fa']],['afik','אפיק הנחל','ייזום, שיווק ותיווך',['#09090F','#8490D8','#82F67F','#E8E4D8']]].map(([k,l,d,c])=>`<button type="button" data-v222="brand" data-v="${k}" aria-pressed="${ST.brand===k}"><span>${c.map(x=>`<i style="background:${x}"></i>`).join('')}</span><b>${l}</b><small>${d}</small></button>`).join('')}</div>
+   <label class="v262f"><span>פרויקט, אם הפוסט על פרויקט</span><select data-v222f="project">${PROJS.map(([k,l])=>`<option value="${k}"${k===ST.project?' selected':''}>${k==='general'?'בלי פרויקט מסוים':l}</option>`).join('')}</select></label>
+   ${ST.err?`<p class="v262err" role="alert">${E(ST.err)}</p>`:''}<button type="button" class="v262b pri big" data-v222="run">יצירת הפוסט</button><p class="v262nt2">העיצוב נבנה מחדש בצבעים, בלוגו ובתמונות שלנו. השם, הטקסט והמחירים של המתחרה לא עוברים. זה לוקח כדקה.</p></div></div></section>`;
+  const right=post&&!busy?`<canvas data-v263p="${E(post.id)}" width="1080" height="1350" role="img" aria-label="הפוסט שלנו"></canvas>`:ST.preview?`<img src="${ST.preview}" alt="התבנית שלנו">`:`<p class="v222ph">${busy?'':'התבנית תצויר כאן'}</p>`;
+  return `<div class="v222bg" data-v222="close"></div><section class="v222box" role="dialog" aria-modal="true" aria-label="תבנית מהעיצוב"><header class="v222h"><h2>${busy?'משכפל את המודעה':post?'הפוסט מוכן':'התבנית'}${ST.name?' · '+E(ST.name):''}</h2><button type="button" class="v222x" data-v222="close" aria-label="סגירה">✕</button></header>
+  <div class="v222body${post&&!busy?' v263two':''}"><div class="v222cmp"><figure class="v222pane"><figcaption>המקור</figcaption><div class="v222img">${ST.src?`<img src="${E(ST.src)}" alt="המקור" referrerpolicy="no-referrer">`:''}</div></figure>
+   <figure class="v222pane"><figcaption>${ST.spec?post?'הפוסט שלנו, '+(ST.brand==='afik'?'אפיק הנחל':'קבוצת קורקוס'):'התבנית שלנו':'התבנית שלנו'}</figcaption><div class="v222img${busy?' busy':''}">${right}${steps}</div></figure></div>
+   ${post&&!busy?`<div class="v263done">${window.__v263?__v263.list(post):''}<div class="v262row"><button type="button" class="v262b pri" data-v222="sched">תזמון</button><button type="button" class="v262b" data-v222="openpost">עריכה</button><button type="button" class="v262b" data-v222="again">טקסט אחר</button></div><p class="v262nt2">הפוסט נשמר בטיוטות. שום דבר לא מתפרסם לבד.</p></div>`:''}
+   <details class="v263adv"${post||busy?'':' open'}><summary>דיוק העיצוב</summary><div class="v222ctl"><label>שם התבנית<input type="text" data-v222f="name0" value="${E(ST.name0||(ST.spec&&ST.spec.name)||'')}" placeholder="נקבע לבד לפי העיצוב"></label>
     <label>הפרויקט לפוסטים<select data-v222f="project">${PROJS.map(([k,l])=>`<option value="${k}"${k===ST.project?' selected':''}>${l}</option>`).join('')}</select></label>
     ${window.__v178?`<label>מותג<select data-v222f="brand"><option value="kurkoos"${ST.brand==='kurkoos'?' selected':''}>קבוצת קורקוס</option><option value="afik"${ST.brand==='afik'?' selected':''}>אפיק הנחל</option></select></label>`:''}
     <label>פוסטים לנושא<select data-v222f="nposts">${[[0,'בלי פוסטים, רק תבנית'],[1,'פוסט אחד'],[2,'שני פוסטים']].map(([k,l])=>`<option value="${k}"${+ST.nposts===k?' selected':''}>${l}</option>`).join('')}</select></label>
     <label class="v222wide">הנחיה לסבב דיוק (לא חובה)<input type="text" data-v222f="note" value="${E(ST.note)}" placeholder='למשל: "הכותרת גדולה יותר ולמעלה" או "התמונה עגולה"'></label>
     <div class="v222acts">${ST.spec?`<button type="button" class="px-btn pri" data-v222="refine"${busy?' disabled':''}>סבב דיוק נוסף</button><button type="button" class="px-btn" data-v222="tpls">לתבניות</button>${ST.posts.length?`<button type="button" class="px-btn" data-v222="openpost">פתיחת הפוסט בעורך</button>`:''}<button type="button" class="px-btn ghost" data-v222="rerun"${busy?' disabled':''}>שכפול מחדש</button><button type="button" class="px-btn ghost" data-v222="rm"${busy?' disabled':''}>מחיקת התבנית</button>`:`<button type="button" class="px-btn pri" data-v222="run"${busy?' disabled':''}>${busy?'עובד…':'שכפול לתבנית'}</button>`}</div>
     ${ST.err?`<p class="v222err" role="alert">${E(ST.err)}</p>`:''}
-    ${ST.spec&&!busy?`<p class="v222hint">${ST.topic?'הנושא שזוהה: '+E(ST.topic)+'. ':''}${ST.posts.length?ST.posts.length+' פוסטים נוספו לטיוטות: '+ST.posts.map(q=>'"'+E(q.visual.headline)+'"').join(', ')+'. ':''}התבנית נמצאת בלשונית תבניות, משפחה "שוכפל מהמתחרים", עם המקור כתמונה קטנה להשוואה. בטיחות: ${Math.round(ST.conf*100)}% ביטחון של Claude בהתאמה.</p>`:'<p class="v222hint">Claude מודד את העיצוב, מצייר אותו כתבנית במנוע שלנו, משווה למקור ומתקן, ואז כותב פוסטים לאותו נושא עם התמונות שלנו. התמונה של המתחרה לא נכנסת לשום פוסט.</p>'}</div></div></section>`}
+    ${ST.spec&&!busy?`<p class="v222hint">${ST.topic?'הנושא שזוהה: '+E(ST.topic)+'. ':''}${ST.posts.length?ST.posts.length+' פוסטים בטיוטות: '+ST.posts.map(q=>'"'+E(q.visual.headline)+'"').join(', ')+'. ':''}התבנית נמצאת בלשונית תבניות, משפחה "שוכפל מהמתחרים", עם המקור כתמונה קטנה להשוואה. התאמה למקור לפי Claude: ${Math.round(ST.conf*100)}%.</p>`:'<p class="v222hint">Claude מודד את העיצוב, מצייר אותו כתבנית במנוע שלנו, משווה למקור ומתקן, ואז כותב פוסטים לאותו נושא עם התמונות שלנו. התמונה של המתחרה לא נכנסת לשום פוסט.</p>'}</div></details></div></section>`}
 let back=null;
-function render(){const m=$('#v222');if(!m||!ST.open)return;const f=document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.v222f;const sc=m.querySelector('.v222body');const top=sc?sc.scrollTop:0;m.innerHTML=html();const s2=m.querySelector('.v222body');if(s2)s2.scrollTop=top;if(f){const n=m.querySelector(`[data-v222f="${f}"]`);if(n&&n.focus){n.focus();try{n.setSelectionRange(n.value.length,n.value.length)}catch(e){}}}}
+function render(){const m=$('#v222');if(!m||!ST.open)return;const f=document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.v222f;const sc=m.querySelector('.v222body');const top=sc?sc.scrollTop:0;m.innerHTML=html();m.querySelectorAll('canvas[data-v263p]').forEach(c=>{const p=ST.posts[0];if(p)Promise.resolve(ensureImgs(p)).catch(()=>{}).then(()=>{try{drawSlide(c,p,0)}catch(e){}})});const s2=m.querySelector('.v222body');if(s2)s2.scrollTop=top;if(f){const n=m.querySelector(`[data-v222f="${f}"]`);if(n&&n.focus){n.focus();try{n.setSelectionRange(n.value.length,n.value.length)}catch(e){}}}}
 function open(o){Object.assign(ST,{open:true,src:o.src||'',blob:o.blob||null,name:o.name||'',name0:'',img:null,spec:null,conf:0,topic:'',saved:false,posts:[],round:0,preview:'',err:'',busy:'',note:'',from:o.from||''});if(o.project)ST.project=o.project;if(o.brand)ST.brand=o.brand;
-  back=document.activeElement;let m=$('#v222');if(!m){m=document.createElement('div');m.id='v222';m.dir='rtl';document.body.appendChild(m)}m.hidden=false;document.documentElement.classList.add('v222-on');render();if(o.auto!==false)setTimeout(()=>run(),50)}
+  back=document.activeElement;let m=$('#v222');if(!m){m=document.createElement('div');m.id='v222';m.dir='rtl';document.body.appendChild(m)}m.hidden=false;document.documentElement.classList.add('v222-on');render();}
 function close(){if(ST.busy&&!confirm('השכפול עוד בעבודה. לסגור?'))return;ST.open=false;const m=$('#v222');if(m){m.hidden=true;m.innerHTML=''}document.documentElement.classList.remove('v222-on');try{back&&back.focus&&back.focus()}catch(e){}}
 document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-v222]');if(!b)return;const a=b.dataset.v222;
-  if(a==='close')return close();if(a==='run')return run();if(a==='refine')return run({refine:true});if(a==='rerun'){ST.spec=null;ST.posts=[];ST.saved=false;ST.round=0;ST.preview='';return run()}
+  if(a==='close')return close();if(a==='brand'){ST.brand=b.dataset.v;try{localStorage.setItem('v263_brand',ST.brand)}catch(x){}render();const n=$(`#v222 [data-v222="brand"][data-v="${ST.brand}"]`);n&&n.focus();return}
+  if(a==='sched'){const q=ST.posts[0];close();if(q)window.__v157.open(q);return}if(a==='again')return again();
+  if(a==='run')return run();if(a==='refine')return run({refine:true});if(a==='rerun'){ST.spec=null;ST.posts=[];ST.saved=false;ST.round=0;ST.preview='';return run()}
   if(a==='rm'){if(!ST.spec||!confirm('למחוק את התבנית "'+ST.spec.name+'"? הפוסטים שנוצרו נשארים בטיוטות'))return;await removeRec(ST.spec.id);ST.spec=null;ST.saved=false;ST.preview='';render();toastS('התבנית נמחקה');return}
   if(a==='tpls'){close();try{const k=JSON.parse(localStorage.getItem('tv_f')||'{}');localStorage.setItem('tv_f',JSON.stringify(Object.assign(k,{fam:FAM,q:''})))}catch(x){}try{go('templates')}catch(x){}return}
   if(a==='openpost'){const q=ST.posts[0];close();if(q){try{PE.tab='text'}catch(x){}peOpen(q)}return}
@@ -32060,7 +32073,7 @@ document.addEventListener('input',e=>{const t=e.target;const k=t.dataset&&t.data
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ST.open){e.preventDefault();close()}});
 
 // ---------- entry points: a button beside every "duplicate" ----------
-const BTN='<span class="v222ic" aria-hidden="true">▣</span> תבנית אמיתית + פוסטים';
+const BTN='<span class="v222ic" aria-hidden="true">▣</span> שכפול המודעה למותג שלנו';
 function entries(){
   // the competitor viewer (V186) and the competitor cards (V181)
   const v=$('#v186v');if(v)v.querySelectorAll('.v186acts,.v186peek,.v186tools').forEach(box=>{if(box.querySelector('[data-v222="fromview"]'))return;const b=document.createElement('button');b.type='button';b.className=box.classList.contains('v186tools')?'':'v179b big';b.dataset.v222='fromview';b.innerHTML=BTN;b.title='Claude מודד את העיצוב ובונה ממנו תבנית לתבניות שלנו, ואז כותב פוסטים לנושא';const cl=box.querySelector('[data-v202="fromview"],[data-v186="clone"]');if(cl)cl.insertAdjacentElement('afterend',b);else box.prepend(b)});
@@ -32590,7 +32603,7 @@ function paint(){if(typeof APP==='undefined'||APP.view!=='carousel')return;const
   setTimeout(drawThumbs,0);if(S.zoom!=null)setTimeout(drawBig,0)}
 
 // ---------- the view ----------
-try{const grp=VIEWS.find(g=>g[0]==='תוכן');if(grp&&!grp[1].some(v=>v[0]==='carousel'))grp[1].push(['carousel','Social Carousel Studio','studio']);VTITLE.carousel=['Social Carousel Studio','קרוסלות ממותגות: חומרי גלם, תוכן ואישור, עיצוב וייצוא']}catch(e){}
+try{const grp=VIEWS.find(g=>g[0]==='תוכן')||VIEWS[VIEWS.length-1];if(grp&&!VIEWS.some(g=>g[1].some(v=>v[0]==='carousel')))grp[1].push(['carousel','Social Carousel Studio','studio']);VTITLE.carousel=['קרוסלות','קרוסלות ממותגות: חומרי גלם, תוכן ואישור, עיצוב וייצוא']}catch(e){}
 try{render=(f=>function(){const v=typeof APP!=='undefined'?APP.view:'';if(v!=='carousel')return f.apply(this,arguments);renderNav();const [t,s]=VTITLE.carousel;const vt=document.getElementById('vt'),vs=document.getElementById('vs');if(vt)vt.textContent=t;if(vs)vs.textContent=s;document.querySelectorAll('.wrap > section').forEach(sec=>sec.classList.add('view-hidden'));const act=document.getElementById('vact');if(act)act.innerHTML='';const root=document.getElementById('appviews');if(root){root.classList.remove('view-hidden');if(!root.querySelector('.v227'))paint()}try{window.__v99&&__v99.ensureNav()}catch(e){}})(render)}catch(e){console.warn('v227 view',e)}
 // the post editor closing refreshes the deck (the slide may have changed)
 new MutationObserver(ms=>{if(typeof APP==='undefined'||APP.view!=='carousel'||S.step!==3)return;for(const m of ms)for(const n of m.removedNodes)if(n.id==='pe-root'){S.thumbs={};persist();paint();return}}).observe(document.body,{childList:true});
@@ -33318,7 +33331,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 const IMGS={},WAIT={};const imgOf=u=>{if(!IMGS[u]){const i=new Image();i.crossOrigin='anonymous';i.onload=()=>{const w=WAIT[u];delete WAIT[u];if(w)w.forEach(cv=>{try{if(cv.isConnected&&cv.__v242u===u)cv.getContext('2d').drawImage(i,0,0,cv.width,cv.height)}catch(e){}})};i.onerror=()=>{delete WAIT[u]};i.src=u;IMGS[u]=i}return IMGS[u]};
 window.addEventListener('message',async e=>{if(e.origin!==location.origin||!e.data||!String(e.data.type||'').startsWith('kurkoos-studio:'))return;
  const d=e.data,reply=v=>{try{e.source.postMessage({re:d.id,value:v},location.origin)}catch(x){}};
- if(d.type==='kurkoos-studio:close'){close();return}
+ if(d.type==='kurkoos-studio:close'){if(ov)close();else go('gallery');return}
  if(d.type==='kurkoos-studio:posts')return reply(posts().filter(p=>p&&!p.removed).map(p=>({id:p.id,topic:p.topic,hook:p.hook,layout:p.layout,theme:p.theme,photoKey:p.photoKey,photo2Key:p.photo2Key,upd:p.upd,visual:p.visual?{headline:p.visual.headline}:null,fx:p.fx?{theme:p.fx.theme}:null})));
  const p=posts().find(x=>x.id===d.postId);
  if(d.type==='kurkoos-studio:post')return reply(p?JSON.parse(JSON.stringify(p)):null);
@@ -33443,11 +33456,12 @@ async function store(blob) {
   } catch (e) {}
   if (!KC.assets) throw new Error('no storage'); return (await KC.assets.upload(blob, { ext: 'jpg' })).url
 }
-const layers = async (p) => p.fx.stk.html ? { html: p.fx.stk.html, bg: p.fx.stk.bg } : R().source(p.fx.stk.id)
+const source = async (p) => { const d = await R().source(p.fx.stk.id); return d && p.brand === 'afik' ? window.__v263.dress(d) : d } // an Afik copy goes back to its own colours
+const layers = async (p) => p.fx.stk.html ? { html: p.fx.stk.html, bg: p.fx.stk.bg } : source(p)
 const dom = (html) => { const d = document.implementation.createHTMLDocument('').createElement('div'); d.innerHTML = html; return d } // off the page, so its pictures are not requested
 const T = (d) => R().texts(d).map((e) => e.textContent)
 async function saveDesign(p, d) {
-  const old = await layers(p), img = await store(d.blob), src = await R().source(p.fx.stk.id), k = `stk_${p.fx.stk.id}_${Date.now().toString(36)}`
+  const old = await layers(p), img = await store(d.blob), src = await source(p), k = `stk_${p.fx.stk.id}_${Date.now().toString(36)}`
   try { pxVersion(p, 'עריכת עיצוב') } catch (e) {}
   // the title of the post follows the headline on the picture
   const a = T(dom(old.html)), b = T(dom(d.html)), i = a.findIndex((t) => bare(t) === bare(p.visual.headline))
@@ -33462,7 +33476,7 @@ async function saveDesign(p, d) {
 let ed = null
 async function editLayers(p) {
   if (ed) return
-  let d, src; try { d = draftDirty(p) ? { html: draft.root.innerHTML, bg: draft.bg } : await layers(p); src = await R().source(p.fx.stk.id) } catch (e) { return say('העיצוב לא נטען. בדקו את החיבור ונסו שוב') }
+  let d, src; try { d = draftDirty(p) ? { html: draft.root.innerHTML, bg: draft.bg } : await layers(p); src = await source(p) } catch (e) { return say('העיצוב לא נטען. בדקו את החיבור ונסו שוב') }
   if (!d) return say('העיצוב של הפוסט לא נמצא')
   const el = document.createElement('div'); el.id = 'spEd'; el.innerHTML = '<iframe title="עריכת עיצוב" allow="clipboard-write"></iframe>'; document.body.append(el)
   ed = { el, p, frame: el.firstChild, back: document.activeElement, data: { id: p.id, head: pxHead(p), html: d.html, bg: d.bg, source: src } }
@@ -33541,6 +33555,7 @@ function panel(p) {
   const tabs = [['copy', 'טקסט לפרסום'], ['design', 'עיצוב'], ['info', 'בדיקה ופרטים']]
   side.innerHTML = `${st.chk ? `<p class="sp-chk"><b>לפני שמפרסמים</b> ${H(st.chk.replace(/^לבדוק לפני פרסום:\s*/, ''))}</p>` : ''}
   ${(() => { const u = window.__used && __used.of(p); return u ? `<p class="sp-use spu-${u.k}">${__used.long(u)}</p>` : '' })()}
+  ${(p.brand === 'afik' || p.compName) && window.__v263 && __v263.check(p).some((x) => !x.ok) ? `<div class="v263box"><b>בדיקת מותג</b>${__v263.list(p)}${p.brand === 'afik' ? `<button type="button" class="sp-b" data-sp="fit">התאמת הטקסט לאפיק הנחל</button>` : ''}</div>` : ''}
   <div class="sp-tabs" role="tablist">${tabs.map(([k, l]) => `<button type="button" role="tab" id="sp-t-${k}" aria-controls="sp-p-${k}" data-sp="tab" data-k="${k}" aria-selected="${tab === k}">${l}${k === 'info' && bad ? '<i aria-label="יש מה לבדוק"></i>' : ''}</button>`).join('')}</div>
   ${tabs.map(([k]) => `<section class="sp-pane" role="tabpanel" id="sp-p-${k}" aria-labelledby="sp-t-${k}"${tab === k ? '' : ' hidden'}></section>`).join('')}`
   side.classList.add('sp')
@@ -33557,7 +33572,7 @@ function bar(p) {
   const a = $('.ga-lba'); if (!a || a.querySelector('.sp-more')) return
   const main = ['[data-ga="lbsched"]', '[data-pe]', '[data-ga="lbdl"]'].map((s) => a.querySelector(s)).filter(Boolean)
   const m = document.createElement('div'); m.className = 'sp-more'; m.innerHTML = '<button type="button" class="px-btn sm" data-sp="more" aria-haspopup="true" aria-expanded="false">עוד</button><div class="sp-menu" hidden></div>'
-  const menu = m.lastChild, no = isStk(p) ? '[data-ga="fix"],[data-v178="clone"],[data-pe-img]' : '.none', move = () => { a.querySelectorAll(no).forEach((x) => { x.hidden = true }); const rank = (x) => x.matches('.ga-del') ? 9 : x.matches('[data-ga="lbsel"]') ? 0 : 5; [...a.children].filter((x) => x !== m && !main.includes(x)).forEach((x) => menu.append(x)); [...menu.children].sort((x, y) => rank(x) - rank(y)).forEach((x, i) => { if (menu.children[i] !== x) menu.insertBefore(x, menu.children[i] || null) }) }
+  const menu = m.lastChild, no = isStk(p) ? '[data-ga="fix"],[data-pe-img]' : '.none', move = () => { a.querySelectorAll(no).forEach((x) => { x.hidden = true }); const rank = (x) => x.matches('.ga-del') ? 9 : x.matches('[data-ga="lbsel"]') ? 0 : 5; [...a.children].filter((x) => x !== m && !main.includes(x)).forEach((x) => menu.append(x)); [...menu.children].sort((x, y) => rank(x) - rank(y)).forEach((x, i) => { if (menu.children[i] !== x) menu.insertBefore(x, menu.children[i] || null) }) }
   const e = a.querySelector('[data-pe]'); if (e) e.lastChild.textContent = ' עריכת עיצוב'
   a.append(...main, m); move(); new MutationObserver(move).observe(a, { childList: true })
 }
@@ -33599,6 +33614,7 @@ addEventListener('click', async (e) => {
   if (a === 'net') { net = b.dataset.k; keep(); $('#sp-p-copy').innerHTML = copyHtml(p); count(p); grow(); $(`[data-k="${net}"][data-sp="net"]`).focus() }
   if (a === 'copy') { await (window.__v240copy || ((t) => navigator.clipboard.writeText(t)))(p[net] || ''); b.textContent = 'הועתק'; setTimeout(() => { b.textContent = 'העתקת הטקסט' }, 1600) }
   if (a === 'undo') { p[net] = undo[net]; p.upd = now(); saveCopy(p); $('#sp-p-copy').innerHTML = copyHtml(p); count(p); grow() }
+  if (a === 'fit') { b.disabled = true; b.textContent = 'מתאים את הטקסט…'; const ok = await window.__v263.fitNow(p); say(ok ? 'הטקסט הותאם לאפיק הנחל' : 'ההתאמה לא הצליחה. אפשר לערוך את הטקסט לבד'); if (ok) { delete DR[p.id]; draft = null } if (open_() === p) gaLbRender() }
   if (a === 'drop') { delete DR[p.id]; draft = null; design(p); gaLbDraw(p) }
   if (a === 'plan') { window.__v157.open(p, false); const i = document.querySelector('#v157 [data-v157="exact"]'), at = planAt(p); if (i) { i.value = at; i.dispatchEvent(new Event('change', { bubbles: true })) } }
   if (a === 'save' && draft) {
@@ -33606,7 +33622,7 @@ addEventListener('click', async (e) => {
     try { d.blob = await R().jpeg(d); await saveDesign(p, d); delete DR[p.id]; if (draft && draft.id === p.id) draft = null; if (open_() === p) gaLbRender(); say('העיצוב נשמר') } catch (x) { console.error('stack save', x); b.disabled = false; s.textContent = 'השמירה נכשלה. נסו שוב.' }
   }
 }, true)
-window.__stack = { editLayers, isStk }
+window.__stack = { editLayers, isStk, store }
 })()
 
 // ================= V254 · posts that were already used =================
@@ -33628,7 +33644,7 @@ function build() {
   const now = Date.now(), ids = new Map(), text = new Map(), Q = (window.__v177 && __v177.ST && __v177.ST.q) || new Map(), seen = new Set()
   const byKey = new Map(), byId = new Map(); AG.posts.forEach((p) => { if (p.key) byKey.set(p.key, p); byId.set(p.id, p) })
   const put = (m, k, v) => { if (k) m.set(k, better(m.get(k), v)) }
-  const words = (v, p) => { const g = sig(p); g.t.forEach((t) => put(text, t, v)); put(text, g.h, v) }
+  const words = (v, p) => { const g = sig(p), b = p.brand === 'afik' ? 'afik:' : ''; g.t.forEach((t) => put(text, b + t, v)); if (g.h) put(text, b + g.h, v) } // each brand has its own pages
   const local = (d) => { const x = new Date(d), z = (n) => String(n).padStart(2, '0'); return isNaN(x) ? '' : `${x.getFullYear()}-${z(x.getMonth() + 1)}-${z(x.getDate())}T${z(x.getHours())}:${z(x.getMinutes())}` }
   APP.sched.items.forEach((it) => {
     if (!it.at || it.reel) return; seen.add(it.id)
@@ -33648,9 +33664,9 @@ const drop = () => { IX = null }
 function of(p) {
   if (!p) return null; if (!IX || Date.now() - T > 5000) build()
   const own = IX.ids.get(p.id); if (own && own.k !== 'past') return own
-  const g = sig(p); let v = null; g.t.forEach((t) => { const x = IX.text.get(t); if (x) v = better(v, x) }); if (v && !v.id) return v // went out with this very text
+  const g = sig(p), b = p.brand === 'afik' ? 'afik:' : ''; let v = null; g.t.forEach((t) => { const x = IX.text.get(b + t); if (x) v = better(v, x) }); if (v && !v.id) return v // went out with this very text
   if (own) return own
-  const h = g.h && IX.text.get(g.h); if (h) v = better(v, h)
+  const h = g.h && IX.text.get(b + g.h); if (h) v = better(v, h)
   return v ? { ...v, sim: true } : null
 }
 const day = (at, hour) => { const d = String(at), y = d.slice(0, 4); return `${+d.slice(8, 10)}.${+d.slice(5, 7)}${y !== String(new Date().getFullYear()) ? '.' + y.slice(2) : ''}${hour ? ' ' + d.slice(11, 16) : ''}` }
@@ -33808,6 +33824,458 @@ document.addEventListener('click', async (e) => {
 document.addEventListener('toggle', (e) => { if (e.target.matches && e.target.matches('.q55l')) { V.late = e.target.open } }, true)
 window.__q55 = { split, state, refresh, fresh }
 })()
+// ================= V263 · one way to duplicate, and nothing is saved in the wrong brand =================
+// Every copy for Afik HaNahal goes through start(ids): the picture is rebuilt from its layers in Afik's colours with Afik's logo, the words
+// are fitted to a brokerage company, and check() says what is right and what still needs a look. The posts that come out of a competitor's
+// ad (V179, V181, V222) go through finish(): a competitor's name, a phone or a link that are not ours, and prices never reach the draft.
+;(() => {
+if (window.__v263) return
+const V = window.__v178, A = V.AFIK, PHONE = A.phone, SITE = { afik: 'https://www.afikhanahal.co.il', kurkoos: 'https://www.kurkoos-group.co.il' }
+const E = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), say = (m) => { try { toast(m) } catch (e) {} }
+const afik = (p) => !!p && p.brand === 'afik', byId = (id) => AG.posts.find((x) => x.id === id)
+const SIG = `${A.name}. ${A.line}.\n${PHONE}\n${SITE.afik}`, TAGS = '#אפיקהנחל #נדלן #השרון'
+
+/* ---------- words ---------- */
+const OTHER = /ראיתה|שכינתא/, KUR = /קורקוס|kurkoos/i
+const WORK = /קבלן|קבלנ|בנייה|בנינו|בונים|נבנה|פיקוח|מפקח|שלד|יציק|יצקו|יסודות|שיפוץ|מנהל עבודה|מנהל העבודה|ביצוע|פועל|טיח|איטום|ריצוף|ברזל|באתר/
+const nums = (t) => String(t).match(/\d[\d.,:]*\d|\d/g) || []
+const SAID = /הכי טוב|מוביל|ללא פשרות|בית החלומות|הזדמנות שלא/
+// the text without its signature and hashtags
+const body = (t) => String(t || '').replace(/\n+#[^\n]*\s*$/, '').replace(/\n+(?:קבוצת קורקוס|אפיק הנחל)\.[^\n]*(?:\n+(?:0\d[\d-]+[^\n]*|(?:https?:\/\/|www\.)?[\w.-]*(?:kurkoos-group|afikhanahal)[^\n]*))*\s*$/, '').trim()
+const sign = (t, ig) => body(t) + '\n\n' + (ig ? SIG.split('\n').slice(0, 2).join('\n') : SIG) + '\n\n' + TAGS
+function caption(t, ig) {
+  let s = body(t).replace(/(?:https?:\/\/)?(?:www\.)?kurkoos-group\.co\.il[^\s]*/gi, SITE.afik).replace(/#קבוצת_?קורקוס|#קורקוס/g, '#אפיקהנחל')
+  return sign(V.swapWords(s), ig)
+}
+
+/* ---------- pictures of the ready posts: the layers, in Afik's colours ---------- */
+const mark = (dark) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(V.logoSvg(dark ? A.pal.night : A.pal.cream).replace(/<g fill=[\s\S]*?<\/g>(?=<\/svg>)/, '').replace('viewBox="0 0 700 829" width="700" height="829"', 'viewBox="20 150 660 520" width="660" height="520"'))
+const colours = (h) => h.replace(/#[0-9a-f]{6}\b/gi, (m) => V.mapColor(m)).replace(/rgba?\([^)]*\)/g, (m) => V.mapColor(m))
+const dress = (d) => ({ html: V.swapWords(colours(d.html)).replace(/[^"'(]*i\/l([wd])\.png/g, (m, k) => mark(k === 'd')), bg: V.mapColor(d.bg) })
+const dom = (h) => { const n = document.implementation.createHTMLDocument('').createElement('div'); n.innerHTML = h; return n }
+const words = (h) => stackRender.texts(dom(h)).map((e) => e.textContent)
+function overflow(html) { // a piece of text that leaves the canvas
+  const h = document.createElement('div'); h.className = 'sp-m'; h.style.cssText = 'position:absolute;left:-9999px;top:0;width:1080px;height:1350px;font-family:Almoni;direction:rtl;text-align:start;line-height:normal;visibility:hidden'; h.innerHTML = html; document.body.append(h)
+  const o = h.getBoundingClientRect(), g = document.createRange(), bad = stackRender.texts(h).some((e) => { g.selectNodeContents(e); const r = g.getBoundingClientRect(); return r.left - o.left < 10 || r.right - o.left > 1070 || r.top < o.top - 2 || r.bottom - o.top > 1350 }); h.remove(); return bad
+}
+
+/* ---------- what is on a post, and what is wrong with it ---------- */
+const FLD = ['headline', 'sub', 'eyebrow', 'cta', 'stat']
+const onPic = (p) => { const s = p.fx && p.fx.stk; if (s && s.html) return words(s.html); const v = p.visual || {}; return FLD.map((k) => v[k]).concat(v.items || [], (p.fx && Array.isArray(p.fx.items) && p.fx.items) || []).filter((x) => typeof x === 'string' && x.trim()) }
+const COMMON = /^(קבוצת|קבוצה|חברת|נדל"?ן|נדלן|יזמות|בנייה|ובנייה|השקעות|גרופ|group|מתחרה|השראה|בע"מ|real|estate|ישראל|בית|הבית|מגורים)$/i
+function names(p) { const n = String(p.compName || '').trim(); if (!n || COMMON.test(n)) return []; const w = n.split(/[\s·|,]+/).filter((x) => x.length >= 4 && !COMMON.test(x)); return [...new Set([n.length >= 3 ? n : '', w[0] || ''].filter(Boolean))] }
+const rx = (s) => new RegExp('(^|[^א-תa-z0-9])[ובהלמשכ]{0,2}' + s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![א-תa-z0-9])', 'i')
+const PRICE = /(\d[\d,.]*\s*(₪|ש"ח|ש״ח|שקל|מיליון|אלף))|(₪\s*\d)|(\d{1,3}(,\d{3})+)/
+function wrong(t, p) {
+  t = String(t || ''); const comp = names(p)
+  if (comp.some((n) => rx(n).test(t))) return 'השם של המתחרה'
+  if ((t.match(/(?:\+972[- ]?|0)\d{1,2}[- ]?\d{3}[- ]?\d{3,4}|\*\d{4}|1[- ]?[78]00[- ]?\d{3}[- ]?\d{3}/g) || []).some((x) => x.replace(/\D/g, '') !== PHONE.replace(/\D/g, ''))) return 'טלפון שאינו שלנו'
+  if ((t.match(/(?:https?:\/\/)?(?:www\.)?[a-z0-9-]+\.(?:co\.il|com|net|org\.il|io)\b/gi) || []).some((x) => !new RegExp(afik(p) ? 'afikhanahal' : 'kurkoos-group|afikhanahal', 'i').test(x))) return 'קישור שאינו שלנו'
+  if (comp.length && PRICE.test(t)) return 'מחיר מהמודעה של המתחרה'
+  if (afik(p) && KUR.test(t)) return 'השם של קבוצת קורקוס'
+  if (afik(p) && OTHER.test(t)) return 'שם של חברת בנייה מהקבוצה'
+  return ''
+}
+function check(p) {
+  const out = [], pic = onPic(p), cap = body(p.fb) + '\n' + body(p.ig), bad = [...new Set(pic.concat(cap.split('\n')).map((t) => wrong(t, p)).filter(Boolean))], s = p.fx && p.fx.stk
+  if (afik(p)) {
+    const flat = !!(s && !s.html && (s.flat || !p.stkAfik)); out.push({ ok: !flat, t: flat ? 'התמונה עוד בצבעים של קבוצת קורקוס' : 'צבעים ולוגו של אפיק הנחל' })
+  }
+  out.push({ ok: !bad.length, t: bad.length ? 'יש בטקסט: ' + bad.join(', ') : 'אין שם, טלפון או קישור זרים' })
+  if (afik(p)) {
+    const f = p.fb || ''; out.push({ ok: f.includes(PHONE) && /afikhanahal/.test(f), t: f.includes(PHONE) && /afikhanahal/.test(f) ? 'חתימה, טלפון ואתר של אפיק' : 'חסרים בטקסט הטלפון או האתר של אפיק' })
+    const w = WORK.test(pic.join(' ') + ' ' + cap); out.push({ ok: !w, t: w ? 'הטקסט מדבר על בנייה. אפיק הנחל עוסקת בשיווק ותיווך' : 'הניסוח מתאים לשיווק ותיווך' })
+  }
+  return out
+}
+// takes out of a draft every sentence that must not be there. The rest stays as it was written
+function scrub(t, p) { return String(t || '').split('\n').map((l) => wrong(l, p) ? l.split(/(?<=[.!?])\s+/).filter((x) => !wrong(x, p)).join(' ') : l).join('\n').replace(/\n{3,}/g, '\n\n').trim() }
+function finish(p) {
+  try {
+    const v = p.visual || {}, cut = []; FLD.forEach((k) => { if (typeof v[k] === 'string' && wrong(v[k], p)) { cut.push(wrong(v[k], p)); v[k] = scrub(v[k], p) } })
+    const it = (o, k) => { if (o && Array.isArray(o[k])) o[k] = o[k].filter((x) => typeof x !== 'string' || !wrong(x, p)) }; it(v, 'items'); it(p.fx, 'items')
+    p.fb = afik(p) ? sign(scrub(body(p.fb), p)) : scrub(p.fb, p); p.ig = afik(p) ? sign(scrub(body(p.ig || p.fb), p), 1) : scrub(p.ig, p)
+    if (!String(v.headline || '').trim()) { v.headline = (body(p.fb).split(/[.!?\n]/).map((x) => x.trim()).find((x) => x.length > 5 && x.length < 60)) || (afik(p) ? A.name : 'קבוצת קורקוס'); cut.push('כותרת') }
+    p.visual = v; p.hook = v.headline.replace(/\n/g, ' '); return [...new Set(cut)]
+  } catch (e) { console.warn('v263 finish', e); return [] }
+}
+const suspect = (res, p) => JSON.stringify(res || {}).split(/\\n|"/).map((t) => wrong(t, p)).filter(Boolean)
+
+/* ---------- fitting the words: one question to Claude, and every answer is checked ---------- */
+async function adapt(p, d) {
+  const list = d ? words(d.html) : onPic(p), cap = body(p.fb), ig = body(p.ig), src = list.concat(cap, ig).join(' '); if (!(KC && KC.sample)) return false
+  const ask = `אתה קופירייטר של "${A.name}", חברת ${A.line} נדל"ן. ${A.about}. הפוסט הבא נכתב לחברת בנייה מאותה קבוצה. התאם אותו לאפיק הנחל, שמשווקת ומתווכת בתים, דירות, מגרשים וקרקעות, ומלווה קונים ומוכרים. היא לא בונה ולא מפקחת.
+שמור על הרעיון, על ההומור ועל הטון. שנה רק מה שלא מתאים: "אנחנו בונים" הופך לזווית של מי שבודק נכס, מוכר או קונה.
+כללים: עברית טבעית וקצרה. אסור להוסיף מספר, מחיר, כתובת, שם או הבטחה שלא מופיעים במקור. אסור להזכיר את קורקוס, ראיתה או שכינתא. בלי קו מפריד. בלי סימני קריאה. בלי "הכי טוב", "מוביל", "בית החלומות". בלי טלפון, קישור, חתימה או האשטגים.
+"texts" הן המילים שעל התמונה. יש ציור שמתאים להן, לכן שמור על אותו נושא. החזר בדיוק ${list.length} פריטים, באותו סדר, אותו מספר שורות (\\n) ולא ארוך מהמקור. פריט שמתאים כבר, החזר אותו כמו שהוא.
+המקור: ${JSON.stringify({ texts: list, fb: cap, ig })}
+החזר JSON בלבד: {"texts":[...],"fb":"...","ig":"..."}`
+  const ab = new AbortController(), tm = setTimeout(() => ab.abort(), 45000)
+  let r; try { r = await KC.sample.json(ask, { modelTier: 'default', signal: ab.signal }) } catch (e) { return false } finally { clearTimeout(tm) }
+  const tidy = (t) => String(t || '').replace(/[ \t]*[–—][ \t]*/g, ', ').replace(/!+/g, '.').trim(), known = nums(src), ok = (t) => !wrong(t, p) && !SAID.test(t) && nums(t).every((n) => known.includes(n))
+  if (!r || !Array.isArray(r.texts) || r.texts.length !== list.length || typeof r.fb !== 'string' || r.fb.length < 30) return false
+  const tx = r.texts.map(tidy), fb = tidy(r.fb), i2 = tidy(r.ig) || fb; if (!ok(fb) || !ok(i2)) return false
+  const good = tx.every((t, i) => ok(t) && (t || !list[i].trim()) && t.length <= Math.max(list[i].trim().length * 1.15 + 2, 6) && t.split('\n').length <= list[i].trim().split('\n').length)
+  p.fb = sign(fb); p.ig = sign(i2, 1)
+  if (good) {
+    const old = (p.visual || {}).headline || '', bare = (s) => String(s || '').replace(/[\s.,!?:*"'״׳]/g, ''), hi = list.findIndex((t) => bare(t) === bare(old))
+    if (d) { const n = dom(d.html); stackRender.texts(n).forEach((e, i) => { if (tx[i] !== list[i].trim()) e.textContent = tx[i] }); if (!overflow(n.innerHTML)) { d.html = n.innerHTML; if (hi >= 0) p.visual = { ...p.visual, headline: tx[hi].replace(/\s*\n\s*/g, ' ') } } }
+    else { const v = { ...p.visual }; let i = 0; FLD.forEach((k) => { if (typeof v[k] === 'string' && v[k].trim()) v[k] = tx[i++] }); if (Array.isArray(v.items)) v.items = v.items.map((x) => typeof x === 'string' && x.trim() ? tx[i++] : x); if (p.fx && Array.isArray(p.fx.items)) p.fx = { ...p.fx, items: p.fx.items.map((x) => typeof x === 'string' && x.trim() ? tx[i++] : x) }; p.visual = v }
+    p.hook = String((p.visual || {}).headline || p.hook || '').replace(/\n/g, ' ')
+  }
+  return true
+}
+const needs = (p, d) => WORK.test((d ? words(d.html) : onPic(p)).join(' ') + ' ' + body(p.fb) + ' ' + body(p.ig)) || OTHER.test(p.fb + p.ig)
+
+/* ---------- one copy ---------- */
+async function redraw(p, d) { // the finished picture of a ready post
+  const id = p.fx.stk.id, img = await __stack.store(await stackRender.jpeg(d)), k = `stk_${id}_a${Date.now().toString(36)}`
+  p.fx = { ...p.fx, shot: { k, r: [0, 0, 1, 1] }, s: [k], logo: 'none', canvaFull: 1, stk: { id, img, html: d.html, bg: d.bg, ...(p.fx.stk.ill ? { ill: 1 } : {}) } }; p.stkAfik = 1
+}
+// two plain designs for those: a big headline, and a photo with a headline
+const OWN = {
+  x_t_v263a: ['כותרת גדולה', [{ t: 'rect', x: 0, y: 0, w: 1080, h: 1350, col: '#07293a' }, { t: 'rect', x: 888, y: 300, w: 120, h: 12, col: '#a90b0c' }, { t: 'text', f: 'head', x: 1008, y: 370, maxW: 930, size: 150, max: 4, w: 800, col: '#ffffff', align: 'right', lh: 1.08 }, { t: 'text', f: 'sub', x: 1008, y: 1060, maxW: 860, size: 44, max: 2, w: 400, col: '#8fb6c8', align: 'right', lh: 1.25 }, { t: 'chrome', o: { noIndex: true } }]],
+  x_t_v263b: ['תמונה וכותרת', [{ t: 'rect', x: 0, y: 0, w: 1080, h: 1350, col: '#07293a' }, { t: 'photo', x: 0, y: 0, w: 1080, h: 800, s: 0 }, { t: 'text', f: 'head', x: 1008, y: 850, maxW: 930, size: 100, max: 2, w: 800, col: '#ffffff', align: 'right', lh: 1.08 }, { t: 'text', f: 'sub', x: 1008, y: 1105, maxW: 860, size: 40, max: 2, w: 400, col: '#8fb6c8', align: 'right', lh: 1.25 }, { t: 'chrome', o: { noIndex: true } }]],
+}
+function own(photo) { const T = window.TPL; for (const id in OWN) if (!T.specs.some((x) => x.id === id)) T.register({ shots: id === 'x_t_v263b' ? 1 : 0, id, fam: T.specs[0].fam, name: OWN[id][0], theme: 'dark', el: OWN[id][1], cats: ['styles', 'marketing'], themable: false, tags: { ct: ['marketing', 'project'], st: ['bold', 'typography'] } }); return photo ? 'x_t_v263b' : 'x_t_v263a' }
+;(function boot() { if (window.TPL && TPL.register && TPL.specs.length) try { own() } catch (e) { console.warn('v263 designs', e) } else setTimeout(boot, 400) })()
+// a ready picture without layers cannot be coloured: the same message goes into one of our own designs
+function rebuild(src) {
+  const q = clonePost(window.__v222.demoPost()), v = src.visual || {}; q.visual = { ...q.visual, headline: v.headline || src.hook || '', sub: v.sub || (body(src.fb).split(/(?<=[.!?])\s|\n/).map((x) => x.trim()).find((x) => x.length > 8 && x.length < 75) || ''), cta: v.cta || '', eyebrow: '', items: [], stat: '' }; delete q.compName; delete q.key
+  Object.assign(q, { fb: src.fb, ig: src.ig, project: src.project || 'general', src: 'agent', topic: src.topic || '', cat: src.cat || '' })
+  const pj = q.project !== 'general' || q.cat === 'פרויקט', L = own(pj)
+  try {
+    q.layout = ''; peConvert(q, L); const x = pj && pickShots(['render', 'site', 'aerial'], 1, { project: q.project === 'general' ? '' : q.project, minW: 0.5 })[0], o = (peSlots(q)[0] || {}).o
+    if (x && o) { o.k = x.k; o.r = x.r.slice(); delete o.src; delete o.url }
+  } catch (e) { console.warn('v263 rebuild', e) }
+  return q
+}
+async function cloneOne(src, ai) {
+  const stk = __stack.isStk(src), flat = stk && !!src.fx.stk.flat && !src.fx.stk.html; let d = null
+  if (stk && !flat) { d = src.fx.stk.html ? { html: src.fx.stk.html, bg: src.fx.stk.bg } : await stackRender.source(src.fx.stk.id); if (!d) throw new Error('העיצוב של הפוסט לא נטען'); d = dress(d) }
+  const c = V.cloneOne(flat ? rebuild(src) : src); c.clonedFrom = src.id; c.fb = caption(src.fb); c.ig = caption(src.ig || src.fb, 1); if (src.stack && src.stack.chk) c.stack = { chk: src.stack.chk }; else delete c.stack
+  if (!stk) try { c.typo = window.__v151.styleOf(src) } catch (e) {}
+  let fit = 'same'; if (ai !== false && needs(c, d)) fit = await adapt(c, d) ? 'ai' : 'no'
+  finish(c); if (d) { d.html = V.swapWords(d.html); await redraw(c, d) } if (flat) c.rebuilt = 1
+  AG.posts.unshift(c); saveAgent(); return { c, fit }
+}
+
+/* ---------- the screen ---------- */
+const S = { jobs: [], run: false, stop: false, back: null }
+const thumb = (id) => `<canvas data-v263c="${E(id)}" width="1080" height="1350"></canvas>`
+const list = (p) => `<ul class="v263ck">${check(p).map((x) => `<li class="${x.ok ? 'v263y' : 'v263n'}"><b>${x.ok ? 'תקין' : 'לבדוק'}</b> ${E(x.t)}</li>`).join('')}</ul>`
+const acts = (j) => `<div class="v262row"><button type="button" class="v262b pri" data-v263="sched" data-id="${E(j.c.id)}">תזמון</button><button type="button" class="v262b" data-v263="edit" data-id="${E(j.c.id)}">עריכת העיצוב</button><button type="button" class="v262b" data-v263="view" data-id="${E(j.c.id)}">הטקסט לפרסום</button>${j.old ? `<button type="button" class="v262b" data-v263="again" data-id="${E(j.src.id)}">יצירת עותק נוסף</button>` : ''}</div>`
+function html() {
+  const n = S.jobs.length, ok = S.jobs.filter((j) => j.c).length, one = n === 1, i = S.jobs.findIndex((j) => !j.c && !j.err)
+  const head = S.run ? `משכפל לאפיק הנחל${one ? '' : ` · ${i + 1} מתוך ${n}`}` : ok ? (one ? (S.jobs[0].old ? 'הפוסט כבר שוכפל קודם' : 'העותק של אפיק הנחל מוכן') : `${ok} עותקים מוכנים`) : 'השכפול לא הצליח'
+  const job = (j) => `<article class="v263j"><div class="v263im"><figure>${thumb(j.src.id)}<figcaption>המקור</figcaption></figure><figure>${j.c ? thumb(j.c.id) : `<div class="v263wait">${j.err ? '' : S.run ? '<span class="v206spin"></span>' : ''}</div>`}<figcaption>אפיק הנחל</figcaption></figure></div><div class="v263tx">${j.err ? `<p class="v262err" role="alert">${E(j.err)}</p><button type="button" class="v262b" data-v263="retry" data-id="${E(j.src.id)}">ניסיון נוסף</button>` : j.c ? `${j.c.rebuilt ? '<p class="v262nt">הפוסט המקורי הוא תמונה מוכנה שאי אפשר לצבוע, אז המסר שלו נבנה מחדש בעיצוב שלנו.</p>' : ''}${j.fit === 'no' ? '<p class="v262err">הטקסט לא הותאם. אפשר לנסות שוב או לערוך לבד.</p><button type="button" class="v262b" data-v263="words" data-id="' + E(j.c.id) + '">התאמת הטקסט</button>' : ''}${list(j.c)}${acts(j)}` : `<p>${S.run ? 'צובע מחדש, מחליף לוגו ומתאים את הטקסט' : ''}</p>`}</div></article>`
+  return `<section class="v263sh" role="dialog" aria-modal="true" aria-label="${E(head)}"><header><h2 role="status">${head}</h2><button type="button" class="v262b" data-v263="x">${S.run ? 'עצירה' : 'סגירה'}</button></header><div class="v263b${one ? ' one' : ''}">${S.jobs.map(job).join('')}</div>${S.run ? '' : '<footer><button type="button" class="v262b" data-v263="tab">לכל הפוסטים של אפיק הנחל</button></footer>'}</section>`
+}
+function paint() { const el = document.getElementById('v263'); if (!el) return; const b = el.querySelector('.v263b'), y = b ? b.scrollTop : 0; el.innerHTML = html(); el.querySelector('.v263b').scrollTop = y; el.querySelectorAll('canvas[data-v263c]').forEach((cv) => { const p = byId(cv.dataset.v263c); if (p) Promise.resolve(ensureImgs(p)).catch(() => {}).then(() => { try { drawSlide(cv, p, p.slide || 0) } catch (e) {} }) }) }
+function close() { S.stop = true; const el = document.getElementById('v263'); if (el) el.remove(); try { if (APP.view === 'afik' || APP.view === 'gallery') render() } catch (e) {} try { S.back && S.back.isConnected && S.back.focus() } catch (e) {} }
+async function work() { S.run = true; S.stop = false; paint(); for (const j of S.jobs) { if (S.stop) break; if (j.c || j.err) continue; try { Object.assign(j, await cloneOne(j.src)) } catch (e) { console.warn('v263', e); j.err = 'השכפול לא הצליח. ' + (/storage|network|fetch|load|נטען/i.test(String(e && e.message)) ? 'בדקו את האינטרנט ונסו שוב.' : 'נסו שוב.') } paint() } S.run = false; S.jobs = S.jobs.filter((j) => j.c || j.err || !S.stop); if (document.getElementById('v263')) paint() }
+function start(ids, again) {
+  if (S.run) return say('שכפול אחד כבר רץ'); const src = ids.map(byId).filter((p) => p && !afik(p)); if (!src.length) return
+  S.back = document.activeElement; S.jobs = src.map((p) => { const c = !again && AG.posts.find((x) => x.clonedFrom === p.id && afik(x)); return { src: p, c: c || null, old: !!c } })
+  let el = document.getElementById('v263'); if (!el) { el = document.createElement('div'); el.id = 'v263'; document.body.append(el) } work(); const b = el.querySelector('button'); b && b.focus()
+}
+document.addEventListener('click', async (e) => {
+  const el = document.getElementById('v263'); if (!el || !el.contains(e.target)) return; if (e.target === el && !S.run) return close(); const b = e.target.closest('[data-v263]'); if (!b) return
+  const a = b.dataset.v263, p = byId(b.dataset.id), leave = () => { close(); try { GA.lb = null; const l = document.getElementById('ga-lb'); l && l.remove() } catch (x) {} }
+  if (a === 'x') return close(); if (a === 'tab') { leave(); return go('afik') } if (!p) return
+  if (a === 'edit') { close(); return peOpen(p) } if (a === 'view') { leave(); return gaOpen(p.id) } if (a === 'sched') { close(); return window.__v157.open(p) }
+  if (a === 'again') return start([p.id], true)
+  if (a === 'retry') { const j = S.jobs.find((x) => x.src === p); if (j) { delete j.err; work() } return }
+  if (a === 'words') { b.disabled = true; b.textContent = 'מתאים את הטקסט…'; const j = S.jobs.find((x) => x.c === p); if (j) { j.fit = await fitNow(p) ? 'ai' : 'no'; if (j.fit === 'no') say('ההתאמה לא הצליחה. אפשר לערוך את הטקסט לבד'); paint() } }
+})
+async function fitNow(p) { const s = p.fx && p.fx.stk, d = s && s.html ? { html: s.html, bg: s.bg } : null, was = d && d.html; try { pxVersion(p, 'לפני התאמת הטקסט') } catch (e) {} if (!await adapt(p, d)) return false; finish(p); try { if (d && d.html !== was) await redraw(p, d) } catch (e) { return false } p.upd = new Date().toISOString(); saveAgent(); return true }
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.getElementById('v263') && !S.run) { e.stopPropagation(); close() } }, true)
+
+/* ---------- the colours of a template built from a competitor's ad: only ours, and always readable ---------- */
+const hex = (c) => { const m = String(c || '').trim().match(/^#([0-9a-f]{3,8})$/i); if (m) { let h = m[1]; if (h.length < 6) h = [...h].map((x) => x + x).join(''); return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)).concat(h.length === 8 ? parseInt(h.slice(6), 16) / 255 : 1) } const r = String(c || '').match(/rgba?\(([^)]+)\)/i); if (!r) return null; const v = r[1].split(/[ ,/]+/).filter(Boolean).map(parseFloat); return [v[0], v[1], v[2], v[3] == null ? 1 : v[3]] }
+const lum = (v) => { const f = (x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4) }; return 0.2126 * f(v[0]) + 0.7152 * f(v[1]) + 0.0722 * f(v[2]) }, ratio = (a, b) => { const x = lum(hex(a)), y = lum(hex(b)); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05) }
+function snap(c, big) {
+  const v = hex(c); if (!v) return c; const mx = Math.max(v[0], v[1], v[2]), mn = Math.min(v[0], v[1], v[2]), l = (mx + mn) / 510, s = mx === mn ? 0 : (mx - mn) / (255 - Math.abs(mx + mn - 255) || 1), h = mx === mn ? 0 : ((mx === v[0] ? (v[1] - v[2]) / (mx - mn) + 6 : mx === v[1] ? (v[2] - v[0]) / (mx - mn) + 2 : (v[0] - v[1]) / (mx - mn) + 4) * 60) % 360
+  const warm = s > 0.35 && (h < 70 || h > 320), o = l > 0.97 ? '#ffffff' : l > 0.88 ? '#f7f8fa' : l < 0.17 ? '#07293a' : s < 0.15 ? (l > 0.6 ? '#dbe8ee' : l > 0.4 ? '#8fb6c8' : '#07293a') : warm ? (big ? (l > 0.72 ? '#f7f8fa' : '#07293a') : l > 0.8 ? '#dbe8ee' : '#a90b0c') : l > 0.68 ? '#8fb6c8' : l > 0.27 ? '#105572' : '#07293a'
+  if (v[3] >= 1) return o; const w = hex(o); return `rgba(${w[0]},${w[1]},${w[2]},${+v[3].toFixed(3)})`
+}
+function palette(el) {
+  const area = (e) => (e.w || 0) * (e.h || 0) > 1080 * 1350 * 0.25
+  el.forEach((e) => { ['col', 'from', 'to', 'bg', 'fg', 'stroke', 'lcol', 'rule', 'ifg'].forEach((k) => { if (typeof e[k] === 'string' && e[k] !== 'none') e[k] = snap(e[k], (k === 'col' && e.t === 'rect' && area(e)) || k === 'from' || k === 'to') }) })
+  el.forEach((e) => { if (e.t === 'cta' && e.y + e.h > 1190) e.y = 1190 - e.h }) // our signature line sits under it
+  const pair = (bg) => ratio('#ffffff', bg) >= 4.5 ? '#ffffff' : '#07293a', solid = (c) => { const v = hex(c); return v && v[3] > 0.7 }
+  const under = (i, x, y) => { for (let k = i - 1; k >= 0; k--) { const b = el[k]; if (b.t === 'photo' && x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) return null; if (b.t === 'rect' && solid(b.col) && x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) return '#' + hex(b.col).slice(0, 3).map((n) => n.toString(16).padStart(2, '0')).join('') } return '#ffffff' }
+  el.forEach((e, i) => {
+    if (e.bg && e.fg && solid(e.bg) && ratio(e.fg, e.bg) < 4.5) e.fg = pair(e.bg); if (e.t === 'icons' && ratio(e.ifg, e.bg) < 3) e.ifg = pair(e.bg)
+    if (e.t === 'text' || e.t === 'specs') { const x = e.align === 'right' ? e.x - 40 : e.align === 'left' || e.t === 'specs' ? e.x + 40 : e.x, b = under(i, x, e.y + (e.size || 40) / 2); if (b) { if (ratio(e.col, b) < 4.5) e.col = pair(b); if (e.lcol && ratio(e.lcol, b) < 4.5) e.lcol = pair(b) } }
+  }); return el
+}
+
+/* ---------- one main button on a competitor's ad; the other ways wait under "עוד דרכים" ---------- */
+function tidy() {
+  document.querySelectorAll('#v186v .v186acts').forEach((x) => {
+    const main = x.querySelector('[data-v222="fromview"]'); if (!main) return; let d = x.querySelector('.v263more'); const o = [...x.children].filter((c) => c.matches('[data-v186="clone"],[data-v202="fromview"],[data-v199="open"]')); if (d && !o.length) return
+    if (!d) { d = document.createElement('details'); d.className = 'v263more'; d.innerHTML = '<summary>עוד דרכים</summary>'; main.classList.add('pri'); x.prepend(main); main.after(d) }
+    o.forEach((c) => { c.classList.remove('pri', 'big'); if (c.dataset.v186 === 'clone') c.textContent = 'פוסט חדש עם אותו מסר'; if (c.dataset.v202) c.textContent = 'שכפול כתמונה, לקורקוס בלבד'; if (c.dataset.v199) c.textContent = 'רק טקסט'; d.append(c) })
+  })
+}
+let q = 0; new MutationObserver(() => { if (!q) q = requestAnimationFrame(() => { q = 0; try { tidy() } catch (e) {} }) }).observe(document.body, { childList: true, subtree: true })
+// the note about the September numbers belongs to the research screens only
+renderNav = ((f) => function () { document.documentElement.classList.toggle('v263nosrc', !['analyze', 'times'].includes(APP.view)); return f.apply(this, arguments) })(renderNav)
+window.__v263 = { start, dress, check, list, finish, suspect, palette, snap, adapt, fitNow, caption, wrong, body }
+})()
+
+// ================= V262 · "ריל מתמונות": property photos and one sentence become a branded vertical reel, all in the browser =================
+// One screen, first on the videos page. The preview and the exported file are drawn by the same function (draw), a pure function of time.
+// Nothing here is paid for except the optional wording with Claude, and without it the owner's own words are used. The finished file goes
+// to Cloudinary. Sound: only a quiet pad of sine waves (no noise, no whoosh, by the owner's rule). The project is kept inside the video
+// document (reel262), so a finished reel opens again for changes.
+;(() => {
+if (window.__v262) return
+const E = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
+const say = (m) => { try { toast(m) } catch (e) { console.log(m) } }
+const W = 720, H = 1280, FADE = 0.45, END = 2.6, MAX = 8, KEY = 'v262_draft'
+const AF = window.__v178.AFIK
+const BR = {
+  kurkoos: { n: 'קבוצת קורקוס', bg: '#07293a', fg: '#ffffff', acc: '#a90b0c', soft: '#8fb6c8', line: 'מקרקע ועד מסירת מפתח', phone: AF.phone, site: 'kurkoos-group.co.il', tag: 'קבוצת קורקוס' },
+  afik: { n: 'אפיק הנחל', bg: AF.pal.night, fg: AF.pal.cream, acc: AF.pal.peri, soft: AF.pal.peri, line: AF.line, phone: AF.phone, site: AF.site, tag: 'אפיק הנחל' },
+}
+const uid = () => 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)
+const fresh = () => ({ id: uid(), brand: 'kurkoos', prompt: '', len: 15, music: true, slides: [], cta: '', caption: '', made: false })
+let P = (() => { try { const d = JSON.parse(localStorage.getItem(KEY) || 'null'); if (d && Array.isArray(d.slides)) return Object.assign(fresh(), d) } catch (e) {} return fresh() })()
+const S = { root: null, t: 0, play: false, raf: 0, busy: null, out: null, pick: null, err: '', ac: null, all: false }
+const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(P)) } catch (e) {} }
+const changed = () => { S.out = null; keep() }
+
+/* ---------- pictures ---------- */
+const IM = new Map(), LOGO = {}
+function img(s) {
+  if (IM.has(s.k)) return IM.get(s.k)
+  const p = Promise.resolve(PHOTO_LIB[s.k] ? libImg(s.k) : null).then((i) => i || (s.url ? fetch(s.url).then((r) => { if (!r.ok) throw 0; return r.blob() }).then((b) => new Promise((ok) => { const m = new Image(); m.onload = () => ok(m); m.onerror = () => ok(null); m.src = URL.createObjectURL(b) })) : null)).catch(() => null)
+    .then((i) => { if (!i) IM.delete(s.k); else p.im = i; return i })
+  IM.set(s.k, p); return p
+}
+const got = (s) => { const p = IM.get(s.k); return p && p.im }
+async function ready() {
+  if (!LOGO.kurkoos) await new Promise((ok) => { const i = new Image(); i.onload = () => { LOGO.kurkoos = i; ok() }; i.onerror = ok; i.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(LOGO_SVG({ fg: '#ffffff', o1: '#8fb6c8', o2: '#dbe8ee' })) })
+  LOGO.afik = (window.__v178.LOGO || {}).white
+  await Promise.all([document.fonts.load('800 60px Almoni', 'אבג'), document.fonts.load('500 40px Almoni', 'אבג')]).catch(() => {})
+  const r = await Promise.all(P.slides.map(img)); return r.filter(Boolean).length
+}
+
+/* ---------- one frame ---------- */
+const clamp = (x) => Math.min(1, Math.max(0, x)), ease = (x) => 1 - Math.pow(1 - clamp(x), 3)
+const per = () => (P.len - END) / Math.max(1, P.slides.length)
+function wrap(c, text, max) { const o = []; let l = ''; for (const w of String(text).split(/\s+/).filter(Boolean)) { const t = l ? l + ' ' + w : w; if (l && c.measureText(t).width > max) { o.push(l); l = w } else l = t } if (l) o.push(l); return o }
+function photo(c, s, i, q) {
+  const m = got(s); if (!m) { c.fillStyle = BR[P.brand].bg; c.fillRect(0, 0, W, H); return }
+  const iw = m.naturalWidth, ih = m.naturalHeight, z = i % 2 ? 1.1 - 0.08 * q : 1.02 + 0.08 * q, k = Math.max(W / iw, H / ih) * z, w = iw * k, h = ih * k
+  // a wide picture travels sideways, so the whole room is seen and not only its middle
+  const wide = iw / ih > 1.1, dir = i % 2 ? 1 : -1, over = w - W, fx = wide ? 0.5 + dir * 0.36 * (q * 2 - 1) : 0.5 + dir * 0.18 * (q * 2 - 1)
+  c.drawImage(m, -over * clamp(fx), -(h - H) * 0.45, w, h)
+}
+function title(c, s, i, q, b) {
+  const t = String(s.text || '').trim(); if (!t) return
+  const d = per() * q, a = ease((d - 0.15) / 0.5) * (1 - clamp((d - (per() - 0.3)) / 0.3)); if (a <= 0) return
+  c.save(); c.globalAlpha = a; c.direction = 'rtl'; c.textAlign = 'right'
+  let px = i ? 66 : 82, L; for (;;) { c.font = `800 ${px}px Almoni, Heebo, Arial, sans-serif`; L = wrap(c, t, W - 128); if ((L.length <= 3 && L.every((l) => c.measureText(l).width <= W - 128)) || px <= 40) break; px -= 4 }
+  L = L.slice(0, 4); const lh = px * 1.08, y = H - 262 - (L.length - 1) * lh + (1 - ease((d - 0.15) / 0.6)) * 26
+  c.fillStyle = b.acc; c.fillRect(W - 64 - 72, y - px - 22, 72, 8)
+  c.fillStyle = '#ffffff'; L.forEach((l, n) => c.fillText(l, W - 64, y + n * lh)); c.restore()
+}
+function logo(c, x, y, h, a) { const m = LOGO[P.brand]; if (!m || !m.naturalWidth) return; const mark = P.brand === 'afik' && h < 200, cut = mark ? 0.76 : 1, w = h * m.naturalWidth / (m.naturalHeight * cut)
+  c.save(); c.globalAlpha = a; c.drawImage(m, 0, 0, m.naturalWidth, m.naturalHeight * cut, x - w / 2, y, w, h); c.restore() } // small: the monogram without its tiny lettering
+function draw(c, t) {
+  const b = BR[P.brand], n = P.slides.length, d = per(), endAt = d * n; c.save(); c.setTransform(c.canvas.width / W, 0, 0, c.canvas.height / H, 0, 0)
+  c.fillStyle = b.bg; c.fillRect(0, 0, W, H)
+  if (n && t < endAt + FADE) {
+    const i = Math.min(n - 1, Math.floor(t / d)), q = clamp((t - i * d) / (d + FADE)), into = t - i * d
+    if (i && into < FADE) { photo(c, P.slides[i - 1], i - 1, clamp((d + into) / (d + FADE))); c.globalAlpha = into / FADE; photo(c, P.slides[i], i, q); c.globalAlpha = 1 } else photo(c, P.slides[i], i, q)
+    let g = c.createLinearGradient(0, H * 0.45, 0, H); g.addColorStop(0, 'rgba(4,14,22,0)'); g.addColorStop(0.55, 'rgba(4,14,22,.72)'); g.addColorStop(1, 'rgba(4,14,22,.9)'); c.fillStyle = g; c.fillRect(0, H * 0.45, W, H * 0.55)
+    g = c.createLinearGradient(0, 0, 0, 260); g.addColorStop(0, 'rgba(4,14,22,.62)'); g.addColorStop(1, 'rgba(4,14,22,0)'); c.fillStyle = g; c.fillRect(0, 0, W, 260)
+    logo(c, W / 2, 64, P.brand === 'afik' ? 116 : 78, 0.96); title(c, P.slides[i], i, clamp(into / d), b)
+  }
+  if (t > endAt || !n) {
+    const e = n ? t - endAt : END, a = n ? clamp(e / FADE) : 1; c.globalAlpha = a; c.fillStyle = b.bg; c.fillRect(0, 0, W, H); const u = n ? ease((e - 0.2) / 0.6) : 1; c.globalAlpha = 1
+    logo(c, W / 2, 380 + (1 - u) * 20, P.brand === 'afik' ? 270 : 150, u); c.globalAlpha = u; c.direction = 'rtl'; c.textAlign = 'center'; c.fillStyle = b.fg
+    let px = 54; const cta = String(P.cta || b.line).trim(); c.font = `800 ${px}px Almoni, Heebo, Arial`; let L = wrap(c, cta, W - 140); while (L.length > 2 && px > 36) { px -= 4; c.font = `800 ${px}px Almoni, Heebo, Arial`; L = wrap(c, cta, W - 140) }
+    L.slice(0, 3).forEach((l, k) => c.fillText(l, W / 2, 740 + k * px * 1.12)); const y = 740 + L.length * px * 1.12
+    c.fillStyle = b.acc; c.fillRect(W / 2 - 36, y - 8, 72, 6); c.fillStyle = b.fg; c.direction = 'ltr'; c.font = '800 58px Almoni, Heebo, Arial'; c.fillText(b.phone, W / 2, y + 80); c.fillStyle = b.soft; c.font = '500 34px Almoni, Heebo, Arial'; c.fillText(b.site, W / 2, y + 134)
+  }
+  c.restore()
+}
+
+/* ---------- a quiet bed of music: soft sine chords, no drums and nothing made of noise ---------- */
+const CH = [[220, 261.63, 329.63], [174.61, 220, 261.63], [196, 261.63, 329.63], [196, 246.94, 293.66]]
+function pad(ac, dest, from, total) {
+  const out = ac.createGain(), t0 = ac.currentTime + 0.05, left = total - from; out.gain.setValueAtTime(0, t0); out.gain.linearRampToValueAtTime(0.5, t0 + Math.min(0.8, left / 3)); out.gain.setValueAtTime(0.5, t0 + Math.max(left / 2, left - 1.6)); out.gain.linearRampToValueAtTime(0, t0 + left); out.connect(dest)
+  const os = [], D = 3.2; for (let i = Math.floor(from / D); i * D < total; i++) CH[i % 4].concat(CH[i % 4][0] / 2).forEach((f, n) => {
+    const s = t0 + Math.max(0, i * D - from), e = t0 + Math.min(left, (i + 1) * D - from) + 0.9, o = ac.createOscillator(), g = ac.createGain(); if (e - s < 1) return
+    o.type = 'sine'; o.frequency.value = f; o.detune.value = n * 2 - 3; g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(n === 3 ? 0.1 : 0.07, s + 0.7); g.gain.setValueAtTime(n === 3 ? 0.1 : 0.07, Math.max(s + 0.7, e - 1)); g.gain.linearRampToValueAtTime(0, Math.max(s + 0.9, e)); o.connect(g); g.connect(out); o.start(s); o.stop(Math.max(s + 0.95, e + 0.02)); os.push(o) })
+  return () => { try { out.gain.cancelScheduledValues(0); out.gain.setTargetAtTime(0, ac.currentTime, 0.03) } catch (e) {} setTimeout(() => os.forEach((o) => { try { o.stop() } catch (e) {} }), 200) }
+}
+const AC = () => { if (!S.ac || S.ac.state === 'closed') S.ac = new (window.AudioContext || window.webkitAudioContext)(); if (S.ac.state === 'suspended') S.ac.resume().catch(() => {}); return S.ac }
+
+/* ---------- words ---------- */
+// free and always there: the owner's own sentence, one part on each picture, nothing invented
+function split(text, n) { const parts = String(text).split(/[.,;\n·|]+/).map((x) => x.trim()).filter(Boolean); if (parts.length <= n) return parts; const o = parts.slice(0, n - 1); o.push(parts.slice(n - 1).join(', ')); return o }
+const nums = (t) => String(t).match(/\d[\d.,]*/g) || []
+const BAD = /הכי |מוביל|ללא פשרות|בית החלומות|הזדמנות|מושלם|מדהים|חלומי/
+async function words() {
+  const n = P.slides.length, b = BR[P.brand], own = split(P.prompt, n), src = P.prompt; let r = null
+  if (KC && KC.sample && src.trim()) try {
+    const ab = new AbortController(), t = setTimeout(() => ab.abort(), 20000)
+    try { r = await KC.sample.json(`אתה כותב כיתובים קצרים לריל של נכס, בעברית פשוטה וטבעית, עבור ${b.n} (${b.line}).\nהמשפט של בעל העסק: """${src.slice(0, 600)}"""\nיש ${n} תמונות. החזר JSON בלבד: {"titles":[${n} כותרות, אחת לכל תמונה],"cta":"קריאה לפעולה עד 5 מילים","caption":"טקסט לפרסום, 2 עד 4 משפטים"}.\nכללים: רק עובדות שכתובות במשפט, בלי להמציא מספר, מחיר, שם, מיקום או תאריך. כל כותרת עד 6 מילים, הראשונה היא העיקר. אם אין מספיק עובדות החזר כותרת ריקה "" ולא חזרה. בלי קו מפריד, בלי סימני קריאה ובלי סופרלטיבים (הכי, מוביל, מושלם, חלומות). בלי טלפון, קישור או האשטגים.`, { modelTier: 'default', signal: ab.signal }) } finally { clearTimeout(t) }
+  } catch (e) { r = null }
+  const ok = (t) => typeof t === 'string' && !BAD.test(t) && nums(t).every((x) => nums(src).includes(x)) && t.length < 70, tidy = (t) => t.replace(/\s*[–—-]\s+/g, ', ').replace(/!/g, '').trim()
+  const good = r && Array.isArray(r.titles) && r.titles.length && r.titles.slice(0, n).every(ok) && String(r.titles[0] || '').trim()
+  P.slides.forEach((s, i) => { s.text = good ? tidy(String(r.titles[i] || '')) : own[i] || '' })
+  P.cta = good && r.cta && ok(r.cta) ? tidy(r.cta) : 'לפרטים ולתיאום'
+  const cap = good && typeof r.caption === 'string' && !BAD.test(r.caption) && nums(r.caption).every((x) => nums(src).includes(x)) ? r.caption.replace(/\s*[–—]\s*/g, ', ').trim() : src.trim()
+  P.caption = `${cap}\n\nלפרטים: ${b.phone}\n${b.site}\n\n#${b.tag.replace(/\s/g, '')} #נדלן`; P.by = good ? 'ai' : 'own'
+}
+
+/* ---------- export ---------- */
+const mimeOf = () => window.MediaRecorder && ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1.42E01F,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'].find((m) => MediaRecorder.isTypeSupported(m))
+async function make() {
+  const mt = mimeOf(); if (!mt || !HTMLCanvasElement.prototype.captureStream) throw new Error('הדפדפן הזה לא יודע ליצור קובץ סרטון. נסו בכרום או בספארי מעודכן')
+  const ac = AC(), cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d'); draw(c, 0); const st = cv.captureStream(30)
+  let stop = null, dest = null; if (P.music) { dest = ac.createMediaStreamDestination(); dest.stream.getAudioTracks().forEach((t) => st.addTrack(t)) }
+  const rec = new MediaRecorder(st, { mimeType: mt, videoBitsPerSecond: 5e6, audioBitsPerSecond: 128000 }), ch = []; rec.ondataavailable = (e) => e.data && e.data.size && ch.push(e.data); const done = new Promise((r) => { rec.onstop = r })
+  let lock = null; try { lock = await navigator.wakeLock.request('screen') } catch (e) {}
+  let t = 0, last = 0, hid = false; const busy = S.busy
+  rec.start(1000); last = performance.now(); if (dest) stop = pad(ac, dest, 0, P.len)
+  // a hidden tab slows the clock of the page: the recording waits until the owner is back
+  const vis = () => { try { if (document.hidden) { hid = true; rec.pause(); ac.suspend() } else { rec.resume(); ac.resume(); last = performance.now(); hid = false } } catch (e) {} }; document.addEventListener('visibilitychange', vis)
+  try { await new Promise((ok) => { const tick = () => { if (busy.cancel) return ok(); const now = performance.now(); if (!hid) { t += (now - last) / 1000; last = now; draw(c, Math.min(t, P.len - 0.01)); busy.p = clamp(t / P.len); bar() } if (t >= P.len) return ok(); setTimeout(tick, 1000 / 32) }; tick() }) }
+  finally { document.removeEventListener('visibilitychange', vis); if (ac.state === 'suspended') ac.resume().catch(() => {}); if (stop) stop(); try { rec.stop() } catch (e) {} await done; st.getTracks().forEach((x) => x.stop()); try { lock && lock.release() } catch (e) {} }
+  if (busy.cancel) return null; const type = mt.split(';')[0], blob = new Blob(ch, { type }); if (!blob.size) throw new Error('הקובץ יצא ריק. נסו שוב')
+  return { blob, type, h264: /avc1/.test(mt), url: URL.createObjectURL(blob), file: `reel-${P.brand}-${new Date().toISOString().slice(0, 10)}.${type === 'video/mp4' ? 'mp4' : 'webm'}` }
+}
+const nameOf = () => String((P.slides[0] || {}).text || P.prompt || 'ריל').slice(0, 50)
+async function finish() {
+  if (S.busy) return S.out; pause(); S.err = ''; S.busy = { t: 'יוצר את הסרטון. השאירו את המסך פתוח', p: 0, stop: true }; paint()
+  try {
+    if (await ready() < P.slides.length) throw new Error('אחת התמונות לא נטענה. החליפו אותה ונסו שוב')
+    const o = await make(); if (!o) { S.busy = null; paint(); return null }
+    S.out = o; S.busy = { t: 'שומר בספרייה', p: 1 }; paint()
+    const V = window.__vid, A = V && V.VD
+    if (A && A.assets && A.db) try {
+      const r = await A.assets.upload(new File([o.blob], o.file, { type: o.type }), { ext: o.type === 'video/mp4' ? 'mp4' : 'webm', h264: o.h264 }); o.lib = r.url
+      const doc = await V.queueDoc({ id: 'pr_' + P.id + '_' + Date.now().toString(36), name: nameOf(), srcId: r.id, srcUrl: r.url, out: r.url, status: 'done', source: 'photoreel', brand: P.brand, caption: P.caption, reel262: JSON.parse(JSON.stringify(P)), finished: new Date().toISOString() }); o.doc = doc.id
+    } catch (e) { S.err = 'הסרטון מוכן להורדה, אבל לא נשמר בספרייה: ' + ((e && e.message) || e) }
+  } catch (e) { S.err = (e && e.message) || String(e) }
+  S.busy = null; paint(); return S.out
+}
+
+/* ---------- playing ---------- */
+let endPad = null
+function pause() { S.play = false; cancelAnimationFrame(S.raf); if (endPad) { endPad(); endPad = null } }
+async function play() {
+  if (S.play) { pause(); return ctl() } S.play = true; ctl(); if (P.music) AC(); await ready(); if (!S.play) return; if (S.t >= P.len - 0.05) S.t = 0
+  if (P.music) endPad = pad(AC(), AC().destination, S.t, P.len); let last = performance.now()
+  const f = () => { if (!S.play) return; if (!S.root || !S.root.isConnected) return pause(); const n = performance.now(); S.t += (n - last) / 1000; last = n; if (S.t >= P.len) { S.t = P.len - 0.01; pause() } show(); if (S.play) S.raf = requestAnimationFrame(f); else ctl() }; S.raf = requestAnimationFrame(f)
+}
+function show() { const cv = $('canvas.v262cv'); if (!cv) return; draw(cv.getContext('2d'), Math.min(S.t, P.len - 0.01)); const r = $('[data-v262f="t"]'); if (r && document.activeElement !== r) r.value = S.t; const n = $('.v262tm'); if (n) n.textContent = `${Math.floor(S.t)} מתוך ${P.len} שניות` }
+function ctl() { const b = $('[data-v262="play"]'); if (b) { b.textContent = S.play ? 'עצירה' : 'ניגון'; b.setAttribute('aria-pressed', S.play) } }
+function bar() { const i = $('.v262bar i'), s = $('.v262bar span'); if (i && S.busy) { i.style.width = Math.round(S.busy.p * 100) + '%'; s.textContent = `${S.busy.t} · ${Math.round(S.busy.p * 100)}%` } }
+const redraw = () => { ready().then(show); show() }
+
+/* ---------- screen ---------- */
+const $ = (q) => S.root && S.root.querySelector(q)
+const url = (s) => PHOTO_LIB[s.k] || s.url || ''
+const small = (s) => { const m = got(s); return m && Math.max(W / m.naturalWidth, H / m.naturalHeight) > 1.8 }
+function html() {
+  const b = S.busy, n = P.slides.length, seg = (k, list, v) => `<div class="v262seg" role="group">${list.map(([x, l]) => `<button type="button" data-v262="${k}" data-v="${x}" aria-pressed="${String(v) === String(x)}">${l}</button>`).join('')}</div>`
+  const strip = P.slides.map((s, i) => `<li><img src="${E(url(s))}" alt="תמונה ${i + 1}" loading="lazy">${P.made ? `<label><span>כיתוב על תמונה ${i + 1}</span><input data-v262f="text" data-i="${i}" value="${E(s.text)}" maxlength="70" placeholder="בלי כיתוב"></label>` : ''}${small(s) ? '<small>התמונה קטנה ועלולה לצאת מטושטשת</small>' : ''}<div class="v262it"><button type="button" data-v262="up" data-i="${i}" ${i ? '' : 'disabled'} aria-label="להקדים את תמונה ${i + 1}">→</button><button type="button" data-v262="down" data-i="${i}" ${i < n - 1 ? '' : 'disabled'} aria-label="לאחר את תמונה ${i + 1}">←</button><button type="button" data-v262="swap" data-i="${i}">החלפה</button><button type="button" data-v262="rm" data-i="${i}">הסרה</button></div></li>`).join('')
+  const photos = `<div class="v262hd"><h3>${P.made ? 'התמונות והכיתובים' : '1. תמונות של הנכס'}</h3><span>${n ? `${n} מתוך ${MAX}` : '3 עד 8 תמונות'}</span></div>${n ? `<ol class="v262st${P.made ? ' made' : ''}">${strip}</ol>` : ''}<div class="v262row"><button type="button" class="v262b${n ? '' : ' pri'}" data-v262="lib" ${n >= MAX ? 'disabled' : ''}>בחירה מהספרייה</button><label class="v262b${n >= MAX ? ' off' : ''}">העלאה מהמכשיר<input type="file" accept="image/jpeg,image/png,image/webp" multiple data-v262f="files" ${n >= MAX ? 'disabled' : ''}></label></div>`
+  const busy = b ? `<div class="v262bar" role="status"><span>${E(b.t)}</span><em><i style="width:${Math.round((b.p || 0) * 100)}%"></i></em>${b.stop ? '<button type="button" class="v262b" data-v262="cancel">ביטול</button>' : ''}</div>` : '', err = S.err ? `<p class="v262err" role="alert">${E(S.err)}</p>` : ''
+  if (!P.made) return `<header><h2>ריל מתמונות</h2><p>בוחרים תמונות של נכס, כותבים משפט אחד, ומקבלים סרטון ממותג.</p></header><div class="v262in"><section>${photos}</section>
+    <section><div class="v262hd"><h3>2. משפט על הנכס</h3></div><textarea data-v262f="prompt" rows="3" maxlength="600" aria-label="משפט על הנכס" placeholder="לדוגמה: בית פרטי בהוד השרון, 5 חדרים, גינה גדולה, כניסה מיידית">${E(P.prompt)}</textarea></section>
+    <section class="v262two"><div><h3>3. המותג</h3>${seg('brand', [['kurkoos', 'קבוצת קורקוס'], ['afik', 'אפיק הנחל']], P.brand)}</div><div><h3>אורך</h3>${seg('len', [[10, '10 שניות'], [15, '15 שניות'], [20, '20 שניות']], P.len)}</div></section>
+    ${busy}${err}<button type="button" class="v262b pri big" data-v262="build" ${b ? 'disabled' : ''}>יצירת הריל</button></div>`
+  const o = S.out
+  return `<header><h2>ריל מתמונות</h2><button type="button" class="v262b" data-v262="new" ${b ? 'disabled' : ''}>ריל חדש</button></header><div class="v262ed"><div class="v262pv"><canvas class="v262cv" width="540" height="960" role="img" aria-label="תצוגה מקדימה של הריל"></canvas><div class="v262pl"><button type="button" class="v262b" data-v262="play" aria-pressed="${S.play}">${S.play ? 'עצירה' : 'ניגון'}</button><input type="range" data-v262f="t" min="0" max="${P.len - 0.01}" step="0.05" value="${S.t}" aria-label="מיקום בסרטון"></div><small class="v262tm"></small></div>
+   <div class="v262in">${busy}${err}${o && !b ? `<div class="v262ok" role="status"><b>${o.lib ? 'הסרטון מוכן ונשמר בספרייה' : 'הסרטון מוכן'}</b><div class="v262row"><a class="v262b pri" href="${o.url}" download="${E(o.file)}">הורדה</a>${o.lib ? '<button type="button" class="v262b" data-v262="sched">תזמון לפרסום</button>' : ''}${navigator.canShare ? '<button type="button" class="v262b" data-v262="share">שיתוף</button>' : ''}</div></div>` : ''}
+    ${o || b ? '' : '<button type="button" class="v262b pri big" data-v262="finish">שמירת הסרטון</button><p class="v262nt">השמירה לוקחת כאורך הסרטון. אחריה אפשר להוריד או לתזמן.</p>'}
+    <section>${photos}</section>
+    <section class="v262two"><div><h3>המותג</h3>${seg('brand', [['kurkoos', 'קבוצת קורקוס'], ['afik', 'אפיק הנחל']], P.brand)}</div><div><h3>אורך</h3>${seg('len', [[10, '10 שניות'], [15, '15 שניות'], [20, '20 שניות']], P.len)}</div><div><h3>מוזיקה שקטה</h3>${seg('music', [[true, 'עם'], [false, 'בלי']], P.music)}</div></section>
+    <section><h3>מסך הסיום</h3><label class="v262f"><span>המשפט מעל הטלפון</span><input data-v262f="cta" value="${E(P.cta)}" maxlength="50"></label></section>
+    <section><h3>הטקסט לפרסום</h3><textarea data-v262f="caption" rows="7" aria-label="הטקסט לפרסום">${E(P.caption)}</textarea></section></div></div>`
+}
+function paint() { if (!S.root) return; const y = document.activeElement, f = y && S.root.contains(y) && y.dataset ? [y.dataset.v262, y.dataset.v262f, y.dataset.i, y.dataset.v] : null; S.root.innerHTML = html(); if (P.made) redraw(); if (f && (f[0] || f[1])) { const q = `[data-${f[0] ? 'v262="' + f[0] : 'v262f="' + f[1]}"]` + (f[2] != null ? `[data-i="${f[2]}"]` : '') + (f[3] != null ? `[data-v="${f[3]}"]` : ''), e = $(q); if (e) e.focus({ preventScroll: true }) } }
+
+/* ---------- choosing several pictures at once ---------- */
+function openPick(at) { const L = KImg.libList().filter((x) => x.url && !/logo|לוגו/i.test(x.kind + ' ' + x.name)); S.pick = { L, at, sel: [], q: '', proj: '', lim: 60, ret: document.activeElement }; let d = document.getElementById('v262pk'); if (d) d.remove(); d = document.createElement('div'); d.id = 'v262pk'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', 'בחירת תמונות'); document.body.appendChild(d); pk(true); const f = d.querySelector('select'); f && f.focus() }
+function closePick() { const d = document.getElementById('v262pk'); if (d) d.remove(); const r = S.pick && S.pick.ret; S.pick = null; try { r && r.focus() } catch (e) {} }
+function pk(full) {
+  const d = document.getElementById('v262pk'), K = S.pick; if (!d || !K) return; const names = window.PROJ_HE || {}, room = K.at != null ? 1 : MAX - P.slides.length
+  const pn = (p) => { try { return (typeof PH === 'object' && PH[p]) || names[p] || p } catch (e) { return names[p] || p } }
+  const L = K.L.filter((x) => (!K.proj || x.p === K.proj) && (!K.q || (x.name + ' ' + pn(x.p)).toLowerCase().includes(K.q.toLowerCase())))
+  if (full) { const ps = [...new Set(K.L.map((x) => x.p).filter(Boolean))]; d.innerHTML = `<div class="v262sh"><header><h2>${K.at != null ? 'החלפת תמונה' : 'בחירת תמונות'}</h2><button type="button" class="v262b" data-v262p="x">סגירה</button></header><div class="v262flt"><select data-v262p="proj" aria-label="פרויקט"><option value="">כל הפרויקטים</option>${ps.map((p) => `<option value="${E(p)}">${E(pn(p))}</option>`).join('')}</select><input type="search" data-v262p="q" placeholder="חיפוש" aria-label="חיפוש תמונה"></div><div class="v262gr"></div><footer><button type="button" class="v262b pri big" data-v262p="ok"></button></footer></div>` }
+  const g = d.querySelector('.v262gr'), y = g.scrollTop; g.innerHTML = (L.slice(0, K.lim).map((x) => { const i = K.sel.indexOf(x.k); return `<button type="button" data-v262p="it" data-k="${E(x.k)}" aria-pressed="${i >= 0}" aria-label="${E(x.name)}"><img src="${E(x.url)}" alt="" loading="lazy">${i >= 0 ? `<b>${i + 1}</b>` : ''}</button>` }).join('') || '<p>לא נמצאו תמונות.</p>') + (L.length > K.lim ? '<button type="button" class="v262b more" data-v262p="more">עוד תמונות</button>' : ''); g.scrollTop = y
+  const ok = d.querySelector('[data-v262p="ok"]'); ok.disabled = !K.sel.length; ok.textContent = K.sel.length ? (K.at != null ? 'החלפה' : `הוספת ${K.sel.length} תמונות`) : `אפשר לבחור עד ${room}`
+}
+document.addEventListener('click', (e) => {
+  const d = document.getElementById('v262pk'); if (!d || !d.contains(e.target)) return; if (e.target === d) return closePick(); const b = e.target.closest('[data-v262p]'), K = S.pick; if (!b || !K) return; const a = b.dataset.v262p
+  if (a === 'x') return closePick(); if (a === 'more') { K.lim += 60; return pk() }
+  if (a === 'it') { const k = b.dataset.k, i = K.sel.indexOf(k), room = K.at != null ? 1 : MAX - P.slides.length; if (i >= 0) K.sel.splice(i, 1); else if (room === 1) K.sel = [k]; else if (K.sel.length < room) K.sel.push(k); else return say(`אפשר עד ${MAX} תמונות בריל`); pk(); const f = d.querySelector(`[data-k="${CSS.escape(k)}"]`); f && f.focus({ preventScroll: true }); return }
+  if (a === 'ok') { const add = K.sel.map((k) => ({ k, url: PHOTO_LIB[k], text: '' })), at = K.at; closePick(); if (at != null) { if (P.slides[at]) Object.assign(P.slides[at], { k: add[0].k, url: add[0].url }) } else P.slides.push(...add); S.err = ''; changed(); paint() }
+})
+document.addEventListener('input', (e) => { const t = e.target; if (!S.pick || !t.dataset || !t.dataset.v262p) return; S.pick[t.dataset.v262p] = t.value; S.pick.lim = 60; pk() })
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && S.pick) { e.stopPropagation(); closePick() } }, true)
+
+async function addFiles(files) {
+  const all = [...files].filter((f) => /^image\/(jpeg|png|webp)$/.test(f.type)), room = MAX - P.slides.length, L = all.slice(0, room)
+  if (!L.length) return say(all.length ? `אפשר עד ${MAX} תמונות בריל` : 'אפשר להעלות תמונות JPG, PNG או WEBP')
+  S.err = ''; let bad = 0; for (let i = 0; i < L.length; i++) { S.busy = { t: `מעלה תמונה ${i + 1} מתוך ${L.length}`, p: i / L.length }; paint(); try { const r = await KImg.save(L[i], { name: L[i].name, tags: 'upload' }); P.slides.push({ k: r.k, url: r.url, text: '' }) } catch (e) { bad++; S.err = (window.KImg.msg ? KImg.msg(e) : e.message) || 'ההעלאה נכשלה' } }
+  S.busy = null; if (all.length > L.length) say(`נוספו ${L.length - bad} תמונות. אפשר עד ${MAX} בריל`); changed(); paint()
+}
+async function build() {
+  S.err = P.slides.length < 3 ? 'צריך לפחות 3 תמונות' : !P.prompt.trim() ? 'כתבו משפט אחד על הנכס' : ''; if (S.err) return paint()
+  S.busy = { t: 'מנסח כיתובים וטוען תמונות', p: 0.4 }; paint(); const [, n] = await Promise.all([words(), ready()]); S.busy = null
+  if (n < P.slides.length) S.err = 'אחת התמונות לא נטענה. החליפו אותה'; P.made = true; S.t = 0; changed(); paint(); S.root.scrollIntoView({ block: 'start' }); if (!S.err) play()
+}
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest && e.target.closest('[data-v262]'); if (!b || !S.root || !S.root.contains(b)) return; const a = b.dataset.v262, i = +b.dataset.i, v = b.dataset.v
+  if (a === 'cancel') { if (S.busy) S.busy.cancel = true; return } if (S.busy) return
+  if (a === 'play') return play(); if (a === 'lib') return openPick(null); if (a === 'swap') return openPick(i); if (a === 'build') return build(); if (a === 'finish') return finish()
+  if (a === 'sched') { pause(); return window.__v131.open({ video: { url: S.out.lib, name: nameOf(), caption: P.caption, brand: P.brand } }) }
+  if (a === 'share') { const f = new File([S.out.blob], S.out.file, { type: S.out.type }); if (!navigator.canShare({ files: [f] })) return say('השיתוף לא נתמך כאן. אפשר להוריד את הקובץ'); return navigator.share({ files: [f] }).catch(() => {}) }
+  if (a === 'new') { pause(); const brand = P.brand; P = fresh(); P.brand = brand; S.t = 0; S.err = ''; changed(); return paint() }
+  pause()
+  if (a === 'up' || a === 'down') { const j = i + (a === 'up' ? -1 : 1), x = P.slides.splice(i, 1)[0]; P.slides.splice(j, 0, x); S.t = P.made ? j * per() + 0.9 : 0 }
+  else if (a === 'rm') { if (P.made && P.slides.length <= 1) return say('צריך להישאר עם תמונה אחת לפחות'); P.slides.splice(i, 1); S.t = 0 }
+  else if (a === 'brand') { const o = BR[P.brand], n = BR[v]; P.caption = P.caption.split(o.phone).join(n.phone).split(o.site).join(n.site).split('#' + o.tag.replace(/\s/g, '')).join('#' + n.tag.replace(/\s/g, '')).split(o.n).join(n.n); P.brand = v }
+  else if (a === 'len') { P.len = +v; S.t = Math.min(S.t, P.len - 0.1) } else if (a === 'music') P.music = v === 'true'
+  changed(); paint()
+})
+document.addEventListener('input', (e) => {
+  const t = e.target, f = t.dataset && t.dataset.v262f; if (!f || !S.root || !S.root.contains(t) || f === 'files') return
+  if (f === 't') { if (S.play) { pause(); ctl() } S.t = +t.value; return show() }
+  const had = !!S.out; if (f === 'text') { const i = +t.dataset.i; P.slides[i].text = t.value; if (S.play) { pause(); ctl() } S.t = i * per() + Math.min(0.9, per() / 2); show() } else if (f === 'cta') { P.cta = t.value; if (S.play) { pause(); ctl() } S.t = P.len - 0.2; show() } else P[f] = t.value
+  // the caption is not part of the picture, so a finished file stays good
+  if (f === 'caption') { keep(); if (S.out && S.out.doc) { clearTimeout(S.cap); const id = S.out.doc, c = P.caption; S.cap = setTimeout(() => { try { __vid.VD.db.collection('videos').doc(id).update({ caption: c }).catch(() => {}) } catch (x) {} }, 900) } } else { changed(); if (had) paint() }
+})
+document.addEventListener('change', (e) => { const t = e.target; if (t.dataset && t.dataset.v262f === 'files' && S.root && S.root.contains(t)) { const f = [...t.files]; t.value = ''; if (!S.busy) addFiles(f) } })
+
+/* ---------- its place: first on the videos page, and the older tools fold away under it ---------- */
+function reopen(d) { if (S.busy) return; pause(); P = Object.assign(fresh(), JSON.parse(JSON.stringify(d.reel262)), { made: true, id: uid(), caption: d.caption || d.reel262.caption || '' }); S.t = 0; S.err = ''; changed(); paint(); S.root.scrollIntoView({ block: 'start' }) }
+function place() {
+  const pg = document.getElementById('v100page'); if (!pg) { if (S.play) pause(); return }
+  if (!S.root) { S.root = document.createElement('section'); S.root.id = 'v262'; paint() }
+  if (S.root.parentNode !== pg) { pg.prepend(S.root); if (P.made) redraw() } else if (pg.firstElementChild !== S.root) pg.prepend(S.root)
+  let m = document.getElementById('v262all'); if (!m || m.parentNode !== pg) { if (m) m.remove(); m = document.createElement('button'); m.type = 'button'; m.id = 'v262all'; m.className = 'v262b'; S.root.after(m) }
+  const tx = S.all ? 'הסתרת הכלים לסרטון מצולם' : 'יש לכם סרטון מצולם? כלים לעריכת סרטון'; if (m.textContent !== tx) { m.textContent = tx; m.setAttribute('aria-expanded', S.all) }
+  pg.classList.toggle('v262few', !S.all)
+  pg.querySelectorAll('.v100c[data-vid]').forEach((c) => { const d = window.__vid.VD.docs.find((x) => x.id === c.dataset.vid); if (!d || !d.reel262 || c.querySelector('[data-v262open]')) return; c.classList.add('v262c'); const b = c.querySelector('.v100b'); b && b.insertAdjacentHTML('afterbegin', `<button type="button" class="px-btn sm pri" data-v262open="${E(d.id)}">עריכה</button>`) })
+}
+document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('#v262all,[data-v262open]'); if (!b) return; e.preventDefault(); if (b.id === 'v262all') { S.all = !S.all; return place() } const d = window.__vid.VD.docs.find((x) => x.id === b.dataset.v262open); if (d) reopen(d) })
+let q = 0; new MutationObserver(() => { if (!q) q = requestAnimationFrame(() => { q = 0; try { place() } catch (e) { console.warn('v262', e) } }) }).observe(document.body, { childList: true, subtree: true }); place()
+if (window.__ENGINE_HOST === 'site') document.documentElement.classList.add('v262site')
+window.__v262 = { get P() { return P }, set P(v) { P = v; paint() }, S, draw, finish, addFiles, split, words, BR }
+})()
+
 // ================= V260 · back goes to the page you came from. Newer pages (posts, templates, the agent) draw themselves and return
 // before the older render layers, so V102 never recorded them and "back" skipped them. This is the outermost layer: it sees every page.
 try { render = ((f) => function () { const r = f.apply(this, arguments); try { __v102.note() } catch (e) {} return r })(render) } catch (e) { console.warn('v260', e) }

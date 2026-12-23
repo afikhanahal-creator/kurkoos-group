@@ -306,17 +306,29 @@
   function takePrefetch(col) { const x = PRE[col]; if (!x) return null; delete PRE[col]; return Date.now() - x.t < 60000 ? x.p : null }
   function rid() { const a = new Uint8Array(16); crypto.getRandomValues(a); return [...a].map((b) => b.toString(16).padStart(2, '0')).join('') }
 
+  // ---------- videos live on Cloudinary only (CLAUDE.md, storage budget), with the site's upload-only preset. There is no silent way back to Supabase
+  const CLOUD = 'https://api.cloudinary.com/v1_1/hb7875r8/video/upload'
+  async function cloudVideo(blob, opts) {
+    const f = new FormData(); f.append('file', blob, 'video.' + ((opts && opts.ext) || (/webm/.test(blob.type) ? 'webm' : 'mp4'))); f.append('upload_preset', 'kurkoos_site'); f.append('folder', 'kurkoos/engine/videos')
+    let r; try { r = await fetch(CLOUD, { method: 'POST', body: f }) } catch (e) { throw err('unavailable', 'העלאת הסרטון נכשלה. בדקו את האינטרנט ונסו שוב') }
+    const d = await r.json().catch(() => ({})); if (!r.ok || !d.secure_url) throw err(r.status === 413 || /too large/i.test((d.error || {}).message || '') ? 'too_large' : 'unavailable', 'העלאת הסרטון נכשלה')
+    return { id: 'cl:' + d.public_id, url: d.secure_url, sizeBytes: d.bytes || blob.size, contentType: blob.type }
+  }
+  // Instagram and Facebook take an H.264 MP4. Any other recording on Cloudinary is asked for in that form
+  window.__mp4of = (u) => /res\.cloudinary\.com\/[^/]+\/video\/upload\/v\d/.test(u) && !/\.mp4($|\?)/.test(u) ? u.replace('/video/upload/', '/video/upload/f_mp4,vc_h264,ac_aac/').replace(/\.[a-z0-9]+$/i, '.mp4') : u
+
   // ---------- assets: קבצים בתיקייה engine-media
   const assets = {
     upload: async (blob, opts) => {
       // opts.ext gives the file a real extension (Instagram fetches the published image by its URL)
+      if (/^video\//.test(blob.type || '')) return cloudVideo(blob, opts)
       const ext = opts && /^[a-z0-9]{2,5}$/.test(String(opts.ext || '')) ? '.' + opts.ext : ''
       const id = rid() + ext; const type = blob.type || 'application/octet-stream'
       await call('/storage/v1/object/engine-media/blob/' + id, { method: 'POST', headers: { 'Content-Type': type, 'x-upsert': 'true', 'cache-control': '31536000' }, body: blob })
       return { id, url: STORE + 'blob/' + id, sizeBytes: blob.size, contentType: type }
     },
     list: async () => ({ assets: [], usage: {} }),
-    delete: async (id) => { await call('/storage/v1/object/engine-media/blob/' + id, { method: 'DELETE' }) },
+    delete: async (id) => { if (/^cl:/.test(id)) return; await call('/storage/v1/object/engine-media/blob/' + id, { method: 'DELETE' }) },
   }
 
   // ---------- sample: Claude דרך השרת של האתר

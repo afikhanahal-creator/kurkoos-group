@@ -102,6 +102,8 @@ moral readable, the same Shlomi in every shot. Go through section 5.3 of the 12 
 1. Drive, in the reel's own subfolder "<date> <title>": the **light** mp4 renamed to "<title>.mp4" (`final/<title> – קל.mp4`; the connector refuses
    more than about 7 MB), the cover, the caption .txt and the .srt. Upload with `create_file`: `base64Content` = `sha256:<sha256sum>:<absolute path>`,
    the file's `contentMimeType`, `disableConversionToGoogleType: true` (a caption turned into a Google Doc loses its emojis).
+   **One version only (owner, 2026-12-23):** after a correction, upload the new files under the same names, check that they arrived, then move the
+   files they replace to the Drive trash (`trash_file`). Never leave a v1 beside a v2, and never trash the old one before the new one is there.
 2. `done__<slug>.txt` in "מצב הסוכן", and trash `waiting__<slug>.txt` if there was one.
 3. `SendUserFile` with the full-quality mp4 and the cover, status `proactive`, and one `PushNotification` with the reel's title (or, with no key, "התסריט
    של היום מחכה להקלטה של נמרוד").

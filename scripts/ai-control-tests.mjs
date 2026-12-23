@@ -1,6 +1,7 @@
 // node scripts/ai-control-tests.mjs — the AI control center's logic (docs/ai-control/README.md). No network, no database.
 import assert from 'node:assert/strict'
-import { costOf, tokensOf, parseCron, cronRunsPerMonth, cronHuman, cronNext, isDue, cleanCadence, cadenceHuman, runsPerMonth, projectChange, aggregate, alertsFor, recommend, monthForecast, israelParts, projectSpend } from '../src/lib/aiControl/logic.js'
+import { withBill, costOf, tokensOf, parseCron, cronRunsPerMonth, cronHuman, cronNext, isDue, cleanCadence, cadenceHuman, runsPerMonth, projectChange, aggregate, alertsFor, recommend, monthForecast, israelParts, projectUsage, modelAdvice, modelLabel, combinedSaving, MODEL_CHOICE, tokenPrice } from '../src/lib/aiControl/logic.js'
+import { readBill, billPeriods, israelMidnight } from '../server/_ai-billing.js'
 import { REGISTRY, REGISTRY_BY_ID, jobForRequest } from '../src/lib/aiControl/registry.js'
 import { decide, usageRow, withJob, currentJob } from '../server/_ai-usage.js'
 import { cadenceToCron, seedRows } from '../server/ai-control.js'
@@ -18,7 +19,8 @@ await t('prices: Anthropic tokens with cache, as the finance system counts them'
   near(costOf('claude-fable-5-2', { input_tokens: 1e6, output_tokens: 1e6, cache_read_input_tokens: 1e6 }).usd, 48.2)   // 8 + 40 + 0.20
   near(costOf('claude-sonnet-5-5', { cache_read_input_tokens: 1e6 }).usd, 0.1)
   near(costOf('claude-opus-5-5-20260401', { input_tokens: 1e6 }).usd, 4)
-  assert.equal(costOf('claude-opus-5-6', { input_tokens: 1e6 }).usd, null)   // a version with no known price stays unknown
+  near(costOf('claude-opus-5-6', { input_tokens: 1e6, cache_read_input_tokens: 1e6 }).usd, 4.2)
+  assert.equal(costOf('claude-opus-5-9', { input_tokens: 1e6 }).usd, null)   // a version with no known price stays unknown
   near(costOf('claude-haiku-5-5', { cache_creation_input_tokens: 1e6 }).usd, 0.125)                    // 0.1 × 1.25
   near(costOf('claude-sonnet-5-5-20261101', { input_tokens: 1e6 }).usd, 2)                              // dated id
   assert.equal(costOf('claude-sonnet-5-5', {}).basis, 'list_price')
@@ -266,17 +268,107 @@ await t('seeding: every row has the same keys (PostgREST bulk insert), not-null 
   for (const r of rows) { assert.equal(typeof r.critical, 'boolean'); assert.ok(r.status); assert.ok(r.kind) }
 })
 
-await t('money per project: paid = API + subscriptions; the Claude Code value is shown apart, never added', () => {
-  const jobs = [{ id: 'A', project: 'הנהלת חשבונות' }, { id: 'B', project: 'הנהלת חשבונות' }, { id: 'C', project: 'עבודה ידנית' }, { id: 'D', project: 'SEO' }]
-  const usage = { A: { month: { cost: 2, sub: 0 } }, B: { month: { cost: 0.5, sub: 0 } }, C: { month: { cost: 0, sub: 584 } } }
-  const r = projectSpend({ jobs, usage, fixed: [{ name: 'Claude Max', usd: 100, project: 'עבודה ידנית' }, { name: 'Metricool', usd: 0 }], now: NOW })
-  const fin = r.rows.find((x) => x.project === 'הנהלת חשבונות')
-  near(fin.api, 2.5); near(fin.total, 2.5); assert.ok(fin.forecast > 2.5)
-  const cc = r.rows.find((x) => x.project === 'עבודה ידנית')
-  near(cc.total, 100); near(cc.subValue, 584)
-  assert.equal(r.rows[0].project, 'עבודה ידנית')            // sorted by money paid
-  assert.ok(!r.rows.some((x) => x.project === 'SEO'))         // nothing spent, nothing listed
-  near(r.total.total, 102.5); near(r.total.subValue, 584)
+
+await t('model advice: the measured tokens at the recommended price; only dearer models are repriced', () => {
+  const rows = [
+    { day: day(1), job_id: 'PC-CC-SESSIONS', provider: 'claude-code', model: 'claude-fable-5-2', calls: 10, in_tokens: 1e6, out_tokens: 0, sub_usd: 8 },
+    { day: day(1), job_id: 'PC-CC-SESSIONS', provider: 'claude-code', model: 'claude-opus-5-5', calls: 10, in_tokens: 2e6, out_tokens: 0, sub_usd: 8 },
+  ]
+  const a = aggregate(rows, NOW)
+  const x = modelAdvice({ id: 'PC-CC-SESSIONS' }, a.jobs['PC-CC-SESSIONS'])
+  assert.equal(x.to, 'claude-opus-5-6'); near(x.save, 4); near(x.pct, 0.25)   // Fable 8 → 4; Opus 5.5 costs the same as 5.6
+  assert.equal(x.now.length, 2); near(x.now[0].share, 0.5)
+  const only = modelAdvice({ id: 'PC-CC-SESSIONS' }, aggregate(rows.slice(1), NOW).jobs['PC-CC-SESSIONS'])
+  assert.equal(only.to, null)                                                 // nothing dearer in use: stay
+})
+await t('model advice: nothing measured → the model in the code and a price-list percent, no dollars', () => {
+  const x = modelAdvice({ id: 'AF-WA-REPLY', model: 'claude-haiku-4-5' }, null)
+  assert.equal(x.measured, false); assert.equal(x.to, 'claude-haiku-5-5'); near(x.pct, 0.9); assert.equal(x.save, null)
+  assert.equal(modelAdvice({ id: 'KG-FIN-SCANTICK', model: 'claude-haiku-5-5 → x' }, null).to, null)
+  assert.equal(modelAdvice({ id: 'NOPE' }, null).known, false)
+  assert.equal(modelLabel('claude-opus-5-5'), 'Opus 5.5'); assert.equal(modelLabel('claude-haiku-4-5-20251001'), 'Haiku 4.5'); assert.equal(modelLabel('dall-e-3'), 'dall-e-3')
+  for (const [id, c] of Object.entries(MODEL_CHOICE)) { assert.ok(REGISTRY_BY_ID[id], id); assert.ok(c.why, id); if (c.to) assert.ok(tokenPrice(c.to), id) }
+})
+await t('savings together never pass what the job costs', () => {
+  const a = { jobs: { A: { last30: { cost: 10, sub: 0 } }, B: { last30: { cost: 0, sub: 100 } } } }
+  const r = combinedSaving([{ job: 'A', saveUsd: 5 }, { job: 'A', saveUsd: 5 }, { job: 'B', sub: true, saveUsd: 90 }, { job: 'B', sub: true, saveUsd: 90 }], a)
+  near(r.month, 7.5); near(r.sub, 99)
+})
+
+await t('projects: manual Claude work split by folder, paid and plan never mixed, missing is not 0', () => {
+  const pc = (job_id, calls, sub_usd) => ({ day: day(0), job_id, provider: 'claude-code', model: 'claude-opus-5-5', calls, in_tokens: 100 * calls, sub_usd })
+  const jobs = [
+    { id: 'PC-CC-SESSIONS', name: 'x', project: 'עבודה ידנית', provider: 'claude-code', system: 'pc' },
+    { id: 'PC-CC-MARKETPLACE', name: 'סוכן', project: 'אפיק הנחל', provider: 'claude-code', system: 'pc' },
+    { id: 'KG-FIN-APP', name: 'חשבונות', project: 'הנהלת חשבונות', provider: 'anthropic', system: 'kg' },
+    { id: 'AF-PROBE', name: 'p', project: 'CRM', provider: 'anthropic', system: 'afik', monitored: 'yes' },
+  ]
+  const a = aggregate([pc('PC-CC-SESSIONS', 30, 9), pc('PC-CC-MARKETPLACE', 5, 1),
+    { day: day(0), job_id: 'KG-FIN-APP', provider: 'anthropic', calls: 2, in_tokens: 10, cost_usd: 1 },
+    { day: day(0), job_id: 'KG-FIN-APP', provider: 'anthropic', calls: 0, calls_unknown: 3, tokens_unknown: 3, cost_usd: 0.5 }], NOW)
+  const f = aggregate([pc('PC-CC-SESSIONS::afik-hanahal', 20, 6), pc('PC-CC-SESSIONS::new-folder', 10, 3)], NOW).jobs
+  const r = projectUsage({ jobs, usage: a.jobs, folders: f, fixed: [{ name: 'Claude', usd: '100' }, { name: 'ריק', usd: '' }] })
+  const afik = r.plan.rows.find((x) => x.project === 'אפיק הנחל')
+  assert.equal(afik.month.calls, 25); assert.equal(afik.items.length, 2)          // manual + the agent, one project
+  assert.ok(r.plan.rows.some((x) => x.project === 'new-folder'))                    // an unknown folder is still shown
+  assert.equal(r.plan.total.month.calls, 35); assert.equal(r.plan.total.month.usd, 0)
+  assert.equal(r.paid.rows.length, 2); near(r.paid.total.month.usd, 1.5)
+  assert.equal(r.paid.total.month.calls, 5); assert.equal(r.paid.total.month.atLeast, true)
+  assert.equal(r.paid.rows.find((x) => x.project === 'CRM').state, 'none')           // that system never reported: unknown, not 0
+  assert.equal(r.fixed.total, 100)
+  assert.equal(projectUsage({ jobs, usage: a.jobs }).plan.total.month.calls, 35)     // no folders yet: nothing is lost
+})
+
+await t('projects: every project in the registry is on the first screen, measured or not', () => {
+  const a = aggregate([{ day: day(0), job_id: 'KG-FIN-APP', provider: 'anthropic', calls: 1, cost_usd: 1 }], NOW)
+  const r = projectUsage({ jobs: REGISTRY.map((j) => ({ ...j, status: 'active' })), usage: a.jobs })
+  const state = (part, p) => r[part].rows.find((x) => x.project === p)?.state
+  assert.equal(state('paid', 'הנהלת חשבונות'), 'used')
+  assert.equal(state('paid', 'הצעות מחיר'), 'zero'); assert.equal(state('paid', 'מנוע התוכן'), 'zero')
+  assert.equal(state('paid', 'סולאיה'), 'none'); assert.equal(state('paid', 'אפיק הנחל CRM'), 'none')
+  assert.equal(state('plan', 'SEO וקישורים'), 'none'); assert.equal(state('plan', 'סולאיה'), 'none')
+  assert.equal(state('other', 'IBI: תיק ודוחות'), 'none'); assert.equal(state('other', 'SEO וקישורים'), 'none')
+  assert.equal(r.plan.rows.find((x) => x.project === 'סולאיה').items[0].runs, 30)
+})
+
+await t('registry: every job Afik reports has a definition, so none lands in "not assigned"', () => {
+  for (const id of ['AF-LEAD-ANALYZE', 'AF-CHAT-SUMMARY', 'AF-WA-REPLY', 'AF-VOICE', 'AF-TRANSCRIBE', 'AF-PROPERTY-TEXT']) assert.ok(REGISTRY_BY_ID[id], id)
+  assert.equal(REGISTRY_BY_ID['AF-WA-REPLY'].monitored, 'yes')
+})
+
+/* ---- Anthropic's bill ---- */
+const NOW2 = Date.parse('2026-12-23T08:30:00Z')
+const fakeBill = (o = {}) => { const seen = []; const f = async (url, init) => {
+  const u = new URL(url); seen.push({ u, init })
+  if (o.status) return { ok: false, status: o.status, json: async () => ({ error: { message: 'secret detail' } }) }
+  if (u.pathname.endsWith('/api_keys')) return { ok: true, status: 200, json: async () => ({ data: [{ id: 'apikey_1', name: 'solaya' }] }) }
+  if (u.pathname.endsWith('/workspaces')) return { ok: true, status: 200, json: async () => ({ data: [{ id: 'wrkspc_1', name: 'Default' }] }) }
+  const page2 = u.searchParams.get('page')
+  const row = (k, amount) => ({ cost: { amount, requests: 5 }, group: { api_key_id: k, workspace_id: 'wrkspc_1' } })
+  return { ok: true, status: 200, json: async () => (page2 ? { data: [row(null, '150.000000')], has_more: false, data_refreshed_at: o.at || '2026-12-23T06:00:00Z' } : { data: [row('apikey_1', '1000.000000')], has_more: true, next_page: 'n', data_refreshed_at: o.at || '2026-12-23T06:00:00Z' }) }
+}; f.seen = seen; return f }
+await t('bill: Israel periods in UTC, cents to dollars, every page, key names', async () => {
+  const p = billPeriods(NOW2)
+  assert.deepEqual(Object.values(p).map((x) => new Date(x).toISOString()), ['2026-12-22T22:00:00.000Z', '2026-12-19T22:00:00.000Z', '2026-11-30T22:00:00.000Z'])
+  assert.equal(new Date(israelMidnight('2026-07-01')).toISOString(), '2026-06-30T21:00:00.000Z')
+  const f = fakeBill(); const b = await readBill({ key: 'k', now: NOW2, fetchImpl: f })
+  assert.equal(b.status, 'ok'); near(b.periods.month.usd, 11.5); assert.equal(b.periods.month.requests, 10)
+  assert.equal(b.keys.find((k) => k.name === 'solaya').workspace, 'Default')
+  for (const s of f.seen) { assert.equal(s.u.host, 'api.anthropic.com'); assert.equal(s.init.method, undefined); assert.ok(!s.u.href.includes('k=')) }
+})
+await t('bill: no key is "off", a refusal is a code without details, late data is unknown and not 0', async () => {
+  assert.deepEqual(await readBill({ key: '', fetchImpl: fakeBill() }), { status: 'off' })
+  assert.deepEqual(await readBill({ key: 'k', now: NOW2, fetchImpl: fakeBill({ status: 401 }) }), { status: 'error', code: 'auth' })
+  const late = await readBill({ key: 'k', now: NOW2, fetchImpl: fakeBill({ at: '2026-12-22T20:00:00Z' }) })
+  assert.equal(late.periods.today, null); near(late.periods.month.usd, 11.5)
+})
+await t('bill: the gap is what nobody measured, and the totals become the real money', () => {
+  const rows = [{ day: day(0), job_id: 'KG-FIN-APP', provider: 'anthropic', calls: 1, cost_usd: 2 }, { day: day(0), job_id: 'KG-ENGINE-IMAGE', provider: 'openai', calls: 1, cost_usd: 1 }]
+  const a = aggregate(rows, NOW); const claude = aggregate(rows.slice(0, 1), NOW).total
+  const b = withBill(a, { status: 'ok', periods: { today: null, week: { usd: 1.5 }, month: { usd: 10 } }, keys: [] }, claude)
+  near(b.periods.month.gap, 8); near(a.total.month.cost, 11)     // 10 billed by Anthropic + 1 measured at OpenAI
+  assert.equal(b.periods.week.gap, 0); near(a.total.week.cost, 3) // the bill is late: what was measured stays
+  near(a.total.today.cost, 3); assert.equal(withBill(a, { status: 'off' }, claude).status, 'off')
 })
 
 console.log(process.exitCode ? `failed (${n} passed)` : `ai-control: ${n} tests passed`)

@@ -17,6 +17,37 @@ A price the code does not know is saved as `null` and shown as missing ("—"), 
 priced as its parent (`claude-opus-5-6` stays unknown until it is added to `TOKEN_PRICES` in
 `src/lib/aiControl/logic.js`).
 
+## The first screen: one list of projects
+
+"סיכום לפי פרויקט" (`projectUsage` in `src/lib/aiControl/logic.js`) shows calls, tokens and money per project for today, this
+week or this month, in three parts that are never added together: projects billed per call (API), Claude Code work, which the
+subscription covers, and APIs that are free or have a plan of their own. Every project in the registry is there: one that is not
+measured says so ("לא נמדד") with its runs a month by schedule, and one that is measured and idle shows 0 since the recording began. Manual Claude Code sessions are split by folder; `FOLDER_PROJECT` gives a folder its project name, and a
+folder that is not there shows under its own name. "לפחות" (at
+least) marks counts that include the imported finance history, which kept the cost but not the number of calls.
+
+## The real bill
+
+What our code measures is only part of the money. `server/_ai-billing.js` reads the Claude API bill of the whole organization
+from Anthropic (Usage and Cost Analytics API, beta) for today, this week and this month, by API key, and keeps it for 10 minutes.
+`withBill` compares it with what was measured: the difference is the row "לא מזוהה" (billed, and no project reported it). When
+the bill is there, the budget, the alerts and the forecast use it too.
+
+- It needs `ANTHROPIC_ADMIN_KEY` in Vercel. Without it, or when Anthropic refuses, the screen says the sums are partial.
+- The bill arrives some hours late, after discounts and before credits. The invoice is what counts.
+- It covers the one organization the key belongs to. OpenAI, Gemini and the Claude subscription are billed elsewhere.
+- Splitting by project is as fine as the keys are: projects that share a key are one row.
+
+## The detail screen, and the recommended model
+
+Three cards (today, week, month) show the subscription's API value and the money paid side by side; a click sets the period
+of the whole screen. "על מה זה הולך" ranks the jobs in two groups with separate scales, because the two kinds of dollars are
+never added up. Each job shows the models it used in the last 30 days (share by value) and the one to move to.
+
+The recommended model is `MODEL_CHOICE` in `src/lib/aiControl/logic.js`: a judgement per job, with its reason. Update it when a
+job or the model line-up changes. The saving is an estimate: the same measured tokens at the recommended model's price. It is
+not a promise about quality, and it does not lower the number of tokens. Nothing switches a model by itself.
+
 ## How the controls reach the real scheduler
 
 | Trigger | What "pause" or "change frequency" does |
@@ -38,16 +69,22 @@ Nothing is changed automatically. Every recommendation has a button, and every c
 1. Run `supabase/ai_control.sql` in the Supabase SQL editor (after `site_staff.sql` and `finance.sql`).
 2. Add `AI_CONTROL_SECRET` (any long random string) in Vercel and as a GitHub Actions secret. Without it the screen
    works, but the workflows and the collector cannot report.
-3. On the office computer, create `~/.ai-control/config.json`:
+3. For the real Claude bill: an organization admin creates an Admin key at https://platform.claude.com/keys/admin-keys and saves
+   it in Vercel as `ANTHROPIC_ADMIN_KEY` (Production), then redeploys. The key can manage the organization: only in Vercel.
+4. On the office computer, create `~/.ai-control/config.json`:
    `{ "url": "https://www.kurkoos-group.co.il", "secret": "<the same secret>" }`.
    Try `node scripts/ai-usage-collector.mjs --dry`, then run it without `--dry`. Running it on a schedule is optional
    and is the owner's decision.
 
 ## Not covered yet
 
-- **Afik HaNahal** (`AF-*` jobs) is listed, but its calls are recorded only once that repo sends its usage to
-  `/api/ai-control` (the same `ingest` action the collector uses).
-- Provider dashboards (OpenAI and Anthropic billing) are not read; the totals come from the calls the code records.
+- **Afik HaNahal** (`AF-*` jobs) sends its calls to `/api/ai-control` (`lib/ai-control.js` in its repo) once `AI_CONTROL_SECRET` is set
+  in its own Vercel project. Not measured: property texts the browser sends straight to the Render server.
+- **Claude tasks in the cloud** (`CL-*`: Solaya, SEO, news posts, the daily reel, the meetings page) are listed by hand from the
+  first 20 tasks the cloud scheduler returns (2026-12-23); older ones may be missing. It shows when a task ran, not its tokens.
+  A new cloud task has to be added to the registry.
+- **Solaya's chatbot** (`EX-SOLAYA-BOT`, its own repo and AI providers) and the **IBI report** (`EX-IBI-REPORT`, a Make scenario).
+- The OpenAI and Gemini bills are not read: for them the totals come from the calls the code records.
 
 ## Files
 

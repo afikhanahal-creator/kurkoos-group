@@ -10,10 +10,15 @@ export const SYSTEMS = {
   KG: 'קורקוס גרופ (אתר + אדמין)',
   AF: 'אפיק הנחל (אתר + CRM)',
   PC: 'מחשב המשרד (מקומי)',
+  CL: 'Claude בענן',
+  EXT: 'מערכות חיצוניות',
 }
 
 const kg = (id, project, name, o = {}) => ({ id, system: SYSTEMS.KG, project, name, ...o })
 const af = (id, name, o = {}) => ({ id, system: SYSTEMS.AF, project: o.project || 'אפיק הנחל CRM', name, provider: 'anthropic', kind: 'on_demand', trigger: 'on_demand', monitored: 'yes', ...o })
+// tasks that run in Claude's cloud (claude.ai/code › scheduled). The cloud shows when a task ran, not how many tokens it used.
+// trigger 'claude_scheduled' as the local ones: both are paused and rescheduled in the Claude app.
+const cloud = (id, project, name, o = {}) => ({ id, system: SYSTEMS.CL, project, name, kind: 'agent', provider: 'claude-code', trigger: 'claude_scheduled', monitored: 'no', gap: 'רץ בענן של Claude, שמראה מתי המשימה רצה אבל לא כמה טוקנים צרכה', ...o })
 const pc = (id, project, name, o = {}) => ({ id, system: SYSTEMS.PC, project, name, ...o })
 
 export const REGISTRY = [
@@ -23,12 +28,12 @@ export const REGISTRY = [
   kg('KG-FIN-MORNING', 'הנהלת חשבונות', 'דוח בוקר ותיקון מסמכים תקועים', { kind: 'cron', provider: 'anthropic', model: 'claude-haiku-5-5', trigger: 'vercel_cron', trigger_schedule: '57 4 * * *', trigger_ref: '/api/finance?action=morning', critical: false, monitored: 'yes' }),
   kg('KG-FIN-WHATSAPP', 'הנהלת חשבונות', 'קבלת מסמכים מוואטסאפ (Webhook)', { kind: 'webhook', provider: 'anthropic', model: 'claude-haiku-5-5', trigger: 'webhook', critical: true, monitored: 'yes' }),
   kg('KG-FIN-DRIVEHOOK', 'הנהלת חשבונות', 'התראות שינוי מ-Google Drive (Webhook)', { kind: 'webhook', provider: 'google', trigger: 'webhook', monitored: 'partial', description: 'קריאות Drive API: ללא עלות טוקנים' }),
-  kg('KG-FIN-APP', 'הנהלת חשבונות', 'פעולות במסך: העלאה, "קריאה מחדש", ייצוא', { kind: 'on_demand', provider: 'anthropic', trigger: 'on_demand', monitored: 'yes' }),
+  kg('KG-FIN-APP', 'הנהלת חשבונות', 'פעולות במסך: העלאה, "קריאה מחדש", ייצוא', { kind: 'on_demand', provider: 'anthropic', model: 'claude-haiku-5-5 → sonnet-5-5 → opus-5-5', trigger: 'on_demand', monitored: 'yes' }),
   kg('KG-FIN-ASSISTANT', 'הנהלת חשבונות', 'העוזר החכם בהנהלת החשבונות', { kind: 'on_demand', provider: 'anthropic', model: 'claude-opus-5-5', trigger: 'on_demand', monitored: 'yes' }),
   // ---- Kurkoos: budget / quotes ----
   kg('KG-BUD-CRON', 'ניהול תקציב', 'תזכורות וואטסאפ יומיות לתשלומים', { kind: 'cron', provider: 'green-api', trigger: 'vercel_cron', trigger_schedule: '7 5 * * *', trigger_ref: '/api/budget?action=cron', monitored: 'partial', description: 'הודעות וואטסאפ דרך Green API (מנוי, לא לפי טוקנים)' }),
-  kg('KG-BUD-APP', 'ניהול תקציב', 'קריאת מסמכים וייבוא חכם בתקציב', { kind: 'on_demand', provider: 'anthropic', trigger: 'on_demand', monitored: 'yes' }),
-  kg('KG-QUOTES-OCR', 'הצעות מחיר', 'קריאת כתב יד והצעות מחיר', { kind: 'on_demand', provider: 'anthropic', trigger: 'on_demand', monitored: 'yes' }),
+  kg('KG-BUD-APP', 'ניהול תקציב', 'קריאת מסמכים וייבוא חכם בתקציב', { kind: 'on_demand', provider: 'anthropic', model: 'claude-haiku-5-5 → sonnet-5-5', trigger: 'on_demand', monitored: 'yes' }),
+  kg('KG-QUOTES-OCR', 'הצעות מחיר', 'קריאת כתב יד והצעות מחיר', { kind: 'on_demand', provider: 'anthropic', model: 'claude-opus-5-5', trigger: 'on_demand', monitored: 'yes' }),
   // ---- Kurkoos: content engine & site ----
   kg('KG-ENGINE-CLAUDE', 'מנוע התוכן', 'בקשה לעורך / שיפור פרומפט (Claude)', { kind: 'on_demand', provider: 'anthropic', model: 'claude-sonnet-5-5', trigger: 'on_demand', monitored: 'yes' }),
   kg('KG-ENGINE-IMAGE', 'מנוע התוכן', 'סטודיו התמונות (gpt-image-1)', { kind: 'on_demand', provider: 'openai', model: 'gpt-image-1', trigger: 'on_demand', monitored: 'yes' }),
@@ -62,9 +67,10 @@ export const REGISTRY = [
   af('AF-MARKETING-ANGLES', 'טיוטות שיווק (אוטומטי)', { model: 'claude-opus-5-5', kind: 'agent' }),
   af('AF-SEO-AI', 'בדיקת SEO שבועית', { model: 'claude-opus-5-5', kind: 'cron' }),
   af('AF-PROBE', 'בדיקת חיבור Claude', { model: 'claude-haiku-5-5' }),
-  af('AF-WA-REPLY', 'בוט וואטסאפ (api/whatsapp.js)', { model: 'claude-haiku-4-5', kind: 'webhook', trigger: 'webhook', monitored: 'no', gap: 'קורא ל-Claude ישירות בלי recordAiUsage. דורש שינוי קטן בקוד של אפיק.' }),
-  af('AF-VOICE', 'עיבוד הודעות קוליות', { model: 'claude-opus-5-5', monitored: 'no', gap: 'lib/voice-process.js לא מדווח שימוש' }),
-  af('AF-TRANSCRIBE', 'תמלול (gpt-4o-transcribe)', { provider: 'openai', model: 'gpt-4o-transcribe', monitored: 'no', gap: 'lib/transcribe.js לא מדווח שימוש' }),
+  af('AF-WA-REPLY', 'בוט וואטסאפ (api/whatsapp.js)', { model: 'claude-haiku-4-5', kind: 'webhook', trigger: 'webhook' }),
+  af('AF-VOICE', 'עיבוד הודעות קוליות', { model: 'claude-opus-5-5' }),
+  af('AF-PROPERTY-TEXT', 'טקסטים לנכסים', { monitored: 'partial', gap: 'קריאות שהדפדפן שולח ישר לשרת Render לא נמדדות' }),
+  af('AF-TRANSCRIBE', 'תמלול (gpt-4o-transcribe)', { provider: 'openai', model: 'gpt-4o-transcribe', monitored: 'partial', gap: 'כשהתמלול עובר דרך ElevenLabs נספרת הקריאה, והעלות לא ידועה' }),
   af('AF-CRON-WARM', 'חימום יומי', { provider: 'vercel', kind: 'cron', trigger: 'vercel_cron', trigger_schedule: '30 5 * * *', monitored: 'no', model: null }),
   af('AF-CRON-ROTATE', 'סבב יומי', { provider: 'vercel', kind: 'cron', trigger: 'vercel_cron', trigger_schedule: '5 6 * * *', monitored: 'no', model: null }),
 
@@ -73,6 +79,19 @@ export const REGISTRY = [
   pc('PC-CC-IBI', 'השקעות', 'סנכרון החזקות IBI לגיליון (משימה מתוזמנת)', { kind: 'local', provider: 'claude-code', model: 'claude-opus-5-5', trigger: 'claude_scheduled', trigger_schedule: '50 7 * * 1-4', trigger_ref: 'ibi-holdings-sheet-sync', monitored: 'yes' }),
   pc('PC-WIN-MARKETQUEUE', 'אפיק הנחל', 'שומר התור של המרקטפלייס (Windows, כל 5 דק׳)', { kind: 'local', provider: 'claude-code', model: 'claude-sonnet-5-5', trigger: 'windows_task', trigger_schedule: '*/5 * * * *', trigger_ref: 'AfikMarketplaceQueue', monitored: 'yes', description: 'בודק כל 5 דקות בלי AI; מפעיל את Claude רק כשיש בקשה שהגיע זמנה (עד 6 פעמים ביום)' }),
   pc('PC-CC-SESSIONS', 'עבודה ידנית', 'שיחות Claude Code ידניות (כל הפרויקטים)', { kind: 'on_demand', provider: 'claude-code', trigger: 'on_demand', monitored: 'yes' }),
+
+  // ---- Claude in the cloud (found 2026-12-23; Israel time) ----
+  cloud('CL-SOLAYA-QA', 'סולאיה', 'איסוף שו"ת יומי', { model: 'claude-fable-5-2', trigger_schedule: '13 8 * * *', trigger_ref: 'trig_01Ey9UJqMcdsrx7Ebtb2uxbB' }),
+  cloud('CL-SEO-SPRINT', 'SEO וקישורים', 'ספרינט SEO שבועי', { trigger_schedule: '41 6 * * 0', trigger_ref: 'trig_01HW4gj4vLv7c2zoqwsmFWJY' }),
+  cloud('CL-SEO-WEEKLY', 'SEO וקישורים', 'Kurkoos SEO weekly', { model: 'claude-fable-5-1', trigger_schedule: '56 8 * * 1', trigger_ref: 'trig_014PDXmFECuoKcveisooQmLz' }),
+  cloud('CL-SEO-MONTHLY', 'SEO וקישורים', 'ביקורת SEO חודשית', { trigger_schedule: '13 6 1 * *', trigger_ref: 'trig_01UUsir1SjC2i61oVbP8aicy' }),
+  cloud('CL-NEWS-POSTS', 'מנוע התוכן', 'פוסטים מחדשות הנדל"ן בשרון', { trigger_schedule: '47 7 * * 0,3', trigger_ref: 'trig_01QdL7cSqZK9ASTQxeYrFtSc' }),
+  cloud('CL-DAILY-REEL', 'שלומי עושה סדר', 'הריל היומי', { trigger_schedule: '38 5 * * *', trigger_ref: 'trig_01JWTAyo8gq4akxNr8PDLSpz' }),
+  cloud('CL-MEETINGS', 'דף הפגישות עם שלומי', 'רענון דף הפגישות', { trigger_schedule: '13 6-22/2 * * *', trigger_ref: 'trig_01Pv7EWSfje4M8jxEcwacDzh' }),
+
+  // ---- outside our code ----
+  { id: 'EX-SOLAYA-BOT', system: SYSTEMS.EXT, project: 'סולאיה', name: "הצ'אטבוט של סולאיה (solaya-chatbot)", kind: 'on_demand', provider: 'google', model: 'gemini', trigger: 'on_demand', monitored: 'no', gap: 'מערכת נפרדת עם Repo משלה. ספקי ה-AI שלה והחיוב שלהם לא מחוברים לכאן' },
+  { id: 'EX-IBI-REPORT', system: SYSTEMS.EXT, project: 'השקעות', name: 'שליחת דוח תיק IBI (Make → וואטסאפ)', kind: 'cron', provider: 'make', trigger: 'unknown', trigger_schedule: '30 8 * * 1-4', trigger_ref: 'make', monitored: 'no', gap: 'תרחיש ב-Make.com. לא מחובר לכאן' },
 ]
 
 export const REGISTRY_BY_ID = Object.fromEntries(REGISTRY.map((j) => [j.id, j]))

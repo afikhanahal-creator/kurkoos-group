@@ -17,8 +17,9 @@
 // ============================================================
 import { adminUser } from './_auth.js'
 import { rest, gate, usageRow, runEffect } from './_ai-usage.js'
+import { bill } from './_ai-billing.js'
 import { REGISTRY, REGISTRY_BY_ID } from '../src/lib/aiControl/registry.js'
-import { aggregate, alertsFor, recommend, monthForecast, cleanCadence, israelParts } from '../src/lib/aiControl/logic.js'
+import { aggregate, withBill, alertsFor, recommend, monthForecast, combinedSaving, cleanCadence, israelParts } from '../src/lib/aiControl/logic.js'
 
 const secretOk = (req) => {
   const given = String(req.headers?.authorization || '').replace(/^Bearer\s+/i, '').trim()
@@ -60,7 +61,7 @@ async function overview() {
   await seed()
   const since62 = israelParts(Date.now() - 62 * DAY).date
   const since30 = new Date(Date.now() - 30 * DAY).toISOString()
-  const [jobs, days, runs, cronRuns, cronJobs, settingsRows, log, recent, prompts] = await Promise.all([
+  const [jobs, days, runs, cronRuns, cronJobs, settingsRows, log, recent, prompts, pcRows, claudeBill] = await Promise.all([
     rest('ai_jobs?select=*&order=id'),
     rest(`ai_usage_day?day=gte.${since62}&select=*&limit=50000`, {}, 10000),
     rest(`ai_runs?at=gte.${encodeURIComponent(since30)}&select=job_id,outcome,effect,at,why&order=at.desc&limit=50000`, {}, 10000),
@@ -70,11 +71,18 @@ async function overview() {
     rest('ai_job_log?select=*&order=at.desc&limit=40'),
     rest(`ai_usage?at=gte.${encodeURIComponent(new Date(Date.now() - 7 * DAY).toISOString())}&select=job_id,status,at,error&order=at.desc&limit=5000`),
     rest(`ai_usage?at=gte.${encodeURIComponent(since30)}&prompt_hash=not.is.null&select=job_id,prompt_hash&limit=50000`, {}, 10000),
+    // Claude Code by folder: the day view has no folder, and the folder is what tells one project from another
+    rest(`ai_usage?source=eq.collector&at=gte.${encodeURIComponent(new Date(Date.now() - 40 * DAY).toISOString())}&select=at,job_id,feature,calls,in_tokens,out_tokens,cache_read,cache_write,cost_usd&order=at.desc&limit=5000`, {}, 10000),
+    bill(),   // Anthropic's own bill; never rejects
   ])
   if (!Array.isArray(jobs)) return { installed: false, registry: REGISTRY }
 
   const settings = Object.fromEntries((settingsRows || []).map((r) => [r.key, r.value]))
   const agg = aggregate(days || [])
+  const billing = withBill(agg, claudeBill, aggregate((days || []).filter((r) => r.provider === 'anthropic')).total)
+  agg.folders = Object.fromEntries(Object.entries(aggregate((pcRows || []).map((r) => ({
+    ...r, day: israelParts(new Date(r.at).getTime()).date, job_id: `${r.job_id}::${r.feature || ''}`, sub_usd: r.cost_usd, cost_usd: 0,
+  }))).jobs).map(([k, v]) => [k, { today: v.today, week: v.week, month: v.month }]))
 
   // runs per job: the gate's records, and pg_cron's own history for the jobs it fires
   const runStats = {}
@@ -115,7 +123,9 @@ async function overview() {
   const liveCron = Object.fromEntries((Array.isArray(cronJobs) ? cronJobs : []).map((c) => [c.jobname, c]))
   const enriched = jobs.map((j) => {
     const live = j.trigger === 'pg_cron' && j.trigger_ref ? liveCron[j.trigger_ref] : null
-    return { ...j, gap: REGISTRY_BY_ID[j.id]?.gap || null, live_schedule: live ? live.schedule : null, live_active: live ? live.active : null, control: controlOf(j), runs: runStats[j.id] || null, cron_today: cronToday[j.id] || null }
+    return { ...j, model: j.model || REGISTRY_BY_ID[j.id]?.model || null, gap: REGISTRY_BY_ID[j.id]?.gap || null,
+      // whether a job reports is a fact of the code, so the registry wins over the row written when the job was first seen
+      monitored: REGISTRY_BY_ID[j.id]?.monitored || j.monitored, description: REGISTRY_BY_ID[j.id]?.monitored === 'yes' ? String(j.description || '').replace(/(^| · )לא מנוטר: .*$/, '') || null : j.description, live_schedule: live ? live.schedule : null, live_active: live ? live.active : null, control: controlOf(j), runs: runStats[j.id] || null, cron_today: cronToday[j.id] || null }
   })
   const alerts = alertsFor({ agg, jobs: enriched, budget: { ...(settings.budget || {}), projects: settings.project_budgets || {} }, runs: runStats, settings: settings.alerts })
   const recs = recommend({ agg, jobs: enriched, runs: runStats, prompts: promptStats })
@@ -125,11 +135,12 @@ async function overview() {
     now: new Date().toISOString(),
     jobs: enriched,
     usage: agg,
+    billing,
     alerts,
     recommendations: recs,
     settings,
     forecast: { month: monthForecast(agg.total.month.cost) },
-    saving: { month: recs.filter((r) => !r.sub).reduce((s, r) => s + (r.saveUsd || 0), 0), sub: recs.filter((r) => r.sub).reduce((s, r) => s + (r.saveUsd || 0), 0) },
+    saving: combinedSaving(recs, agg),
     unassigned: { usage: unassignedUsage, jobs: enriched.filter((j) => j.status === 'unassigned').map((j) => j.id) },
     log: log || [],
   }
@@ -142,6 +153,7 @@ function controlOf(j) {
   if (j.trigger === 'github_actions') return { how: 'gate', text: 'GitHub Actions שואל את השער לפני שהוא כותב מאמר (דורש AI_CONTROL_SECRET ב-GitHub)' }
   if (j.trigger === 'windows_task') return { how: 'local', text: 'המחשב המקומי מפעיל/מכבה את המשימה ב-Windows כשהאוסף רץ (scripts/ai-usage-collector.mjs)' }
   if (j.trigger === 'claude_scheduled') return { how: 'manual', text: 'משימה מתוזמנת באפליקציית Claude: ההשהיה והתדירות משתנות שם (או לבקש מ-Claude Code). המצב כאן נשמר ומוצג בדוח האוסף' }
+  if (j.trigger === 'unknown') return { how: 'manual', text: 'רץ מחוץ למערכות שלנו (למשל Make): משהים ומשנים תדירות שם' }
   if (j.trigger === 'webhook') return { how: 'gate-soft', text: 'מופעל מבחוץ (Webhook): אפשר להגדיר מכסות ותקציב; עצירה מלאה דורשת ניתוק ה-Webhook' }
   return { how: 'none', text: 'מופעל ע״י אדם: אין תזמון לשלוט בו. אפשר להגדיר מכסה ותקציב להתראות' }
 }
@@ -271,8 +283,18 @@ async function ingest({ events = [], runs = [] }) {
   if (ev.length) {
     const plain = ev.filter((x) => !x.meta?.dedupe)
     if (plain.length && await rest('ai_usage', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(plain) }, 10000)) inserted += plain.length
-    for (const x of ev.filter((y) => y.meta?.dedupe)) {
-      // a re-sent aggregate replaces the old one (the day's total grew)
+    // a re-sent aggregate replaces the old one (the day's total grew). In batches: row by row, a month of Claude Code took
+    // longer than the function may run. The last one wins when a key comes twice.
+    const keyed = [...new Map(ev.filter((y) => y.meta?.dedupe).map((x) => [x.meta.dedupe, x])).values()]
+    const single = []
+    for (let i = 0; i < keyed.length; i += 40) {
+      const part = keyed.slice(i, i + 40)
+      const list = part.map((x) => `"${x.meta.dedupe.replace(/["\\]/g, '\\$&')}"`).join(',')
+      const cleared = await rest(`ai_usage?meta->>dedupe=in.(${encodeURIComponent(list)})`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } }, 10000)
+      if (cleared && await rest('ai_usage', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(part) }, 10000)) inserted += part.length
+      else single.push(...part)
+    }
+    for (const x of single) {
       await rest(`ai_usage?meta->>dedupe=eq.${encodeURIComponent(x.meta.dedupe)}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } })
       if (await rest('ai_usage', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(x) })) inserted++
     }

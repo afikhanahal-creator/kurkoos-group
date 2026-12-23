@@ -1,0 +1,176 @@
+// The rules of the admin tab "סרטונים לסושיאל": exact publish times, one record per post, and matching a post to its video.
+// The texts are what Kurkoos really published (read on 2026-12-23), shortened. Run: node scripts/social-videos-tests.mjs
+import assert from 'node:assert/strict'
+import { articles, driveView, factCheck, firstLine, groupPosts, israelDate, israelToIso, matchPosts, netOfUrl, postKey, rewritePrompt, similar, toIso } from '../src/lib/socialVideos/core.js'
+import { POSTS, VIDEOS } from '../src/lib/socialVideos/seed.js'
+
+let n = 0
+const test = async (name, fn) => { await fn(); n++; console.log('ok   ' + name) }
+const S = 'https://www.kurkoos-group.co.il'
+const REAL = {
+  plot: `קניתם מגרש. יש תוכניות, יש אדריכל, כבר בחרתם מטבח ויודעים איפה תהיה הבריכה. \n\nאז אפשר להתחיל לבנות?\n\nעדיין לא.\n\nבין החלום לבין הטרקטור הראשון יש דרך שלמה:\n✔️ בדיקת זכויות בנייה ותיק מידע\nכי בית לא מתחילים לבנות עם טרקטור. מתחילים עם החלטות נכונות.\n\n${S}/constructions/heter-bniya-bayit-prati\n\nקבוצת קורקוס | מהקרקע ועד המפתח\n#קבוצתקורקוס`,
+  villa: `בניית וילה היא הרבה יותר מבניית בית \n\nתכנון, בדיקת המגרש ותקציב. היתרים, עבודות עפר, יסודות, מרתף ושלד. מערכות, איטום, חלונות וגמר. ובמקביל בריכה ופיתוח החצר.\nכל שלב צריך תכנון מדויק, ניהול מקצועי ופיקוח צמוד, ואנשי מקצוע שעובדים בתיאום מלא.\n\nבקבוצת קורקוס אנחנו מרכזים את כל אנשי המקצוע ומלווים את הפרויקט לכל אורכו:\n👉 ${S}/bniyat-vila-sharon\n📞 055-981-1814`,
+  budget: `מתכננים לבנות בית פרטי? יש משהו שחשוב שתדעו \n\nרוב החריגות בתקציב מתחילות הרבה לפני שהקבלן מגיע לאתר.\nמרתף, מספר מפלסים, חלונות גדולים, בריכה ומערכות מתקדמות: כל אלה משפיעים על עלות הבנייה, וההחלטות לגביהם מתקבלות כבר בשלב התכנון.\n👉 ${S}/constructions/tichnun-bayit-prati`,
+  budgetYt: 'קבוצת קורקוס   תכנון בית פרטי בלי חריגה מהתקציב\n',
+  beton: `בדיקת החוזק של הבטון מגיעה רק 28 יום אחרי היציקה 🏗️\n\nעד אז השלד כבר מתקדם, ואם מתגלה בעיה, התיקון מורכב ויקר הרבה יותר.\n${S}/construction-supervision/pikuach-yetzikat-beton`,
+  kablan: 'בונים בית? לפני שחותמים, יש בדיקה אחת שאסור לדלג עליה 👇\n\n"קבלן רשום" זה לא רק תעודה על הקיר. ברישום יש גם ענף וסיווג, והם צריכים להתאים להיקף הפרויקט שלכם.\n🔗 kurkoos-group.co.il/constructions/livchor-chevrat-bniya-bayit-prati\n📞 055-981-1814',
+  // published, but not on the list
+  pikuach: `יזמים מתחילים מנסים לחסוך בפיקוח: "אגיע לבדוק אחרי כל שלב".\nהבעיה: כשמגיעים, כבר מאוחר לתקן. בטון שנוצק לא חוזר לתבנית, ואיטום שכוסה לא נבדק בלי לפרק.\n${S}/madrich-yazamim/mefakeach-shave-revach`,
+  concrete28: `28 ימים. זה פרק הזמן שבו בטון מגיע לחוזק שהמהנדס תכנן. אין כפתור להאיץ את זה.\n1. יום 7: בדיקת חוזק ראשונה מראה אם הבטון בכיוון הנכון.\n2. יום 28: החוזק לפי התכנון.\n${S}/divisions/execution`,
+  price: `המחיר למטר לא מספר כמה הבית באמת יעלה. ארבע החלטות קובעות את העלות: כמה מטרים בונים, בכמה מפלסים, האם יש מרתף, ואיזו רמת גמר רוצים בפנים.\n${S}/constructions/kama-ole-livnot-bayit-prati`,
+}
+const P = (net, at, text, more = {}) => ({ net, at, url: 'https://x', text, video: null, how: 'auto', ...more })
+
+await test('times: Israel clock in winter, in summer, and back again', () => {
+  assert.equal(israelDate('2026-12-14T07:20:42Z'), '14.12.2026, 09:20')
+  assert.equal(israelDate('2026-07-01T07:20:42Z'), '1.7.2026, 10:20')
+  assert.equal(israelDate('2026-12-31T22:30:00Z', { dateOnly: true }), '1.1.2027')
+  for (const l of ['2026-12-14T09:20', '2026-07-01T10:20', '2026-01-01T00:05']) assert.equal(israelDate(israelToIso(l)), `${+l.slice(8, 10)}.${+l.slice(5, 7)}.${l.slice(0, 4)}, ${l.slice(11)}`)
+  assert.equal(israelToIso('nonsense'), '')
+  assert.equal(israelDate(''), '')
+})
+await test('times: every shape the networks answer with is the same moment', () => {
+  const want = '2026-12-14T07:20:42.000Z'
+  assert.equal(toIso('2026-12-14T07:20:42+0000'), want)
+  assert.equal(toIso('2026-12-14T07:20:42+00:00'), want)
+  assert.equal(toIso({ dateTime: '2026-12-14T09:20:42', timezone: 'Asia/Jerusalem' }), want)
+  assert.equal(toIso({ dateTime: '2026-12-14T08:20:42', timezone: 'Europe/Madrid' }), want)
+  assert.equal(toIso({ dateTime: '2026-12-14T07:20:42', timezone: 'UTC' }), want)
+  assert.equal(toIso(Date.parse(want) / 1000), want)
+  assert.equal(toIso(''), ''); assert.equal(toIso('soon'), '')
+})
+await test('one post, one key, whichever way it arrives', () => {
+  assert.equal(postKey('fb', 'https://www.facebook.com/reel/1436981541553473/'), 'fb:1436981541553473')
+  assert.equal(postKey('fb', 'https://www.facebook.com/kurkoos/videos/some-title/1436981541553473/'), 'fb:1436981541553473')
+  assert.equal(postKey('ig', 'https://www.instagram.com/reel/Dg655HDI_BL/'), 'ig:Dg655HDI_BL')
+  assert.equal(postKey('tt', 'https://www.tiktok.com/@kurkoos_group/video/7719056511913282836?utm_source=x'), 'tt:7719056511913282836')
+  assert.equal(postKey('yt', 'https://www.youtube.com/shorts/-BaKjYhOTkg'), postKey('yt', 'https://youtu.be/-BaKjYhOTkg'))
+  assert.equal(netOfUrl('https://vm.tiktok.com/abc'), 'tt'); assert.equal(netOfUrl('https://evil-facebook.com/x'), ''); assert.equal(netOfUrl('javascript:alert(1)'), '')
+})
+await test('Drive links: every form becomes a view link, anything else is refused', () => {
+  const id = '1pEYT9h9iCSN7hC67VGFpDKsuThniNqje'
+  for (const u of [`https://drive.google.com/file/d/${id}/view?usp=sharing`, `https://drive.google.com/open?id=${id}`, `https://drive.google.com/file/u/0/d/${id}/edit`]) assert.equal(driveView(u), `https://drive.google.com/file/d/${id}/view`)
+  assert.equal(driveView(`https://drive.google.com/drive/folders/${id}?usp=x`), `https://drive.google.com/drive/folders/${id}`)
+  for (const u of ['', 'x', 'http://drive.google.com/file/d/' + id, 'https://drive.google.com.evil.com/file/d/' + id, 'javascript:alert(1)']) assert.equal(driveView(u), '')
+})
+await test('seed: every video has a cover, a Drive link, a caption with its article; every post has its key and its video', async () => {
+  const { existsSync } = await import('node:fs')
+  for (const [id, v] of Object.entries(VIDEOS)) {
+    assert.ok(existsSync(new URL('../public' + v.cover, import.meta.url)), id)
+    assert.equal(driveView(v.drive), v.drive, id)
+    assert.ok(v.caption.includes(v.article) && !v.caption.startsWith(v.title), id)
+  }
+  for (const [k, p] of Object.entries(POSTS)) { assert.equal(postKey(p.net, p.url), k); assert.ok(VIDEOS[p.video], k); assert.equal(new Date(p.at).toISOString().replace('.000', ''), p.at) }
+  // a TikTok id holds the second of the upload: the recorded times are really UTC, and not Israel time
+  for (const [k, p] of Object.entries(POSTS)) if (p.net === 'tt') assert.ok(Math.abs(Number(BigInt(k.slice(3)) >> 32n) * 1000 - Date.parse(p.at)) < 60_000, k)
+})
+await test('matching: what was really published finds its video, on every network', () => {
+  const posts = {
+    a: P('fb', '2026-12-14T07:20:42Z', REAL.plot), b: P('ig', '2026-12-10T10:36:05Z', REAL.villa), c: P('tt', '2026-12-09T07:11:11Z', REAL.budget.replace(/\n+/g, ' ')),
+    d: P('yt', '2026-12-09T11:57:11Z', REAL.budgetYt), e: P('fb', '2026-12-08T07:38:16Z', REAL.beton), f: P('ig', '2026-12-06T09:11:38Z', REAL.kablan),
+  }
+  assert.deepEqual(matchPosts(VIDEOS, posts), { a: 'plot-permit', b: 'villa-journey', c: 'tichnun-budget', e: 'beton-bdika', f: 'kablan-rashum' })   // d: five words are not enough to be sure
+})
+await test('matching: a similar subject is not the same video, and a video is never published before it was made', () => {
+  const posts = { a: P('fb', '2026-10-16T14:21:45Z', REAL.concrete28), b: P('fb', '2026-12-16T14:21:45Z', REAL.concrete28), c: P('fb', '2026-12-03T13:02:00Z', REAL.pikuach), d: P('fb', '2026-12-01T12:04:55Z', REAL.price), e: P('fb', '2026-11-01T07:00:00Z', REAL.beton), f: P('fb', '2026-12-20T07:00:00Z', '') }
+  assert.deepEqual(matchPosts(VIDEOS, posts), {})
+})
+await test('matching: what a person decided stays, also "not this video" and "ignore"', () => {
+  const posts = { a: P('fb', '2026-12-14T07:20:42Z', REAL.plot, { how: 'hand' }), c: P('ig', '2026-12-14T07:20:42Z', REAL.plot, { how: 'skip' }), b: P('fb', '2026-12-14T07:20:42Z', REAL.plot, { how: 'hand', video: 'mas-shevach' }) }
+  assert.deepEqual(matchPosts(VIDEOS, posts), {})
+  assert.deepEqual(groupPosts(posts).map((g) => g.keys), [['a']])   // it can still be given to another video; the ignored one is gone
+  assert.deepEqual(matchPosts({ ...VIDEOS, 'plot-permit': { ...VIDEOS['plot-permit'], hidden: true } }, { a: P('fb', '2026-12-14T07:20:42Z', REAL.plot) }), {})
+})
+await test('posts that are not on the list: one line for a video on several networks', () => {
+  const g = groupPosts({ a: P('fb', '2026-12-03T13:02:00Z', REAL.pikuach), b: P('fb', '2026-12-03T12:59:57Z', REAL.pikuach), c: P('tt', '2026-12-03T11:52:06Z', REAL.pikuach.replace(/\n/g, ' ')), d: P('ig', '2026-12-01T12:04:55Z', REAL.price), e: P('ig', '2026-12-01T12:04:55Z', REAL.price, { video: 'x' }) })
+  assert.deepEqual(g.map((x) => x.keys.sort().join()), ['a,b,c', 'd'])
+  assert.equal(g[0].at, '2026-12-03T11:52:06Z')
+  assert.ok(firstLine(REAL.price).length <= 81)
+})
+await test('caption styles: the prompt keeps the facts, and the check says what changed', () => {
+  const before = VIDEOS['mas-shevach'].caption
+  const p = rewritePrompt({ title: 'x', caption: before, style: 'short', ask: 'בלי אימוג׳י' })
+  assert.ok(p.includes(before) && p.includes('קצר מאוד') && p.includes('בלי אימוג׳י'))
+  assert.deepEqual(factCheck(before, before), [])
+  assert.equal(factCheck(before, 'תוך 45 יום').length, 3)
+  assert.deepEqual(factCheck('עולה 1,000 ש״ח', 'רק 1,000 ש״ח'), [])
+  assert.ok(similar('', '') === 0 && articles(`${S}/divisions/execution ${S}`).size === 0)
+})
+
+// ---------- the server, against a stand-in for Supabase and the networks ----------
+process.env.SUPABASE_URL = 'https://db.test'; process.env.SUPABASE_SERVICE_ROLE_KEY = 'service'
+delete process.env.METRICOOL_USER_TOKEN; delete process.env.METRICOOL_TOKEN
+const world = { staff: true, accounts: [], mc: '', docs: {}, graph: 'ok', calls: [] }
+const ok = (body, type = 'application/json') => new Response(typeof body === 'string' || body instanceof Uint8Array ? body : JSON.stringify(body), { headers: { 'content-type': type } })
+globalThis.fetch = async (input, init = {}) => {
+  const u = new URL(String(input)); world.calls.push(`${init.method || 'GET'} ${u.hostname}${u.pathname}`)
+  if (u.hostname === 'db.test') {
+    if (u.pathname === '/auth/v1/user') return ok({ id: 'u1' })
+    if (u.pathname.endsWith('/is_site_staff')) return ok(world.staff)
+    if (u.pathname.endsWith('/social_accounts')) { assert.equal(u.searchParams.get('brand'), 'eq.kurkoos'); return ok(world.accounts) }
+    if (u.pathname.endsWith('/social_config')) return ok(world.mc ? [{ value: world.mc }] : [])
+    if (u.pathname.startsWith('/storage/')) return ok({})
+    if (init.method === 'POST') { for (const r of JSON.parse(init.body)) world.docs[`${r.collection}/${r.id}`] = r.data; return new Response(null, { status: 201 }) }
+    const c = u.searchParams.get('collection').slice(3)
+    return ok(Object.entries(world.docs).filter(([k]) => k.startsWith(c + '/')).map(([k, data]) => ({ id: k.slice(c.length + 1), data })))
+  }
+  if (u.hostname === 'graph.facebook.com') {
+    if (world.graph !== 'ok') return new Response(JSON.stringify({ error: { message: 'bad token access_token=SECRET1' } }), { status: 400 })
+    if (u.pathname.endsWith('/video_reels')) return ok({ data: [{ id: '1436981541553473', description: REAL.plot, created_time: '2026-12-14T07:20:42+0000', permalink_url: '/reel/1436981541553473/', picture: 'https://scontent.fbcdn.net/a.jpg' }, { id: '5', description: REAL.pikuach, created_time: '2026-12-03T13:02:00+0000', permalink_url: '/reel/5/', picture: 'https://scontent.fbcdn.net/b.jpg' }] })
+    if (u.pathname.endsWith('/videos')) return ok({ data: [{ id: '5', description: REAL.pikuach, created_time: '2026-12-03T13:02:00+0000', permalink_url: '/reel/5/', picture: 'https://scontent.fbcdn.net/b.jpg' }] })
+    return ok({ data: [{ id: '9', media_type: 'IMAGE', caption: REAL.villa, timestamp: '2026-12-22T10:00:00+0000', permalink: 'https://www.instagram.com/p/AAAA/' }, { id: '10', media_type: 'VIDEO', caption: VIDEOS['heitel-hashbacha'].caption, timestamp: '2026-12-24T06:30:00+0000', permalink: 'https://www.instagram.com/reel/BBBB/', thumbnail_url: 'https://x.cdninstagram.com/t.jpg' }] })
+  }
+  if (u.hostname === 'app.metricool.com') {
+    if (world.during) world.during()
+    assert.equal(u.searchParams.get('blogId'), '7115159'); assert.equal(init.headers['X-Mc-Auth'], 'mc-key')
+    return ok({ data: u.pathname.endsWith('tiktok') ? [{ videoId: '7719056511913282836', createTime: '2026-12-14T09:21:45', shareUrl: 'https://www.tiktok.com/@kurkoos_group/video/7719056511913282836?utm=1', videoDescription: REAL.plot }] : [] })
+  }
+  if (u.hostname === 'www.youtube.com') return ok(`<feed><entry><yt:videoId>Q0fvQEauUhs</yt:videoId><title>מפקח בנייה &amp; קבלן</title><link rel="alternate" href="https://www.youtube.com/shorts/Q0fvQEauUhs"/><published>2026-12-03T11:49:53+00:00</published><media:description>${REAL.pikuach}</media:description></entry></feed>`, 'text/xml')
+  return u.pathname.endsWith('.jpg') ? ok(new Uint8Array(900), 'image/jpeg') : new Response('', { status: 404 })
+}
+const { default: handler } = await import('../server/social-videos.js')
+const ask = async (body, method = 'POST') => { const out = { code: 0 }; const res = { setHeader() {}, status(c) { out.code = c; return res }, json(b) { out.body = b } }; await handler({ method, headers: { authorization: 'Bearer a.b.c' }, body }, res); return out }
+
+await test('server: only site staff, only the two actions', async () => {
+  world.staff = false; assert.equal((await ask({ a: 'sync' })).code, 401); world.staff = true
+  assert.equal((await ask({ a: 'publish' })).code, 400); assert.equal((await ask({}, 'GET')).code, 405)
+})
+await test('server: nothing connected: YouTube is still read, and the rest say so', async () => {
+  const r = await ask({ a: 'sync' })
+  assert.equal(r.code, 200); assert.deepEqual(r.body.nets.fb, { ok: false, off: true }); assert.deepEqual(r.body.nets.yt, { ok: true, n: 1 })
+  assert.equal(world.docs['social_posts/yt:Q0fvQEauUhs'].at, '2026-12-03T11:49:53.000Z')
+})
+await test('server: sync records each post once, with its exact time, and matches the new one to its video', async () => {
+  world.accounts = [{ network: 'facebook', account_id: '1', token: 'SECRET1' }, { network: 'instagram', account_id: '2', token: 'SECRET1' }]; world.mc = 'mc-key'
+  const r = await ask({ a: 'sync' })
+  assert.deepEqual(r.body.nets, { fb: { ok: true, n: 2 }, ig: { ok: true, n: 1 }, tt: { ok: true, n: 1 }, yt: { ok: true, n: 1 } })
+  assert.equal(world.docs['social_posts/ig:BBBB'].video, 'heitel-hashbacha')
+  assert.equal(world.docs['social_posts/fb:1436981541553473'].video, 'plot-permit')
+  assert.equal(world.docs['social_posts/tt:7719056511913282836'].at, '2026-12-14T07:21:36.000Z')   // no zone in the answer: the id decides
+  assert.ok(!world.docs['social_posts/ig:AAAA'], 'a photo is not a video')
+  const before = JSON.stringify(world.docs); const again = await ask({ a: 'sync' })
+  assert.equal(again.body.added, 0); delete world.docs['social_sync/state']; const b = JSON.parse(before); delete b['social_sync/state']; assert.deepEqual(world.docs, b)
+})
+await test('server: a choice made by hand while the networks are being read is kept', async () => {
+  const k = 'social_posts/fb:1436981541553473'; delete world.docs[k]
+  world.during = () => { world.docs[k] = { net: 'fb', at: '2026-12-14T07:20:42.000Z', video: 'villa-journey', how: 'hand' }; world.during = null }
+  await ask({ a: 'sync' })
+  assert.equal(world.docs[k].video, 'villa-journey'); assert.equal(world.docs[k].how, 'hand')
+  world.docs[k] = { ...world.docs[k], video: 'plot-permit', how: 'auto' }
+})
+await test('server: a published video that is not on the list is added with its cover, once', async () => {
+  const keys = ['fb:5', 'yt:Q0fvQEauUhs']
+  const r = await ask({ a: 'adopt', keys })
+  assert.equal(r.code, 200); assert.ok(r.body.data.cover.startsWith('https://db.test/storage/v1/object/public/engine-media/social-videos/')); assert.equal(r.body.data.made, '2026-12-03')
+  assert.deepEqual(keys.map((k) => world.docs['social_posts/' + k].video), [r.body.id, r.body.id])
+  assert.equal((await ask({ a: 'adopt', keys })).code, 404)
+})
+await test('server: a failing network is reported without its key, and Metricool takes over', async () => {
+  world.graph = 'down'
+  assert.deepEqual((await ask({ a: 'sync' })).body.nets.fb, { ok: true, n: 0 })
+  world.mc = ''
+  const r = await ask({ a: 'sync' })
+  assert.equal(r.body.nets.fb.ok, false); assert.ok(r.body.nets.fb.error && !JSON.stringify(r.body).includes('SECRET1')); assert.deepEqual(r.body.nets.tt, { ok: false, off: true })
+  assert.ok(!world.calls.some((c) => /^(POST|DELETE|PUT|PATCH) (graph|app\.metricool|www\.youtube)/.test(c)), 'the networks are only read')
+})
+console.log(`\n${n} tests passed`)

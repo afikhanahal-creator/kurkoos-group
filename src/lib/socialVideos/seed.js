@@ -1,0 +1,198 @@
+/* הסרטונים שכבר הוכנו לקבוצת קורקוס, והפוסטים שלהם ברשתות (נקראו מ-Metricool ומערוץ היוטיוב ב-23.12.2026, שעות ב-UTC).
+   אלה נתוני הפתיחה: כל עריכה באדמין נשמרת במסד וגוברת עליהם. סרטון חדש נוסף מהאדמין, או כאן יחד עם קאבר ב-public/social-videos. */
+
+export const VIDEOS = {
+  "heitel-hashbacha": {
+    "title": "החשבון שמחכה למגרש שלכם",
+    "drive": "https://drive.google.com/file/d/1BzjdreCj5IK5n4Tm1Cxsac8xftEA-AGr/view",
+    "cover": "/social-videos/heitel-hashbacha.webp",
+    "caption": "המגרש שלכם עלה בערך? יכול להיות שמחכה לכם חשבון 🧾\n\nכשתוכנית חדשה מוסיפה למגרש זכויות בנייה, חצי מעליית הערך שהיא יצרה הולכת לוועדה המקומית. קוראים לזה היטל השבחה, ומשלמים אותו כשמוכרים את הנכס או כשמקבלים היתר בנייה.\n\nלפני שחותמים על מגרש:\n✅ מבקשים משמאי מקרקעין אומדן של ההיטל\n✅ כותבים בחוזה מי משלם, אתם או המוכר\n✅ בודקים אם מגיע לכם פטור\n\nואם כבר הגיעה שומה, לא משלמים לפני שהשמאי שלכם בדק אותה. השומה הראשונה היא כמעט אף פעם לא המספר הסופי.\n\nקודם מחשבים, אחר כך חוגגים 🍾\n\nהכתבה המלאה 👇\nhttps://www.kurkoos-group.co.il/madrich-yazamim/heitel-hashbacha-yazam\n\nידעתם על היטל השבחה לפני שקניתם מגרש? ספרו לנו בתגובות.\n\nהמידע כללי ואינו ייעוץ משפטי או ייעוץ מס.\n\n#קבוצתקורקוס #שלומיעושהסדר #היטלהשבחה #מגרשלבנייה #נדלן #בנייתביתפרטי",
+    "article": "https://www.kurkoos-group.co.il/madrich-yazamim/heitel-hashbacha-yazam",
+    "made": "2026-12-23",
+    "dur": 45,
+    "series": "שלומי עושה סדר"
+  },
+  "mas-shevach": {
+    "title": "מס שבח – כמה באמת יישאר לכם",
+    "drive": "https://drive.google.com/file/d/1Kz5BbGicyLaJNGN1_CS0dKpqxMwtJake/view",
+    "cover": "/social-videos/mas-shevach.webp",
+    "caption": "מכרתם דירה ברווח? רגע לפני שחוגגים, יש עוד מישהו שרוצה חלק מהרווח: מס שבח.\nהמס מחושב על הרווח אחרי הוצאות מוכרות. מדווחים לרשות המסים תוך 30 יום, גם כשמבקשים פטור, ומשלמים בדרך כלל תוך 60 יום.\nיש לכם דירה יחידה? ייתכן שמגיע לכם פטור, בתנאים.\nתבדקו לפני שחותמים, לא אחרי 👇\nhttps://www.kurkoos-group.co.il/real-estate-guide/mas-shevach-mecirat-dira\n\n* מידע כללי ולא ייעוץ מס. לפני עסקה כדאי להתייעץ עם עורך דין מקרקעין או יועץ מס.\n\n#קבוצתקורקוס #מסשבח #מכירתדירה #נדלן",
+    "article": "https://www.kurkoos-group.co.il/real-estate-guide/mas-shevach-mecirat-dira",
+    "made": "2026-12-16",
+    "dur": 50
+  },
+  "plot-permit": {
+    "title": "קניתי מגרש – אפשר להתחיל לבנות",
+    "drive": "https://drive.google.com/file/d/1pEYT9h9iCSN7hC67VGFpDKsuThniNqje/view",
+    "cover": "/social-videos/plot-permit.webp",
+    "caption": "קניתם מגרש, יש אדריכל, כבר בחרתם מטבח… ועדיין אסור לבנות.\nבין החלום לטרקטור הראשון יש דרך שלמה: זכויות בנייה, תיק מידע, תכנון, בקשה להיתר, אגרות ותנאים לתחילת העבודה.\nבית לא מתחילים לבנות עם טרקטור. מתחילים עם החלטות נכונות.\n\nכל השלבים עד ההיתר 👇\nhttps://www.kurkoos-group.co.il/constructions/heter-bniya-bayit-prati\n\n#קבוצתקורקוס #היתרבנייה #מגרש #בנייתביתפרטי #הודהשרון",
+    "article": "https://www.kurkoos-group.co.il/constructions/heter-bniya-bayit-prati",
+    "made": "2026-12-12",
+    "dur": 52
+  },
+  "villa-journey": {
+    "title": "מסע בניית וילה – מהתכנון ועד המפתח",
+    "drive": "https://drive.google.com/file/d/11_t8v6QLvMxK1HluZRYcrqv2H7Dhbwfq/view",
+    "cover": "/social-videos/villa-journey.webp",
+    "caption": "בניית וילה היא הרבה יותר מבניית בית.\nתכנון, בדיקת מגרש ותקציב, היתרים, עבודות עפר, יסודות, מרתף, שלד, מערכות, איטום, גמר, בריכה ופיתוח, ובכל שלב פיקוח צמוד.\nבקבוצת קורקוס מרכזים את כל אנשי המקצוע ומלווים את הפרויקט לכל אורכו.\n\nמה כולל התהליך 👇\nhttps://www.kurkoos-group.co.il/constructions/bniyat-vila-mah-kolel\n\n#קבוצתקורקוס #בנייתוילה #ביתפרטי #מהקרקעועדהמפתח",
+    "article": "https://www.kurkoos-group.co.il/constructions/bniyat-vila-mah-kolel",
+    "made": "2026-12-09",
+    "dur": 63
+  },
+  "tichnun-budget": {
+    "title": "חריגה מהתקציב מתחילה בתכנון",
+    "drive": "https://drive.google.com/file/d/1yweDR-4I27aWmDmhsvSUwKrD_IMQWU-y/view",
+    "cover": "/social-videos/tichnun-budget.webp",
+    "caption": "רוב החריגות בתקציב של בית פרטי מתחילות הרבה לפני שהקבלן מגיע לשטח.\nמרתף, מספר מפלסים, חלונות גדולים, בריכה ומערכות: ההחלטות עליהם נקבעות כבר בתכנון.\nבודקים את התקציב לאורך כל התכנון, מתאמים בין האדריכל, המהנדס והיועצים, ומגיעים לביצוע עם מפרט ותוכניות מדויקים.\n\nהמדריך המלא 👇\nhttps://www.kurkoos-group.co.il/constructions/tichnun-bayit-prati\n\n#קבוצתקורקוס #תכנוןבית #תקציבבנייה #ביתפרטי #השרון",
+    "article": "https://www.kurkoos-group.co.il/constructions/tichnun-bayit-prati",
+    "made": "2026-12-08",
+    "dur": 39
+  },
+  "beton-bdika": {
+    "title": "בדיקות בטון לפני יציקה",
+    "drive": "https://drive.google.com/file/d/1DNY17ceBYBObrMvuEfY0deY42GgYdCdK/view",
+    "cover": "/social-videos/beton-bdika.webp",
+    "caption": "תוצאת חוזק הבטון מגיעה רק 28 יום אחרי היציקה. עד אז השלד כבר ממשיך לעלות.\nלכן הבדיקות החשובות מתחילות עוד לפני שהבטון נשפך: בדיקת שקיעה, דגימות למעבדה ופיקוח על היציקה עצמה.\nלפני שיוצקים, תשאלו: מה נבדק, מי בודק ומי מפקח?\n\nמה המפקח בודק לפני יציקה 👇\nhttps://www.kurkoos-group.co.il/construction-supervision/pikuach-yetzikat-beton\n\n#קבוצתקורקוס #פיקוחבנייה #יציקתבטון #בנייתביתפרטי #מהקרקעועדהמפתח",
+    "article": "https://www.kurkoos-group.co.il/construction-supervision/pikuach-yetzikat-beton",
+    "made": "2026-12-07",
+    "dur": 45
+  },
+  "kablan-rashum": {
+    "title": "קבלן רשום – 8 בדיקות לפני שחותמים",
+    "drive": "https://drive.google.com/file/d/1h0i5t2tcUkfmX0o99tonrS5tyzOzCbTC/view",
+    "cover": "/social-videos/kablan-rashum.webp",
+    "caption": "לפני שחותמים עם קבלן על בית פרטי, יש בדיקה אחת שאסור לדלג עליה: האם הוא רשום בפנקס הקבלנים, ובסיווג שמתאים לפרויקט שלכם.\nואחר כך: מי מבצע בפועל, אילו ביטוחים יש, מי מפקח ומה כוללת האחריות אחרי המסירה.\n\n8 הבדיקות המלאות באתר 👇\nhttps://www.kurkoos-group.co.il/constructions/livchor-chevrat-bniya-bayit-prati\n\n#קבוצתקורקוס #קבלןרשום #בחירתקבלן #בנייתביתפרטי",
+    "article": "https://www.kurkoos-group.co.il/constructions/livchor-chevrat-bniya-bayit-prati",
+    "made": "2026-12-06",
+    "dur": 49
+  }
+}
+
+export const POSTS = {
+  "fb:1436981541553473": {
+    "net": "fb",
+    "at": "2026-12-14T07:20:42Z",
+    "url": "https://www.facebook.com/reel/1436981541553473/",
+    "video": "plot-permit",
+    "how": "auto"
+  },
+  "ig:Dg655HDI_BL": {
+    "net": "ig",
+    "at": "2026-12-14T07:21:37Z",
+    "url": "https://www.instagram.com/reel/Dg655HDI_BL/",
+    "video": "plot-permit",
+    "how": "auto"
+  },
+  "tt:7719056511913282836": {
+    "net": "tt",
+    "at": "2026-12-14T07:21:45Z",
+    "url": "https://www.tiktok.com/@kurkoos_group/video/7719056511913282836",
+    "video": "plot-permit",
+    "how": "auto"
+  },
+  "yt:-BaKjYhOTkg": {
+    "net": "yt",
+    "at": "2026-12-14T07:22:36Z",
+    "url": "https://www.youtube.com/shorts/-BaKjYhOTkg",
+    "video": "plot-permit",
+    "how": "auto"
+  },
+  "fb:1738682061015323": {
+    "net": "fb",
+    "at": "2026-12-10T10:34:17Z",
+    "url": "https://www.facebook.com/reel/1738682061015323/",
+    "video": "villa-journey",
+    "how": "auto"
+  },
+  "ig:Dgw87M0vdor": {
+    "net": "ig",
+    "at": "2026-12-10T10:36:05Z",
+    "url": "https://www.instagram.com/reel/Dgw87M0vdor/",
+    "video": "villa-journey",
+    "how": "auto"
+  },
+  "tt:7717622316758289716": {
+    "net": "tt",
+    "at": "2026-12-10T10:36:11Z",
+    "url": "https://www.tiktok.com/@kurkoos_group/video/7717622316758289716",
+    "video": "villa-journey",
+    "how": "auto"
+  },
+  "fb:1434843585303121": {
+    "net": "fb",
+    "at": "2026-12-09T07:10:19Z",
+    "url": "https://www.facebook.com/reel/1434843585303121/",
+    "video": "tichnun-budget",
+    "how": "auto"
+  },
+  "ig:DguAtuSCWli": {
+    "net": "ig",
+    "at": "2026-12-09T07:11:04Z",
+    "url": "https://www.instagram.com/reel/DguAtuSCWli/",
+    "video": "tichnun-budget",
+    "how": "auto"
+  },
+  "tt:7717198406057479445": {
+    "net": "tt",
+    "at": "2026-12-09T07:11:11Z",
+    "url": "https://www.tiktok.com/@kurkoos_group/video/7717198406057479445",
+    "video": "tichnun-budget",
+    "how": "auto"
+  },
+  "yt:Rw0_aQ8KCm8": {
+    "net": "yt",
+    "at": "2026-12-09T11:57:11Z",
+    "url": "https://www.youtube.com/shorts/Rw0_aQ8KCm8",
+    "video": "tichnun-budget",
+    "how": "auto"
+  },
+  "fb:1193661749685129": {
+    "net": "fb",
+    "at": "2026-12-08T07:38:16Z",
+    "url": "https://www.facebook.com/reel/1193661749685129/",
+    "video": "beton-bdika",
+    "how": "auto"
+  },
+  "ig:DgrfOzVT12Q": {
+    "net": "ig",
+    "at": "2026-12-08T07:40:04Z",
+    "url": "https://www.instagram.com/reel/DgrfOzVT12Q/",
+    "video": "beton-bdika",
+    "how": "auto"
+  },
+  "tt:7716834749729262856": {
+    "net": "tt",
+    "at": "2026-12-08T07:40:11Z",
+    "url": "https://www.tiktok.com/@kurkoos_group/video/7716834749729262856",
+    "video": "beton-bdika",
+    "how": "auto"
+  },
+  "yt:jQYwS_rzaDw": {
+    "net": "yt",
+    "at": "2026-12-08T07:31:49Z",
+    "url": "https://www.youtube.com/shorts/jQYwS_rzaDw",
+    "video": "beton-bdika",
+    "how": "auto"
+  },
+  "fb:1710482534087081": {
+    "net": "fb",
+    "at": "2026-12-06T09:10:07Z",
+    "url": "https://www.facebook.com/reel/1710482534087081/",
+    "video": "kablan-rashum",
+    "how": "auto"
+  },
+  "ig:DgmgHKfqaGq": {
+    "net": "ig",
+    "at": "2026-12-06T09:11:38Z",
+    "url": "https://www.instagram.com/reel/DgmgHKfqaGq/",
+    "video": "kablan-rashum",
+    "how": "auto"
+  },
+  "tt:7716116209162374452": {
+    "net": "tt",
+    "at": "2026-12-06T09:11:46Z",
+    "url": "https://www.tiktok.com/@kurkoos_group/video/7716116209162374452",
+    "video": "kablan-rashum",
+    "how": "auto"
+  }
+}

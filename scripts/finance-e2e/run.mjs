@@ -3069,7 +3069,7 @@ await page.getByRole('button', { name: 'מצב בהיר' }).click()
   // the agent: a run records the state; a second run with nothing changed writes nothing; one changed document is recorded with before and after
   const tok = await login('admin@kurkoos.test', 'Passw0rd!x'); const tokE = await login('worker@kurkoos.test', 'W0rker!xx')
   const run1 = await api(tok, { action: 'vat-audit' }); const run2 = await api(tok, { action: 'vat-audit' })
-  const target = sql("select id from fin_documents where status='review' and doc_type in ('invoice','invoice_receipt') and vat_amount > 0 and total_amount is not null and amount_before_vat is not null and category is not null and exists (select 1 from fin_categories c where c.name = fin_documents.category and c.vat_deductible_pct > 0) limit 1")
+  const target = sql("select id from fin_documents where status='review' and doc_type in ('invoice','invoice_receipt') and vat_amount > 0 and total_amount is not null and amount_before_vat is not null and category is not null and exists (select 1 from fin_categories c where c.name = fin_documents.category and c.vat_deductible_pct > 0) and amount_before_vat < 5000 order by created_at, id limit 1")   // under every allocation threshold, so only the category decides (an invoice that also lacks an allocation number stays "review" whatever its category; the pick used to depend on row order)
   const before = sql(`select coalesce(category,'')||'|'||coalesce(category_id::text,'') from fin_documents where id='${target}'`).split('|')
   const zero = sql("select id||'|'||name from fin_categories where vat_deductible_pct = 0 order by name limit 1").split('|')
   sql(`update fin_documents set category='${zero[1]}', category_id='${zero[0]}' where id='${target}'`)

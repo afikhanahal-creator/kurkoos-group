@@ -46,6 +46,14 @@
   /* Posts and Templates: the pictures start in the first screen. "How many in a row" has no meaning with two columns */
   .v223,.v207b[data-v207=old],.v209b[data-v209=old]{display:none!important}
   .v207bar{gap:8px!important;align-items:end!important}
+  /* the open filter: an even grid instead of selects of every width */
+  .v207flt{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:12px 10px!important;align-items:end!important}
+  .v207flt>*{min-width:0!important;width:100%!important;max-width:none!important;margin:0!important}
+  .v207flt select{width:100%!important;max-width:none!important;text-overflow:ellipsis}
+  /* actions for the chosen posts: one row that scrolls, so the posts stay visible */
+  .v207sel{flex-wrap:nowrap!important;justify-content:flex-start!important;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .v207sel::-webkit-scrollbar{display:none}
+  .v207sel>*{flex:0 0 auto;white-space:nowrap}
   .v207bar .v207q{flex:1 1 100%!important}
   .v207bar .v207fl{flex:1 1 0!important;min-width:0}
   .v207bar .v207fl>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}

@@ -8,7 +8,7 @@
 //   POST { action: 'update-job', id, patch, note }  status / frequency / quotas / budget / project. Applied to the REAL
 //                                                   scheduler where one can be reached: pg_cron jobs through cron.alter_job,
 //                                                   every other automatic job through the gate it passes before it runs.
-//   POST { action: 'settings', budget, alerts, projects, fixed, manualBill }   budgets, the over-budget policy, alert thresholds,
+//   POST { action: 'settings', budget, alerts, projects, fixed, manualBill, billImport }   budgets, the over-budget policy, alert thresholds,
 //        monthly subscriptions, and this month's Claude bill as copied by hand when Anthropic does not send it
 // Other systems (Authorization: Bearer AI_CONTROL_SECRET, else CRON_SECRET):
 //   POST { action: 'ingest', events: [...], runs: [...] }   usage from GitHub Actions, the Afik site, the office computer
@@ -20,7 +20,7 @@ import { adminUser } from './_auth.js'
 import { rest, gate, usageRow, runEffect } from './_ai-usage.js'
 import { bill } from './_ai-billing.js'
 import { REGISTRY, REGISTRY_BY_ID } from '../src/lib/aiControl/registry.js'
-import { aggregate, withBill, alertsFor, recommend, monthForecast, combinedSaving, cleanCadence, israelParts } from '../src/lib/aiControl/logic.js'
+import { aggregate, withBill, importedBill, mergeCostFile, alertsFor, recommend, monthForecast, combinedSaving, cleanCadence, israelParts } from '../src/lib/aiControl/logic.js'
 
 const secretOk = (req) => {
   const given = String(req.headers?.authorization || '').replace(/^Bearer\s+/i, '').trim()
@@ -80,7 +80,10 @@ async function overview() {
 
   const settings = Object.fromEntries((settingsRows || []).map((r) => [r.key, r.value]))
   const agg = aggregate(days || [])
-  const billing = withBill(agg, claudeBill, aggregate((days || []).filter((r) => r.provider === 'anthropic')).total)
+  // Anthropic refuses its bill to an individual account: then the cost file the owner uploaded stands in, in the same shape
+  const imported = claudeBill?.status === 'ok' ? null : importedBill(settings.bill_import)
+  delete settings.bill_import   // hundreds of rows, and the screen asks every 20 seconds
+  const billing = withBill(agg, imported ? { ...imported, auto: claudeBill?.status === 'error' ? claudeBill : { status: 'off' } } : claudeBill, aggregate((days || []).filter((r) => r.provider === 'anthropic')).total)
   agg.folders = Object.fromEntries(Object.entries(aggregate((pcRows || []).map((r) => ({
     ...r, day: israelParts(new Date(r.at).getTime()).date, job_id: `${r.job_id}::${r.feature || ''}`, sub_usd: r.cost_usd, cost_usd: 0,
   }))).jobs).map(([k, v]) => [k, { today: v.today, week: v.week, month: v.month }]))
@@ -233,7 +236,7 @@ async function updateJob({ id, patch, note, confirm_critical }, user) {
   return { job: saved[0], applied }
 }
 
-async function saveSettings({ budget, alerts, projects, fixed, manualBill }, user) {
+async function saveSettings({ budget, alerts, projects, fixed, manualBill, billImport }, user) {
   const n = (v, max = 1e6) => { const x = Number(v); return Number.isFinite(x) && x >= 0 ? Math.min(max, Math.round(x * 100) / 100) : null }
   const out = {}
   if (budget) out.budget = { day_usd: n(budget.day_usd), week_usd: n(budget.week_usd), month_usd: n(budget.month_usd), policy: ['alert', 'approve', 'pause'].includes(budget.policy) ? budget.policy : 'alert', steps: [70, 85, 100] }
@@ -244,10 +247,18 @@ async function saveSettings({ budget, alerts, projects, fixed, manualBill }, use
     const rows = manualBill.slice(0, 20).map((r) => ({ project: String(r?.project || '').trim().slice(0, 120), usd: r?.usd === '' || r?.usd == null ? null : n(r.usd, 1e5) })).filter((r) => r.project && r.usd != null)
     out.manual_bill = { month: israelParts().month, at: new Date().toISOString(), rows }
   }
+  if (Array.isArray(billImport)) {
+    const text = (v) => (v == null || v === '' ? null : String(v).slice(0, 120))
+    const rows = billImport.slice(0, 8000).filter((r) => Array.isArray(r) && /^\d{4}-\d{2}-\d{2}$/.test(r[0]) && Number.isFinite(r[4]) && r[4] > 0 && r[4] < 1e5)
+      .map((r) => [r[0], text(r[1]), text(r[2]), text(r[3]), r[4]]).sort((a, b) => (a[0] < b[0] ? -1 : 1))
+    if (!rows.length) throw Object.assign(new Error('לא נמצאו עלויות בקובץ'), { status: 400 })
+    const old = await rest('ai_settings?key=eq.bill_import&select=value')
+    out.bill_import = mergeCostFile(old?.[0]?.value, rows, new Date().toISOString())
+  }
   if (alerts) out.alerts = { spike_factor: Math.max(1.2, n(alerts.spike_factor, 50) || 2), fail_streak: Math.max(1, Math.round(n(alerts.fail_streak, 100) || 3)), calls_spike_factor: Math.max(1.2, n(alerts.calls_spike_factor, 50) || 3) }
   for (const [key, value] of Object.entries(out)) {
     await rest('ai_settings?on_conflict=key', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ key, value, updated_at: new Date().toISOString(), updated_by: user?.email || null }) })
-    await rest('ai_job_log', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ job_id: null, by_email: user?.email || null, action: `settings:${key}`, after: value }) })
+    await rest('ai_job_log', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ job_id: null, by_email: user?.email || null, action: `settings:${key}`, after: key === 'bill_import' ? { from: value.from, to: value.to, rows: value.rows.length } : value }) })
   }
   return out
 }

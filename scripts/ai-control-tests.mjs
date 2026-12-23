@@ -1,6 +1,6 @@
 // node scripts/ai-control-tests.mjs — the AI control center's logic (docs/ai-control/README.md). No network, no database.
 import assert from 'node:assert/strict'
-import { withBill, billRows, monthSpend, inBillProject, costOf, tokensOf, parseCron, cronRunsPerMonth, cronHuman, cronNext, isDue, cleanCadence, cadenceHuman, runsPerMonth, projectChange, aggregate, alertsFor, recommend, monthForecast, israelParts, projectUsage, modelAdvice, modelLabel, combinedSaving, MODEL_CHOICE, tokenPrice } from '../src/lib/aiControl/logic.js'
+import { withBill, billRows, billModels, billDates, parseCostFile, mergeCostFile, importedBill, monthSpend, inBillProject, costOf, tokensOf, parseCron, cronRunsPerMonth, cronHuman, cronNext, isDue, cleanCadence, cadenceHuman, runsPerMonth, projectChange, aggregate, alertsFor, recommend, monthForecast, israelParts, projectUsage, modelAdvice, modelLabel, combinedSaving, MODEL_CHOICE, tokenPrice } from '../src/lib/aiControl/logic.js'
 import { readBill, billPeriods, israelMidnight } from '../server/_ai-billing.js'
 import { REGISTRY, REGISTRY_BY_ID, jobForRequest } from '../src/lib/aiControl/registry.js'
 import { decide, usageRow, withJob, currentJob } from '../server/_ai-usage.js'
@@ -384,6 +384,33 @@ await t('bill: no analytics report → the older reports: billed days divided by
   near(b.days['2026-12-22'], 0.6); assert.deepEqual(b.unpriced, ['claude-new-9'])   // 23:00 UTC is the next day in Israel
   assert.ok(seen.every(([p, beta]) => !!beta === p.includes('/analytics/')))
   assert.deepEqual(await readBill({ key: 'k', now: NOW2, fetchImpl: f(true) }), { status: 'error', code: 'auth', tried: ['analytics/cost 404', 'usage_report/messages 403'] })
+})
+await t('cost file: columns by name, spans, a part of a month says since when, savings by model', () => {
+  const NOW = Date.parse('2026-12-23T10:00:00Z')
+  const csv = '\uFEFFusage_date_utc,model,workspace,api_key,token_type,cost_type,cost_usd,list_price_usd\r\n'
+    + '2026-11-24,claude-haiku-4-5-20251001,Default,solaya-chatbot,output_tokens,token,1.5,9\r\n2026-12-19,Claude Sonnet 5,Default,"AFIK-api-key, new",input_cache_read,token,3.7,9\r\n'
+    + '2026-12-22,claude-haiku-4-5,Default,solaya-chatbot,output_tokens,token,2,9\r\n2026-12-22,,Default,solaya-chatbot,,web_search,0.27,9\r\n2026-12-23,claude-opus-4-8,Default,solaya-chatbot,output_tokens,token,0.05,9\r\nTotal,,,,,,7.52,9\r\n'
+  const f = parseCostFile(csv)
+  near(f.total, 7.52); assert.equal(f.from, '2026-11-24'); assert.equal(f.to, '2026-12-23'); assert.ok(f.hasKeys)
+  const b = importedBill(mergeCostFile(null, f.rows, new Date(NOW).toISOString()), NOW)
+  assert.deepEqual(b.ranges.day, ['2026-12-22', '2026-12-22']); near(b.periods.day.usd, 2.27); near(b.periods.today.usd, 0.05)
+  assert.deepEqual(b.ranges.last7, ['2026-12-17', '2026-12-23']); near(b.periods.last7.usd, 6.02); near(b.periods.month.usd, 6.02)
+  near(b.periods.prev.usd, 1.5); assert.equal(b.periods.prev.since, '2026-11-24')
+  const rows = billRows(b.keys); assert.deepEqual(rows.map((r) => r.project), ['אפיק הנחל', 'סולאיה']); near(rows[1].kinds.month.search, 0.27); near(rows[1].prev, 1.5)
+  const m = billModels(rows, 'month'); assert.deepEqual(m.map((x) => x.model), ['claude-sonnet-5', 'claude-haiku-4-5', 'web_search', 'claude-opus-4-8'])
+  assert.equal(m[0].to, null); near(m[1].save, 1.8); near(m[3].save, 0.01)
+  // a later file replaces its own days and keeps the rest; an old file leaves today unknown, and a new month too
+  const kept = mergeCostFile({ at: 'old', rows: f.rows }, [['2026-12-23', 'x', null, null, 9]], 'new'); assert.equal(kept.at, 'new'); near(kept.rows.reduce((a, r) => a + r[4], 0), 16.47)
+  const old = importedBill({ at: '2026-12-23T10:00:00Z', from: f.from, to: f.to, rows: f.rows }, Date.parse('2027-01-02T10:00:00Z'))
+  assert.equal(old.periods.today, null); assert.equal(old.periods.month, null); near(old.periods.prev.usd, 6.02)
+})
+await t('cost file: one column per model or key; a file without costs says so', () => {
+  const f = parseCostFile('Date,Sonnet 5,Haiku 4.5,Total\n"Dec 19, 2026",$3.70,$0.50,$4.20\n')
+  near(f.total, 4.2); assert.deepEqual(f.rows.map((r) => [r[0], r[2]]), [['2026-12-19', 'claude-sonnet-5'], ['2026-12-19', 'claude-haiku-4-5']])
+  assert.equal(parseCostFile('Date,solaya-chatbot\n2026-12-19,1\n').rows[0][1], 'solaya-chatbot')
+  assert.equal(parseCostFile('date,token_type,cost_usd\n2026-12-19,input_no_cache,1\n').rows[0][3], 'in')
+  assert.equal(parseCostFile('a,b\n1,2\n').error, 'columns'); assert.equal(parseCostFile('').error, 'empty')
+  assert.deepEqual(billDates(Date.parse('2027-01-01T10:00:00Z')).prev, ['2026-12-01', '2026-12-31'])
 })
 await t('month spend: the bill, else what was copied by hand this month, else unknown', () => {
   const hand = { month: '2026-12', at: 'x', rows: [{ project: 'סולאיה', usd: 14.96 }, { project: 'אחר', usd: 1 }] }

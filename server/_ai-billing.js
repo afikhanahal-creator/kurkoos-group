@@ -4,7 +4,7 @@
 // cost_report (what was billed, per UTC day and model) and usage_report/messages (tokens per hour, key and model). Needs ANTHROPIC_ADMIN_KEY, which only an organization admin can create.
 // That key can manage the whole organization, so it stays here: it is sent to api.anthropic.com alone, with GET alone, and
 // neither it nor Anthropic's error text ever reaches the browser or the logs.
-import { israelParts, costOf } from '../src/lib/aiControl/logic.js'
+import { israelParts, costOf, billDates } from '../src/lib/aiControl/logic.js'
 
 const API = 'https://api.anthropic.com/v1/organizations'
 const HEADERS = (key, path) => ({ 'x-api-key': key, 'anthropic-version': '2026-10-21', ...(path.startsWith('analytics/') && { 'anthropic-beta': 'analytics-usage-cost-2026-08-24' }) })
@@ -26,6 +26,13 @@ export function billPeriods(now = Date.now()) {
   return { today: israelMidnight(p.date), week: israelMidnight(week), month: Math.max(floor, israelMidnight(`${p.month}-01`)) }
 }
 
+/** the same three, plus the spans the bill table shows: { id: [start, end | null] } */
+export function billRanges(now = Date.now()) {
+  const open = billPeriods(now), d = billDates(now)
+  const prevEnd = israelMidnight(d.month[0])
+  return { today: [open.today, null], week: [open.week, null], month: [open.month, null], day: [israelMidnight(d.day[0]), open.today], last7: [israelMidnight(d.last7[0]), null], prev: [Math.max(israelMidnight(d.prev[0]), prevEnd - 31 * DAY), prevEnd] }
+}
+
 class BillError extends Error { constructor(code, at) { super(code); this.code = code; this.at = at } }   // at: which report and which HTTP status, nothing else
 async function get(path, params, key, fetchImpl) {
   const q = new URLSearchParams(params)
@@ -40,8 +47,8 @@ async function get(path, params, key, fetchImpl) {
 }
 
 /** every row of one period: cost per API key and workspace, in dollars */
-async function periodCost(start, key, fetchImpl) {
-  const base = [['starting_at', new Date(start).toISOString()], ['group_by[]', 'api_key_id'], ['group_by[]', 'workspace_id'], ['limit', '1000']]
+async function periodCost(start, end, key, fetchImpl) {
+  const base = [['starting_at', new Date(start).toISOString()], ...(end ? [['ending_at', new Date(end).toISOString()]] : []), ['group_by[]', 'api_key_id'], ['group_by[]', 'workspace_id'], ['limit', '1000']]
   const rows = []; let page = null, refreshedAt = null
   for (let i = 0; i < PAGES; i++) {
     const d = await get('analytics/cost', page ? [...base, ['page', page]] : base, key, fetchImpl)
@@ -160,15 +167,17 @@ async function olderReports(start, now, key, fetchImpl) {
   return { items, used, through, billedUntil: lastDay < 0 ? null : iso(lastDay * DAY), unpriced: [...unpriced] }
 }
 const modelOf = (c, model) => { c.models = c.models || {}; return c.models[model] || (c.models[model] = { usd: 0, in: 0, out: 0, cache_read: 0, cache_write: 0 }) }
-async function readOlder(k, now, from, fetchImpl) {
-  const [d, keyNames] = await Promise.all([olderReports(Math.min(...Object.values(from)), now, k, fetchImpl), names('api_keys', [], k, fetchImpl)])
+async function readOlder(k, now, ranges, fetchImpl) {
+  const from = Object.fromEntries(Object.entries(ranges).map(([p, [a]]) => [p, a]))
+  const inside = (t, p) => t >= from[p] && (!ranges[p][1] || t < ranges[p][1])
+  const [d, keyNames] = await Promise.all([olderReports(Math.min(...Object.values(ranges).map(([a]) => a)), now, k, fetchImpl), names('api_keys', [], k, fetchImpl)])
   const periods = {}, keys = {}, days = {}
   for (const p of Object.keys(from)) {
     // without the hourly report, only the days that were billed are known
     periods[p] = now - from[p] >= HOUR && (d.through ? d.through > from[p] : d.billedUntil && Date.parse(d.billedUntil) + DAY > from[p]) ? { usd: 0, requests: null } : null
     if (!periods[p]) continue
     for (const x of d.items) {
-      if (x.at < from[p]) continue
+      if (!inside(x.at, p)) continue
       periods[p].usd += x.usd
       const id = x.key || ''
       const row = keys[id] || (keys[id] = { id, name: x.key ? keyNames[x.key] || x.key : null, workspace: null })
@@ -176,14 +185,14 @@ async function readOlder(k, now, from, fetchImpl) {
       if (x.model) modelOf(c, x.model).usd += x.usd
     }
     for (const u of d.used) {   // what the tokens of the key were, for the project's detail
-      const c = u.at >= from[p] && u.model && keys[u.key || '']?.[p]
+      const c = inside(u.at, p) && u.model && keys[u.key || '']?.[p]
       if (c) { const m = modelOf(c, u.model); for (const f of ['in', 'out', 'cache_read', 'cache_write']) m[f] += u.use[f] }
     }
     periods[p].usd = r4(periods[p].usd)
   }
   for (const row of Object.values(keys)) for (const p of Object.keys(from)) if (row[p]) row[p].usd = r4(row[p].usd)
   for (const x of d.items) if (x.at >= from.month) { const day = israelParts(x.at).date; days[day] = r4((days[day] || 0) + x.usd) }
-  return { status: 'ok', source: 'older', refreshedAt: d.through ? iso(d.through) : d.billedUntil, billedUntil: d.billedUntil, unpriced: d.unpriced, periods, days, keys: Object.values(keys) }
+  return { status: 'ok', source: 'older', ranges: billDates(now), refreshedAt: d.through ? iso(d.through) : d.billedUntil, billedUntil: d.billedUntil, unpriced: d.unpriced, periods, days, keys: Object.values(keys) }
 }
 
 const r4 = (n) => Math.round(n * 1e4) / 1e4
@@ -192,17 +201,17 @@ export async function readBill({ key = process.env.ANTHROPIC_ADMIN_KEY, now = Da
   const k = String(key || '').trim()
   if (!k) return { status: 'off' }
   try {
-    const from = billPeriods(now), P = Object.keys(from)
+    const ranges = billRanges(now), P = Object.keys(ranges), from = Object.fromEntries(P.map((p) => [p, ranges[p][0]]))
     const [costs, keyNames, spaceNames, days] = await Promise.all([
-      Promise.all(P.map((p) => (now - from[p] < HOUR ? { rows: [], refreshedAt: null } : periodCost(from[p], k, fetchImpl)))),
+      Promise.all(P.map((p) => (now - from[p] < HOUR ? { rows: [], refreshedAt: null } : p === 'prev' ? periodCost(...ranges[p], k, fetchImpl).catch(() => null) : periodCost(...ranges[p], k, fetchImpl)))),
       names('api_keys', [], k, fetchImpl),
       names('workspaces', [['include_default', 'true'], ['include_archived', 'true']], k, fetchImpl),
       dailyCost(from.month, now, k, fetchImpl),
     ])
-    const refreshedAt = costs.map((c) => c.refreshedAt).filter(Boolean).sort().pop() || null
+    const refreshedAt = costs.map((c) => c?.refreshedAt).filter(Boolean).sort().pop() || null
     const periods = {}, keys = {}
     P.forEach((p, i) => {
-      const known = refreshedAt && Date.parse(refreshedAt) > from[p] && now - from[p] >= HOUR
+      const known = costs[i] && refreshedAt && Date.parse(refreshedAt) > from[p] && now - from[p] >= HOUR
       periods[p] = known ? { usd: r4(costs[i].rows.reduce((a, r) => a + r.usd, 0)), requests: costs[i].rows.reduce((a, r) => a + (r.requests || 0), 0) } : null
       if (known) for (const r of costs[i].rows) {
         const id = `${r.key || ''}|${r.workspace || ''}`
@@ -211,11 +220,11 @@ export async function readBill({ key = process.env.ANTHROPIC_ADMIN_KEY, now = Da
         c.usd = r4(c.usd + r.usd); c.requests += r.requests || 0
       }
     })
-    return { status: 'ok', refreshedAt, periods, days, keys: Object.values(keys) }
+    return { status: 'ok', refreshedAt, ranges: billDates(now), periods, days, keys: Object.values(keys) }
   } catch (e) {
     if (!(e instanceof BillError)) return { status: 'error', code: 'unknown' }
     if (['network', 'busy'].includes(e.code)) return { status: 'error', code: e.code }
-    try { return await readOlder(k, now, billPeriods(now), fetchImpl) } catch (e2) {
+    try { return await readOlder(k, now, billRanges(now), fetchImpl) } catch (e2) {
       const known = e2 instanceof BillError
       return { status: 'error', code: known ? e2.code : 'unknown', tried: [e.at, known && e2.at].filter(Boolean) }
     }

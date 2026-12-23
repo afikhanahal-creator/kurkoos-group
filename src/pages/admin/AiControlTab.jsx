@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { supabase } from '../../lib/supabase.js'
 import { toast } from '../../lib/toast.js'
 import { REGISTRY, SYSTEMS } from '../../lib/aiControl/registry.js'
-import { cronHuman, cronNext, cadenceHuman, cleanCadence, projectChange, runsPerMonth, fmtUsd, fmtInt, DAY_NAMES, PRICE_AS_OF, projectUsage, billRows, MEASURED_FROM, modelAdvice, modelLabel, monthForecast, monthSpend, inBillProject } from '../../lib/aiControl/logic.js'
+import { cronHuman, cronNext, cadenceHuman, cleanCadence, projectChange, runsPerMonth, fmtUsd, fmtInt, DAY_NAMES, PRICE_AS_OF, projectUsage, billRows, MEASURED_FROM, modelAdvice, modelLabel, monthForecast, monthSpend, inBillProject, billModels, parseCostFile } from '../../lib/aiControl/logic.js'
 import './AiControlTab.css'
 
 /* ============================================================
@@ -26,6 +26,8 @@ async function api(action, payload = {}) {
 
 const REFRESH_MS = 20_000
 const PERIODS = [{ id: 'today', label: 'היום' }, { id: 'week', label: 'השבוע' }, { id: 'month', label: 'החודש' }]
+/* the money table: a whole last day, a week back from it, this month, the month before */
+const BILL_PERIODS = [{ id: 'day', label: 'היום האחרון' }, { id: 'last7', label: '7 ימים אחרונים' }, { id: 'month', label: 'החודש' }, { id: 'prev', label: 'החודש הקודם' }]
 const VIEWS = [{ id: 'sum', label: 'לפי פרויקט' }, { id: 'dash', label: 'כל הפעולות' }, { id: 'recs', label: 'המלצות' }, { id: 'log', label: 'יומן פעילות' }, { id: 'budget', label: 'תקציב והתראות' }]
 const STATUS = {
   active: { label: 'פעיל', tone: 'ok' }, paused: { label: 'מושהה', tone: 'warn' }, stopped: { label: 'נעצר', tone: 'bad' },
@@ -83,7 +85,7 @@ function MonthSpend({ data, onEnter }) {
     <div className="aic-spend">
       <span>הוצאה על קריאות API החודש</span>
       {m ? <strong><bdi dir="ltr">{money(m.usd)}</bdi></strong> : <strong className="aic-spend__none">לא ידוע</strong>}
-      {m ? <small>{m.from === 'manual' ? 'הוזן ידנית' : 'לפי Anthropic'}, {fmtTime(m.at)}</small> : <button type="button" className="aic-link" onClick={onEnter}>להזין את הסכום מהחיוב</button>}
+      {m ? <small>{m.from === 'manual' ? <>הוזן ידנית, {fmtTime(m.at)}</> : m.from === 'import' ? <>לפי קובץ העלויות, עד {dm(m.to)}</> : <>לפי Anthropic, {fmtTime(m.at)}</>}</small> : <button type="button" className="aic-link" onClick={onEnter}>להעלות את קובץ העלויות</button>}
     </div>
   )
 }
@@ -206,7 +208,7 @@ function UseCells({ r, period, part, since }) {
 const COST_PAGE = 'https://platform.claude.com/spending/cost'
 const BILL_ERROR = {
   auth: 'Anthropic דחו את מפתח הניהול. צריך מפתח Admin, או מפתח שה-Scope שלו הוא Organization ולא Default',
-  unavailable: 'דוחות העלויות לא זמינים לחשבון הזה',
+  unavailable: 'דוחות העלויות זמינים רק לחשבון מסוג ארגון, ולא לחשבון פרטי',
   busy: 'Anthropic מגבילים כרגע את קצב הבקשות. ננסה שוב בעוד כמה דקות',
   network: 'אין כרגע תשובה מ-Anthropic. ננסה שוב בעוד כמה דקות',
 }
@@ -290,14 +292,14 @@ function UseDetail({ use, items, byId, onManage, paid, note }) {
 }
 
 /* one table for both kinds of use: today, this week and this month side by side; a click on a project opens its detail */
-function ProjectTable({ range, rows, cell, totalCell, shareOf, tone, children }) {
+function ProjectTable({ range, rows, cell, totalCell, shareOf, tone, children, periods = PERIODS }) {
   const [open, setOpen] = useState(null)
   const sum = rows.reduce((a, r) => a + shareOf(r), 0)
   return (
-    <table className={`aic-bill__table ${tone}`}>
-      <thead><tr><td />{PERIODS.map((p) => <th key={p.id} scope="col">{p.label}<small><bdi>{range[p.id]}</bdi></small></th>)}</tr></thead>
+    <table className={`aic-bill__table ${tone}`} data-cols={periods.length}>
+      <thead><tr><td />{periods.map((p) => <th key={p.id} scope="col">{p.label}<small><bdi>{range[p.id]}</bdi></small></th>)}</tr></thead>
       <tbody>
-        <tr className="aic-bill__total"><th scope="row">סה״כ</th>{PERIODS.map((p) => <td key={p.id}>{totalCell(p.id)}</td>)}</tr>
+        <tr className="aic-bill__total"><th scope="row">סה״כ</th>{periods.map((p) => <td key={p.id}>{totalCell(p.id)}</td>)}</tr>
         {children}
         {rows.map((r) => {
           const share = sum > 0 ? shareOf(r) / sum : 0
@@ -308,13 +310,107 @@ function ProjectTable({ range, rows, cell, totalCell, shareOf, tone, children })
                 <button type="button" className="aic-sum__name" aria-expanded={on} onClick={() => setOpen(on ? null : r.project)}><span className="aic-sum__chev" aria-hidden="true" /><bdi>{r.project}</bdi></button>
                 {share > 0 && <span className="aic-bill__share"><i><i style={{ inlineSize: `${share * 100}%` }} /></i><small>{share < 0.01 ? 'פחות מ-1%' : `${Math.round(share * 100)}%`} מהחודש</small></span>}
               </th>
-              {PERIODS.map((p) => <td key={p.id}>{cell(r, p.id)}</td>)}
+              {periods.map((p) => <td key={p.id}>{cell(r, p.id)}</td>)}
             </tr>,
-            on && <tr key={`${r.project}:d`} className="aic-bill__detail"><td colSpan={4}>{r.detail}</td></tr>,
+            on && <tr key={`${r.project}:d`} className="aic-bill__detail"><td colSpan={periods.length + 1}>{r.detail}</td></tr>,
           ]
         })}
       </tbody>
     </table>
+  )
+}
+
+/* a project on the bill: its money by model and by kind of token, for the span chosen; its operations are known for this month only */
+const MODEL_NAME = (m) => (m === 'web_search' ? 'חיפוש באינטרנט' : <bdi dir="ltr">{modelLabel(m)}</bdi>)
+const KIND_NAME = { ...Object.fromEntries(TOKEN_KINDS), search: 'חיפוש באינטרנט' }
+function BillDetail({ r, items, byId, onManage }) {
+  const [period, setPeriod] = useState('month')
+  const models = Object.entries(r.use[period] || {}).filter(([, v]) => v.usd > 0).sort((a, b) => b[1].usd - a[1].usd)
+  const kinds = Object.entries(r.kinds[period] || {}).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1])
+  const tokens = kinds.length ? [] : TOKEN_KINDS.map(([k]) => [k, models.reduce((a, [, v]) => a + (v[k] || 0), 0)]).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1])
+  const list = (rows, name, say) => {
+    const all = rows.reduce((a, x) => a + x[1], 0)
+    return <ul className="aic-det__list">{rows.map(([k, n]) => <li key={k}><span>{name(k)}</span><i aria-hidden="true"><i style={{ inlineSize: `${(n / all) * 100}%` }} /></i><b>{n / all < 0.01 ? 'מתחת ל-1%' : `${Math.round((n / all) * 100)}%`}</b><small>{say(n)}</small></li>)}</ul>
+  }
+  const usd = (n) => <bdi dir="ltr">{money(n)}</bdi>
+  const ops = period === 'month' ? items.filter((it) => it.month.calls || it.month.usd || it.state === 'none') : []
+  return (
+    <div className="aic-det">
+      {r.keys.length > 0 && <p className="aic-muted">{r.keys.length === 1 ? 'מפתח' : 'מפתחות'} ב-Anthropic: <bdi>{r.keys.join(', ')}</bdi></p>}
+      <div className="aic-seg aic-seg--small" role="group" aria-label="תקופת הפירוט">{BILL_PERIODS.map((p) => <button key={p.id} type="button" className={period === p.id ? 'is-on' : ''} aria-pressed={period === p.id} onClick={() => setPeriod(p.id)}>{p.label}</button>)}</div>
+      {models.length > 0 || kinds.length > 0 ? (
+        <div className="aic-det__cols">
+          {models.length > 0 && <div><h4>באיזה מודל</h4>{list(models.map(([m, v]) => [m, v.usd]), MODEL_NAME, usd)}</div>}
+          {kinds.length > 0 && <div><h4>על מה הלך הכסף</h4>{list(kinds, (k) => KIND_NAME[k] || k, usd)}</div>}
+          {tokens.length > 0 && <div><h4>על מה הלכו הטוקנים</h4>{list(tokens, (k) => KIND_NAME[k], (n) => <>{tok(n)} טוקנים</>)}</div>}
+        </div>
+      ) : <p className="aic-muted">{r[period] > 0 ? 'אין חלוקה לפי מודל לתקופה הזו.' : 'אין הוצאה בתקופה הזו.'}</p>}
+      {ops.length > 0 && <>
+        <h4>פעולות שדיווחו לנו החודש</h4>
+        <ul className="aic-det__ops">{ops.map((it) => (
+          <li key={it.id}>
+            <span>{byId[it.id] ? <button type="button" className="aic-link" onClick={() => onManage(byId[it.id])}>{it.name}</button> : it.name}</span>
+            <span className="aic-muted">{it.state === 'none' ? 'לא נמדד' : <><Calls x={it.month} /> קריאות{it.month.usd > 0 && <> · {usd(it.month.usd)}</>}</>}</span>
+          </li>
+        ))}</ul>
+      </>}
+    </div>
+  )
+}
+
+/* which model the money goes to, and what the newer model of the same family would save. Sums are the bill's, savings are estimates */
+function BillModels({ rows }) {
+  const list = billModels(rows, 'month')
+  const all = list.reduce((a, m) => a + m.usd, 0), save = list.reduce((a, m) => a + (m.save || 0), 0)
+  if (!(all > 0)) return null
+  const haiku = list.some((m) => m.to === 'claude-haiku-5-5')
+  return (
+    <section className="aic-card aic-bill" aria-labelledby="aic-models-h">
+      <div className="aic-card__head">
+        <div><h2 id="aic-models-h">על איזה מודל הולך הכסף, ואיפה אפשר לחסוך</h2><p className="aic-muted aic-sum__lead">ההוצאה החודש לפי מודל, מהיקר לזול.</p></div>
+        {save > 0 && <span className="aic-models__sum">חיסכון אפשרי: בערך <b><bdi dir="ltr">{money(save)}</bdi></b> <span className="aic-muted">על ההוצאה עד כה (הערכה)</span></span>}
+      </div>
+      <ul className="aic-models">{list.map((m) => (
+        <li key={m.model}>
+          <div><b>{MODEL_NAME(m.model)}</b><small>{m.projects.map((p, i) => <span key={p}>{i > 0 && ', '}<bdi>{p}</bdi></span>)}</small></div>
+          <div className="aic-is-paid"><b><bdi dir="ltr">{money(m.usd)}</bdi></b><span className="aic-bill__share"><i><i style={{ inlineSize: `${(m.usd / all) * 100}%` }} /></i><small>{m.usd / all < 0.01 ? 'פחות מ-1%' : `${Math.round((m.usd / all) * 100)}%`}</small></span></div>
+          <div>{m.to ? <><span>לעבור ל-{MODEL_NAME(m.to)}</span><small className="aic-models__save">חיסכון של כ-<bdi dir="ltr">{money(m.save)}</bdi> ({Math.round((m.save / m.usd) * 100)}%)</small></> : <span className="aic-muted">אין גרסה חדשה וזולה יותר מאותו סוג</span>}</div>
+        </li>
+      ))}</ul>
+      {save > 0 && <p className="aic-bill__foot">מחושב לפי המחירון, באותה כמות טוקנים.{haiku && <> ב-<bdi dir="ltr">Haiku 5.5</bdi> בקשות של יותר מ-100 אלף טוקנים יקרות יותר, ולכן שם החיסכון קטן יותר.</>} כדאי לבדוק את איכות התשובות לפני מעבר.</p>}
+    </section>
+  )
+}
+
+/* Anthropic gives its cost report only to organizations. An individual account can download the same numbers as a file */
+const FILE_ERROR = { empty: 'הקובץ ריק.', columns: 'לא מצאתי בקובץ עמודות של תאריך ועלות.', dates: 'לא הצלחתי לקרוא את התאריכים או את הסכומים בקובץ.' }
+function CostFile({ onClose, onSaved, children }) {
+  const [file, setFile] = useState(null)   // { name, ...parseCostFile }
+  const [busy, setBusy] = useState(false)
+  const pick = async (e) => {
+    const f = e.target.files?.[0]; if (!f) return
+    try { setFile({ name: f.name, ...parseCostFile(await f.text()) }) } catch { setFile({ name: f.name, error: 'dates' }) }
+  }
+  const save = async () => {
+    setBusy(true)
+    try { await api('settings', { billImport: file.rows }); toast.success('העלויות נטענו'); onSaved(); onClose() } catch (x) { toast.error(x.message); setBusy(false) }
+  }
+  return (
+    <div className="aic-manual">
+      <ol className="aic-file__steps">
+        <li>פותחים את <a href={COST_PAGE} target="_blank" rel="noreferrer">דף העלויות של Anthropic</a>.</li>
+        <li>ב-<bdi dir="ltr">Range</bdi> בוחרים תקופה שמתחילה ב-1 לחודש הקודם, וב-<bdi dir="ltr">Group by</bdi> בוחרים <bdi dir="ltr">API key</bdi>.</li>
+        <li>לוחצים על חץ ההורדה שמעל הסכומים, ובוחרים כאן את הקובץ שירד.</li>
+      </ol>
+      <label className="aic-file"><span>קובץ העלויות (CSV)</span><input type="file" accept=".csv,text/csv" onChange={pick} /></label>
+      {file?.error && <p className="aic-file__bad" role="alert">{FILE_ERROR[file.error]}{file.headers && <> העמודות בקובץ: <bdi dir="ltr">{file.headers.slice(0, 12).join(', ')}</bdi></>}</p>}
+      {file?.rows && <p role="status">בקובץ: <b><bdi dir="ltr">{money(file.total)}</bdi></b>, מ-{dm(file.from)} עד {dm(file.to)}. הסכום צריך להתאים ל-<bdi dir="ltr">Total cost</bdi> בדף.{!file.hasKeys && ' אין בקובץ מפתחות, ולכן לא תהיה חלוקה לפרויקטים.'}</p>}
+      <div className="aic-manual__end">
+        <button type="button" className="aic-btn aic-btn--primary" disabled={busy || !file?.rows} onClick={save}>{busy ? 'טוען…' : 'שמירת העלויות'}</button>
+        <button type="button" className="aic-btn aic-btn--ghost" onClick={onClose}>ביטול</button>
+      </div>
+      {children}
+    </div>
   )
 }
 
@@ -345,8 +441,12 @@ function ManualBill({ saved, onClose, onSaved }) {
 const perPeriod = (f) => Object.fromEntries(PERIODS.map(({ id }) => [id, f(id)]))
 function Bill({ billing, spend, s, range, today, byId, onManage, entering, setEntering, onSaved }) {
   const billed = billing.status === 'ok'
+  const imported = billed && billing.source === 'import'
   const manual = !billed && spend?.from === 'manual'
-  const total = perPeriod((id) => (billed ? billing.periods[id]?.usd ?? null : null))
+  const periods = billed ? BILL_PERIODS : PERIODS
+  const total = Object.fromEntries(periods.map(({ id }) => [id, billed ? billing.periods[id]?.usd ?? null : null]))
+  const span = ([a, b]) => (a === b ? dm(a) : `${dm(a)} עד ${dm(b)}`)
+  const spans = billed ? Object.fromEntries(periods.map(({ id }) => [id, span(billing.ranges[id])])) : range
   if (manual) total.month = spend.usd
   const oursIn = (project) => s.paid.rows.filter((r) => inBillProject(project, r.project))
   const oursUse = (project) => perPeriod((id) => {
@@ -360,34 +460,42 @@ function Bill({ billing, spend, s, range, today, byId, onManage, entering, setEn
   const list = billed ? billRows(billing.keys)
     : manual ? spend.rows.map((r) => ({ project: r.project, keys: [], today: null, week: null, month: r.usd, use: oursUse(r.project) }))
       : s.paid.rows.filter((r) => r.state === 'used').map((r) => ({ project: r.project, keys: [], today: r.today.usd, week: r.week.usd, month: r.month.usd, use: perPeriod((id) => r[id].models), items: r.items }))
-  const rows = list.sort((a, b) => b.month - a.month).map((r) => ({ ...r, detail: (
-    <>
-      {r.keys.length > 0 && <p className="aic-muted">{r.keys.length === 1 ? 'מפתח' : 'מפתחות'} ב-Anthropic: <bdi>{r.keys.join(', ')}</bdi></p>}
-      <UseDetail use={r.use} items={r.items || oursIn(r.project).flatMap((x) => x.items)} byId={byId} onManage={onManage} paid note="אין פירוט טוקנים לתקופה הזו: הוא לא הגיע מהפרויקט ולא מ-Anthropic." />
-    </>
-  ) }))
+  const rows = list.sort((a, b) => b.month - a.month || (b.prev || 0) - (a.prev || 0)).map((r) => {
+    const items = r.items || oursIn(r.project).flatMap((x) => x.items)
+    return { ...r, detail: billed ? <BillDetail r={r} items={items} byId={byId} onManage={onManage} />
+      : <UseDetail use={r.use} items={items} byId={byId} onManage={onManage} paid note="אין פירוט טוקנים לתקופה הזו: הוא לא הגיע מהפרויקט ולא מ-Anthropic." /> }
+  })
   const daily = billed ? billing.days : null   // a chart of a part would read as the whole
-  const late = billed && PERIODS.some(({ id }) => total[id] == null)
+  const late = billed && !imported && periods.some(({ id }) => total[id] == null)
+  const stale = imported && billing.to < today
   const forecast = billed && total.month > 0 ? monthForecast(total.month) : null
   return (
+    <>
     <section className="aic-card aic-bill" aria-labelledby="aic-bill-h">
       <div className="aic-card__head">
         <div><h2 id="aic-bill-h">כסף ששילמנו על קריאות Claude API</h2><p className="aic-muted aic-sum__lead">לחיצה על פרויקט מראה על מה הלכו הטוקנים שלו.</p></div>
-        {billed ? billing.refreshedAt && <span className="aic-muted">לפי Anthropic, נכון ל-{fmtTime(billing.refreshedAt)}</span>
-          : !entering && <button type="button" className="aic-btn" onClick={() => setEntering(true)}>{manual ? 'עדכון הסכומים' : 'הזנת הסכום מהחיוב'}</button>}
+        {billed && !imported ? billing.refreshedAt && <span className="aic-muted">לפי Anthropic, נכון ל-{fmtTime(billing.refreshedAt)}</span>
+          : !entering && <button type="button" className={`aic-btn ${imported && !stale ? '' : 'aic-btn--primary'}`} onClick={() => setEntering(true)}>{imported ? 'העלאת קובץ מעודכן' : 'העלאת קובץ העלויות'}</button>}
       </div>
-      {!billed && entering && <ManualBill saved={manual ? spend.rows : null} onClose={() => setEntering(false)} onSaved={onSaved} />}
-      <ProjectTable range={range} rows={rows} tone="aic-is-paid" shareOf={(r) => (billed || manual ? r.month : 0)}
-        totalCell={(p) => (total[p] != null ? <bdi dir="ltr">{money(total[p])}</bdi> : <span className="aic-bill__unknown">{billed ? '—' : 'לא ידוע'}</span>)}
+      {(!billed || imported) && entering && (
+        <CostFile onClose={() => setEntering(false)} onSaved={onSaved}>
+          {!billed && <details className="aic-file__hand"><summary>אין קובץ? אפשר להקליד את סכומי החודש</summary><ManualBill saved={manual ? spend.rows : null} onClose={() => setEntering(false)} onSaved={onSaved} /></details>}
+        </CostFile>
+      )}
+      <ProjectTable range={spans} periods={periods} rows={rows} tone="aic-is-paid" shareOf={(r) => (billed || manual ? r.month : 0)}
+        totalCell={(p) => (total[p] != null ? <><bdi dir="ltr">{money(total[p])}</bdi>{billed && billing.periods[p].since && <small>רק מ-{dm(billing.periods[p].since)}</small>}</> : <span className="aic-bill__unknown">לא ידוע</span>)}
         cell={(r, p) => <bdi dir="ltr" className={r[p] ? '' : 'aic-zero'}>{billed && total[p] == null ? '—' : money(r[p])}</bdi>}>
         {!billed && !manual && rows.length > 0 && <tr className="aic-bill__part"><th scope="rowgroup" colSpan={4}>מתוך זה, מה שנמדד אצלנו</th></tr>}
       </ProjectTable>
       {!rows.length && <p className="aic-muted">עוד אין הוצאה החודש.</p>}
       {billed && billing.source === 'older' && <p className="aic-muted">{billing.billedUntil ? <>הסכומים עד {dm(new Date(Date.parse(billing.billedUntil) - 1).toISOString())} (כולל) הם מה ש-Anthropic חייבו. מאז הם מחושבים לפי השימוש והמחירון, עד שהחיוב מתעדכן. החלוקה בין הפרויקטים היא לפי השימוש של כל מפתח.</> : 'הסכומים מחושבים לפי השימוש ש-Anthropic מדווחים והמחירון, כי דוח החיוב עצמו לא התקבל.'}{billing.unpriced?.length > 0 && <> חסר עדיין הסכום של <bdi dir="ltr">{billing.unpriced.join(', ')}</bdi>, כי אין לנו מחיר למודל.</>}</p>}
-      {late && <p className="aic-muted">"—": החיוב של התקופה הזו עוד לא הגיע מ-Anthropic. זה לוקח בדרך כלל כמה שעות.</p>}
+      {imported && <p className="aic-muted">{stale ? <><b>הנתונים מעודכנים רק עד {dm(billing.to)}.</b> כדי לראות את הימים שאחריו מעלים קובץ מעודכן.</> : <>לפי קובץ העלויות של Anthropic, עד {dm(billing.to)}.</>} ימים שהעליתם נשמרים, והימים הם לפי שעון UTC. עדכון אוטומטי אפשרי רק בחשבון מסוג ארגון.</p>}
+      {late && <p className="aic-muted">"לא ידוע": החיוב של התקופה הזו עוד לא הגיע מ-Anthropic. זה לוקח בדרך כלל כמה שעות.</p>}
       {daily && <DayBars days={daily} today={today} />}
       <p className="aic-bill__foot">{forecast > 0 && <>בקצב הזה, עד סוף החודש: בערך <b><bdi dir="ltr">{money(forecast)}</bdi></b> (הערכה). </>}{spend && 'לא כולל את המנוי של Claude, את OpenAI ואת Gemini, שמחויבים בנפרד.'}</p>
     </section>
+    {billed && <BillModels rows={rows} />}
+    </>
   )
 }
 

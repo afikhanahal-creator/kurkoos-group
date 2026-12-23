@@ -524,10 +524,127 @@ export function withBill(agg, bill, claude) {
     periods[p] = b ? { ...b, measured, gap: round4(Math.max(0, b.usd - measured)) } : null
     if (b) agg.total[p].cost = round4(agg.total[p].cost - measured + Math.max(measured, b.usd))
   }
-  return { ...bill, periods }
+  return { ...bill, periods: { ...bill.periods, ...periods } }
 }
 
 /** which project an API key belongs to, by the name it has in the Anthropic console. A key that is not here goes by its own name */
+/* the spans a bill is read for. today / week / month feed the budget; day / last7 / month / prev are what the bill table shows */
+export const BILL_IDS = ['today', 'week', 'month', 'day', 'last7', 'prev']
+const addDays = (date, n) => new Date(Date.parse(`${date}T12:00:00Z`) + n * 86400_000).toISOString().slice(0, 10)
+/** first and last date of every span. `to`: the last date with data; `partial`: that date was not over when the data was taken */
+export function billDates(now = Date.now(), to = null, partial = true) {
+  const p = israelParts(now), end = to || p.date, full = partial ? addDays(end, -1) : end
+  const first = `${p.month}-01`, prevEnd = addDays(first, -1)
+  return { today: [p.date, p.date], week: [addDays(p.date, -p.dow), p.date], month: [first, p.date], day: [full, full], last7: [addDays(end, -6), end], prev: [`${prevEnd.slice(0, 7)}-01`, prevEnd] }
+}
+
+/* ---- the cost file the owner downloads from Anthropic's Cost page. Its columns are not documented, so they are found by name,
+   and the screen shows the sum it read before anything is saved ---- */
+const modelId = (v) => {
+  const m = String(v || '').trim().toLowerCase().replace(/[\s._]+/g, '-').replace(/-\d{8}$/, '')
+  return !m ? null : m.startsWith('claude-') ? m : /^(opus|sonnet|haiku|fable|mythos)-/.test(m) ? `claude-${m}` : m
+}
+const kindOf = (v) => { const t = String(v || '').toLowerCase(); return /search/.test(t) ? 'search' : /no_?cache|uncached/.test(t) ? 'in' : /cache.*read|cache.*hit/.test(t) ? 'cache_read' : /cache/.test(t) ? 'cache_write' : /output/.test(t) ? 'out' : /input/.test(t) ? 'in' : null }
+const usdOf = (v) => { const t = String(v ?? '').replace(/[$,\s]/g, ''); return t !== '' && Number.isFinite(Number(t)) ? Number(t) : null }
+const dateOf = (v) => {
+  const t = String(v || '').trim(), iso = /^(\d{4}-\d{2}-\d{2})/.exec(t)
+  if (iso) return iso[1]
+  const d = /[a-z]{3}/i.test(t) && /\d{4}/.test(t) ? new Date(`${t.replace(/ UTC$/, '')} UTC`) : null
+  return d && !Number.isNaN(d.getTime()) ? d.toISOString().slice(0, 10) : null
+}
+function csvRows(text) {
+  const src = String(text || '').replace(/^\uFEFF/, ''), head = src.split('\n', 1)[0]
+  const sep = [',', '\t', ';'].sort((a, b) => head.split(b).length - head.split(a).length)[0]
+  const rows = []; let row = [], cell = '', quoted = false
+  for (let i = 0; i < src.length; i++) {
+    const ch = src[i]
+    if (quoted) { if (ch !== '"') cell += ch; else if (src[i + 1] === '"') { cell += '"'; i++ } else quoted = false } else if (ch === '"') quoted = true
+    else if (ch === sep) { row.push(cell); cell = '' } else if (ch === '\n') { row.push(cell.replace(/\r$/, '')); rows.push(row); row = []; cell = '' } else cell += ch
+  }
+  if (cell || row.length) { row.push(cell.replace(/\r$/, '')); rows.push(row) }
+  return rows.filter((r) => r.some((c) => c.trim()))
+}
+/** the file → { rows: [[date, key, model, kind, usd]], from, to, total, hasKeys } or { error: 'empty' | 'columns' | 'dates', headers } */
+export function parseCostFile(text) {
+  const [head, ...body] = csvRows(text)
+  if (!head || !body.length) return { error: 'empty' }
+  const h = head.map((x) => x.trim().toLowerCase().replace(/[\s-]+/g, '_'))
+  const col = (...tests) => { for (const re of tests) { const i = h.findIndex((x) => re.test(x) && !/list/.test(x)); if (i >= 0) return i } return -1 }
+  const cDate = col(/date/, /^day/, /starting_at/, /^time/)
+  if (cDate < 0) return { error: 'columns', headers: head }
+  const cUsd = col(/^cost_usd$/, /^(total_)?cost(_\(?(usd|\$)\)?)?$/, /cost.*usd|usd.*cost/, /^amount/, /^cost_(?!type)/)
+  const cKey = col(/api_key(_name)?$/, /api_key/), cModel = col(/^model/), cKind = col(/token_type/), cType = col(/cost_type|usage_type/)
+  const cents = cUsd >= 0 && /cent/.test(h[cUsd]) ? 100 : 1
+  const sums = {}
+  let bad = 0
+  const put = (d, k, m, t, usd) => { const id = JSON.stringify([d, k || null, m || null, t || null]); sums[id] = (sums[id] || 0) + usd }
+  for (const r of body) {
+    const d = dateOf(r[cDate])
+    if (!d) { bad++; continue }   // a "Total" line, for one
+    if (cUsd >= 0) {
+      const usd = usdOf(r[cUsd]); if (usd == null) { bad++; continue }
+      const kind = kindOf(r[cKind]) || kindOf(r[cType])
+      put(d, r[cKey]?.trim(), kind === 'search' ? null : modelId(r[cModel]), kind, usd / cents)
+    } else {   // one column per model or per key
+      head.forEach((name, i) => {
+        const usd = i === cDate || /total|list/i.test(name) ? null : usdOf(r[i])
+        if (usd == null) return
+        if (/search/i.test(name)) put(d, null, null, 'search', usd)
+        else if (/claude-|opus|sonnet|haiku|fable|mythos/i.test(name)) put(d, null, modelId(name), null, usd)
+        else put(d, name.trim(), null, null, usd)
+      })
+    }
+  }
+  const rows = Object.entries(sums).filter(([, usd]) => usd > 0).map(([id, usd]) => [...JSON.parse(id), Math.round(usd * 1e6) / 1e6]).sort((a, b) => (a[0] < b[0] ? -1 : 1))
+  if (!rows.length) return { error: bad ? 'dates' : 'columns', headers: head }
+  return { rows, from: rows[0][0], to: rows[rows.length - 1][0], total: round4(rows.reduce((a, r) => a + r[4], 0)), hasKeys: rows.some((r) => r[1]) }
+}
+/** a new file over the one kept: its days replace the same days, older days stay (100 days) */
+export function mergeCostFile(old, rows, at) {
+  const from = rows[0][0], to = rows[rows.length - 1][0], floor = addDays(to, -100)
+  const all = [...(old?.rows || []).filter((r) => (r[0] < from || r[0] > to) && r[0] >= floor), ...rows].sort((a, b) => (a[0] < b[0] ? -1 : 1))
+  const last = all[all.length - 1][0]
+  return { at: last > to ? old.at : at, from: all[0][0], to: last, rows: all }
+}
+/** the kept file → the same shape the server reads from Anthropic. A span the file does not reach is null, one it reaches in part says since when */
+export function importedBill(imp, now = Date.now()) {
+  if (!imp?.rows?.length) return null
+  const ranges = billDates(now, imp.to, israelParts(Date.parse(imp.at)).date <= imp.to)
+  const periods = {}, keys = {}, days = {}
+  for (const p of BILL_IDS) {
+    const [a, b] = ranges[p]
+    if (imp.to < a || imp.from > b) { periods[p] = null; continue }
+    periods[p] = { usd: 0, requests: null, ...(imp.from > a && { since: imp.from }) }
+    for (const [d, key, model, kind, usd] of imp.rows) {
+      if (d < a || d > b) continue
+      periods[p].usd = round4(periods[p].usd + usd)
+      const row = keys[key || ''] || (keys[key || ''] = { id: key || '', name: key, workspace: null })
+      const c = row[p] || (row[p] = { usd: 0, models: {}, kinds: {} })
+      c.usd = round4(c.usd + usd)
+      const m = model || (kind === 'search' ? 'web_search' : null)
+      if (m) (c.models[m] = c.models[m] || { usd: 0 }).usd += usd
+      if (kind) c.kinds[kind] = (c.kinds[kind] || 0) + usd
+    }
+  }
+  for (const [d, , , , usd] of imp.rows) if (d >= ranges.month[0]) days[d] = round4((days[d] || 0) + usd)
+  return { status: 'ok', source: 'import', refreshedAt: imp.at, from: imp.from, to: imp.to, ranges, periods, days, keys: Object.values(keys) }
+}
+/* the newer model of the same family, when it is also cheaper */
+const NEWER = { 'claude-haiku-4-5': 'claude-haiku-5-5', 'claude-sonnet-4-6': 'claude-sonnet-5-5', 'claude-opus-5': 'claude-opus-5-5', 'claude-opus-4-8': 'claude-opus-5-5', 'claude-opus-4-7': 'claude-opus-5-5', 'claude-opus-4-6': 'claude-opus-5-5', 'claude-fable-5-1': 'claude-fable-5-2', 'claude-fable-5': 'claude-fable-5-2' }
+/** the bill's rows → money per model in one span, dearest first, with what the newer model of the family would save (an estimate from the list prices) */
+export function billModels(rows, p) {
+  const m = {}
+  for (const r of rows) for (const [model, v] of Object.entries(r.use[p] || {})) {
+    if (!(v.usd > 0)) continue
+    const x = m[model] || (m[model] = { model, usd: 0, projects: {} })
+    x.usd += v.usd; x.projects[r.project] = num(x.projects[r.project]) + v.usd
+  }
+  return Object.values(m).map((x) => {
+    const now = tokenPrice(x.model), to = now && NEWER[now.key], next = to && tokenPrice(to)
+    const save = next ? x.usd * (1 - Math.max(next.in / now.in, next.out / now.out)) : 0
+    return { ...x, usd: round4(x.usd), projects: Object.entries(x.projects).sort((a, b) => b[1] - a[1]).map(([k]) => k), to: save > 0 ? to : null, save: save > 0 ? round4(save) : null }
+  }).sort((a, b) => b.usd - a.usd)
+}
 const KEY_PROJECT = [[/solaya/i, 'סולאיה'], [/afik|אפיק/i, 'אפיק הנחל'], [/article|yazamut/i, 'מאמרים'], [/מנוע התוכן/, 'אתר קורקוס ומנוע התוכן'], [/^claude_code/i, 'Claude Code']]
 export const keyProject = (name) => (name ? KEY_PROJECT.find(([re]) => re.test(name))?.[1] || name : 'לא משויך למפתח')
 const addModels = (into, models) => {
@@ -544,7 +661,7 @@ export function inBillProject(project, ours) {
 }
 /** the Claude API money of this month: from Anthropic, or as copied by hand this month, or null when nobody knows */
 export function monthSpend(billing, manual, now = Date.now()) {
-  if (billing?.status === 'ok' && billing.periods.month) return { usd: billing.periods.month.usd, from: 'anthropic', at: billing.refreshedAt }
+  if (billing?.status === 'ok' && billing.periods.month) return { usd: billing.periods.month.usd, from: billing.source === 'import' ? 'import' : 'anthropic', at: billing.refreshedAt, to: billing.to }
   if (manual?.month === israelParts(now).month && manual.rows?.length) return { usd: round4(manual.rows.reduce((a, r) => a + num(r.usd), 0)), from: 'manual', at: manual.at, rows: manual.rows }
   return null
 }
@@ -553,11 +670,14 @@ export function billRows(keys = []) {
   const m = {}
   for (const k of keys) {
     const project = keyProject(k.name)
-    const r = m[project] || (m[project] = { project, keys: [], today: 0, week: 0, month: 0, use: { today: {}, week: {}, month: {} } })
+    const r = m[project] || (m[project] = { project, keys: [], ...Object.fromEntries(BILL_IDS.map((p) => [p, 0])), use: Object.fromEntries(BILL_IDS.map((p) => [p, {}])), kinds: Object.fromEntries(BILL_IDS.map((p) => [p, {}])) })
     if (k.name && k.name !== project && !r.keys.includes(k.name)) r.keys.push(k.name)
-    for (const p of ['today', 'week', 'month']) { r[p] = round4(r[p] + num(k[p]?.usd)); addModels(r.use[p], k[p]?.models) }
+    for (const p of BILL_IDS) {
+      r[p] = round4(r[p] + num(k[p]?.usd)); addModels(r.use[p], k[p]?.models)
+      for (const [t, usd] of Object.entries(k[p]?.kinds || {})) r.kinds[p][t] = num(r.kinds[p][t]) + usd
+    }
   }
-  return Object.values(m).filter((r) => r.today + r.week + r.month > 0).sort((a, b) => b.month - a.month || b.week - a.week)
+  return Object.values(m).filter((r) => BILL_IDS.some((p) => r[p] > 0)).sort((a, b) => b.month - a.month || b.prev - a.prev)
 }
 
 /** the project names the first screen shows, where the stored one is too short to understand */

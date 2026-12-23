@@ -42,7 +42,13 @@ the bill is there, the budget, the alerts and the forecast use it too.
 - It needs `ANTHROPIC_ADMIN_KEY` in Vercel. Without it, or when Anthropic refuses, the total says "לא ידוע" and the measured part is shown
   as a part, never as the spend. The notice names the report and the HTTP status of each refusal.
 - The bill arrives some hours late, after discounts and before credits. The invoice is what counts.
-- While Anthropic sends nothing, the month's sums can be copied by hand ("הזנת הסכום מהחיוב", stored in `ai_settings` as `manual_bill`,
+- An individual Console account gets no report at all (Anthropic's docs: it "must first set up an organization"). Its owner downloads the
+  file of the Cost page and uploads it ("העלאת קובץ העלויות"): `parseCostFile` finds the columns by name (Anthropic does not document
+  them) and shows the total before saving, `bill_import` in `ai_settings` keeps 100 days, and `importedBill` gives it the shape of `readBill`.
+  A day of a new file replaces the same day. The bill from the API, once it arrives, always wins over the file.
+- The bill table shows the last whole day, the last 7 days, this month and the previous month (`billDates`). `billModels` adds the newer and
+  cheaper model of the same family, with an estimated saving at list price.
+- While Anthropic sends nothing, the month's sums can also be copied by hand ("הזנת הסכום מהחיוב", stored in `ai_settings` as `manual_bill`,
   for that month only). `monthSpend` picks what the top of every view shows: the bill, else the copied sum, else "לא ידוע". The budget and
   the alerts do not use the copied sum.
 - A click on a project opens `UseDetail`: its tokens by kind, by model, and its operations.

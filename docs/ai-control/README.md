@@ -20,9 +20,10 @@ priced as its parent (`claude-opus-5-6` stays unknown until it is added to `TOKE
 ## The first screen: one list of projects
 
 "סיכום לפי פרויקט" (`projectUsage` in `src/lib/aiControl/logic.js`) shows calls, tokens and money per project for today, this
-week or this month, in two parts that are never added together: projects billed per call (API), and Claude Code work, which the
-subscription covers. Manual Claude Code sessions are split by folder; `FOLDER_PROJECT` gives a folder its project name, and a
-folder that is not there shows under its own name. A system that never reported is marked "not connected", never 0. "לפחות" (at
+week or this month, in three parts that are never added together: projects billed per call (API), Claude Code work, which the
+subscription covers, and APIs that are free or have a plan of their own. Every project in the registry is there: one that is not
+measured says so ("לא נמדד") with its runs a month by schedule, and one that is measured and idle shows 0 since the recording began. Manual Claude Code sessions are split by folder; `FOLDER_PROJECT` gives a folder its project name, and a
+folder that is not there shows under its own name. "לפחות" (at
 least) marks counts that include the imported finance history, which kept the cost but not the number of calls.
 
 ## The detail screen, and the recommended model
@@ -65,6 +66,10 @@ Nothing is changed automatically. Every recommendation has a button, and every c
 
 - **Afik HaNahal** (`AF-*` jobs) is listed, but its calls are recorded only once that repo sends its usage to
   `/api/ai-control` (the same `ingest` action the collector uses).
+- **Claude tasks in the cloud** (`CL-*`: Solaya, SEO, news posts, the daily reel, the meetings page) are listed by hand from the
+  first 20 tasks the cloud scheduler returns (2026-12-23); older ones may be missing. It shows when a task ran, not its tokens.
+  A new cloud task has to be added to the registry.
+- **Solaya's chatbot** (`EX-SOLAYA-BOT`, its own repo and AI providers) and the **IBI report** (`EX-IBI-REPORT`, a Make scenario).
 - Provider dashboards (OpenAI and Anthropic billing) are not read; the totals come from the calls the code records.
 
 ## Files

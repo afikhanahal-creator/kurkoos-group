@@ -300,7 +300,7 @@ await t('projects: manual Claude work split by folder, paid and plan never mixed
     { id: 'PC-CC-SESSIONS', name: 'x', project: 'עבודה ידנית', provider: 'claude-code', system: 'pc' },
     { id: 'PC-CC-MARKETPLACE', name: 'סוכן', project: 'אפיק הנחל', provider: 'claude-code', system: 'pc' },
     { id: 'KG-FIN-APP', name: 'חשבונות', project: 'הנהלת חשבונות', provider: 'anthropic', system: 'kg' },
-    { id: 'AF-PROBE', name: 'p', project: 'CRM', provider: 'anthropic', system: 'afik' },
+    { id: 'AF-PROBE', name: 'p', project: 'CRM', provider: 'anthropic', system: 'afik', monitored: 'yes' },
   ]
   const a = aggregate([pc('PC-CC-SESSIONS', 30, 9), pc('PC-CC-MARKETPLACE', 5, 1),
     { day: day(0), job_id: 'KG-FIN-APP', provider: 'anthropic', calls: 2, in_tokens: 10, cost_usd: 1 },
@@ -311,10 +311,23 @@ await t('projects: manual Claude work split by folder, paid and plan never mixed
   assert.equal(afik.month.calls, 25); assert.equal(afik.items.length, 2)          // manual + the agent, one project
   assert.ok(r.plan.rows.some((x) => x.project === 'new-folder'))                    // an unknown folder is still shown
   assert.equal(r.plan.total.month.calls, 35); assert.equal(r.plan.total.month.usd, 0)
-  assert.equal(r.paid.rows.length, 1); near(r.paid.total.month.usd, 1.5)
+  assert.equal(r.paid.rows.length, 2); near(r.paid.total.month.usd, 1.5)
   assert.equal(r.paid.total.month.calls, 5); assert.equal(r.paid.total.month.atLeast, true)
-  assert.deepEqual(r.silent, ['afik']); assert.equal(r.fixed.total, 100)
+  assert.equal(r.paid.rows.find((x) => x.project === 'CRM').state, 'none')           // that system never reported: unknown, not 0
+  assert.equal(r.fixed.total, 100)
   assert.equal(projectUsage({ jobs, usage: a.jobs }).plan.total.month.calls, 35)     // no folders yet: nothing is lost
+})
+
+await t('projects: every project in the registry is on the first screen, measured or not', () => {
+  const a = aggregate([{ day: day(0), job_id: 'KG-FIN-APP', provider: 'anthropic', calls: 1, cost_usd: 1 }], NOW)
+  const r = projectUsage({ jobs: REGISTRY.map((j) => ({ ...j, status: 'active' })), usage: a.jobs })
+  const state = (part, p) => r[part].rows.find((x) => x.project === p)?.state
+  assert.equal(state('paid', 'הנהלת חשבונות'), 'used')
+  assert.equal(state('paid', 'הצעות מחיר'), 'zero'); assert.equal(state('paid', 'מנוע התוכן'), 'zero')
+  assert.equal(state('paid', 'סולאיה'), 'none'); assert.equal(state('paid', 'אפיק הנחל CRM'), 'none')
+  assert.equal(state('plan', 'SEO וקישורים'), 'none'); assert.equal(state('plan', 'סולאיה'), 'none')
+  assert.equal(state('other', 'IBI: תיק ודוחות'), 'none'); assert.equal(state('other', 'SEO וקישורים'), 'none')
+  assert.equal(r.plan.rows.find((x) => x.project === 'סולאיה').items[0].runs, 30)
 })
 
 console.log(process.exitCode ? `failed (${n} passed)` : `ai-control: ${n} tests passed`)

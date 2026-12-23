@@ -342,12 +342,13 @@ button.aic-answer:active { transform: scale(0.98); }
 .aic-sum__name:focus-visible { outline: none; box-shadow: var(--adm-ring); border-radius: 4px; }
 .aic-sum__chev { flex: none; inline-size: 7px; block-size: 7px; border-inline-end: 2px solid currentColor; border-block-end: 2px solid currentColor; transform: rotate(-45deg); transition: transform 160ms ease; opacity: 0.6; }
 .aic-sum__name[aria-expanded="true"] .aic-sum__chev { transform: rotate(135deg); }
-.aic-sum__plain { font-weight: 700; padding-inline-start: 1.9rem; white-space: normal; }
 .aic-sum__off { color: var(--aic-warn); white-space: normal; }
 .aic-sum__item td { background: var(--adm-bg); font-size: 0.86rem; white-space: normal; }
 .aic-sum__item td:first-child { padding-inline-start: 2.4rem; }
 .aic-sum__total td { font-weight: 800; border-block-start: 2px solid var(--adm-border); }
-.aic-sum .is-idle td { opacity: 0.6; }
+.aic-is-other { --c: var(--adm-muted); }
+.aic-sum__runs, .aic-sum__more { display: block; color: var(--adm-muted); font-size: 0.76rem; font-weight: 400; }
+.aic-sum__more { padding-inline-start: 1.2rem; }
 .aic-sum__pay { margin-block: 1rem 0.4rem; font-size: 1.05rem; }
 .aic-sum__pay .aic-muted { font-size: 0.88rem; }
 @media (max-width: 640px) {

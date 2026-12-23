@@ -147,6 +147,7 @@ function controlOf(j) {
   if (j.trigger === 'github_actions') return { how: 'gate', text: 'GitHub Actions שואל את השער לפני שהוא כותב מאמר (דורש AI_CONTROL_SECRET ב-GitHub)' }
   if (j.trigger === 'windows_task') return { how: 'local', text: 'המחשב המקומי מפעיל/מכבה את המשימה ב-Windows כשהאוסף רץ (scripts/ai-usage-collector.mjs)' }
   if (j.trigger === 'claude_scheduled') return { how: 'manual', text: 'משימה מתוזמנת באפליקציית Claude: ההשהיה והתדירות משתנות שם (או לבקש מ-Claude Code). המצב כאן נשמר ומוצג בדוח האוסף' }
+  if (j.trigger === 'unknown') return { how: 'manual', text: 'רץ מחוץ למערכות שלנו (למשל Make): משהים ומשנים תדירות שם' }
   if (j.trigger === 'webhook') return { how: 'gate-soft', text: 'מופעל מבחוץ (Webhook): אפשר להגדיר מכסות ותקציב; עצירה מלאה דורשת ניתוק ה-Webhook' }
   return { how: 'none', text: 'מופעל ע״י אדם: אין תזמון לשלוט בו. אפשר להגדיר מכסה ותקציב להתראות' }
 }

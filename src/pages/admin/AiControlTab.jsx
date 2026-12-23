@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { supabase } from '../../lib/supabase.js'
 import { toast } from '../../lib/toast.js'
 import { REGISTRY, SYSTEMS } from '../../lib/aiControl/registry.js'
-import { cronHuman, cronNext, cadenceHuman, cleanCadence, projectChange, runsPerMonth, fmtUsd, fmtInt, DAY_NAMES, PRICE_AS_OF, projectUsage, modelAdvice, modelLabel, monthForecast } from '../../lib/aiControl/logic.js'
+import { cronHuman, cronNext, cadenceHuman, cleanCadence, projectChange, runsPerMonth, fmtUsd, fmtInt, DAY_NAMES, PRICE_AS_OF, projectUsage, MEASURED_FROM, modelAdvice, modelLabel, monthForecast } from '../../lib/aiControl/logic.js'
 import './AiControlTab.css'
 
 /* ============================================================
@@ -32,7 +32,7 @@ const STATUS = {
   unassigned: { label: 'לא משויך', tone: 'info' }, system: { label: 'מערכתי', tone: 'muted' },
 }
 const KIND = { agent: 'Agent', cron: 'מתוזמן', workflow: 'Workflow', webhook: 'Webhook', on_demand: 'לפי דרישה', local: 'מקומי', system: 'מערכתי' }
-const PROVIDER = { anthropic: 'Anthropic', openai: 'OpenAI', google: 'Google', 'claude-code': 'Claude Code', meta: 'Meta', metricool: 'Metricool', 'green-api': 'Green API', indexnow: 'IndexNow', vercel: 'Vercel' }
+const PROVIDER = { anthropic: 'Anthropic', openai: 'OpenAI', google: 'Google', 'claude-code': 'Claude Code', meta: 'Meta', metricool: 'Metricool', 'green-api': 'Green API', indexnow: 'IndexNow', vercel: 'Vercel', make: 'Make' }
 const AUTO_KINDS = new Set(['agent', 'cron', 'workflow', 'local'])
 const LOCAL_TZ_TRIGGERS = new Set(['claude_scheduled', 'windows_task'])
 
@@ -176,6 +176,19 @@ function MonBadge({ m, gap }) {
 /* ---------------- first screen: calls, use and money per project ---------------- */
 const Calls = ({ x }) => (x.calls > 0 ? <><bdi dir="ltr">{fmtInt(x.calls)}</bdi>{x.atLeast && <small className="aic-muted"> לפחות</small>}</> : '0')
 const Tokens = ({ x }) => (!x.calls ? '0' : x.tokens >= 1e6 ? <><bdi dir="ltr">{Math.round(x.tokens / 1e6).toLocaleString('en-US')}{x.tokensUnknown ? '+' : ''}</bdi> מיליון</> : <bdi dir="ltr">{known(x.tokens, x.tokensUnknown)}</bdi>)
+const FREE = new Set(['indexnow', 'meta', 'google'])
+const STATE_ORDER = { used: 0, zero: 1, none: 2 }
+/* the three number cells of a project or of one job in it. Not measured → said in words, never a 0 */
+function UseCells({ r, period, part, since }) {
+  const x = r[period]
+  const providers = r.items ? r.items.map((i) => i.provider) : [r.provider]
+  const runs = r.items ? r.items.reduce((a, i) => a + (i.state === 'none' ? i.runs || 0 : 0), 0) : r.runs
+  const pay = part === 'plan' ? <span className="aic-muted">כלול במנוי</span>
+    : part === 'other' ? <span className="aic-muted">{providers.every((p) => FREE.has(p)) ? 'חינם' : 'מנוי של השירות'}</span>
+      : r.state === 'none' ? <span className="aic-sum__off">לא ידוע</span> : <b><bdi dir="ltr">{fmtUsd(x.usd)}</bdi></b>
+  if (r.state === 'none') return <><td className="aic-num"><span className="aic-sum__off">לא נמדד</span>{runs > 0 && <small className="aic-sum__runs">כ-{fmtInt(runs)} הפעלות בחודש</small>}</td><td className="aic-num">—</td><td className="aic-num">{pay}</td></>
+  return <><td className="aic-num"><Calls x={x} />{!x.calls && since && part === 'paid' && <small className="aic-muted"> מאז {since}</small>}</td><td className="aic-num"><Tokens x={x} /></td><td className="aic-num">{pay}</td></>
+}
 function Summary({ data, go, onManage }) {
   const { usage, jobs, alerts, unassigned } = data
   const [period, setPeriod] = useState('month')
@@ -186,9 +199,15 @@ function Summary({ data, go, onManage }) {
   const planPaid = s.fixed.rows.filter((f) => /claude|anthropic|קלוד/i.test(f.name)).reduce((a, f) => a + f.usd, 0)
   const pcAt = jobs.filter(isSub).map((j) => j.last_run_at).filter(Boolean).sort().pop()
   const urgent = alerts.filter((a) => a.level === 'crit').length
+  // a period that began before the recording did: its 0 is "since then", not a whole month of nothing
+  const days = usage.days; const today = days[days.length - 1]
+  const from = { today, week: days[days.length - 1 - new Date(`${today}T12:00:00Z`).getUTCDay()], month: `${today.slice(0, 7)}-01` }[period]
+  const since = from < MEASURED_FROM ? MEASURED_FROM.slice(5).split('-').reverse().join('.') : null
+  const blind = s.paid.rows.filter((r) => r.state === 'none').map((r) => r.project)
   const parts = [
     { key: 'paid', by: 'usd', cls: 'aic-is-paid', title: 'בתשלום לפי שימוש (API)', hint: 'כל קריאה עולה כסף', ...s.paid },
     { key: 'plan', by: 'calls', cls: 'aic-is-sub', title: 'Claude Code, כלול במנוי', hint: 'אין תשלום על קריאה, רק מחיר המנוי הקבוע', ...s.plan },
+    { key: 'other', by: 'calls', cls: 'aic-is-other', title: 'API בחינם או במנוי אחר', hint: 'לא משלמים על כל קריאה', ...s.other },
   ]
   return (
     <>
@@ -212,33 +231,29 @@ function Summary({ data, go, onManage }) {
           <table className="aic-table aic-sum__table">
             <thead><tr><th>פרויקט</th><th>קריאות</th><th>טוקנים</th><th>כמה שילמתי</th></tr></thead>
             {parts.map((g) => {
-              const rows = [...g.rows].sort((a, b) => b[period][g.by] - a[period][g.by])
+              const order = (a, b) => STATE_ORDER[a.state] - STATE_ORDER[b.state] || b[period][g.by] - a[period][g.by] || b[period].calls - a[period].calls
+              const rows = [...g.rows].sort(order)
               return (
                 <tbody key={g.key} className={g.cls}>
                   <tr className="aic-group"><td colSpan={4}><span className="aic-swatch" aria-hidden="true" /><b>{g.title}</b> <span className="aic-muted">{g.hint}</span></td></tr>
                   {rows.map((r) => {
-                    const id = `${g.key}:${r.project}`; const x = r[period]
+                    const id = `${g.key}:${r.project}`
                     return [
-                      <tr key={id} className={`aic-row ${x.calls ? '' : 'is-idle'}`}>
-                        <td><button type="button" className="aic-sum__name" aria-expanded={!!open[id]} onClick={() => setOpen({ ...open, [id]: !open[id] })}><span className="aic-sum__chev" aria-hidden="true" />{r.project}</button></td>
-                        <td className="aic-num"><Calls x={x} /></td>
-                        <td className="aic-num"><Tokens x={x} /></td>
-                        <td className="aic-num">{g.key === 'paid' ? <b><bdi dir="ltr">{fmtUsd(x.usd)}</bdi></b> : <span className="aic-muted">כלול במנוי</span>}</td>
+                      <tr key={id} className="aic-row">
+                        <td><button type="button" className="aic-sum__name" aria-expanded={!!open[id]} onClick={() => setOpen({ ...open, [id]: !open[id] })}><span className="aic-sum__chev" aria-hidden="true" />{r.project}</button>{r.state === 'used' && r.unmeasured > 0 && <small className="aic-sum__more">{r.unmeasured === 1 ? 'ועוד פעולה אחת שלא נמדדת' : `ועוד ${r.unmeasured} פעולות שלא נמדדות`}</small>}</td>
+                        <UseCells r={r} period={period} part={g.key} since={since} />
                       </tr>,
-                      ...(open[id] ? [...r.items].sort((a, b) => b[period][g.by] - a[period][g.by]).map((it) => (
+                      ...(open[id] ? [...r.items].sort(order).map((it) => (
                         <tr key={`${id}:${it.id}`} className="aic-sum__item">
                           <td>{byId[it.id] ? <button type="button" className="aic-link" onClick={() => onManage(byId[it.id])}>{it.name}</button> : it.name}</td>
-                          <td className="aic-num"><Calls x={it[period]} /></td>
-                          <td className="aic-num"><Tokens x={it[period]} /></td>
-                          <td className="aic-num">{g.key === 'paid' ? <bdi dir="ltr">{fmtUsd(it[period].usd)}</bdi> : <span className="aic-muted">כלול במנוי</span>}</td>
+                          <UseCells r={it} period={period} part={g.key} since={since} />
                         </tr>
                       )) : []),
                     ]
                   })}
-                  {g.key === 'paid' && s.silent.map((sys) => <tr key={sys} className="aic-row"><td className="aic-sum__plain">{sys}</td><td colSpan={3} className="aic-sum__off">לא מחובר עדיין: יש שם קריאות בתשלום, אבל הנתונים לא מגיעים לכאן</td></tr>)}
                   {!rows.length && <tr><td colSpan={4} className="aic-muted">אין עדיין נתונים</td></tr>}
-                  <tr className="aic-sum__total"><td>סה״כ {g.key === 'paid' ? 'API' : 'Claude Code'}</td><td className="aic-num"><Calls x={g.total[period]} /></td><td className="aic-num"><Tokens x={g.total[period]} /></td>
-                    <td className="aic-num">{g.key === 'paid' ? <bdi dir="ltr">{fmtUsd(g.total[period].usd)}</bdi> : planPaid > 0 ? <><bdi dir="ltr">{fmtUsd(planPaid)}</bdi> <small className="aic-muted">לחודש</small></> : <button type="button" className="aic-link" onClick={() => go('budget')}>להזין את מחיר המנוי</button>}</td></tr>
+                  {g.key !== 'other' && <tr className="aic-sum__total"><td>סה״כ {g.key === 'paid' ? 'API' : 'Claude Code'}</td><td className="aic-num"><Calls x={g.total[period]} /></td><td className="aic-num"><Tokens x={g.total[period]} /></td>
+                    <td className="aic-num">{g.key === 'paid' ? <bdi dir="ltr">{fmtUsd(g.total[period].usd)}</bdi> : planPaid > 0 ? <><bdi dir="ltr">{fmtUsd(planPaid)}</bdi> <small className="aic-muted">לחודש</small></> : <button type="button" className="aic-link" onClick={() => go('budget')}>להזין את מחיר המנוי</button>}</td></tr>}
                 </tbody>
               )
             })}
@@ -246,9 +261,9 @@ function Summary({ data, go, onManage }) {
         </div>
         <p className="aic-sum__pay">
           <b>סך התשלום החודש: <bdi dir="ltr">{fmtUsd(s.paid.total.month.usd + s.fixed.total)}</bdi></b>{' '}
-          <span className="aic-muted">API <bdi dir="ltr">{fmtUsd(s.paid.total.month.usd)}</bdi> + {s.fixed.rows.length ? <>מנויים <bdi dir="ltr">{fmtUsd(s.fixed.total)}</bdi> ({s.fixed.rows.map((f) => f.name).join(', ')})</> : 'מנויים קבועים שעוד לא הוזנו'}{s.silent.length > 0 && <>. לא כולל: {s.silent.join(', ')}</>}</span>
+          <span className="aic-muted">API <bdi dir="ltr">{fmtUsd(s.paid.total.month.usd)}</bdi> + {s.fixed.rows.length ? <>מנויים <bdi dir="ltr">{fmtUsd(s.fixed.total)}</bdi> ({s.fixed.rows.map((f) => f.name).join(', ')})</> : 'מנויים קבועים שעוד לא הוזנו'}{blind.length > 0 && <>. לא כולל, כי לא נמדד: {blind.join(', ')}</>}</span>
         </p>
-        <p className="aic-hint">"לפחות": בחלק מההיסטוריה נשמרה העלות בלי מספר הקריאות, ולכן המספר האמיתי גבוה יותר. "—": הנתון לא נשמר. מחירי ה-API מחושבים לפי המחירון.{pcAt && <> נתוני Claude Code מעודכנים עד {fmtTime(pcAt)}.</>}</p>
+        <p className="aic-hint">"לפחות": בחלק מההיסטוריה נשמרה העלות בלי מספר הקריאות, ולכן המספר האמיתי גבוה יותר. "לא נמדד": יש שם פעילות, אבל היא לא מדווחת לכאן. מספר ההפעלות מחושב לפי התזמון. מחירי ה-API מחושבים לפי המחירון.{pcAt && <> נתוני Claude Code מעודכנים עד {fmtTime(pcAt)}.</>}</p>
       </section>
 
       {(urgent > 0 || unassigned.jobs.length > 0) && <button type="button" className="aic-link" onClick={() => go('dash')}>{[urgent > 0 && plural(urgent, 'התראה דחופה אחת', 'התראות דחופות'), unassigned.jobs.length > 0 && plural(unassigned.jobs.length, 'פעולה אחת לא משויכת', 'פעולות לא משויכות')].filter(Boolean).join(' · ')}: לפירוט</button>}

@@ -510,11 +510,17 @@ export const FOLDER_PROJECT = {
   'instagram-dm-template-main-instagram-dm-template-main': 'הודעות אינסטגרם',
   scratch: 'שיחות כלליות',
 }
+/** the project names the first screen shows, where the stored one is too short to understand */
+const PROJECT_NAME = { SEO: 'SEO וקישורים', 'השקעות': 'IBI: תיק ודוחות' }
+/** calls are recorded from this day on. Before it there is only the imported finance history, so an earlier 0 is not a real 0 */
+export const MEASURED_FROM = '2026-12-22'
+const NOT_BILLED = new Set(['indexnow', 'meta', 'metricool', 'green-api', 'make', 'vercel'])
 /**
- * The first screen: one list of projects, in two parts that are never added together.
- *   paid  projects that are billed per call (API)     usd = money paid
- *   plan  Claude Code work, covered by the subscription   usd = 0, value = what it would cost at API prices
- *   silent  systems that never reported: unknown, not 0
+ * The first screen: every project that uses an API, in three parts that are never added together.
+ *   paid   billed per call (Anthropic, OpenAI, Gemini)      usd = money paid
+ *   plan   Claude Code work, covered by the subscription    usd = 0, value = what it would cost at API prices
+ *   other  free APIs, or services with a plan of their own (IndexNow, Meta, Metricool, Green API, Make)
+ * state of a row: used = has records · zero = measured, no calls · none = not measured, so unknown and never shown as 0.
  * Every row has today / week / month: { calls, atLeast, tokens, tokensUnknown, usd, value }. atLeast: some records (the
  * imported history) did not keep their number of calls; each is at least one, so the number is a minimum.
  * folders: usage by `job::folder` (server/ai-control.js), which splits the manual sessions by project.
@@ -527,29 +533,37 @@ export function projectUsage({ jobs = [], usage = {}, folders = {}, fixed = [] }
     a.tokens += num(u.tokens); a.tokensUnknown += num(u.tokensUnknown); a.usd += num(u.cost); a.value += num(u.sub)
   }
   const blank = () => Object.fromEntries(P.map((k) => [k, zero()]))
-  const parts = { paid: {}, plan: {} }
-  const put = (part, project, id, name, u) => {
+  // a system that never reported anything is not measured, whatever its jobs say
+  const reports = new Set(jobs.filter((j) => usage[j.id]).map((j) => j.system))
+  const parts = { paid: {}, plan: {}, other: {} }
+  const put = (part, name0, j, name, u) => {
+    const project = PROJECT_NAME[name0] || name0 || 'לא משויך'
     const r = parts[part][project] || (parts[part][project] = { project, ...blank(), items: {} })
-    const it = r.items[id] || (r.items[id] = { id, name, ...blank() })
-    for (const k of P) if (u[k]) { add(r[k], u[k]); add(it[k], u[k]) }
+    const state = u ? 'used' : j.monitored === 'yes' && reports.has(j.system) ? 'zero' : 'none'
+    const it = r.items[j.id] || (r.items[j.id] = { id: j.id, name, provider: j.provider, state, runs: j.trigger_schedule && j.status !== 'paused' && j.status !== 'stopped' ? cronRunsPerMonth(j.trigger_schedule) : null, ...blank() })
+    if (u) for (const k of P) if (u[k]) { add(r[k], u[k]); add(it[k], u[k]) }
   }
   for (const j of jobs) {
     const u = usage[j.id]
-    if (!u) continue
-    if (j.provider !== 'claude-code') { put('paid', j.project || 'לא משויך', j.id, j.name, u); continue }
-    const split = Object.entries(folders).filter(([k]) => k.startsWith(`${j.id}::`))
-    if (j.id === 'PC-CC-SESSIONS' && split.length) for (const [k, f] of split) { const folder = k.slice(j.id.length + 2); put('plan', FOLDER_PROJECT[folder] || folder || 'ללא תיקייה', j.id, 'שיחות ידניות', f) }
-    else put('plan', j.project || 'לא משויך', j.id, j.name, u)
+    if (j.provider === 'vercel' && !u) continue
+    if (j.provider === 'claude-code') {
+      const split = j.id === 'PC-CC-SESSIONS' ? Object.entries(folders).filter(([k]) => k.startsWith(`${j.id}::`)) : []
+      if (split.length) for (const [k, f] of split) { const folder = k.slice(j.id.length + 2); put('plan', FOLDER_PROJECT[folder] || folder || 'ללא תיקייה', j, 'שיחות ידניות', f) }
+      else if (u || j.id !== 'PC-CC-SESSIONS') put('plan', j.project, j, j.name, u)
+    } else put(NOT_BILLED.has(j.provider) || (j.provider === 'google' && !j.model) ? 'other' : 'paid', j.project, j, j.name, u)
   }
-  if (usage.__unassigned__) put('paid', 'לא משויך', '__unassigned__', 'קריאות בלי שיוך', usage.__unassigned__)
-  const done = (m, by) => {
-    const rows = Object.values(m).map((r) => ({ ...r, items: Object.values(r.items).sort((a, b) => b.month[by] - a.month[by]) })).filter((r) => r.month.calls > 0 || r.week.calls > 0)
+  if (usage.__unassigned__) put('paid', 'לא משויך', { id: '__unassigned__' }, 'קריאות בלי שיוך', usage.__unassigned__)
+  const done = (m) => {
+    const rows = Object.values(m).map((r) => {
+      const items = Object.values(r.items)
+      const state = items.some((x) => x.state === 'used') ? 'used' : items.some((x) => x.state === 'zero') ? 'zero' : 'none'
+      return { ...r, items, state, unmeasured: items.filter((x) => x.state === 'none').length }
+    })
     const total = blank()
     for (const r of rows) for (const k of P) for (const f of ['calls', 'tokens', 'tokensUnknown', 'usd', 'value']) total[k][f] += r[k][f]
     for (const k of P) total[k].atLeast = rows.some((r) => r[k].atLeast)
     return { rows, total }
   }
   const subs = (fixed || []).map((f) => ({ name: f?.name || 'מנוי', project: f?.project || '', usd: Number(f?.usd) })).filter((f) => f.usd > 0)
-  const silent = [...new Set(jobs.map((j) => j.system))].filter((sys) => sys && !jobs.some((j) => j.system === sys && usage[j.id]))
-  return { paid: done(parts.paid, 'usd'), plan: done(parts.plan, 'calls'), fixed: { rows: subs, total: round4(subs.reduce((a, f) => a + f.usd, 0)) }, silent }
+  return { paid: done(parts.paid), plan: done(parts.plan), other: done(parts.other), fixed: { rows: subs, total: round4(subs.reduce((a, f) => a + f.usd, 0)) } }
 }

@@ -70,3 +70,13 @@
 .v207 .v207tabs .v207stk[aria-pressed=true] small{color:#fff}
 /* the general footer margin does not belong inside the viewer */
 #ga-lb#ga-lb .ga-lbf{margin-top:0!important}
+
+/* V254: posts that were already used */
+.v207pv{position:relative}
+.spu{position:absolute;inset-inline:0;bottom:0;z-index:2;padding:9px 12px;font:700 15px/1.3 Almoni,Heebo,Arial,sans-serif;text-align:start;color:#fff;background:#07293a;pointer-events:none}
+.spu-sched.spu{background:#105572}
+.spu-past.spu{background:#4a5b67}
+.v207pv:has(.spu) canvas{opacity:.55}
+#ga-lb .sp-use{margin:0;padding:10px 12px;border-radius:12px;background:#e7eef1;color:#07293a;font-weight:700;font-size:15px;line-height:1.4}
+#v157 .v157used{margin:0;padding:12px 14px;border-radius:12px;background:#a90b0c;color:#fff;font-size:15px;line-height:1.45}
+#v157 .v157used b{display:block}

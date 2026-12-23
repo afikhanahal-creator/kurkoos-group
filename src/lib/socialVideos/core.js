@@ -136,6 +136,8 @@ export function articles(text) {
 
 const DAY = 86400000
 const SURE = 0.6
+/** רישום ביד בלי קישור: מישהו אמר "עלה לרשת הזו בשעה הזו", ועוד אין את הפוסט עצמו */
+const isNote = (p) => p.how === 'hand' && !p.url && !!p.video
 /** משייך פוסטים לסרטונים. מקבל { id: video } ו-{ key: post }, מחזיר { key: videoId } רק לפוסטים ששויכו עכשיו.
     פוסט שכבר משויך או שנקבע ביד לא משתנה. סרטון לא יכול להתפרסם לפני שהוכן. */
 export function matchPosts(videos, posts) {
@@ -153,6 +155,11 @@ export function matchPosts(videos, posts) {
     }
     if (best) out[x.key] = best.id
   }
+  // פורסם ביד עם טקסט אחר, ונרשם אצלנו ביד: הפוסט היחיד באותה רשת בהפרש של עד שעתיים מהרישום
+  for (const n of P.filter(({ p }) => isNote(p) && videos[p.video] && !videos[p.video].hidden)) {
+    const near = free.filter((x) => x.p.net === n.p.net && Math.abs(x.t - n.t) <= DAY / 12)
+    if (near.length === 1 && !out[near[0].key]) out[near[0].key] = n.p.video
+  }
   // אותו סרטון ברשת אחרת: טקסט דומה לפוסט שכבר משויך, בהפרש של עד שלושה ימים
   const known = P.map((x) => ({ ...x, video: x.p.video || out[x.key] })).filter((x) => x.video && videos[x.video] && !videos[x.video].hidden)
   for (const x of free) {
@@ -161,6 +168,18 @@ export function matchPosts(videos, posts) {
     if (k && k.s >= SURE) out[x.key] = k.y.video
   }
   return out
+}
+
+/** הפרסומים של כל סרטון, מהראשון לאחרון: { videoId: [{ key, ...post }] }.
+    רישום ביד בלי קישור יורד ברגע שהפוסט עצמו נקרא מאותה רשת, כדי שאותו פרסום לא יופיע פעמיים */
+export function published(posts) {
+  const by = {}
+  for (const [key, p] of Object.entries(posts)) if (p.video) (by[p.video] = by[p.video] || []).push({ key, ...p })
+  for (const id of Object.keys(by)) {
+    by[id] = by[id].filter((p) => !isNote(p) || !by[id].some((q) => q.net === p.net && q.url && Math.abs(Date.parse(q.at) - Date.parse(p.at)) <= 3 * DAY))
+      .sort((a, b) => (Date.parse(a.at) - Date.parse(b.at)))
+  }
+  return by
 }
 
 /** פוסטים שאינם ברשימה, מקובצים: אותו סרטון שעלה לכמה רשתות הוא שורה אחת */

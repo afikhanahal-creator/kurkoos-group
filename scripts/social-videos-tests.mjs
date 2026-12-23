@@ -1,7 +1,7 @@
 // The rules of the admin tab "סרטונים לסושיאל": exact publish times, one record per post, and matching a post to its video.
 // The texts are what Kurkoos really published (read on 2026-12-23), shortened. Run: node scripts/social-videos-tests.mjs
 import assert from 'node:assert/strict'
-import { articles, driveView, factCheck, firstLine, groupPosts, israelDate, israelToIso, matchPosts, netOfUrl, postKey, rewritePrompt, similar, toIso } from '../src/lib/socialVideos/core.js'
+import { articles, driveView, factCheck, firstLine, groupPosts, israelDate, israelToIso, matchPosts, netOfUrl, postKey, published, rewritePrompt, similar, toIso } from '../src/lib/socialVideos/core.js'
 import { POSTS, VIDEOS } from '../src/lib/socialVideos/seed.js'
 
 let n = 0
@@ -14,6 +14,8 @@ const REAL = {
   budgetYt: 'קבוצת קורקוס   תכנון בית פרטי בלי חריגה מהתקציב\n',
   beton: `בדיקת החוזק של הבטון מגיעה רק 28 יום אחרי היציקה 🏗️\n\nעד אז השלד כבר מתקדם, ואם מתגלה בעיה, התיקון מורכב ויקר הרבה יותר.\n${S}/construction-supervision/pikuach-yetzikat-beton`,
   kablan: 'בונים בית? לפני שחותמים, יש בדיקה אחת שאסור לדלג עליה 👇\n\n"קבלן רשום" זה לא רק תעודה על הקיר. ברישום יש גם ענף וסיווג, והם צריכים להתאים להיקף הפרויקט שלכם.\n🔗 kurkoos-group.co.il/constructions/livchor-chevrat-bniya-bayit-prati\n📞 055-981-1814',
+  // 2026-12-23, the start of the text: the video went up and the tab still said it had not
+  heitel: 'המגרש שלכם עלה בערך? יכול להיות שמחכה לכם חשבון\n\nכשתוכנית חדשה מוסיפה למגרש זכויות בנייה, חצי מעליית הערך שהיא יצרה הולכת לוועדה המקומית. קוראים לזה היטל השבחה, ומשלמים אותו כשמוכרים את הנכס או כשמקבלים היתר בנייה.\n\nלפני שחותמים על מגרש:\n✅ מבקשים משמאי מקרקעין אומדן של ההיטל\n✅ כותבים בחוזה מי משלם, אתם או המוכר\n✅ בודקים אם מגיע לכם פטור',
   // published, but not on the list
   pikuach: `יזמים מתחילים מנסים לחסוך בפיקוח: "אגיע לבדוק אחרי כל שלב".\nהבעיה: כשמגיעים, כבר מאוחר לתקן. בטון שנוצק לא חוזר לתבנית, ואיטום שכוסה לא נבדק בלי לפרק.\n${S}/madrich-yazamim/mefakeach-shave-revach`,
   concrete28: `28 ימים. זה פרק הזמן שבו בטון מגיע לחוזק שהמהנדס תכנן. אין כפתור להאיץ את זה.\n1. יום 7: בדיקת חוזק ראשונה מראה אם הבטון בכיוון הנכון.\n2. יום 28: החוזק לפי התכנון.\n${S}/divisions/execution`,
@@ -68,8 +70,9 @@ await test('matching: what was really published finds its video, on every networ
   const posts = {
     a: P('fb', '2026-12-14T07:20:42Z', REAL.plot), b: P('ig', '2026-12-10T10:36:05Z', REAL.villa), c: P('tt', '2026-12-09T07:11:11Z', REAL.budget.replace(/\n+/g, ' ')),
     d: P('yt', '2026-12-09T11:57:11Z', REAL.budgetYt), e: P('fb', '2026-12-08T07:38:16Z', REAL.beton), f: P('ig', '2026-12-06T09:11:38Z', REAL.kablan),
+    g: P('ig', '2026-12-23T08:23:07Z', REAL.heitel), h: P('tt', '2026-12-23T08:23:15Z', REAL.heitel.replace(/\n+/g, ' ')),
   }
-  assert.deepEqual(matchPosts(VIDEOS, posts), { a: 'plot-permit', b: 'villa-journey', c: 'tichnun-budget', e: 'beton-bdika', f: 'kablan-rashum' })   // d: five words are not enough to be sure
+  assert.deepEqual(matchPosts(VIDEOS, posts), { a: 'plot-permit', b: 'villa-journey', c: 'tichnun-budget', e: 'beton-bdika', f: 'kablan-rashum', g: 'heitel-hashbacha', h: 'heitel-hashbacha' })   // d: five words are not enough to be sure
 })
 await test('matching: a similar subject is not the same video, and a video is never published before it was made', () => {
   const posts = { a: P('fb', '2026-10-16T14:21:45Z', REAL.concrete28), b: P('fb', '2026-12-16T14:21:45Z', REAL.concrete28), c: P('fb', '2026-12-03T13:02:00Z', REAL.pikuach), d: P('fb', '2026-12-01T12:04:55Z', REAL.price), e: P('fb', '2026-11-01T07:00:00Z', REAL.beton), f: P('fb', '2026-12-20T07:00:00Z', '') }
@@ -80,6 +83,23 @@ await test('matching: what a person decided stays, also "not this video" and "ig
   assert.deepEqual(matchPosts(VIDEOS, posts), {})
   assert.deepEqual(groupPosts(posts).map((g) => g.keys), [['a']])   // it can still be given to another video; the ignored one is gone
   assert.deepEqual(matchPosts({ ...VIDEOS, 'plot-permit': { ...VIDEOS['plot-permit'], hidden: true } }, { a: P('fb', '2026-12-14T07:20:42Z', REAL.plot) }), {})
+})
+await test('matching: a post that went up by hand with other words is found by the note that was written about it', () => {
+  const note = (net, at, video = 'heitel-hashbacha') => ({ net, at, url: '', text: '', thumb: '', video, how: 'hand' })
+  const own = P('fb', '2026-12-23T08:21:07Z', 'סרטון חדש, מוזמנים לצפות')
+  assert.deepEqual(matchPosts(VIDEOS, { n: note('fb', '2026-12-23T08:20:00.000Z'), own }), { own: 'heitel-hashbacha' })
+  assert.deepEqual(matchPosts(VIDEOS, { n: note('ig', '2026-12-23T08:20:00.000Z'), own }), {})                       // another network
+  assert.deepEqual(matchPosts(VIDEOS, { n: note('fb', '2026-12-23T04:00:00.000Z'), own }), {})                       // hours apart
+  assert.deepEqual(matchPosts(VIDEOS, { n: note('fb', '2026-12-23T08:20:00.000Z'), own, two: { ...own, at: '2026-12-23T08:40:00Z' } }), {})   // two candidates: a person decides
+})
+await test('dates on a card: the note written by hand gives way to the post itself, and only to it', () => {
+  const note = { net: 'fb', at: '2026-12-23T08:20:00.000Z', url: '', video: 'v', how: 'hand' }
+  const fb = P('fb', '2026-12-23T08:21:07Z', '', { video: 'v' }), ig = P('ig', '2026-12-23T08:23:07.000Z', '', { video: 'v' }), other = P('fb', '2026-12-23T08:21:07Z', '')
+  const keys = (posts) => (published(posts).v || []).map((p) => p.key)
+  assert.deepEqual(keys({ ig, note, fb, other }), ['fb', 'ig'])
+  assert.deepEqual(keys({ ig, note, other }), ['note', 'ig'])
+  assert.deepEqual(keys({ note, late: { ...fb, at: '2027-01-20T08:00:00Z' } }), ['note', 'late'])   // published again weeks later: two dates
+  assert.deepEqual(published({ other }), {})
 })
 await test('posts that are not on the list: one line for a video on several networks', () => {
   const g = groupPosts({ a: P('fb', '2026-12-03T13:02:00Z', REAL.pikuach), b: P('fb', '2026-12-03T12:59:57Z', REAL.pikuach), c: P('tt', '2026-12-03T11:52:06Z', REAL.pikuach.replace(/\n/g, ' ')), d: P('ig', '2026-12-01T12:04:55Z', REAL.price), e: P('ig', '2026-12-01T12:04:55Z', REAL.price, { video: 'x' }) })
@@ -99,8 +119,10 @@ await test('caption styles: the prompt keeps the facts, and the check says what 
 
 // ---------- the server, against a stand-in for Supabase and the networks ----------
 process.env.SUPABASE_URL = 'https://db.test'; process.env.SUPABASE_SERVICE_ROLE_KEY = 'service'
-delete process.env.METRICOOL_USER_TOKEN; delete process.env.METRICOOL_TOKEN
+process.env.CRON_SECRET = 'cron'; delete process.env.METRICOOL_USER_TOKEN; delete process.env.METRICOOL_TOKEN
 const world = { staff: true, accounts: [], mc: '', docs: {}, graph: 'ok', calls: [] }
+const embed = (list) => `<html><script id="__FRONTITY_CONNECT_STATE__" type="application/json">${JSON.stringify({ source: { data: { '/embed/@kurkoos_group': { videoList: list } } } })}</script></html>`
+const TT = [{ id: '7722412168095829249', desc: REAL.heitel.replace(/\n+/g, ' '), coverUrl: 'https://p16-common-sign.tiktokcdn-us.com/a.jpg', privateItem: false }, { id: '7719056511913282836', desc: REAL.plot, privateItem: false }, { id: '7700000000000000001', desc: 'x', privateItem: true }]
 const ok = (body, type = 'application/json') => new Response(typeof body === 'string' || body instanceof Uint8Array ? body : JSON.stringify(body), { headers: { 'content-type': type } })
 globalThis.fetch = async (input, init = {}) => {
   const u = new URL(String(input)); world.calls.push(`${init.method || 'GET'} ${u.hostname}${u.pathname}`)
@@ -108,6 +130,7 @@ globalThis.fetch = async (input, init = {}) => {
     if (u.pathname === '/auth/v1/user') return ok({ id: 'u1' })
     if (u.pathname.endsWith('/is_site_staff')) return ok(world.staff)
     if (u.pathname.endsWith('/social_accounts')) { assert.equal(u.searchParams.get('brand'), 'eq.kurkoos'); return ok(world.accounts) }
+    if (/\/ai_\w+$/.test(u.pathname)) return ok([])
     if (u.pathname.endsWith('/social_config')) return ok(world.mc ? [{ value: world.mc }] : [])
     if (u.pathname.startsWith('/storage/')) return ok({})
     if (init.method === 'POST') { for (const r of JSON.parse(init.body)) world.docs[`${r.collection}/${r.id}`] = r.data; return new Response(null, { status: 201 }) }
@@ -125,20 +148,25 @@ globalThis.fetch = async (input, init = {}) => {
     assert.equal(u.searchParams.get('blogId'), '7115159'); assert.equal(init.headers['X-Mc-Auth'], 'mc-key')
     return ok({ data: u.pathname.endsWith('tiktok') ? [{ videoId: '7719056511913282836', createTime: '2026-12-14T09:21:45', shareUrl: 'https://www.tiktok.com/@kurkoos_group/video/7719056511913282836?utm=1', videoDescription: REAL.plot }] : [] })
   }
+  if (u.hostname === 'www.tiktok.com') { assert.equal(u.pathname, '/embed/@kurkoos_group'); return ok(world.tiktok ?? embed(TT), 'text/html') }
   if (u.hostname === 'www.youtube.com') return ok(`<feed><entry><yt:videoId>Q0fvQEauUhs</yt:videoId><title>מפקח בנייה &amp; קבלן</title><link rel="alternate" href="https://www.youtube.com/shorts/Q0fvQEauUhs"/><published>2026-12-03T11:49:53+00:00</published><media:description>${REAL.pikuach}</media:description></entry></feed>`, 'text/xml')
   return u.pathname.endsWith('.jpg') ? ok(new Uint8Array(900), 'image/jpeg') : new Response('', { status: 404 })
 }
 const { default: handler } = await import('../server/social-videos.js')
-const ask = async (body, method = 'POST') => { const out = { code: 0 }; const res = { setHeader() {}, status(c) { out.code = c; return res }, json(b) { out.body = b } }; await handler({ method, headers: { authorization: 'Bearer a.b.c' }, body }, res); return out }
+const ask = async (body, method = 'POST', authorization = 'Bearer a.b.c') => { const out = { code: 0 }; const res = { setHeader() {}, status(c) { out.code = c; return res }, json(b) { out.body = b } }; await handler({ method, headers: { authorization }, body }, res); return out }
 
 await test('server: only site staff, only the two actions', async () => {
   world.staff = false; assert.equal((await ask({ a: 'sync' })).code, 401); world.staff = true
-  assert.equal((await ask({ a: 'publish' })).code, 400); assert.equal((await ask({}, 'GET')).code, 405)
+  assert.equal((await ask({ a: 'publish' })).code, 400); assert.equal((await ask({}, 'PUT')).code, 405)
 })
-await test('server: nothing connected: YouTube is still read, and the rest say so', async () => {
+await test('server: nothing connected: YouTube and TikTok are still read, and the rest say so', async () => {
   const r = await ask({ a: 'sync' })
   assert.equal(r.code, 200); assert.deepEqual(r.body.nets.fb, { ok: false, off: true }); assert.deepEqual(r.body.nets.yt, { ok: true, n: 1 })
   assert.equal(world.docs['social_posts/yt:Q0fvQEauUhs'].at, '2026-12-03T11:49:53.000Z')
+  assert.deepEqual(r.body.nets.tt, { ok: true, n: 2 }); assert.equal(world.docs['social_posts/tt:7722412168095829249'].video, 'heitel-hashbacha')
+  // the id gives the second of the upload (07:21:36); the publish time that is already recorded is the exact one and stays
+  assert.equal(world.docs['social_posts/tt:7719056511913282836'].at, '2026-12-14T07:21:45Z')
+  assert.ok(!Object.keys(world.docs).some((k) => k.includes('7700000000000000001')), 'a private video is not recorded')
 })
 await test('server: sync records each post once, with its exact time, and matches the new one to its video', async () => {
   world.accounts = [{ network: 'facebook', account_id: '1', token: 'SECRET1' }, { network: 'instagram', account_id: '2', token: 'SECRET1' }]; world.mc = 'mc-key'
@@ -165,12 +193,27 @@ await test('server: a published video that is not on the list is added with its 
   assert.deepEqual(keys.map((k) => world.docs['social_posts/' + k].video), [r.body.id, r.body.id])
   assert.equal((await ask({ a: 'adopt', keys })).code, 404)
 })
+await test('server: the check that runs by itself: only with the cron secret, and every cron is in the control center', async () => {
+  world.staff = false
+  assert.equal((await ask(undefined, 'GET')).code, 401); assert.equal((await ask(undefined, 'GET', '')).code, 401)
+  const was = process.env.CRON_SECRET; delete process.env.CRON_SECRET; assert.equal((await ask(undefined, 'GET', 'Bearer undefined')).code, 401); process.env.CRON_SECRET = was
+  const k = 'social_posts/ig:BBBB'; delete world.docs[k]
+  const r = await ask(undefined, 'GET', 'Bearer cron')
+  assert.equal(r.code, 200); assert.equal(world.docs[k].video, 'heitel-hashbacha'); assert.ok(world.docs['social_sync/state'].at)
+  world.staff = true
+  const { readFileSync } = await import('node:fs'); const { REGISTRY_BY_ID } = await import('../src/lib/aiControl/registry.js')
+  const crons = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8')).crons.filter((c) => c.path.startsWith('/api/social-videos'))
+  // the free plan of Vercel refuses a deployment with a cron that runs more than once a day: one entry per hour
+  for (const c of crons) assert.match(c.schedule, /^\d+ \d+ \* \* \*$/)
+  assert.equal(REGISTRY_BY_ID['KG-SOCIAL-VIDEOS'].trigger_schedule, `11 ${crons.map((c) => c.schedule.split(' ')[1]).join(',')} * * *`)
+})
 await test('server: a failing network is reported without its key, and Metricool takes over', async () => {
   world.graph = 'down'
   assert.deepEqual((await ask({ a: 'sync' })).body.nets.fb, { ok: true, n: 0 })
   world.mc = ''
   const r = await ask({ a: 'sync' })
-  assert.equal(r.body.nets.fb.ok, false); assert.ok(r.body.nets.fb.error && !JSON.stringify(r.body).includes('SECRET1')); assert.deepEqual(r.body.nets.tt, { ok: false, off: true })
-  assert.ok(!world.calls.some((c) => /^(POST|DELETE|PUT|PATCH) (graph|app\.metricool|www\.youtube)/.test(c)), 'the networks are only read')
+  assert.equal(r.body.nets.fb.ok, false); assert.ok(r.body.nets.fb.error && !JSON.stringify(r.body).includes('SECRET1')); assert.deepEqual(r.body.nets.tt, { ok: true, n: 2 })
+  world.tiktok = '<html>please verify</html>'; assert.equal((await ask({ a: 'sync' })).body.nets.tt.ok, false); delete world.tiktok
+  assert.ok(!world.calls.some((c) => /^(POST|DELETE|PUT|PATCH) (graph|app\.metricool|www\.youtube|www\.tiktok)/.test(c)), 'the networks are only read')
 })
 console.log(`\n${n} tests passed`)

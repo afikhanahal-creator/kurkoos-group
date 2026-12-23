@@ -2,11 +2,15 @@
 // Vercel serverless: the admin tab "סרטונים לסושיאל" (src/pages/admin/SocialVideosTab.jsx).
 // POST /api/social-videos { a: 'sync' }             reads what Kurkoos published on its own pages and records every video
 //                                                    post with its exact time, then matches it to a video on the list
+// GET  /api/social-videos                            the same check by itself, a few times a day (crons in vercel.json,
+//                                                    Authorization: Bearer CRON_SECRET), so a post that went up by hand is
+//                                                    recorded even when nobody opens the tab. Job KG-SOCIAL-VIDEOS
 // POST /api/social-videos { a: 'adopt', keys: [] }  adds a published video that is not on the list (cover = its thumbnail)
 //
 // Read only towards the networks: nothing is ever published, edited or deleted there.
 //   Facebook, Instagram  the pages connected in the content engine (social_accounts, brand kurkoos), else Metricool
-//   TikTok               Metricool (its key is kept in social_config by the content engine, or METRICOOL_USER_TOKEN)
+//   TikTok               Metricool when it has a key (social_config or METRICOOL_USER_TOKEN), else TikTok's own public
+//                        embed of the channel: the last 10 videos, no key
 //   YouTube              the channel's public feed: the last 15 videos, no key
 // The rules (keys, times, matching) are in src/lib/socialVideos/core.js. Tests: node scripts/social-videos-tests.mjs
 // ============================================================
@@ -16,6 +20,7 @@ import { POSTS, VIDEOS } from '../src/lib/socialVideos/seed.js'
 
 const BRAND = 'kurkoos'
 const YT_CHANNEL = 'UCz9rcqOLpEcei551pYby7qg'
+const TT_USER = 'kurkoos_group'
 const MC = { api: 'https://app.metricool.com/api', user: '5500195', blog: '7115159' }
 const GRAPH = 'https://graph.facebook.com/v23.0'
 const SINCE = 120 * 86400000   // how far back Metricool is asked
@@ -72,6 +77,19 @@ const tiktokTime = (v) => {
   if (s && (typeof s === 'object' || typeof s === 'number' || /Z$|[+-]\d\d:?\d\d$|^\d+$/.test(s))) return s
   return /^\d{15,20}$/.test(String(v.videoId || '')) ? Number(BigInt(v.videoId) >> 32n) : s
 }
+/** the page TikTok gives any site that embeds a channel. It has no publish time, so the second of the upload is read from
+    the id (`rough`: it never replaces a time that is already recorded) */
+async function tiktok() {
+  const ask = () => fetch(`https://www.tiktok.com/embed/@${TT_USER}`, { headers: { Accept: 'text/html' }, signal: AbortSignal.timeout(WAIT) })
+  let r = await ask()
+  if (r.status === 429) { await new Promise((go) => setTimeout(go, 4000)); r = await ask() }   // "too many requests": once more, a little later
+  if (!r.ok) throw new Error(`HTTP ${r.status}`)
+  const m = /<script[^>]*id="__FRONTITY_CONNECT_STATE__"[^>]*>([\s\S]*?)<\/script>/.exec(await r.text())
+  const list = m && JSON.parse(m[1])?.source?.data?.[`/embed/@${TT_USER}`]?.videoList
+  if (!Array.isArray(list)) throw new Error('TikTok answered without the list of videos')
+  return list.filter((v) => /^\d{15,20}$/.test(String(v.id)) && !v.privateItem)
+    .map((v) => ({ ...post('tt', `https://www.tiktok.com/@${TT_USER}/video/${v.id}`, v.id, tiktokTime({ videoId: v.id }), v.desc, v.coverUrl), rough: true }))
+}
 const unXml = (s) => String(s || '').replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&')
 async function youtube() {
   const r = await fetch(`https://www.youtube.com/feeds/videos.xml?channel_id=${YT_CHANNEL}`, { signal: AbortSignal.timeout(WAIT) })
@@ -95,7 +113,7 @@ async function readAll() {
   const ways = {
     fb: [acc('facebook') && (() => facebook(acc('facebook'))), mc && (() => metricool('fb', mc))],
     ig: [acc('instagram') && (() => instagram(acc('instagram'))), mc && (() => metricool('ig', mc))],
-    tt: [mc && (() => metricool('tt', mc))],
+    tt: [mc && (() => metricool('tt', mc)), tiktok],
     yt: [youtube],
   }
   const nets = {}, posts = []
@@ -121,8 +139,9 @@ export async function sync() {
   const [{ nets, posts: found }, vRows, pRows] = await Promise.all([readAll(), docs('social_videos'), docs('social_posts')])
   const videos = merged(VIDEOS, vRows), known = merged(POSTS, pRows), stored = new Set(pRows.map((r) => r.id))
   const all = { ...known }, changed = new Set()
-  for (const { key: k, ...p } of found) {
+  for (const { key: k, rough, ...p } of found) {
     const old = known[k]
+    if (rough && old && old.at) p.at = old.at
     all[k] = { ...(old || { video: null, how: 'auto' }), ...p }
     if (!old || !stored.has(k) || old.at !== p.at || old.url !== p.url || old.text !== p.text || (!old.video && old.thumb !== p.thumb)) changed.add(k)
   }
@@ -170,6 +189,18 @@ export async function adopt(keys) {
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store')
+  if (req.method === 'GET') {
+    if (!process.env.CRON_SECRET || req.headers.authorization !== `Bearer ${process.env.CRON_SECRET}`) { res.status(401).json({ error: 'unauthorized' }); return }
+    const { gate, runEffect } = await import('./_ai-usage.js')
+    const g = await gate('KG-SOCIAL-VIDEOS')
+    if (!g.run) { res.status(200).json({ ok: true, skipped: g.why }); return }
+    try {
+      const r = await sync()
+      await runEffect('KG-SOCIAL-VIDEOS', r.added)
+      res.status(200).json(r)
+    } catch (e) { console.error('social-videos', plain(e)); res.status(502).json({ error: 'sync failed' }) }
+    return
+  }
   if (req.method !== 'POST') { res.status(405).json({ error: 'Method not allowed' }); return }
   if (!(await adminUser(req))) { res.status(401).json({ error: 'צריך להתחבר לאדמין' }); return }
   if (!base() || !key()) { res.status(503).json({ error: 'חסר מפתח השרת של Supabase ב-Vercel' }); return }

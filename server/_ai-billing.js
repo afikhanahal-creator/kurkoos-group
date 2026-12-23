@@ -1,12 +1,13 @@
 // The real Claude API bill, read from Anthropic (docs/ai-control/README.md, "The real bill").
 // GET /v1/organizations/analytics/cost, the Usage and Cost Analytics API (beta): money by API key, for everything that ran in the
-// organization, whether or not our code reports it. Needs ANTHROPIC_ADMIN_KEY, which only an organization admin can create.
+// organization, whether or not our code reports it. An account without that report (404) is read from the older pair instead:
+// cost_report (what was billed, per UTC day and model) and usage_report/messages (tokens per hour, key and model). Needs ANTHROPIC_ADMIN_KEY, which only an organization admin can create.
 // That key can manage the whole organization, so it stays here: it is sent to api.anthropic.com alone, with GET alone, and
 // neither it nor Anthropic's error text ever reaches the browser or the logs.
-import { israelParts } from '../src/lib/aiControl/logic.js'
+import { israelParts, costOf } from '../src/lib/aiControl/logic.js'
 
 const API = 'https://api.anthropic.com/v1/organizations'
-const HEADERS = (key) => ({ 'x-api-key': key, 'anthropic-version': '2026-10-21', 'anthropic-beta': 'analytics-usage-cost-2026-08-24' })
+const HEADERS = (key, path) => ({ 'x-api-key': key, 'anthropic-version': '2026-10-21', ...(path.startsWith('analytics/') && { 'anthropic-beta': 'analytics-usage-cost-2026-08-24' }) })
 const HOUR = 3600_000, DAY = 24 * HOUR
 const TTL_OK = 10 * 60_000, TTL_BAD = 2 * 60_000   // the bill itself moves every few hours; the screen asks every 20 seconds
 const PAGES = 10
@@ -25,15 +26,16 @@ export function billPeriods(now = Date.now()) {
   return { today: israelMidnight(p.date), week: israelMidnight(week), month: Math.max(floor, israelMidnight(`${p.month}-01`)) }
 }
 
-class BillError extends Error { constructor(code) { super(code); this.code = code } }
+class BillError extends Error { constructor(code, at) { super(code); this.code = code; this.at = at } }   // at: which report and which HTTP status, nothing else
 async function get(path, params, key, fetchImpl) {
   const q = new URLSearchParams(params)
   let r
-  try { r = await fetchImpl(`${API}/${path}?${q}`, { headers: HEADERS(key), signal: AbortSignal.timeout(8000) }) } catch { throw new BillError('network') }
-  if (r.status === 401 || r.status === 403) throw new BillError('auth')
-  if (r.status === 404) throw new BillError('unavailable')
-  if (r.status === 429) throw new BillError('busy')
-  if (!r.ok) throw new BillError(`http_${r.status}`)
+  try { r = await fetchImpl(`${API}/${path}?${q}`, { headers: HEADERS(key, path), signal: AbortSignal.timeout(8000) }) } catch { throw new BillError('network', `${path} -`) }
+  const at = `${path} ${r.status}`
+  if (r.status === 401 || r.status === 403) throw new BillError('auth', at)
+  if (r.status === 404) throw new BillError('unavailable', at)
+  if (r.status === 429) throw new BillError('busy', at)
+  if (!r.ok) throw new BillError(`http_${r.status}`, at)
   return r.json()
 }
 
@@ -79,6 +81,105 @@ async function names(path, params, key, fetchImpl) {
   try { return Object.fromEntries(((await get(path, [['limit', '1000'], ...params], key, fetchImpl)).data || []).map((x) => [x.id, x.name])) } catch { return {} }
 }
 
+/** every bucket of an older report, all pages */
+async function buckets(path, params, key, fetchImpl) {
+  const out = []; let page = null
+  for (let i = 0; i < PAGES; i++) {
+    const d = await get(path, page ? [...params, ['page', page]] : params, key, fetchImpl)
+    if (!Array.isArray(d.data)) throw new BillError('shape')
+    out.push(...d.data)
+    if (!d.has_more) return out
+    page = d.next_page
+    if (!page) break
+  }
+  throw new BillError('too_many')
+}
+const iso = (t) => new Date(t).toISOString()
+/** the older reports → { items: [{ at, key, usd }], through, billedUntil, unpriced }.
+    cost_report has the money but no keys and only whole UTC days; usage_report has the keys and the hours but no money. So each
+    billed day and model is divided between its keys and hours by what their tokens cost at list price, and the last hours, which
+    are not billed yet, stand at list price. */
+async function olderReports(start, now, key, fetchImpl) {
+  const from = Math.floor(start / DAY) * DAY
+  const end = Math.floor(now / HOUR) * HOUR
+  const weeks = []
+  for (let t = from; t < end; t += 7 * DAY) weeks.push([t, Math.min(end, t + 7 * DAY)])
+  const [use, cost] = await Promise.allSettled([
+    Promise.all(weeks.map(([a, b]) => buckets('usage_report/messages', [['starting_at', iso(a)], ['ending_at', iso(b)], ['bucket_width', '1h'], ['group_by[]', 'api_key_id'], ['group_by[]', 'model'], ['group_by[]', 'service_tier'], ['limit', '168']], key, fetchImpl))).then((x) => x.flat()),
+    buckets('cost_report', [['starting_at', iso(from)], ['ending_at', iso(Math.ceil(now / DAY) * DAY)], ['bucket_width', '1d'], ['group_by[]', 'description'], ['limit', '31']], key, fetchImpl),
+  ])
+  if (use.status === 'rejected' && cost.status === 'rejected') throw use.reason
+  const used = [], unpriced = new Set()   // one row per hour, key and model
+  let through = null
+  for (const b of use.value || []) {
+    const at = Date.parse(b.starting_at)
+    through = Math.max(through || 0, Date.parse(b.ending_at))
+    for (const r of b.results || []) {
+      const long = Number(r.cache_creation?.ephemeral_1h_input_tokens) || 0, short = Number(r.cache_creation?.ephemeral_5m_input_tokens) || 0
+      // an hour-long cache write costs 2x the input price and costOf counts writes at 1.25x
+      const usage = { input_tokens: r.uncached_input_tokens, output_tokens: r.output_tokens, cache_read_input_tokens: r.cache_read_input_tokens, cache_creation_input_tokens: short + long * 1.6 }
+      const usd = costOf(r.model, usage).usd
+      const tokens = Object.values(usage).reduce((a, n) => a + (Number(n) || 0), 0), searches = Number(r.server_tool_use?.web_search_requests) || 0
+      if (tokens || searches) used.push({ at, day: Math.floor(at / DAY), key: r.api_key_id || null, model: r.model || null, usd: usd == null ? null : usd * (r.service_tier === 'batch' ? 0.5 : 1), tokens, searches })
+    }
+  }
+  const items = []
+  const share = (usd, rows, weight) => {   // usd divided between rows; nothing to divide by → no key, in the middle of its day
+    const sum = rows.reduce((a, r) => a + weight(r), 0)
+    if (!(sum > 0)) return false
+    for (const r of rows) items.push({ at: r.at, key: r.key, usd: usd * weight(r) / sum })
+    return true
+  }
+  const days = (cost.value || []).filter((b) => b.results?.length).map((b) => Math.floor(Date.parse(b.starting_at) / DAY)).sort((a, b) => a - b)
+  const lastDay = days[days.length - 1] ?? -1   // Anthropic: the most recent day can be incomplete
+  const settled = new Set()
+  for (const b of cost.value || []) {
+    const day = Math.floor(Date.parse(b.starting_at) / DAY)
+    const byModel = {}
+    for (const r of b.results || []) {
+      const cents = Number(r.amount)
+      if (r.amount == null || !Number.isFinite(cents)) throw new BillError('shape')
+      const k = r.cost_type === 'web_search' ? 'search' : r.model ? `m:${r.model}` : 'rest'
+      byModel[k] = (byModel[k] || 0) + cents / 100
+    }
+    const today = used.filter((r) => r.day === day)
+    for (const [k, usd] of Object.entries(byModel)) {
+      const rows = k === 'search' ? today.filter((r) => r.searches) : k === 'rest' ? [] : today.filter((r) => `m:${r.model}` === k)
+      const listed = rows.reduce((a, r) => a + (r.usd || 0), 0)
+      const real = k !== 'search' && day === lastDay ? Math.max(usd, listed) : usd
+      const weight = k === 'search' ? (r) => r.searches : rows.some((r) => r.usd == null) ? (r) => r.tokens : (r) => r.usd
+      if (!share(real, rows, weight)) items.push({ at: (day + 0.5) * DAY, key: null, usd: real })
+      settled.add(`${day}|${k}`)
+    }
+  }
+  for (const r of used) {
+    if (r.day < lastDay || settled.has(`${r.day}|m:${r.model}`)) continue
+    if (r.usd == null) unpriced.add(r.model || '?')
+    else items.push({ at: r.at, key: r.key, usd: r.usd })
+  }
+  return { items, through, billedUntil: lastDay < 0 ? null : iso(lastDay * DAY), unpriced: [...unpriced] }
+}
+async function readOlder(k, now, from, fetchImpl) {
+  const [d, keyNames] = await Promise.all([olderReports(Math.min(...Object.values(from)), now, k, fetchImpl), names('api_keys', [], k, fetchImpl)])
+  const periods = {}, keys = {}, days = {}
+  for (const p of Object.keys(from)) {
+    // without the hourly report, only the days that were billed are known
+    periods[p] = now - from[p] >= HOUR && (d.through ? d.through > from[p] : d.billedUntil && Date.parse(d.billedUntil) + DAY > from[p]) ? { usd: 0, requests: null } : null
+    if (!periods[p]) continue
+    for (const x of d.items) {
+      if (x.at < from[p]) continue
+      periods[p].usd += x.usd
+      const id = x.key || ''
+      const row = keys[id] || (keys[id] = { id, name: x.key ? keyNames[x.key] || x.key : null, workspace: null })
+      const c = row[p] || (row[p] = { usd: 0, requests: null }); c.usd += x.usd
+    }
+    periods[p].usd = r4(periods[p].usd)
+  }
+  for (const row of Object.values(keys)) for (const p of Object.keys(from)) if (row[p]) row[p].usd = r4(row[p].usd)
+  for (const x of d.items) if (x.at >= from.month) { const day = israelParts(x.at).date; days[day] = r4((days[day] || 0) + x.usd) }
+  return { status: 'ok', source: 'older', refreshedAt: d.through ? iso(d.through) : d.billedUntil, billedUntil: d.billedUntil, unpriced: d.unpriced, periods, days, keys: Object.values(keys) }
+}
+
 const r4 = (n) => Math.round(n * 1e4) / 1e4
 /** { status: 'off' } · { status: 'error', code } · { status: 'ok', refreshedAt, periods: { today, week, month }, days, keys }. A period is null while Anthropic has no data for it yet */
 export async function readBill({ key = process.env.ANTHROPIC_ADMIN_KEY, now = Date.now(), fetchImpl = fetch } = {}) {
@@ -105,7 +206,14 @@ export async function readBill({ key = process.env.ANTHROPIC_ADMIN_KEY, now = Da
       }
     })
     return { status: 'ok', refreshedAt, periods, days, keys: Object.values(keys) }
-  } catch (e) { return { status: 'error', code: e instanceof BillError ? e.code : 'unknown' } }
+  } catch (e) {
+    if (!(e instanceof BillError)) return { status: 'error', code: 'unknown' }
+    if (['network', 'busy'].includes(e.code)) return { status: 'error', code: e.code }
+    try { return await readOlder(k, now, billPeriods(now), fetchImpl) } catch (e2) {
+      const known = e2 instanceof BillError
+      return { status: 'error', code: known ? e2.code : 'unknown', tried: [e.at, known && e2.at].filter(Boolean) }
+    }
+  }
 }
 
 let cache = null

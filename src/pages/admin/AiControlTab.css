@@ -345,6 +345,10 @@ button.aic-answer:active { transform: scale(0.98); }
 .aic-bill__table td.is-zero { color: var(--adm-muted); font-weight: 400; }
 .aic-bill__total > * { padding-block: 0.1rem 1.1rem !important; vertical-align: baseline !important; }
 .aic-bill__table .aic-bill__total td { font-family: var(--font-heading); font-weight: 800; font-size: 2rem; line-height: 1.15; letter-spacing: -0.02em; }
+.aic-bill__unknown { color: var(--adm-muted); font-size: 1.15rem; font-weight: 700; letter-spacing: 0; }
+.aic-bill__table .aic-bill__part th { color: var(--adm-muted); font-weight: 400; font-size: 0.9rem; padding-block-end: 0; }
+.aic-bill__table .aic-bill__part + tr > * { border-block-start: 0; }
+.aic-bill-note__code { display: block; color: var(--adm-muted); }
 .aic-bill__share { display: flex; align-items: center; gap: 0.6rem; margin-block-start: 0.35rem; }
 .aic-bill__share > i { flex: none; inline-size: min(9rem, 45%); block-size: 6px; border-radius: 3px; background: var(--adm-border); overflow: hidden; }
 .aic-bill__share > i > i { display: block; block-size: 100%; min-inline-size: 2px; border-radius: 3px; background: var(--aic-c-paid); }

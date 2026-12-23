@@ -111,7 +111,11 @@ moral readable, the same Shlomi in every shot. Go through section 5.3 of the 12 
 2. `done__<slug>.txt` in "מצב הסוכן", and trash `waiting__<slug>.txt` if there was one.
 3. `SendUserFile` with the full-quality mp4 and the cover, status `proactive`, and one `PushNotification` with the reel's title (or, with no key, "התסריט
    של היום מחכה להקלטה של נמרוד").
-4. Finish with a message of at most 6 lines in Hebrew: the title, the moral, the Drive folder link, and the caption ready to copy. If
+4. The admin tab "סרטונים לסושיאל" cannot read the private Drive. Add the reel to `VIDEOS` in `src/lib/socialVideos/seed.js` (id = the article's slug;
+   title, `drive` = the view link of the light mp4, caption, article, `made`, `dur`) with its cover as `public/social-videos/<id>.webp` (540×960, under
+   60 KB), run `node scripts/social-videos-tests.mjs`, commit and push to this branch. It shows on the live site after the next merge to main; until
+   then the owner can add it there with "הוספת סרטון". The publish dates are read from the networks by the tab itself: never write one by hand.
+5. Finish with a message of at most 6 lines in Hebrew: the title, the moral, the Drive folder link, and the caption ready to copy. If
    something was not done or did not pass, say it first.
 
 ## מזהים

@@ -75,6 +75,14 @@ site needs one line: `insert into public.site_staff (user_id, email) select id, 
 A finance admin is not a website admin by that alone (owner, 2026-11-29): a finance member who is not on the list gets
 `/admin/finance` only (`is_finance_only()`, checked in `Admin.jsx` and in `api/[fn].js`).
 
+## Admin tab "סרטונים לסושיאל"
+
+Every Kurkoos video (never a private one) with its cover, Drive link, caption and exact publish time per network: `src/pages/admin/SocialVideosTab.jsx`,
+rules in `src/lib/socialVideos/core.js`, starting data in `seed.js` there, sync in `server/social-videos.js` (it only reads the networks). No video file
+is kept on the site or in Supabase, only a cover of at most 720px webp. Saved in `engine_docs` (collections `social_videos`, `social_posts`, `social_sync`);
+a saved row wins over the seed. What a person assigned by hand (`how: 'hand'`) is never changed by the sync. Run
+`node scripts/social-videos-tests.mjs` after touching it.
+
 ## Videos: motion follows the 12 principles of animation
 
 Every video we make or edit (3D scenes, motion graphics, AI generation, edited footage with effects) plans and reviews its

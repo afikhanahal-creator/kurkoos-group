@@ -27,6 +27,7 @@ Every call: (cat, name, bg, ...format fields..., foot, idea, cap, cta, options?)
   not say, and when the picture asks (quiz, puzzle) the caption answers it. End with a real question in about half of the posts. cta: 2 to 4 words, such as 'כתבו קומה'.
 - drawings come from I (see forms.mjs and ../forms.mjs): I.key(mainColour, accentColour). Use colours that show on the background: on N use W M D, on T use W M N, on M use N T W D, on E and W use N T D M, on D use W N.
 - bars and pie are jokes: foot 'מקור הנתונים: תחושת בטן.'
+- green posts (glow.mjs) also have lit, route, toggle, search and note. Every format there marks exactly one thing in neon green: colours for it are chosen by the format, Z only inside pick.
 - Use every format, about evenly, never two alike in a row.
 
 ## Check your file

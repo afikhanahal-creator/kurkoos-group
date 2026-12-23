@@ -1,6 +1,8 @@
 // Drawing helpers for the post stack. A post is plain HTML layers on a 1080x1350 canvas, so the studio can edit every layer.
 // Colours: design-system/kurkoos/brand-colors.json. Font: Almoni, as in the rest of the stack.
 export const N = '#07293a', T = '#105572', M = '#8fb6c8', E = '#e7eef1', W = '#f7f8fa', D = '#a90b0c'
+// neon green, from the site of Afik HaNahal. Only its posts use it (afik/forms.mjs)
+export const Z = '#82f67f'
 export const dark = (bg) => bg === N || bg === T || bg === D
 export const R = (x, y, w, h, f, rx = 0, x2 = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}"${rx ? ` rx="${rx}"` : ''} ${x2}/>`
 export const C = (x, y, r, f, x2 = '') => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" ${x2}/>`

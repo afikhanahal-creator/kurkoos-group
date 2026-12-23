@@ -4,7 +4,7 @@
 const DIR = new URL('.', document.currentScript.src).href, cache = {}
 const b64 = (u) => { u = new URL(u, DIR).href; return cache[u] || (cache[u] = (async () => { const r = await fetch(u); if (!r.ok) throw new Error('image ' + r.status); const b = await r.blob(); return new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = no; f.readAsDataURL(b) }) })().catch((e) => { delete cache[u]; throw e })) }
 async function canvas(p) {
-  const n = document.createElement('div'); n.innerHTML = p.html; n.setAttribute('xmlns', 'http://www.w3.org/1999/xhtml')
+  const n = document.implementation.createHTMLDocument('').createElement('div'); n.innerHTML = p.html; n.setAttribute('xmlns', 'http://www.w3.org/1999/xhtml')
   n.setAttribute('style', `position:absolute;left:0;top:0;width:1080px;height:1350px;overflow:hidden;font-family:Almoni;direction:rtl;text-align:start;isolation:isolate;line-height:normal;background:${p.bg}`)
   for (const e of n.querySelectorAll('*')) { if (e.tagName == 'IMG') e.setAttribute('src', await b64(e.getAttribute('src'))); const st = e.getAttribute('style') || '', m = st.match(/url\((?:"|&quot;|')?([^"')]+)/); if (m && !m[1].startsWith('data:') && m[1][0] != '#') { const d = await b64(m[1]); e.setAttribute('style', st.replace(/url\([^)]*\)/, () => `url('${d}')`)) } }
   const fonts = (await Promise.all([300, 400, 700].map(async (w) => `@font-face{font-family:Almoni;font-weight:${w};src:url(${await b64(`almoni-${w}.woff2`)})}`))).join('')
@@ -19,7 +19,7 @@ const jpeg = async (p, q = .92) => { const c = await canvas(p); return new Promi
 const real = (h, lib) => h.replace(/i\/(\w+)\.webp/g, (s, k) => lib[k] || s)
 // the post as it was made, by number: its layers and background
 let all
-const source = async (id) => { all = all || (async () => { const [lib, ...l] = await Promise.all(['images', 'posts', 'originals', 'more'].map(async (n) => { const r = await fetch(DIR + n + '.json'); if (!r.ok) throw new Error('posts ' + r.status); return r.json() })); return new Map(l.flat().map((p) => [p.id, { html: real(p.html, lib), bg: p.bg }])) })().catch((e) => { all = null; throw e }); return (await all).get(+id) }
+const source = async (id) => { all = all || (async () => { const [lib, ...l] = await Promise.all(['images', 'posts', 'originals', 'more', 'lead'].map(async (n) => { const r = await fetch(DIR + n + '.json'); if (!r.ok) throw new Error('posts ' + r.status); return r.json() })); return new Map(l.flat().map((p) => [p.id, { html: real(p.html, lib), bg: p.bg }])) })().catch((e) => { all = null; throw e }); return (await all).get(+id) }
 // the pieces of text in a post, in the order they are drawn: [{ get, set }]
 const texts = (root) => [...root.querySelectorAll('*')].filter((e) => !e.children.length && !/^(STYLE|TITLE)$/i.test(e.tagName) && /[\wא-ת]/.test(e.textContent))
 window.stackRender = { canvas, jpeg, real, source, texts, dir: DIR }

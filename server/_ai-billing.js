@@ -120,14 +120,14 @@ async function olderReports(start, now, key, fetchImpl) {
       const usage = { input_tokens: r.uncached_input_tokens, output_tokens: r.output_tokens, cache_read_input_tokens: r.cache_read_input_tokens, cache_creation_input_tokens: short + long * 1.6 }
       const usd = costOf(r.model, usage).usd
       const tokens = Object.values(usage).reduce((a, n) => a + (Number(n) || 0), 0), searches = Number(r.server_tool_use?.web_search_requests) || 0
-      if (tokens || searches) used.push({ at, day: Math.floor(at / DAY), key: r.api_key_id || null, model: r.model || null, usd: usd == null ? null : usd * (r.service_tier === 'batch' ? 0.5 : 1), tokens, searches })
+      if (tokens || searches) used.push({ at, day: Math.floor(at / DAY), key: r.api_key_id || null, model: r.model || null, usd: usd == null ? null : usd * (r.service_tier === 'batch' ? 0.5 : 1), tokens, searches, use: { in: Number(usage.input_tokens) || 0, out: Number(usage.output_tokens) || 0, cache_read: Number(usage.cache_read_input_tokens) || 0, cache_write: short + long } })
     }
   }
   const items = []
   const share = (usd, rows, weight) => {   // usd divided between rows; nothing to divide by → no key, in the middle of its day
     const sum = rows.reduce((a, r) => a + weight(r), 0)
     if (!(sum > 0)) return false
-    for (const r of rows) items.push({ at: r.at, key: r.key, usd: usd * weight(r) / sum })
+    for (const r of rows) items.push({ at: r.at, key: r.key, model: r.model, usd: usd * weight(r) / sum })
     return true
   }
   const days = (cost.value || []).filter((b) => b.results?.length).map((b) => Math.floor(Date.parse(b.starting_at) / DAY)).sort((a, b) => a - b)
@@ -155,10 +155,11 @@ async function olderReports(start, now, key, fetchImpl) {
   for (const r of used) {
     if (r.day < lastDay || settled.has(`${r.day}|m:${r.model}`)) continue
     if (r.usd == null) unpriced.add(r.model || '?')
-    else items.push({ at: r.at, key: r.key, usd: r.usd })
+    else items.push({ at: r.at, key: r.key, model: r.model, usd: r.usd })
   }
-  return { items, through, billedUntil: lastDay < 0 ? null : iso(lastDay * DAY), unpriced: [...unpriced] }
+  return { items, used, through, billedUntil: lastDay < 0 ? null : iso(lastDay * DAY), unpriced: [...unpriced] }
 }
+const modelOf = (c, model) => { c.models = c.models || {}; return c.models[model] || (c.models[model] = { usd: 0, in: 0, out: 0, cache_read: 0, cache_write: 0 }) }
 async function readOlder(k, now, from, fetchImpl) {
   const [d, keyNames] = await Promise.all([olderReports(Math.min(...Object.values(from)), now, k, fetchImpl), names('api_keys', [], k, fetchImpl)])
   const periods = {}, keys = {}, days = {}
@@ -172,6 +173,11 @@ async function readOlder(k, now, from, fetchImpl) {
       const id = x.key || ''
       const row = keys[id] || (keys[id] = { id, name: x.key ? keyNames[x.key] || x.key : null, workspace: null })
       const c = row[p] || (row[p] = { usd: 0, requests: null }); c.usd += x.usd
+      if (x.model) modelOf(c, x.model).usd += x.usd
+    }
+    for (const u of d.used) {   // what the tokens of the key were, for the project's detail
+      const c = u.at >= from[p] && u.model && keys[u.key || '']?.[p]
+      if (c) { const m = modelOf(c, u.model); for (const f of ['in', 'out', 'cache_read', 'cache_write']) m[f] += u.use[f] }
     }
     periods[p].usd = r4(periods[p].usd)
   }

@@ -1,6 +1,6 @@
 // node scripts/ai-control-tests.mjs — the AI control center's logic (docs/ai-control/README.md). No network, no database.
 import assert from 'node:assert/strict'
-import { withBill, billRows, costOf, tokensOf, parseCron, cronRunsPerMonth, cronHuman, cronNext, isDue, cleanCadence, cadenceHuman, runsPerMonth, projectChange, aggregate, alertsFor, recommend, monthForecast, israelParts, projectUsage, modelAdvice, modelLabel, combinedSaving, MODEL_CHOICE, tokenPrice } from '../src/lib/aiControl/logic.js'
+import { withBill, billRows, monthSpend, inBillProject, costOf, tokensOf, parseCron, cronRunsPerMonth, cronHuman, cronNext, isDue, cleanCadence, cadenceHuman, runsPerMonth, projectChange, aggregate, alertsFor, recommend, monthForecast, israelParts, projectUsage, modelAdvice, modelLabel, combinedSaving, MODEL_CHOICE, tokenPrice } from '../src/lib/aiControl/logic.js'
 import { readBill, billPeriods, israelMidnight } from '../server/_ai-billing.js'
 import { REGISTRY, REGISTRY_BY_ID, jobForRequest } from '../src/lib/aiControl/registry.js'
 import { decide, usageRow, withJob, currentJob } from '../server/_ai-usage.js'
@@ -380,9 +380,17 @@ await t('bill: no analytics report → the older reports: billed days divided by
   const b = await readBill({ key: 'k', now: NOW2, fetchImpl: f(false) })
   assert.equal(b.status, 'ok'); near(b.periods.month.usd, 4 + 1 + 0.6 + 1); near(b.periods.today.usd, 1); near(b.periods.week.usd, 1.6)
   near(b.keys.find((k) => k.name === 'solaya-chatbot').month.usd, 3.6); near(b.keys.find((k) => k.name === 'AFIK-api-key').month.usd, 2)
+  const sol = billRows(b.keys)[0]; assert.equal(sol.project, 'סולאיה'); assert.equal(sol.use.month['claude-haiku-4-5'].out, 4e5); near(sol.use.month['claude-haiku-4-5'].usd, 3.6)
   near(b.days['2026-12-22'], 0.6); assert.deepEqual(b.unpriced, ['claude-new-9'])   // 23:00 UTC is the next day in Israel
   assert.ok(seen.every(([p, beta]) => !!beta === p.includes('/analytics/')))
   assert.deepEqual(await readBill({ key: 'k', now: NOW2, fetchImpl: f(true) }), { status: 'error', code: 'auth', tried: ['analytics/cost 404', 'usage_report/messages 403'] })
+})
+await t('month spend: the bill, else what was copied by hand this month, else unknown', () => {
+  const hand = { month: '2026-12', at: 'x', rows: [{ project: 'סולאיה', usd: 14.96 }, { project: 'אחר', usd: 1 }] }
+  near(monthSpend({ status: 'ok', periods: { month: { usd: 5 } } }, hand, NOW2).usd, 5)
+  near(monthSpend({ status: 'error' }, hand, NOW2).usd, 15.96)
+  assert.equal(monthSpend({ status: 'off' }, { ...hand, month: '2026-11' }, NOW2), null)
+  assert.ok(inBillProject('אפיק הנחל', 'אפיק הנחל CRM') && inBillProject('אתר קורקוס ומנוע התוכן', 'הנהלת חשבונות') && !inBillProject('סולאיה', 'מאמרים'))
 })
 await t('bill: keys of one project are one row, the biggest of the month first', () => {
   const r = billRows([{ name: 'AFIK-api-key', month: { usd: 5 }, today: { usd: 1 } }, { name: 'afik-site', month: { usd: 2 } }, { name: 'solaya-chatbot', month: { usd: 9 } }, { name: 'new thing', month: { usd: 1 } }, { name: null, month: { usd: 0 } }])

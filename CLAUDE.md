@@ -85,6 +85,22 @@ is kept on the site or in Supabase, only a cover of at most 720px webp. Saved in
 a saved row wins over the seed. What a person assigned by hand (`how: 'hand'`) is never changed by the sync. Run
 `node scripts/social-videos-tests.mjs` after touching it.
 
+## Videos: motion follows the 12 principles of animation
+
+Every video we make or edit (3D scenes, motion graphics, AI generation, edited footage with effects) plans and reviews its
+motion with `.claude/skills/animation-12-principles/SKILL.md` (owner, 2026-12-07): read it before planning the motion, and run
+its acceptance checklist (section 5.3) on the render before delivery. It serves the brief: it never adds an effect, gesture or
+movement the owner did not ask for, and the rules below still win.
+
+## Videos: lips move with the voice
+
+When a character speaks on a voice recorded apart from the picture (ElevenLabs, a client recording, an AI clip whose sound
+we replace), sync the mouth before delivery (owner, 2026-12-09). Spoken lines on Pixar/AI close-ups: Sync Labs per
+`.claude/skills/hebrew-lipsync/SKILL.md` (the owner rejected MuseTalk's soft, distorted mouth there on 2026-12-16).
+Small faces, previews, or no Sync Labs plan: MuseTalk per `.claude/skills/muse-lab/SKILL.md` (gate: a clean
+`muselab.py qa` with SyncNet best offset 0 and conf ≥ 0.3, and an eye check). Screams: `video/engine/lipsync/lipsync.py
+retime` per `.claude/skills/lip-sync/SKILL.md` (score ≥ 0.85). Never deliver a shot with held frames.
+
 ## Videos: no white noise, ever
 
 The owner asked for this more than once (last on 2026-11-21): no white noise, static, hiss, TV noise or harsh sound between

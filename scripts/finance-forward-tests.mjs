@@ -1,6 +1,7 @@
 // node scripts/finance-forward-tests.mjs — a forwarded email is read as the original supplier's (server/finance/forwarded.js)
 import { forwardInfo, forwardedMeta, parseForwardDate } from '../server/finance/forwarded.js'
 import { gate } from '../server/finance/triage.js'
+import { ownerNoticeText } from '../server/finance/ownerNotice.js'
 
 let pass = 0, fail = 0
 const ok = (c, name, got) => { if (c) { pass++; console.log('ok   ', name) } else { fail++; console.log('FAIL ', name, got === undefined ? '' : JSON.stringify(got)) } }
@@ -87,5 +88,11 @@ ok(gate({ name: 'newsletter.pdf', subject: 'x', from: meta.email_from }, { team,
 ok(gate({ name: 'scan.pdf', subject: 'x', from: YAAKOV }, { team, noiseSenders: new Set(['yaacov.kurkus@gmail.com']) }).verdict === 'unsure', 'gate: a team member is never skipped as a noise sender')
 ok(gate({ name: 'scan.pdf', subject: 'x', from: meta.email_from }, { team, forwardedBy: 'someone@else.com' }).verdict === 'unsure', 'gate: a forward by someone outside the team is not trusted')
 
+// 11. The WhatsApp notice to the team
+const n1 = ownerNoticeText({ by: 'יעקב', forwarded: true, supplier: 'מוסך א.א.א ברק', total: 17700, company: 'אפיק הנחל', link: 'https://x/admin/finance/documents/1' })
+ok(n1.startsWith('מסמך חדש הועבר במייל מיעקב ונקלט במערכת.') && /ספק: מוסך א\.א\.א ברק/.test(n1) && /סכום: .*17,700/.test(n1) && /חברה: אפיק הנחל/.test(n1) && n1.endsWith('https://x/admin/finance/documents/1'), 'notice: who, supplier, amount, company and the link', n1)
+const n2 = ownerNoticeText({ by: 'יעקב', unclear: true, subject: 'חשבונית' })
+ok(/נשלח במייל מיעקב/.test(n2) && /ממתין לבדיקה/.test(n2) && !/סכום:/.test(n2), 'notice: a document that was not fully read says so', n2)
+ok(!/undefined|null/.test(ownerNoticeText({ supplier: 'x', total: 5 })), 'notice: nothing empty is printed')
 console.log(`forward: ${pass} passed, ${fail} failed`)
 process.exit(fail ? 1 : 0)

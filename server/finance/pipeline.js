@@ -13,7 +13,7 @@ import { dateFromEmail } from './emailDate.js'
 import { assign, identifySupplier, settings, flushHits } from './assign.js'
 import { applyUploadChoice, keepMismatch } from './uploadChoice.js'
 import { gate, triage } from './triage.js'
-import { forwardInfo, forwardedMeta } from './forwarded.js'
+import { forwardInfo, forwardedMeta, addrOf } from './forwarded.js'
 import { expand, readable, mimeByName, ZIP, DOCX, XLSX, TIFF } from './unpack.js'
 import { fetchFromEmail } from './linked.js'
 import * as gmail from './providers/gmail.js'
@@ -566,6 +566,9 @@ export function messageProcessor({ mb, runs, stats, started, gateCtx, tally }) {
       try {
         const row = await insert('fin_documents', { ...base, ...fields }); stats.imported++; got++; seen.accepted++
         if (row) { await settlePlaceholder(row).catch(() => {}); await flushHits(row.id, pendingHits); if (fields.supplier_id) await patch(`fin_suppliers?id=eq.${fields.supplier_id}&suggested_from=is.null&status=eq.pending`, { suggested_from: row.id }).catch(() => {}) }
+        // a document an owner sent or forwarded: the team hears of it on WhatsApp from the office line (ownerNotice.js)
+        const owner = fwd && gateCtx.trusted?.has(fwd.byAddr) ? fwd.byAddr : (gateCtx.trusted?.has(addrOf(msg.from)) ? addrOf(msg.from) : '')
+        if (row && owner) { tally('owner_notice'); const { notifyOwnerMailDocument } = await import('./ownerNotice.js'); await notifyOwnerMailDocument({ ...base, ...fields, ...row }, { byAddr: owner, forwarded: !!fwd }).catch(() => {}) }
       } catch (e) {
         // the document was not stored: a supplier suggested only by it goes too
         if (newSupplier) await sb(`fin_suppliers?id=eq.${newSupplier}&status=eq.pending`, { method: 'DELETE', prefer: 'return=minimal' }).catch(() => {})

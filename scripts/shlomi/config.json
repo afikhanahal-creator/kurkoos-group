@@ -1,0 +1,18 @@
+{
+  "seconds": 40,
+  "speech": { "min": 34.5, "max": 37.5, "words": [80, 94] },
+  "voice": { "name": "Nimrod - Warm & Confident", "id": "ZiofZHcEBTn5sRySe5h8", "model": "fal-ai/elevenlabs/tts/eleven-v3", "stability": 0.5 },
+  "models": {
+    "script": "claude-opus-5-5",
+    "image": "fal-ai/nano-banana-pro/edit",
+    "talk": "fal-ai/kling-video/ai-avatar/v2/pro",
+    "action": "fal-ai/kling-video/v3/pro/image-to-video"
+  },
+  "prices": { "image": 0.15, "talkPerSecond": 0.115, "actionPerSecond": 0.112, "ttsPer1000Chars": 0.1 },
+  "maxCostPerVideo": 8,
+  "character": {
+    "refs": ["ref-smile.jpg", "ref-talk.jpg"],
+    "look": "Shlomi: a man in his fifties, short wavy silver-grey hair, thick black eyebrows, thick black rectangular glasses, clean-shaven warm face with tanned skin, solid build, charcoal-navy blazer over an open-collar light blue shirt, dark navy trousers, black belt"
+  },
+  "style": "High-end 3D animated family feature film look: expressive stylised characters, big readable eyes, soft skin shading, detailed fabric, warm golden Mediterranean light, shallow depth of field, rich but natural colours. An Israeli town in the Sharon: low white houses, red tile roofs, solar water heaters, cypress and palm trees."
+}

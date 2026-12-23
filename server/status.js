@@ -15,7 +15,7 @@ function snapshot() {
     video: { provider: prov, model: prov === 'veo' ? (process.env.VEO_MODEL || 'veo-3.0-generate-001') : (process.env.OPENAI_VIDEO_MODEL || 'sora-2'), configured: videoKey },
     metricool: !!(process.env.METRICOOL_USER_TOKEN || process.env.METRICOOL_TOKEN),
     storage: !!process.env.SUPABASE_SERVICE_ROLE_KEY,
-    models: { quick: process.env.CLAUDE_MODEL_QUICK || 'claude-haiku-4-5-20251001', default: process.env.CLAUDE_MODEL_DEFAULT || 'claude-sonnet-5-5', complex: process.env.CLAUDE_MODEL_COMPLEX || 'claude-opus-5-5' },
+    models: { quick: process.env.CLAUDE_MODEL_QUICK || 'claude-haiku-5-5', default: process.env.CLAUDE_MODEL_DEFAULT || 'claude-sonnet-5-5', complex: process.env.CLAUDE_MODEL_COMPLEX || 'claude-opus-5-5' },
   }
 }
 
@@ -24,10 +24,11 @@ async function test(which) {
   if (which === 'claude') {
     const KEY = process.env.ANTHROPIC_API_KEY
     if (!KEY) return { ok: false, detail: 'ANTHROPIC_API_KEY חסר' }
-    const model = process.env.CLAUDE_MODEL_QUICK || 'claude-haiku-4-5-20251001'
-    const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'x-api-key': KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' }, body: JSON.stringify({ model, max_tokens: 5, messages: [{ role: 'user', content: 'ענה במילה אחת: שלום' }] }) })
+    // the key check reads the model list, which costs nothing (a message, however short, is billed)
+    const model = process.env.CLAUDE_MODEL_QUICK || 'claude-haiku-5-5'
+    const r = await fetch('https://api.anthropic.com/v1/models?limit=1', { headers: { 'x-api-key': KEY, 'anthropic-version': '2023-06-01' } })
     const d = await r.json().catch(() => ({}))
-    return { ok: r.ok, ms: Date.now() - t0, detail: r.ok ? ('מודל ' + (d.model || model)) : ((d.error && d.error.message) || ('HTTP ' + r.status)) }
+    return { ok: r.ok, ms: Date.now() - t0, detail: r.ok ? ('המפתח תקין · מודל מהיר ' + model) : ((d.error && d.error.message) || ('HTTP ' + r.status)) }
   }
   if (which === 'openai' || which === 'video') {
     const prov = (process.env.VIDEO_PROVIDER || 'openai').toLowerCase()

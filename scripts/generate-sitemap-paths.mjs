@@ -37,7 +37,12 @@ for (const [dir, route] of Object.entries(COLUMN_ROUTE)) {
     /* הכותרת, בשביל "הכתבות האחרונות" בעמוד הבית. \btitle לא תופס metaTitle */
     const tm = /\btitle["']?\s*:\s*(['"])((?:\\.|(?!\1).)*)\1/.exec(src)
     const title = tm ? tm[2].replace(/\\(["'\\])/g, '$1') : null
-    if (slug && published) out.push({ path: `${route}/${slug}`, lastmod, date: date || null, file: `${dir}/${f}`, title, column: dir })
+    /* the article's photos (cover and in-body images), for the image sitemap: full URLs only */
+    const cover = /["']?cover["']?\s*:\s*["'](https?:\/\/[^"']+)["']/.exec(src)?.[1]
+    const imagesBlock = /["']?images["']?\s*:\s*\[([\s\S]*?)\]/.exec(src)?.[1] || ''
+    const bodyImgs = [...imagesBlock.matchAll(/["']?url["']?\s*:\s*["'](https?:\/\/[^"']+)["']/g)].map((m) => m[1])
+    const images = [...new Set([cover, ...bodyImgs].filter(Boolean))]
+    if (slug && published) out.push({ path: `${route}/${slug}`, lastmod, date: date || null, file: `${dir}/${f}`, title, column: dir, images })
   }
 }
 /* שתי כתבות עם אותו slug = כתובת אחת, והשנייה פשוט לא נגישה באתר
@@ -57,7 +62,7 @@ if (clashes.length) {
 out.sort((a, b) => a.path.localeCompare(b.path))
 
 const banner = '/* קובץ שנוצר אוטומטית ע"י scripts/generate-sitemap-paths.mjs — אל תערכו ידנית */\n'
-const emitted = out.map(({ path, lastmod, date }) => ({ path, lastmod, date }))
+const emitted = out.map(({ path, lastmod, date, images }) => (images.length ? { path, lastmod, date, images } : { path, lastmod, date }))
 writeFileSync(join(root, 'server', '_content-paths.js'), `${banner}export default ${JSON.stringify(emitted, null, 2)}\n`)
 console.log(`sitemap paths: ${out.length} article urls written to server/_content-paths.js`)
 

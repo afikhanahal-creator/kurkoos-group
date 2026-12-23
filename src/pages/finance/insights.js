@@ -65,7 +65,7 @@ function group(list, keyOf, val = total) {
 }
 
 /* everything the executive overview shows, for one period and (optionally) one company */
-export function overview(documents, { businesses = [], projects = [], categories = [], allocations = [] }, period, { businessId = null, now = new Date() } = {}) {
+export function overview(documents, { businesses = [], projects = [], categories = [], allocations = [], suppliers = [] }, period, { businessId = null, now = new Date() } = {}) {
   const scope = businessId ? documents.filter((d) => d.business_id === businessId) : documents
   const live = scope.filter((d) => !['rejected', 'archived'].includes(d.status))
   // comparisons only against months the system was already collecting (format.js comparable)
@@ -99,7 +99,12 @@ export function overview(documents, { businesses = [], projects = [], categories
   for (const b of businesses) if (b.active !== false && !businessId && !byCompany.some((r) => r.key === b.id)) byCompany.push({ key: b.id, name: b.name, total: 0, count: 0, ids: [], prev: 0, change: null, projects: projects.filter((p) => p.business_id === b.id && ['active', 'planning'].includes(p.status) && !p.archived_at).length })
   const curTotal = sum(ils(cur))
   const byCategory = comp((d) => d.category || '').map((r) => ({ ...r, name: r.key || 'ללא קטגוריה', id: categories.find((c) => c.name === r.key)?.id || null, share: curTotal ? r.total / curTotal : 0 }))
-  const bySupplier = comp((d) => d.supplier_id || d.supplier_name || '').map((r) => ({ ...r, name: cur.find((d) => (d.supplier_id || d.supplier_name) === r.key)?.supplier_name || 'ספק לא מזוהה', id: cur.find((d) => d.supplier_id === r.key)?.supplier_id || null }))
+  // one row per supplier: the supplier record, else the same tax ID as a supplier record, else the printed name. The name
+  // shown is the record's (owner, 2026-12-16: "ע.ג. שפע בנין" twice, one document spelled it "בניין" and had no record)
+  const supById = new Map(suppliers.map((x) => [x.id, x]))
+  const supByVat = new Map(suppliers.filter((x) => x.vat_id && x.status !== 'rejected').map((x) => [String(x.vat_id), x.id]))
+  const supKey = (d) => d.supplier_id || (d.supplier_vat_id && supByVat.get(String(d.supplier_vat_id))) || d.supplier_name || ''
+  const bySupplier = comp(supKey).map((r) => ({ ...r, name: supById.get(r.key)?.name || cur.find((d) => supKey(d) === r.key)?.supplier_name || 'ספק לא מזוהה', id: supById.has(r.key) ? r.key : cur.find((d) => d.supplier_id === r.key)?.supplier_id || null }))
 
   // projects: budget against everything booked to the project (all time), and the period's share
   const allShares = projectShares(ils(books), allocations)

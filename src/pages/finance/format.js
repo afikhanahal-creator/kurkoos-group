@@ -26,6 +26,7 @@ export const STATUS = {
   rejected: { label: 'נדחה', tone: 'muted' },
   duplicate: { label: 'חשד לכפילות', tone: 'muted' },
   failed: { label: 'לא נקרא', tone: 'bad' },
+  archived: { label: 'בארכיון', tone: 'muted' },
 }
 export const DOC_TYPE = {
   invoice: 'חשבונית מס',

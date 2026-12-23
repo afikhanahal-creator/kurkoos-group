@@ -85,5 +85,37 @@ ok(nextSteps(doc({ ...U({ kind: 'tax_invoice', line_items: [{ description: 'a', 
 ok(nextSteps(doc({ status: 'approved' })).some((s) => s.key === 'export'), 'steps: approved and not sent → export')
 ok(nextSteps(doc({})).every((s) => !['delete', 'pay', 'send'].includes(s.key)), 'steps only suggest')
 
+// the reading schema: the API refuses a schema with more than 16 nullable (union-typed) parameters — on 2026-12-09
+// every document failed with "too many parameters with union types" after the understanding added 19 of them
+{
+  const { SCHEMA, VERIFY_SCHEMA, asNumbers } = await import('../server/finance/extract.js')
+  const unions = (s) => { let n = 0; const w = (x) => { if (!x || typeof x !== 'object') return; if (Array.isArray(x.type) || x.anyOf || x.oneOf) n++; for (const v of Object.values(x.properties || {})) w(v); if (x.items) w(x.items) }; w(s); return n }
+  ok(unions(SCHEMA) <= 16, 'schema: at most 16 union-typed parameters', String(unions(SCHEMA)))
+  ok(unions(VERIFY_SCHEMA) <= 16, 'verify schema: at most 16 union-typed parameters')
+  // and then "the compiled grammar is too large": the understanding is its own call, never inside the reading schema
+  const { UND_SCHEMA } = await import('../server/finance/extract.js')
+  const leaves = (x) => { if (!x || typeof x !== 'object') return 0; if (x.properties) return Object.values(x.properties).reduce((a, v) => a + leaves(v), 0); if (x.items) return leaves(x.items); return 1 }
+  ok(!('understanding' in SCHEMA.properties) && !SCHEMA.required.includes('understanding'), 'the reading schema has no understanding inside it')
+  // every field the rules read from the reading is one the reading is asked for (owner, 2026-12-19: the compliance rules
+  // read "allocation_number" from the reading, the reading never had that field, and every invoice above the threshold
+  // read as missing one). A new rule that reads a new field fails here until the field is in the reading's schema.
+  {
+    const fs = await import('node:fs'); const path = await import('node:path')
+    const used = new Set()
+    for (const dir of ['src/pages/finance', 'server/finance']) for (const f of fs.readdirSync(dir).filter((x) => /\.(js|jsx)$/.test(x))) {
+      const t = fs.readFileSync(path.join(dir, f), 'utf8')
+      for (const m of t.matchAll(/extraction\?\.([a-z_]+)|extraction->>'?([a-z_]+)/g)) used.add(m[1] || m[2])
+    }
+    const KNOWN_LATER = new Set(['understanding', 'verification', 'error', 'reading', 'model', 'raw'])   // written by the system, not read from the paper
+    const missing = [...used].filter((k) => !KNOWN_LATER.has(k) && !SCHEMA.required.includes(k))
+    ok(used.has('allocation_number') && missing.length === 0, 'every field the rules read is asked of the reading', missing.join(', ') || `${used.size} fields`)
+  }
+  ok(leaves(SCHEMA) <= 70 && leaves(UND_SCHEMA) <= 70 && unions(UND_SCHEMA) <= 16, 'each schema stays small', `${leaves(SCHEMA)} / ${leaves(UND_SCHEMA)}`)
+  const a = asNumbers({ line_items: [{ description: 'x', quantity: '12', unit_price: '1,200.50', discount: '', total: '-40', page: '2' }], discount_total: '', contract: { balance_due: '414795', retention: '' }, field_pages: { total_amount: '1', doc_number: '' } })
+  ok(a.line_items[0].quantity === 12 && a.line_items[0].unit_price === 1200.5 && a.line_items[0].discount === null && a.line_items[0].total === -40 && a.line_items[0].page === 2, 'asNumbers: rows to numbers, empty to null')
+  ok(a.discount_total === null && a.contract.balance_due === 414795 && a.contract.retention === null && a.field_pages.total_amount === 1 && a.field_pages.doc_number === null, 'asNumbers: contract and pages')
+  ok(asNumbers({ discount_total: 'לא ידוע' }).discount_total === null, 'asNumbers: words are not a number')
+}
+
 console.log(`understanding: ${pass} passed, ${fail} failed`)
 process.exit(fail ? 1 : 0)

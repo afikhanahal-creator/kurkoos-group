@@ -575,8 +575,8 @@ const MagicBento = ({
         const body = (
           <>
             {entry.video
-              ? (seen ? <CardVideo src={entry.video} poster={entry.poster} play={playMedia && onScreen} /> : entry.poster ? <img className="magic-bento__image" src={entry.poster} alt="" draggable={false} loading="lazy" /> : null)
-              : entry.image && <img className="magic-bento__image" src={entry.image} alt="" draggable={false} loading="lazy" />}
+              ? (seen ? <CardVideo src={entry.video} poster={entry.poster} play={playMedia && onScreen} /> : entry.poster ? <img className="magic-bento__image" src={entry.poster} alt={entry.alt || entry.title || ""} draggable={false} loading="lazy" /> : null)
+              : entry.image && <img className="magic-bento__image" src={entry.image} alt={entry.alt || entry.title || ""} draggable={false} loading="lazy" />}
             {media && <span className="magic-bento__scrim" />}
             {enableSpotlight && <span className="magic-bento__light" />}
             {enableStars && (

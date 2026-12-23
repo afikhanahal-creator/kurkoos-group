@@ -1,0 +1,85 @@
+# AI control center (`/admin` → "בקרת AI ועלויות")
+
+One screen that shows what every AI and paid-API operation costs, how often it runs, and lets the owner change that.
+Four views: dashboard, recommendations, activity log, budget and alerts.
+
+## How the numbers get in
+
+| Source | How it is recorded | Cost basis |
+|---|---|---|
+| Server functions (`api/[fn].js`) | `withJob()` names the job for the request; `trackFetch` records every call to Anthropic, OpenAI, Google, Meta and others | `list_price` (Claude), `estimate` (images, video, audio) |
+| Accounting history | `ai_backfill_finance()` imports `fin_agent_runs` (costs and quick-scan results) | as reported by the finance agent |
+| GitHub weekly articles | `scripts/ai-control/gate.mjs` asks before the run; `track-preload.mjs` records the calls | `list_price` |
+| Office computer (Claude Code) | `scripts/ai-usage-collector.mjs` reads the token counts in `~/.claude/projects/**/*.jsonl`. Numbers only, no text | `subscription`: shown as "API value", never added to money totals |
+| Anything unknown | A row with an unknown job id creates the job automatically as **לא משויך** (unassigned), with an alert | — |
+
+A price the code does not know is saved as `null` and shown as missing ("—"), never as 0. A newer model version is not
+priced as its parent (`claude-opus-5-6` stays unknown until it is added to `TOKEN_PRICES` in
+`src/lib/aiControl/logic.js`).
+
+## The first screen: one list of projects
+
+"סיכום לפי פרויקט" (`projectUsage` in `src/lib/aiControl/logic.js`) shows calls, tokens and money per project for today, this
+week or this month, in three parts that are never added together: projects billed per call (API), Claude Code work, which the
+subscription covers, and APIs that are free or have a plan of their own. Every project in the registry is there: one that is not
+measured says so ("לא נמדד") with its runs a month by schedule, and one that is measured and idle shows 0 since the recording began. Manual Claude Code sessions are split by folder; `FOLDER_PROJECT` gives a folder its project name, and a
+folder that is not there shows under its own name. "לפחות" (at
+least) marks counts that include the imported finance history, which kept the cost but not the number of calls.
+
+## The detail screen, and the recommended model
+
+Three cards (today, week, month) show the subscription's API value and the money paid side by side; a click sets the period
+of the whole screen. "על מה זה הולך" ranks the jobs in two groups with separate scales, because the two kinds of dollars are
+never added up. Each job shows the models it used in the last 30 days (share by value) and the one to move to.
+
+The recommended model is `MODEL_CHOICE` in `src/lib/aiControl/logic.js`: a judgement per job, with its reason. Update it when a
+job or the model line-up changes. The saving is an estimate: the same measured tokens at the recommended model's price. It is
+not a promise about quality, and it does not lower the number of tokens. Nothing switches a model by itself.
+
+## How the controls reach the real scheduler
+
+| Trigger | What "pause" or "change frequency" does |
+|---|---|
+| `pg_cron` (finance scan tick, social publish, DM queue) | Changes the job in pg_cron through `ai_set_pg_cron` (`cron.alter_job`). If saving fails afterwards, pg_cron is put back. |
+| `vercel_cron`, `github_actions` | The cron itself stays; the gate (`gate()` in `server/_ai-usage.js`, `gate.mjs` in workflows) skips runs that are paused or not due yet. The gate fails open: if the control center cannot be reached, the job runs as before. |
+| `windows_task` | The collector turns the Windows task on or off with `schtasks` on its next run (skip with `--no-control`). |
+| `claude_scheduled` | Report only. These are changed in the Claude app. |
+| `webhook`, `on_demand` | Runs come from people or outside services. Quotas and budget apply; frequency does not. |
+
+Critical jobs (accounting intake, WhatsApp documents, the nightly check) are never paused by a budget policy. Pausing
+or stopping one by hand needs a ticked confirmation; the server refuses without it (409).
+
+Nothing is changed automatically. Every recommendation has a button, and every change goes through the same preview
+(current against new frequency, monthly use before and after, saving, impact) and is written to `ai_job_log`.
+
+## Setup (owner only)
+
+1. Run `supabase/ai_control.sql` in the Supabase SQL editor (after `site_staff.sql` and `finance.sql`).
+2. Add `AI_CONTROL_SECRET` (any long random string) in Vercel and as a GitHub Actions secret. Without it the screen
+   works, but the workflows and the collector cannot report.
+3. On the office computer, create `~/.ai-control/config.json`:
+   `{ "url": "https://www.kurkoos-group.co.il", "secret": "<the same secret>" }`.
+   Try `node scripts/ai-usage-collector.mjs --dry`, then run it without `--dry`. Running it on a schedule is optional
+   and is the owner's decision.
+
+## Not covered yet
+
+- **Afik HaNahal** (`AF-*` jobs) sends its calls to `/api/ai-control` (`lib/ai-control.js` in its repo) once `AI_CONTROL_SECRET` is set
+  in its own Vercel project. Not measured: property texts the browser sends straight to the Render server.
+- **Claude tasks in the cloud** (`CL-*`: Solaya, SEO, news posts, the daily reel, the meetings page) are listed by hand from the
+  first 20 tasks the cloud scheduler returns (2026-12-23); older ones may be missing. It shows when a task ran, not its tokens.
+  A new cloud task has to be added to the registry.
+- **Solaya's chatbot** (`EX-SOLAYA-BOT`, its own repo and AI providers) and the **IBI report** (`EX-IBI-REPORT`, a Make scenario).
+- Provider dashboards (OpenAI and Anthropic billing) are not read; the totals come from the calls the code records.
+
+## Files
+
+| File | What it holds |
+|---|---|
+| `supabase/ai_control.sql` | Tables `ai_jobs`, `ai_usage`, `ai_runs`, `ai_job_log`, `ai_settings`; the pg_cron functions |
+| `src/lib/aiControl/registry.js` | Every known job, with its id, trigger and provider |
+| `src/lib/aiControl/logic.js` | Prices, cron math, totals, alerts, recommendations, projections |
+| `server/_ai-usage.js` | `withJob`, `trackFetch`, `gate` |
+| `server/ai-control.js` | The API behind the screen |
+| `src/pages/admin/AiControlTab.jsx` | The screen |
+| `scripts/ai-control-tests.mjs` | Tests: `node scripts/ai-control-tests.mjs` |

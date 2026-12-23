@@ -14,7 +14,7 @@ import { STATIC, ARTICLES } from './sitemap.js'
 const SITE = 'https://www.kurkoos-group.co.il'
 const HOST = 'www.kurkoos-group.co.il'
 const KEY = 'ab01ef227b7a3181c48a24f935dc95c9'
-const CORE = ['/', '/hod-hasharon/bniya-vepikuach', '/villas-sharon', '/kablan-bniya-bayit-prati', '/bniyat-bayit-prati', '/migrashim-vekarkaot', '/divisions/execution', '/divisions/supervision', '/divisions/development', '/divisions/brokerage', '/about', '/projects', '/livy-yazamim', '/real-estate-sharon', '/contact', '/llms.txt', '/llms-full.txt']
+const CORE = ['/', '/hod-hasharon/bniya-vepikuach', '/villas-sharon', '/bniyat-vila-sharon', '/bniyat-bayit-prati/hod-hasharon', '/kablan-bniya-bayit-prati', '/bniyat-bayit-prati', '/migrashim-vekarkaot', '/divisions/execution', '/divisions/supervision', '/divisions/development', '/divisions/brokerage', '/about', '/projects', '/livy-yazamim', '/real-estate-sharon', '/contact', '/llms.txt', '/llms-full.txt']
 
 export function pickUrls(now = new Date(), all = false) {
   const today = now.toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' })
@@ -33,6 +33,9 @@ export default async function handler(req, res) {
     res.status(401).json({ error: 'unauthorized' })
     return
   }
+  const { gate } = await import('./_ai-usage.js')
+  const g = await gate('KG-INDEXNOW')
+  if (!g.run) { res.status(200).json({ skipped: g.why }); return }
   const now = new Date()
   const weekday = now.toLocaleDateString('en-US', { timeZone: 'Asia/Jerusalem', weekday: 'short' })
   const all = weekday === 'Mon' || req.query?.all === '1'

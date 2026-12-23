@@ -20,15 +20,28 @@ jobs:
         with:
           node-version: '20'
 
+      # מרכז הבקרה של AI (/admin?tab=ai): מושהה או לא בתדירות שנבחרה → מדלגים. בלי הסוד רץ כרגיל.
+      - name: בדיקה במרכז הבקרה
+        id: gate
+        env:
+          AI_CONTROL_SECRET: ${{ secrets.AI_CONTROL_SECRET }}
+        run: node scripts/ai-control/gate.mjs KG-GH-MENTOR
+
       - name: התקנת תלות
+        if: steps.gate.outputs.run != 'false'
         run: npm install @anthropic-ai/sdk
 
       - name: ייצור כתבת השבוע
+        if: steps.gate.outputs.run != 'false'
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          AI_CONTROL_SECRET: ${{ secrets.AI_CONTROL_SECRET }}
+          AI_JOB: KG-GH-MENTOR
+          NODE_OPTIONS: --import ./scripts/ai-control/track-preload.mjs
         run: node mentor_guide/scripts/generate-article.mjs
 
       - name: פרסום אוטומטי — דחיפה ל-main
+        if: steps.gate.outputs.run != 'false'
         run: |
           git config user.name "Kurkoos Content Bot"
           git config user.email "bot@users.noreply.github.com"
@@ -40,3 +53,9 @@ jobs:
             echo "ניסיון $i נכשל, מנסה שוב בעוד $((i * 5)) שניות..."
             sleep $((i * 5))
           done
+
+      - name: דיווח תוצאה למרכז הבקרה
+        if: always() && steps.gate.outputs.run != 'false'
+        env:
+          AI_CONTROL_SECRET: ${{ secrets.AI_CONTROL_SECRET }}
+        run: node scripts/ai-control/gate.mjs --done KG-GH-MENTOR

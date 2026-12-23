@@ -162,6 +162,16 @@
       "source": "/constructions/service-after-handover",
       "destination": "/constructions/sherut-achrei-mesira",
       "permanent": true
+    },
+    {
+      "source": "/constructions/lead-time-private-house-build",
+      "destination": "/constructions/loach-zmanim-bniyat-bayit",
+      "permanent": true
+    },
+    {
+      "source": "/construction-supervision/construction-supervision-bedek-dira-lifney-mesira",
+      "destination": "/construction-supervision/construction-supervision-bdek-dira-lifney-mesira",
+      "permanent": true
     }
   ],
   "git": {
@@ -195,6 +205,30 @@
     {
       "source": "/admin/finance/:path*",
       "destination": "/finance-app"
+    },
+    {
+      "source": "/admin/quotes",
+      "destination": "/quotes-app"
+    },
+    {
+      "source": "/admin/quotes/:path*",
+      "destination": "/quotes-app"
+    },
+    {
+      "source": "/q/:token",
+      "destination": "/quotes-app"
+    },
+    {
+      "source": "/admin/budget",
+      "destination": "/budget-app"
+    },
+    {
+      "source": "/admin/budget/:path*",
+      "destination": "/budget-app"
+    },
+    {
+      "source": "/b/:token",
+      "destination": "/budget-app"
     },
     {
       "source": "/((?!api/|assets/).*)",
@@ -313,6 +347,74 @@
       ]
     },
     {
+      "source": "/quotes-app(.html)?",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow, noarchive"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        }
+      ]
+    },
+    {
+      "source": "/q/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow, noarchive"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        }
+      ]
+    },
+    {
+      "source": "/budget-app(.html)?",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow, noarchive"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        }
+      ]
+    },
+    {
+      "source": "/b/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow, noarchive"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        }
+      ]
+    },
+    {
       "source": "/index.html",
       "headers": [
         {
@@ -409,6 +511,10 @@
     {
       "path": "/api/finance?action=morning",
       "schedule": "57 4 * * *"
+    },
+    {
+      "path": "/api/budget?action=cron",
+      "schedule": "7 5 * * *"
     }
   ]
 }

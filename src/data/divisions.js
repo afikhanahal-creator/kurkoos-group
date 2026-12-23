@@ -12,8 +12,8 @@ export const divisions = [
   {
     slug: 'residential',
     // כותרת ותיאור לחיפוש. התווית בתפריט נשארת קצרה, וזו הצורה שגוגל מציג
-    seoTitle: 'פרויקטים למגורים בהוד השרון ובאזור המרכז',
-    seoDescription: 'דירות, וילות ובתים פרטיים של קבוצת קורקוס בהוד השרון ובאזור המרכז: פרויקטים בבנייה ובתכנון, מהיזמות והתכנון דרך הביצוע והפיקוח ועד מסירת המפתח.',
+    seoTitle: 'דירות חדשות ווילות בהוד השרון',
+    seoDescription: 'דירות חדשות, וילות ובתים פרטיים של קבוצת קורקוס בהוד השרון: פרויקטים בבנייה ובתכנון, מהיזמות דרך הביצוע והפיקוח ועד מסירת המפתח.',
     /* משפט התשובה שפותח את העמוד. הפרויקטים מ-villasPage.js ומ-development.intro */
     answer: {
       he: 'תחום המגורים של קבוצת קורקוס מייזם ומקים פרויקטים למגורים בהוד השרון: הנרייטה סאלד 22-24, ארבע יחידות דו משפחתיות במערב העיר, יורדי הים 3, שתי וילות בשכונת גרינברג, וחנקין 41, בניין בוטיק של שש דירות במגדיאל. הביצוע בידי ראיתה והפיקוח בידי שכינתא, שתי זרועות של אותה קבוצה.',
@@ -111,7 +111,7 @@ export const divisions = [
     related: [
       { to: '/hod-hasharon/bniya-vepikuach', label: 'חברת בנייה ופיקוח בהוד השרון' },
       { to: '/villas-sharon', label: 'הווילות והבתים הפרטיים שאנחנו בונים בהוד השרון' },
-      { to: '/kablan-bniya-bayit-prati', label: 'קבלן בנייה לבית פרטי' },
+      { to: '/kablan-bniya-bayit-prati', label: 'קבלן לבניית בית פרטי' },
       { to: '/bniyat-vila-sharon', label: 'בניית וילה בשרון' },
       { to: '/constructions/livchor-chevrat-bniya-bayit-prati', label: 'איך בוחרים חברת בנייה לבית פרטי' },
       { to: '/constructions/kama-ole-livnot-bayit-prati', label: 'כמה עולה לבנות בית פרטי' },
@@ -349,7 +349,7 @@ export const divisions = [
     // השירות ניתן בכל רחבי ישראל (הבעלים, אוקטובר 2026): נכנס ל-areaServed של ה-Service
     nationwide: true,
     // כותרת ותיאור לחיפוש. התווית בתפריט נשארת קצרה, וזו הצורה שגוגל מציג
-    seoTitle: 'פיקוח בנייה וניהול פרויקטים, בשרון ובכל הארץ',
+    seoTitle: 'פיקוח בנייה פרטית וניהול פרויקטים בכל הארץ',
     seoDescription: 'שכינתא, זרוע הפיקוח של קבוצת קורקוס, מפקחת מטעמכם על בניית בית פרטי, וילה או בניין מגורים, בשרון ובכל הארץ: איכות, תקציב ולוח זמנים. דברו עם מפקח.',
     serviceName: 'ניהול ופיקוח בנייה: מפקח בנייה וניהול פרויקט מטעם המזמין',
     answer: {
@@ -402,6 +402,22 @@ export const divisions = [
     },
     /* שאלות נפוצות, מוצגות בעמוד ומוזנות ל-Structured Data (FAQPage) */
     faqs: [
+      {
+        /* ספרינט 22: שתי שאלות לפי תקציר ה-AI של גוגל על "פיקוח בנייה פרטית" (docs/seo/serp-briefs-2026-12-20.md).
+           מתוך mefakeach-bniya-bayit-prati, mefakeach-mul-kablan, bdikat-cheshbonot-kablan ו-protokol-mesira-bayit-prati. */
+        q: { he: 'מה כולל פיקוח בנייה פרטית?', en: 'What does private construction supervision include?' },
+        a: {
+          he: 'פיקוח בנייה פרטית הוא ליווי מקצועי מטעם בעל הבית, לא מטעם הקבלן. המפקח בודק שהביצוע תואם לתוכניות, למפרט ולתקנים, ובודק בשלבים שאחר כך מתכסים, כמו ברזל לפני יציקה ואיטום לפני כיסוי. הוא בודק כל חשבון של הקבלן לפני תשלום, עוקב אחרי התקציב ולוח הזמנים, ומלווה עד פרוטוקול המסירה.',
+          en: 'Private construction supervision is professional oversight on behalf of the owner, not the contractor: checking the work against plans, spec and standards, inspecting stages before they are covered (rebar before a pour, waterproofing before it is closed), checking every contractor bill before payment, tracking budget and schedule, and accompanying the handover protocol.',
+        },
+      },
+      {
+        q: { he: 'מה ההבדל בין מפקח בנייה למנהל העבודה של הקבלן?', en: 'How is a construction supervisor different from the contractor\u2019s site manager?' },
+        a: {
+          he: 'מנהל העבודה של הקבלן אחראי שהעבודה תתבצע, והמפקח אחראי שהיא תתבצע נכון. המפקח עובד עבורכם: הוא לא נותן לקבלנים הוראות עבודה ולא מחליף את מנהל העבודה, אבל הקבלן מקבל תשלום רק על מה שהמפקח אישר שבוצע.',
+          en: 'The contractor\u2019s site manager is responsible for the work getting done; the supervisor is responsible for it being done right. The supervisor works for you, does not direct the contractors or replace the site manager, and the contractor is paid only for what the supervisor approved.',
+        },
+      },
       {
         q: { he: 'מה ההבדל בין פיקוח עליון לפיקוח צמוד?', en: 'What is the difference between periodic and full-time supervision?' },
         a: {

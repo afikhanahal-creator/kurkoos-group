@@ -60,9 +60,9 @@ check('X13', 'מבנה הקובץ', 'כל החלקים של קובץ XLSX, כו�
   const part = (f, p) => execSync(`unzip -p ${f} ${p}`, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
   const sheets2 = [1, 2, 3].map((i) => part(f2, `xl/worksheets/sheet${i}.xml`)); const st2 = part(f2, 'xl/styles.xml'); const sh3 = part(f3, 'xl/worksheets/sheet1.xml')
   const xfs = [...st2.slice(st2.indexOf('<cellXfs')).matchAll(/<xf [^>]*?(\/>|>.*?<\/xf>)/g)].map((m) => m[0])
-  const firstHead = sheets2[0].match(/<c r="A1"[^>]*>.*?<t[^>]*>([^<]*)<\/t>/)?.[1]
-  check('X15', 'גם קובצי הייצוא האחרים: מימין לשמאל, והכול בצד ימין של התא', 'כל גיליון rightToLeft; העמודה הראשונה (A) היא הכותרת הראשונה; לכל סגנון תא יישור לימין וסדר קריאה מימין לשמאל, גם למספרים, לתאריכים ולשורת הסיכום', `RTL: ${sheets2.map((x) => /<sheetView rightToLeft="1"/.test(x)).join(',')},${/<sheetView rightToLeft="1"/.test(sh3)}; A1: ${firstHead}; סגנונות: ${xfs.length}, בלי יישור לימין: ${xfs.filter((x) => !/horizontal="right"[^>]*readingOrder="2"/.test(x)).length}`,
-    sheets2.every((x) => /<sheetView rightToLeft="1"/.test(x)) && /<sheetView rightToLeft="1"/.test(sh3) && firstHead === 'תאריך המסמך' && xfs.length === 10 && xfs.every((x) => /horizontal="right"[^>]*readingOrder="2"/.test(x))) }
+  const firstHead = sheets2[0].match(/<c r="A3"[^>]*>.*?<t[^>]*>([^<]*)<\/t>/)?.[1]
+  check('X15', 'גם קובצי הייצוא האחרים: מימין לשמאל, והכול בצד ימין של התא', 'כל גיליון rightToLeft; כותרת בשורה 1, שמות העמודות בשורה 3 ו-A3 הוא הראשון; לכל סגנון תא יישור לימין וסדר קריאה מימין לשמאל, גם למספרים, לתאריכים ולשורת הסיכום', `RTL: ${sheets2.map((x) => /<sheetView rightToLeft="1"/.test(x)).join(',')},${/<sheetView rightToLeft="1"/.test(sh3)}; A1: ${firstHead}; סגנונות: ${xfs.length}, בלי יישור לימין: ${xfs.filter((x) => !/horizontal="right"[^>]*readingOrder="2"/.test(x)).length}`,
+    sheets2.every((x) => /<sheetView rightToLeft="1"/.test(x)) && /<sheetView rightToLeft="1"/.test(sh3) && firstHead === 'תאריך המסמך' && xfs.length > 10 && xfs.every((x) => /horizontal="right"[^>]*readingOrder="2"/.test(x))) }
 
 // the expenses Excel: no status / source columns; documents of several companies → a tab named after each company
 { const { expenseWorkbook, COLUMNS } = await import('../src/pages/finance/expenseReport.js')
@@ -77,7 +77,7 @@ check('X13', 'מבנה הקובץ', 'כל החלקים של קובץ XLSX, כו�
   const heads = COLUMNS.map((c) => c.header)
   check('X16', 'Excel ההוצאות: בלי סטטוס ומקור, טאב לכל חברה', 'אין עמודות "סטטוס" ו"מקור"; כשיש כמה חברות: טאב בשם של כל חברה (תווים אסורים מוחלפים), "ללא חברה" אחרון, בכל טאב רק המסמכים שלה עם סיכום; חברה אחת: בלי טאבים נוספים',
     `עמודות: ${heads.length}; טאבים: ${tabs.join(' | ')}; באפיק הנחל: ${rowsIn(afik)} שורות, 120: ${/<v>120<\/v>/.test(afik)}; חברה אחת: ${tabs1.join(' | ')}`,
-    !heads.includes('סטטוס') && !heads.includes('מקור') && heads.length === 14 && tabs.join('|') === 'מסמכים|אפיק הנחל|קורקוס ביצוע א|ראיתה חברה לבניין והשקעות בע״מ|ללא חברה|לפי קטגוריה|לפי ספק' && /<v>120<\/v>/.test(afik) && tabs1.join('|') === 'מסמכים|לפי קטגוריה|לפי ספק') }
+    !heads.includes('סטטוס') && !heads.includes('מקור') && heads.length === 14 && tabs.join('|') === 'מסמכים|אפיק הנחל|קורקוס ביצוע א|ראיתה חברה לבניין והשקעות בע״מ|לא משויך|לפי חברה|לפי חודש|לטיפול|לפי קטגוריה|לפי ספק' && /<v>120<\/v>/.test(afik) && tabs1.join('|') === 'מסמכים|לפי חברה|לפי חודש|לטיפול|לפי קטגוריה|לפי ספק') }
 
 // the accountant's workbook split by company: the report, then a sheet per company with only its documents, then the summary
 { const biz = [{ id: 'b1', name: 'קורקוס ביצוע בע״מ' }, { id: 'b2', name: 'אפיק הנחל' }]

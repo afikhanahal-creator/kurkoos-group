@@ -59,7 +59,7 @@ export async function triage({ buf, mime, text, name, subject, from }) {
   const schema = { type: 'object', additionalProperties: false, required: ['is_financial_document', 'document_class', 'relevance_confidence'], properties: {
     is_financial_document: { type: 'boolean' }, document_class: { type: 'string' }, relevance_confidence: { type: 'number', description: '0 to 1' },
   } }
-  const r = await claudePost({ model: env.modelTriage(), max_tokens: 200, output_config: { format: { type: 'json_schema', schema } }, messages: [{ role: 'user', content }] })
+  const r = await claudePost({ model: env.modelTriage(), max_tokens: 200, output_config: { format: { type: 'json_schema', schema } }, messages: [{ role: 'user', content }] }, { feature: 'triage' })
   const d = await r.json().catch(() => ({}))
   if (!r.ok) throw new Error((d.error && d.error.message) || `triage ${r.status}`)
   const x = JSON.parse(claudeText(d) || '{}')

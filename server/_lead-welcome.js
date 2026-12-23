@@ -21,6 +21,19 @@ const DEFAULT_URL = 'https://www.afikhanahal.co.il/api/meta/kurkoos-lead'
 
 const digits = (p) => String(p || '').replace(/\D/g, '')
 
+/* The topic of the lead, as words a person would write. The form saves it as { he, en }, sometimes as that object written
+   out as JSON text; a vague choice ("אחר", "Other", "כללי") is no topic at all, so the message leaves "לגבי ..." out
+   (owner, 2026-12-22: a message went out with {"en":"Other","he":"אחר"} in it). */
+const VAGUE = /^(?:אחר|אחרת|כללי|לא בטוח|other|general|none|-)$/i
+export function topicText(raw) {
+  let v = raw
+  if (typeof v === 'string' && /^\s*[{[]/.test(v)) { try { v = JSON.parse(v) } catch { v = '' } }
+  if (Array.isArray(v)) v = v[0]
+  if (v && typeof v === 'object') v = v.he || v.en || ''
+  v = String(v || '').replace(/[{}\[\]"]/g, '').replace(/\s+/g, ' ').trim()
+  return VAGUE.test(v) ? '' : v.slice(0, 60)
+}
+
 export async function sendLeadWelcome(lead, { sbGet, isTest = false } = {}) {
   try {
     if (isTest) return { skipped: 'test' }
@@ -37,7 +50,7 @@ export async function sendLeadWelcome(lead, { sbGet, isTest = false } = {}) {
     const row = Array.isArray(rows) ? rows[0] : null
     if (!row) return { skipped: 'lead not found' }
 
-    const project = row.project && typeof row.project === 'object' ? (row.project.he || row.project.en || '') : String(row.project || '')
+    const project = topicText(row.project)
     const url = String(process.env.AFIK_LEAD_WELCOME_URL || DEFAULT_URL)
     const r = await fetch(url, {
       method: 'POST',

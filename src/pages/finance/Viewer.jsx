@@ -10,17 +10,27 @@ import { moments } from './moments.js'
 const CropEditor = lazy(() => import('./CropEditor.jsx'))
 
 const MAX_PAGES = 12
-const STEPS = [0.6, 0.8, 1, 1.25, 1.5, 2, 2.5]
+const STEPS = [0.6, 0.8, 1, 1.25, 1.5, 2, 2.5, 3, 4]
 
 /* The original document, readable on any screen: PDF pages are drawn with pdf.js (an iframe shows only the first page
    on iPhone and nothing in some browsers), images and PDFs both zoom with the buttons, and the page scrolls inside the
    preview pane. */
+const readPref = (k) => { try { return localStorage.getItem(k) } catch { return null } }
+const writePref = (k, v) => { try { localStorage.setItem(k, v) } catch { /* private mode */ } }
 export default function Viewer({ blobUrl, mime, name, doc, onSaved }) {
   const box = useRef(null)
   const [pages, setPages] = useState(null)
   const [err, setErr] = useState('')
-  const [zoom, setZoom] = useState(2)
-  const [fitPage, setFitPage] = useState(false)
+  // the size people chose is kept for the next document (a view setting only, never document data)
+  const [zoom, setZoom] = useState(() => { const raw = readPref('fin.view.zoom'); const v = raw === null || raw === '' ? NaN : Number(raw); return Number.isInteger(v) && v >= 0 && v < STEPS.length ? v : 2 })
+  const [fitPage, setFitPage] = useState(false)   // "the whole page" is a one-time look, not kept
+  useEffect(() => { writePref('fin.view.zoom', String(zoom)) }, [zoom])
+  // the full-screen view's ways to look at the page ("fin-view": width · page · close); it hears back which one is on
+  useEffect(() => {
+    const on = (e) => { const m = e.detail?.mode; if (m === 'width') { setFitPage(false); setZoom(2) } else if (m === 'page') setFitPage(true); else if (m === 'close') { setFitPage(false); setZoom(5) } }
+    window.addEventListener('fin-view', on); return () => window.removeEventListener('fin-view', on)
+  }, [])
+  useEffect(() => { window.dispatchEvent(new CustomEvent('fin-view-state', { detail: { mode: fitPage ? 'page' : zoom === 2 ? 'width' : zoom === 5 ? 'close' : '' } })) }, [zoom, fitPage])
   const [width, setWidth] = useState(0)
   const [height, setHeight] = useState(0)
   const [imgRatio, setImgRatio] = useState(1.414)
@@ -124,6 +134,60 @@ export default function Viewer({ blobUrl, mime, name, doc, onSaved }) {
   const imgStyle = (r) => (side ? { width: Math.round(w / r), height: w, transform: `translate(-50%, -50%) rotate(${turn}deg)` } : { width: w, height: Math.round(w * r), transform: turn ? `translate(-50%, -50%) rotate(${turn}deg)` : 'translate(-50%, -50%)' })
   const total = pdf ? pages?.list?.length || 0 : 1
   const pct = Math.round((w / fit) * 100)
+  /* two fingers zoom, a double tap goes from the whole width to 200% and back (owner, 2026-12-16: "professional").
+     While the fingers move the pages only scale on screen; when they lift, the nearest size is drawn sharp and the
+     spot between the fingers stays where it was. */
+  const geo = useRef({}); geo.current = { w, fit, fitPage }
+  useEffect(() => {
+    const el = scroller.current
+    if (!el) return undefined
+    let pinch = null; let lastTap = null
+    const dist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY)
+    const commit = (target, cx, cy) => {
+      const { w: w0, fit: f } = geo.current
+      const want = target / f
+      let best = 0
+      STEPS.forEach((v, i) => { if (Math.abs(v - want) < Math.abs(STEPS[best] - want)) best = i })
+      const ratio = (f * STEPS[best]) / Math.max(1, w0)
+      const r = el.getBoundingClientRect()
+      const ox = cx - r.left; const oy = cy - r.top
+      const sx = el.scrollLeft; const sy = el.scrollTop
+      setFitPage(false); setZoom(best)
+      requestAnimationFrame(() => requestAnimationFrame(() => { el.scrollLeft = (sx + ox) * ratio - ox; el.scrollTop = (sy + oy) * ratio - oy }))
+    }
+    const start = (e) => {
+      if (e.touches.length === 2) { pinch = { d: dist(e.touches), k: 1, cx: (e.touches[0].clientX + e.touches[1].clientX) / 2, cy: (e.touches[0].clientY + e.touches[1].clientY) / 2 }; lastTap = null }
+    }
+    const move = (e) => {
+      if (!pinch || e.touches.length !== 2) return
+      e.preventDefault()
+      const { w: w0, fit: f } = geo.current
+      const k = Math.max((f * STEPS[0]) / w0, Math.min((f * STEPS[STEPS.length - 1]) / w0, dist(e.touches) / pinch.d))
+      pinch.k = k
+      el.style.setProperty('--pinch', String(k))
+      el.dataset.pinch = '1'
+    }
+    const end = (e) => {
+      if (pinch && e.touches.length < 2) {
+        const p = pinch; pinch = null
+        delete el.dataset.pinch; el.style.removeProperty('--pinch')
+        if (Math.abs(p.k - 1) > 0.04) commit(geo.current.w * p.k, p.cx, p.cy)
+        return
+      }
+      if (e.changedTouches.length !== 1 || e.touches.length) return
+      const t = e.changedTouches[0]; const now = Date.now()
+      if (lastTap && now - lastTap.at < 320 && Math.hypot(t.clientX - lastTap.x, t.clientY - lastTap.y) < 30) {
+        e.preventDefault(); lastTap = null
+        const { w: w0, fit: f } = geo.current
+        commit(w0 / f < 1.4 ? f * 2 : f, t.clientX, t.clientY)
+      } else lastTap = { at: now, x: t.clientX, y: t.clientY }
+    }
+    el.addEventListener('touchstart', start, { passive: true })
+    el.addEventListener('touchmove', move, { passive: false })
+    el.addEventListener('touchend', end, { passive: false })
+    el.addEventListener('touchcancel', end, { passive: false })
+    return () => { el.removeEventListener('touchstart', start); el.removeEventListener('touchmove', move); el.removeEventListener('touchend', end); el.removeEventListener('touchcancel', end) }
+  }, [max, pdf, office])
   const zoomBy = (d) => { setFitPage(false); setZoom((z) => Math.max(0, Math.min(STEPS.length - 1, z + d))) }
   const fullscreen = () => {
     if (max) { setMax(false); return }

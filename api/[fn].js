@@ -17,8 +17,11 @@
 //   GET  /api/status         (מנוע התוכן: אילו שירותים מחוברים, בלי סודות)
 //   POST /api/finance       (מערכת החשבוניות: Gmail, סריקה, קריאת חשבוניות ע"י Claude)
 //   GET  /api/finance-oauth (חזרה מחלון ההרשאה של Google)
+//   *    /api/quotes        (הצעות מחיר: מסמכים, קישורים ללקוח, קריאת כתב יד ע"י Claude)
+//   *    /api/budget        (תקציב פרויקטים: תזכורות וואטסאפ יומיות, הודעת בדיקה, דוח לקישור שיתוף)
 //   GET  /api/sitemap        (וגם /sitemap.xml דרך rewrite)
 //   GET  /api/indexnow       (cron יומי, מודיע ל-Bing על עמודים חדשים)
+//   *    /api/ai-control     (מרכז הבקרה של AI: צריכה, תדירות, תקציב, המלצות; קליטת שימוש ממערכות אחרות)
 //
 // בונוס: כל המטפלים חולקים עכשיו instance אחד, כך שהמטמון בזיכרון
 // של האנליטיקס נשמר בין קריאות במקום להתפזר בין חמש פונקציות.
@@ -44,6 +47,20 @@ const ROUTES = {
   'finance-oauth': () => import('../server/finance.js'),
   'finance-whatsapp': () => import('../server/finance.js'),
   'finance-drive-hook': () => import('../server/finance.js'),
+  quotes: () => import('../server/quotes.js'),
+  budget: () => import('../server/budget.js'),
+  'ai-control': () => import('../server/ai-control.js'),
+}
+
+/* Every request runs inside the job of its route (src/lib/aiControl/registry.js), so each AI call it makes is recorded
+   under that job in the control center (server/_ai-usage.js). Loaded lazily: a public page view pays nothing for it. */
+async function inJob(route, req, run) {
+  const { jobForRequest } = await import('../src/lib/aiControl/registry.js')
+  const url = new URL(String(req?.url || '/'), 'http://x')
+  const job = jobForRequest(route, { action: url.searchParams.get('action'), method: req?.method })
+  if (!job) return run()
+  const { withJob } = await import('../server/_ai-usage.js')
+  return withJob(job, run)
 }
 
 /* שם המטפל מגיע מהסגמנט הדינמי של הנתיב. יש גיבוי לקריאה מתוך
@@ -62,6 +79,7 @@ export function resolveRoute(req) {
    Supabase account, and the site's handlers trust any signed-in user. They are kept to /api/finance.
    Public routes (lead form, newsletter, sitemap) and cron calls are not affected. */
 const FINANCE_ONLY_OK = new Set(['finance', 'finance-oauth', 'finance-whatsapp', 'finance-drive-hook', 'notify-lead', 'newsletter-subscribe', 'sitemap', 'indexnow'])
+// ai-control is NOT here: a finance-only account never reaches the control center (it changes schedules of the site's jobs)
 async function financeOnly(req) {
   const auth = String(req.headers?.authorization || '')
   const token = auth.replace(/^Bearer\s+/i, '').trim()
@@ -89,5 +107,5 @@ export default async function handler(req, res) {
   }
 
   const mod = await ROUTES[route]()
-  return mod.default(req, res)
+  return inJob(route, req, () => mod.default(req, res))
 }

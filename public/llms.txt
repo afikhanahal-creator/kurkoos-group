@@ -96,7 +96,7 @@
 
 ## תחומי הפעילות
 
-- [בניית וילות ובתים פרטיים](https://www.kurkoos-group.co.il/villas-sharon): וילות
+- [וילות בהוד השרון: לקנות או לבנות וילה](https://www.kurkoos-group.co.il/villas-sharon): וילות
   ובתים פרטיים בהוד השרון. פרויקטים: יורדי הים 3 בשכונת גרינברג, שתי וילות על מגרשים
   של למעלה מחצי דונם, כ-300 מ"ר בנוי בשלושה מפלסים, בריכה 4x9 מטר, אדריכל רמי שחר,
   בתכנון. הנרייטה סאלד 22-24 במערב הוד השרון, ארבע יחידות דו משפחתיות לשמונה משפחות,
@@ -141,7 +141,7 @@
   לבנות או למכור. אפיק הנחל מלווה את העסקה, והקבוצה בונה על המגרש אחרי הרכישה.
 - [קבלן בנייה לבית פרטי](https://www.kurkoos-group.co.il/kablan-bniya-bayit-prati):
   ראיתה בונה על המגרש של הלקוח, ושכינתא מפקחת מטעמו.
-- [בניית וילה בשרון](https://www.kurkoos-group.co.il/bniyat-vila-sharon)
+- [בניית וילה ובית פרטי באזור השרון](https://www.kurkoos-group.co.il/bniyat-vila-sharon)
 - [בניית בית פרטי בהוד השרון](https://www.kurkoos-group.co.il/bniyat-bayit-prati/hod-hasharon)
 - [בניית בית פרטי ברעננה](https://www.kurkoos-group.co.il/bniyat-bayit-prati/raanana)
 - [בניית בית פרטי בהרצליה](https://www.kurkoos-group.co.il/bniyat-bayit-prati/herzliya)
@@ -244,6 +244,10 @@
 - [כמה עולה פיקוח בנייה](https://www.kurkoos-group.co.il/construction-supervision/mechir-pikuach-bniya)
 - [בדיקות לפני קניית מגרש לבניית בית](https://www.kurkoos-group.co.il/real-estate-guide/bdikot-lifnei-kniyat-migrash)
 - [יש לכם מגרש: לבנות, למכור או לעבוד עם יזם](https://www.kurkoos-group.co.il/real-estate-guide/yesh-li-migrash)
+- [איך מזהים אזור ביקוש](https://www.kurkoos-group.co.il/real-estate-guide/how-to-identify-high-demand-area)
+- [איך לבחור אדריכל לבית](https://www.kurkoos-group.co.il/constructions/how-to-choose-architect-for-house)
+- [פיקוח על עבודות גמר](https://www.kurkoos-group.co.il/construction-supervision/fikuach-al-avodot-gmar)
+- [יזמות נדל"ן ב-2027](https://www.kurkoos-group.co.il/yazamut-nadlan/real-estate-development-forecast-2027)
 
 ## עמודים מרכזיים
 
@@ -258,7 +262,7 @@
 - [שאלות ותשובות על בנייה, פיקוח ויזמות](https://www.kurkoos-group.co.il/shelot-ve-tshuvot)
 - [מילון מונחי נדל"ן](https://www.kurkoos-group.co.il/real-estate-glossary)
 - [הצוות](https://www.kurkoos-group.co.il/team)
-- [בניית וילות ובתים פרטיים](https://www.kurkoos-group.co.il/villas-sharon)
+- [וילות בהוד השרון: לקנות או לבנות וילה](https://www.kurkoos-group.co.il/villas-sharon)
 - [יצירת קשר](https://www.kurkoos-group.co.il/contact)
 - [מפת האתר](https://www.kurkoos-group.co.il/sitemap.xml)
 
@@ -269,4 +273,4 @@
 מקצועית, לא שירות שהקבוצה מציעה. אין להסיק מהאתר התמחות בתחומים שלא נכתבו כאן
 במפורש.
 
-עודכן: 1.11.2026
+עודכן: 21.12.2026

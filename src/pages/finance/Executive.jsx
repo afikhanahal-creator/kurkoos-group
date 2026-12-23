@@ -40,7 +40,7 @@ function Delta({ value, invert = false, label = 'מהתקופה הקודמת' })
 }
 
 export default function Executive() {
-  const { documents, businesses, projects, categories, allocations, members, go, can } = useFinance()
+  const { documents, businesses, projects, categories, allocations, suppliers = [], members, go, can } = useFinance()
   const me = useSession()
   const firstName = (members.find((m) => m.user_id === me?.id)?.full_name || '').split(' ')[0]
   const hour = new Date().getHours()
@@ -74,9 +74,9 @@ export default function Executive() {
   const [catHover, setCatHover] = useState(null)
   const [trendBy, setTrendBy] = useState('total')
   const [gran, setGran] = useState('')
-  const o = useMemo(() => overview(filtered, { businesses, projects, categories, allocations }, period, { businessId: biz || null }), [filtered, businesses, projects, categories, allocations, period, biz])
+  const o = useMemo(() => overview(filtered, { businesses, projects, categories, allocations, suppliers }, period, { businessId: biz || null }), [filtered, businesses, projects, categories, allocations, suppliers, period, biz])
   // the whole group for the same period: the amount on every company tab and this company's share of the group
-  const group = useMemo(() => (biz ? overview(filtered, { businesses, projects, categories, allocations }, period) : o), [biz, o, filtered, businesses, projects, categories, allocations, period])
+  const group = useMemo(() => (biz ? overview(filtered, { businesses, projects, categories, allocations, suppliers }, period) : o), [biz, o, filtered, businesses, projects, categories, allocations, suppliers, period])
   const k = o.kpi
   // recent activity, newest first, grouped by day (today, yesterday, then the date)
   const feedRows = useMemo(() => documents.filter((d) => (!biz || d.business_id === biz) && d.status !== 'archived' && (feed === 'all' || (feed === 'open' ? payState(d) === 'open' : d.status === 'review')))
@@ -93,7 +93,7 @@ export default function Executive() {
   // the monthly chart is anchored at this month, whatever period is in view; a month picked on it becomes the period
   const nowPeriod = useMemo(() => periodOf('month', new Date()), [])
   const nowKey = nowPeriod.from.slice(0, 7)
-  const base = useMemo(() => (period.to.slice(0, 7) === nowKey && period.key === 'month' ? o : overview(filtered, { businesses, projects, categories, allocations }, nowPeriod, { businessId: biz || null })), [o, period, nowKey, nowPeriod, filtered, businesses, projects, categories, allocations, biz])
+  const base = useMemo(() => (period.to.slice(0, 7) === nowKey && period.key === 'month' ? o : overview(filtered, { businesses, projects, categories, allocations, suppliers }, nowPeriod, { businessId: biz || null })), [o, period, nowKey, nowPeriod, filtered, businesses, projects, categories, allocations, suppliers, biz])
   const [span, setSpan] = useState(() => { const d = typeof window !== 'undefined' && window.matchMedia('(max-width: 560px)').matches ? '6' : '12'; try { return sessionStorage.getItem('fin-x-span') || d } catch { return d } })
   const pickSpan = (v) => { setSpan(v); try { sessionStorage.setItem('fin-x-span', v) } catch { /* noop */ } }
   const months = span === 'year' ? base.trend.filter((t) => t.key.slice(0, 4) === nowKey.slice(0, 4)) : base.trend.slice(-Number(span))

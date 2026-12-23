@@ -289,7 +289,10 @@ export async function runDaily(origin) {
   out.push(await automation('connection_alerts', async () => {
     const bad = (await sb('fin_mailboxes?status=eq.error&select=email,last_error')) || []
     if (!bad.length) return { alerts: 0 }
-    return sendMail(await managers(), `תיבת מייל מנותקת · ${bad.map((b) => b.email).join(', ')}`, `<div dir="rtl">${bad.map((b) => `<p><b>${b.email}</b>: ${b.last_error || ''}</p>`).join('')}<p><a href="${origin}/admin/finance/mailboxes">לחיבור מחדש</a></p></div>`)
+    // a technical alert: the same people as the guardian's (fin_settings guardian_to), not every manager
+    const { alertRecipients } = await import('./guardian.js')
+    const to = (await alertRecipients().catch(() => null))?.emails
+    return sendMail(to?.length ? to : await managers(), `תיבת מייל מנותקת · ${bad.map((b) => b.email).join(', ')}`, `<div dir="rtl">${bad.map((b) => `<p><b>${b.email}</b>: ${b.last_error || ''}</p>`).join('')}<p><a href="${origin}/admin/finance/mailboxes">לחיבור מחדש</a></p></div>`)
   }))
   out.push(await automation('missing_docs', async () => {
     // a regular supplier's invoice is late only after its usual day of the month has passed (src/pages/finance/recurring.js), and each

@@ -110,6 +110,20 @@ check('F5', 'ספרת ביקורת של מספר עוסק', '514000009 תקין;
 { const c = run(doc({ status: 'processing' })); const dup = run(doc({ status: 'duplicate', total_amount: 100 })); const sent = run(doc({ status: 'sent', amount_before_vat: 100, vat_amount: 18, total_amount: 118 })); const rev = run(doc({ status: 'review', amount_before_vat: 100, vat_amount: 18, total_amount: 118 }))
   check('R6', 'הסטטוסים', 'בקריאה: "בתהליך זיהוי"; כפול: לא נספר; נשלח: "יוצא לרואה החשבון"; ממתין לאישור בלי הערות: "תקין"', `${c.status}, ${dup.status}, ${sent.status}, ${rev.status}`, c.status === 'reading' && dup.status === 'excluded' && sent.status === 'exported' && rev.status === 'ok') }
 
+// the allocation number where the reading wrote it (2026-12-19: on the field, or only in the notes / understanding)
+{ const { allocationInText } = await import('../src/pages/finance/vatRules.js')
+  const got = [
+    allocationInText({ allocation_number: '335613256' }),
+    allocationInText({ notes: 'תאריך החשבונית 30/11/2026; מספר הקצאה 335613256. ח.פ הספק 510369457.' }),
+    allocationInText({ notes: 'Document titled חשבונית מס; PO 295057, allocation number 025058523.' }),
+    allocationInText({ understanding: { summary: 'תקבול בהעברה. מספר הקצאה: 20261130131548092334228487.' } }),
+    allocationInText({ notes: 'מס׳ הקצאה 335-613-256' }),
+    allocationInText({ notes: 'ח.פ 510369457, חשבונית 102871' }),
+    allocationInText({ notes: 'מספר הקצאה: 1234' }),
+  ]
+  check('S30', 'מספר הקצאה מהשדה או מהערות הקריאה', 'מהשדה; מ"מספר הקצאה"; מ-allocation number (עם 0 בהתחלה); מתוך ההבנה; עם מקפים; ח.פ ומספר חשבונית אינם מספר הקצאה; מספר קצר אינו מספר הקצאה',
+    got.join(' | '), got[0] === '335613256' && got[1] === '335613256' && got[2] === '025058523' && got[3] === '20261130131548092334228487' && got[4] === '335613256' && got[5] === '' && got[6] === '') }
+
 const failed = results.filter((r) => !r.pass)
 console.log(`\n${results.length - failed.length}/${results.length} passed · engine ${ENGINE_VERSION}`)
 if (failed.length) { console.log('failed:', failed.map((r) => r.id).join(', ')); process.exit(1) }

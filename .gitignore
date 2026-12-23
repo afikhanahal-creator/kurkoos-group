@@ -19,6 +19,9 @@ dist-ssr
 # claude code agent state / worktrees
 .claude/*
 !.claude/skills/
+# the shared Claude Code settings (deny rules, the Stop hook) and its hook scripts are tracked
+!.claude/settings.json
+!.claude/hooks/
 # סוכני ה-SEO והתוסף claude-seo (docs/seo/agents-program.md). סביבת ה-Python שלו נוצרת מחוץ למאגר
 !.claude/agents/
 !.claude/seo/
@@ -63,3 +66,6 @@ video/projects/*/vo/
 /scripts/storage/tmp-img
 /scripts/storage/*.done
 /scripts/storage/*.log
+
+# design-taste-frontend ships 112 MB of sample photos and icons: kept locally, never in the repository
+.claude/skills/design-taste-frontend/assets/

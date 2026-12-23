@@ -9,8 +9,9 @@
 // ============================================================
 
 import { adminUser } from './_auth.js'
+import { trackFetch } from './_ai-usage.js'
 const MODELS = {
-  quick: process.env.CLAUDE_MODEL_QUICK || 'claude-haiku-4-5-20251001',
+  quick: process.env.CLAUDE_MODEL_QUICK || 'claude-haiku-5-5',
   default: process.env.CLAUDE_MODEL_DEFAULT || 'claude-sonnet-5-5',
   complex: process.env.CLAUDE_MODEL_COMPLEX || 'claude-opus-5-5',
 }
@@ -62,11 +63,11 @@ export default async function handler(req, res) {
   const system = body.json ? 'Answer with one valid JSON value only. No prose before or after it, no code fences.' : undefined
   // JSON answers in the engine are short; a smaller ceiling keeps the call well inside the function time limit
   const maxTokens = body.json ? 4000 : 8000
-  const call = (msgs) => fetch('https://api.anthropic.com/v1/messages', {
+  const call = (msgs) => trackFetch(fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-api-key': KEY, 'anthropic-version': '2023-06-01' },
     body: JSON.stringify({ model, max_tokens: maxTokens, messages: msgs, ...(system ? { system } : {}) }),
-  })
+  }), { provider: 'anthropic', model, feature: body.tier || 'default', prompt: msgs })
   try {
     let r = await call(messages)
     let data = await r.json().catch(() => ({}))

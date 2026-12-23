@@ -4,10 +4,12 @@ import * as api from './api.js'
 import { DOC_TYPE, date, dateTime, israelToday, money, monthLabel, nameOf } from './format.js'
 import { AREA, LEVEL, STATUS, auditCompliance } from './compliance.js'
 import { ENGINE_VERSION, RULES, SOURCE_KIND, WATCH, ruleOn, ruleState } from './taxRules.js'
-import { buildXlsx, XLSX_MIME } from './xlsx.js'
+import { XLSX_MIME } from './xlsx.js'
+import { byCompanyTabs, tableXlsx } from './xlsxLook.js'
 import { saveBlob } from './zip.js'
 import { Empty, Icon, PageHead, Pill } from './ui.jsx'
 import Select from './Select.jsx'
+import { isPhone } from './viewport.js'
 
 /* The compliance centre. Every figure is the answer of the one compliance check (compliance.js) for the documents now
    in the system, so it is always current. The check raises notes; it decides nothing: a document with a doubt waits
@@ -29,7 +31,13 @@ export default function Compliance() {
   const [biz, setBiz] = useState('')
   const [per, setPer] = useState('')
   const [st, setSt] = useState('')
-  const [limit, setLimit] = useState(30)
+  // a phone shows what needs a decision first (owner, 2026-12-20: "shorten compliance and tax on mobile"): four figures,
+  // eight notes, the whole list and the explanation behind a tap
+  const phone = isPhone()
+  const step = phone ? 8 : 30
+  const [limit, setLimit] = useState(step)
+  const [moreFigs, setMoreFigs] = useState(false)
+  const [showAll, setShowAll] = useState(!phone)
   const [busy, setBusy] = useState('')
   const [msg, setMsg] = useState(null)
   const [tab, setTab] = useState('docs')
@@ -60,7 +68,7 @@ export default function Compliance() {
         {can('operate') && <button type="button" className="fin-btn fin-btn--primary" disabled={!!busy} onClick={run}><Icon name={busy === 'audit' ? 'sync' : 'shield'} size={17} /> {busy === 'audit' ? 'בודק…' : 'בדיקה עכשיו'}</button>}
       </PageHead>
       {msg && <p className={msg[0] === 'ok' ? 'fin-note' : 'fin-error fin-error--block'} role={msg[0] === 'ok' ? 'status' : 'alert'}>{msg[1]}</p>}
-      <p className="fin-callout">המערכת היא כלי בקרה והכנת חומר לרואה החשבון. היא לא מאשרת מסמך, לא משנה סכום ולא מגישה דיווח. הכללים מבוססים על מקורות רשמיים שמפורטים למטה, וכלל שרואה החשבון עוד לא אישר מסומן ככזה.</p>
+      <details className="fin-phone-fold" open={!phone}><summary>מה המסך הזה עושה</summary><p className="fin-callout">המערכת היא כלי בקרה והכנת חומר לרואה החשבון. היא לא מאשרת מסמך, לא משנה סכום ולא מגישה דיווח. הכללים מבוססים על מקורות רשמיים שמפורטים למטה, וכלל שרואה החשבון עוד לא אישר מסומן ככזה.</p></details>
       <p className="fin-vat__last">{last ? (last.ok ? <>הבדיקה האחרונה של הסוכן: <b>{dateTime(last.finished || last.at)}</b> · {n(last.checked)} מסמכים · {last.changed ? `${n(last.changed)} שינויים` : 'בלי שינויים'}</> : <span className="fin-cell-err">הבדיקה האחרונה ({dateTime(last.at)}) נכשלה: {last.error}</span>) : 'הסוכן הלילי עוד לא רץ. "בדיקה עכשיו" מריצה אותו ורושמת את המצב הנוכחי ביומן.'} · גרסת הכללים {ENGINE_VERSION}</p>
 
       <div className="fin-filters">
@@ -68,16 +76,17 @@ export default function Compliance() {
         <Select className="fin-select" value={per} onChange={(e) => setPer(e.target.value)} aria-label="חודש חשבונאי"><option value="">כל החודשים</option>{periods.map((p) => <option key={p} value={p}>{monthLabel(p)}</option>)}</Select>
       </div>
 
-      <dl className="fin-vat__figs fin-tax__figs">
+      <dl className={`fin-vat__figs fin-tax__figs fin-figs-fold ${moreFigs ? 'is-open' : ''}`}>
         <div className="is-main"><dt>כמה הוצאנו</dt><dd>{money(t.spent)}</dd><small>{n(t.documents)} מסמכים, כל רכישה פעם אחת{t.foreign ? ` · ${n(t.foreign)} במטבע זר לא בסכום` : ''}</small></div>
-        <div><dt>מוכר במס הכנסה</dt><dd>{money(t.recognised)}</dd><small>לפי סוג ההוצאה; הערכה עד אישור רו״ח</small></div>
-        <div><dt>לא מוכר במס הכנסה</dt><dd>{money(t.notRecognised)}</dd><small>חלק ההוצאה שהכללים מגבילים</small></div>
+        <div className="is-more"><dt>מוכר במס הכנסה</dt><dd>{money(t.recognised)}</dd><small>לפי סוג ההוצאה; הערכה עד אישור רו״ח</small></div>
+        <div className="is-more"><dt>לא מוכר במס הכנסה</dt><dd>{money(t.notRecognised)}</dd><small>חלק ההוצאה שהכללים מגבילים</small></div>
         <div className={t.vatWaiting ? 'is-wait' : ''}><dt>מע״מ מותר לקיזוז</dt><dd>{money(t.vatConfirmed)}</dd><small>מאושר · ועוד {money(t.vatWaiting)} ממתין לאישור</small></div>
-        <div><dt>מע״מ שלא מקוזז</dt><dd>{money(t.vatBlocked)}</dd><small>לפי סוג ההוצאה</small></div>
+        <div className="is-more"><dt>מע״מ שלא מקוזז</dt><dd>{money(t.vatBlocked)}</dd><small>לפי סוג ההוצאה</small></div>
         <div className={t.fix ? 'is-wait' : ''}><dt>דורשים תיקון</dt><dd>{n(t.fix)}</dd><small>פער בנתונים או פרט חובה חסר</small></div>
         <div className={t.accountant ? 'is-wait' : ''}><dt>לבדיקת רואה חשבון</dt><dd>{n(t.accountant)}</dd><small>{n(t.waiting)} נוספים ממתינים לבדיקה · {n(t.missingInvoice)} בלי חשבונית מס</small></div>
-        <div><dt>מוכן לרואה החשבון</dt><dd>{money(t.readyAmount)}</dd><small>{n(t.ready)} מסמכים מאושרים בלי הערות · {n(t.exported)} כבר נשלחו</small></div>
+        <div className="is-more"><dt>מוכן לרואה החשבון</dt><dd>{money(t.readyAmount)}</dd><small>{n(t.ready)} מסמכים מאושרים בלי הערות · {n(t.exported)} כבר נשלחו</small></div>
       </dl>
+      <button type="button" className="fin-btn fin-btn--ghost fin-figs-more" aria-expanded={moreFigs} onClick={() => setMoreFigs((v) => !v)}>{moreFigs ? 'פחות נתונים' : 'עוד 4 נתונים'} <span style={{ display: 'inline-flex', transform: moreFigs ? 'rotate(180deg)' : 'none' }}><Icon name="chev" size={15} /></span></button>
 
       <div className="fin-tabs fin-tax__tabs" role="tablist" aria-label="תצוגה">
         {[['docs', `מסמכים (${n(queue.length)} עם הערות)`], ['rules', `מאגר הכללים (${n(rules.length)})`], ['watch', 'מעקב אחרי המקורות']].map(([k, label]) => <button key={k} type="button" role="tab" aria-selected={tab === k} className={`fin-tab ${tab === k ? 'is-active' : ''}`} onClick={() => setTab(k)}>{label}</button>)}
@@ -100,11 +109,12 @@ export default function Compliance() {
               ))}
             </ul>
           )}
-          {queue.length > limit && <p className="fin-vat__more"><button type="button" className="fin-btn" onClick={() => setLimit((v) => v + 30)}>הצגת עוד {n(Math.min(30, queue.length - limit))}</button></p>}
+          {queue.length > limit && <p className="fin-vat__more"><button type="button" className="fin-btn" onClick={() => setLimit((v) => v + step)}>הצגת עוד {n(Math.min(step, queue.length - limit))}</button></p>}
         </section>
 
         <section className="fin-panel-block" aria-label="כל המסמכים">
-          <header className="fin-vat__head"><h3>כל המסמכים ({n(listed.length)})</h3></header>
+          <header className="fin-vat__head"><h3>כל המסמכים ({n(listed.length)})</h3>{phone && <button type="button" className="fin-btn fin-btn--sm" aria-expanded={showAll} onClick={() => setShowAll((v) => !v)}>{showAll ? 'הסתרה' : 'הצגה'}</button>}</header>
+          {showAll && <>
           <p className="fin-vat__chips">
             <button type="button" className={`fin-vat__chip ${!st ? 'is-on' : ''}`} aria-pressed={!st} onClick={() => setSt('')}>הכול</button>
             {Object.entries(STATUS).filter(([k]) => scope.some((x) => x.c.status === k)).map(([k, [, label]]) => <button key={k} type="button" className={`fin-vat__chip ${st === k ? 'is-on' : ''}`} aria-pressed={st === k} onClick={() => setSt(st === k ? '' : k)}>{label} ({n(scope.filter((x) => x.c.status === k).length)})</button>)}
@@ -120,7 +130,8 @@ export default function Compliance() {
               </li>
             ))}
           </ul>
-          {listed.length > limit && <p className="fin-vat__more"><button type="button" className="fin-btn" onClick={() => setLimit((v) => v + 30)}>הצגת עוד {n(Math.min(30, listed.length - limit))}</button></p>}
+          {listed.length > limit && <p className="fin-vat__more"><button type="button" className="fin-btn" onClick={() => setLimit((v) => v + step)}>הצגת עוד {n(Math.min(step, listed.length - limit))}</button></p>}
+          </>}
         </section>
       </>}
 
@@ -227,7 +238,10 @@ export function complianceWorkbook(rows, businesses, { today } = {}) {
     { name: 'הכללים', columns: [T('כלל', 'text', 30), T('בתוקף היום', 'text', 22), T('מתאריך', 'date', 12), T('מקור', 'text', 44), T('סוג המקור', 'text', 16), T('קישור', 'text', 50), T('אומת', 'date', 12), T('גרסה', 'text', 14), T('תיאור', 'text', 80)],
       rows: Object.values(RULES).map((r) => { const v = ruleOn(r.id, today); return [r.name, v ? (r.show ? r.show(v.value) : String(v.value ?? '')) : '', v?.from || '', r.source.name, SOURCE_KIND[r.source.kind] || r.source.kind, r.source.url || '', r.verified || '', v?.v || '', r.text] }) },
   ]
-  return buildXlsx(sheets, { title: 'חבילה לרואה החשבון' })
+  // the documents of each company on a tab of its own, after "כל המסמכים"
+  const tabs = byCompanyTabs(all, 5, sheets.map((x) => x.name)).map((g) => ({ name: g.name, title: `כל המסמכים – ${g.company}`, columns: allCols, rows: g.rows, tab: '#16688C' }))
+  sheets.splice(2, 0, ...tabs)
+  return tableXlsx(sheets.map((x) => ({ title: x.name === 'כל המסמכים' ? 'חבילה לרואה החשבון: כל המסמכים' : x.title, ...x })), { title: 'חבילה לרואה החשבון', today: today || israelToday() })
 }
 
 /* inside a document: the check's answer, each point with the rule behind it */

@@ -9,11 +9,15 @@
 //             supplier works on one project) › approved history (only if one project) › project keywords (suggestion only)
 // Conflicts between strong signals are flagged for review, never resolved silently.
 import { sb, one, insert, patch, q, rpc } from './db.js'
+import { aliasMap, isPerson, issuedByGroup, matchInText, matchRecipient, sameId } from './recipient.js'
+import { categoryFromHints } from '../../src/pages/finance/categoryHints.js'
 
 // the database's fin_norm() is the one normalizer, so a lookup here matches the unique index there
 const norm = async (t) => (await rpc('fin_norm', { t: String(t || '') }).catch(() => null)) || ''
 const like = (a, b) => !!a && !!b && String(a).toLowerCase().includes(String(b).toLowerCase())
 const digits = (s) => String(s || '').replace(/\D/g, '') || null
+/** the Meta ad account a receipt is for: "Account ID: 1895193714805232" / "מזהה חשבון: …" → the digits, else null */
+export const metaAccountId = (t) => (String(t || '').match(/(?:Account\s*ID|מזהה\s*(?:ה)?חשבון)\s*[:：#]?\s*(\d{10,20})/i) || [])[1] || null
 
 export async function settings() {
   const rows = (await sb('fin_settings?select=key,value')) || []
@@ -24,6 +28,7 @@ export async function settings() {
     categoryThreshold: Number(s.category_auto_threshold ?? 0.85),
     projectThreshold: Number(s.project_auto_threshold ?? 0.9),
     secondApprovalAmount: Number(s.second_approval_amount ?? 0) || null,
+    metaAccounts: s.meta_ad_accounts && typeof s.meta_ad_accounts === 'object' ? s.meta_ad_accounts : {},
   }
 }
 
@@ -58,7 +63,7 @@ export async function identifySupplier(x, { fromEmail, cfg, documentId }) {
   return { supplier: created, match: isNew ? 'new' : 'name', created: isNew && !!created, pending: created?.status === 'pending', confidence: conf }
 }
 
-export async function assign({ fields, x, mailbox, fromEmail, text, supplier, cfg, documentId }) {
+export async function assign({ fields, x, mailbox, fromEmail, text, supplier, cfg, documentId, fileName = '' }) {
   const out = { business_id: null, project_id: null, category: null }
   const sug = {}
   const issues = []
@@ -83,23 +88,31 @@ export async function assign({ fields, x, mailbox, fromEmail, text, supplier, cf
   // ---- company: the printed recipient ID is the strongest signal there is ----
   const custVat = digits(x.customer_vat_id)
   const companies = (await sb('fin_businesses?select=id,name,commercial_name,name_en,address,vat_id,reg_number,active')) || []
+  // the owner's personal ID printed next to a company's name ("אפיק הנחל … ת.ז. 059591412": twelve קורל-תל invoices, every one
+  // assigned to Afik by hand, owner 2026-12-18): the company the paper names wins, the ID only backs it
+  const namedCo = x.customer_name ? matchRecipient(x.customer_name, companies.filter((c) => c.active !== false)) : null
   if (custVat) {
-    const b = companies.find((c) => c.vat_id === custVat || c.reg_number === custVat)
-    if (b) consider('business_id', b.id, 1, 'document', `ח.פ הנמען במסמך (${b.name})`)
+    const b = companies.find((c) => sameId(c.vat_id, custVat) || sameId(c.reg_number, custVat))
+    const named = namedCo && companies.find((c) => c.id === namedCo.id)
+    if (b && isPerson(b) && named && named.id !== b.id && !isPerson(named)) consider('business_id', b.id, 0.6, 'document', `ת.ז. של ${b.name} מודפסת על מסמך של ${named.name}`)
+    else if (b) consider('business_id', b.id, 1, 'document', `ח.פ הנמען במסמך (${b.name})`)
     else issues.push({ level: 'warn', code: 'unknown_recipient', field: 'business_id', message: `ח.פ הנמען ${custVat} לא שייך לאף חברה בקבוצה` })
   }
 
-  // the recipient's name and address as printed: a name match is likely, not certain (two companies can share words)
-  // words, not regex \b (it does not see Hebrew letters): drop punctuation, legal suffixes and generic words
-  const STOP = new Set(['בע', 'מ', 'בעמ', 'בעם', 'ltd', 'limited', 'inc', 'co', 'חברה', 'לבניין', 'החברה', 'ח', 'פ'])
-  const nameKey = (t) => String(t || '').replace(/["'״׳`]/g, '').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w && !STOP.has(w)).join(' ')
-  const custName = nameKey(x.customer_name)
-  if (custName && custName.length > 1) {
-    const exact = companies.filter((c) => c.active !== false && [c.name, c.commercial_name, c.name_en].some((n) => n && nameKey(n) === custName))
-    const part = companies.filter((c) => c.active !== false && [c.name, c.commercial_name, c.name_en].some((n) => { const k = nameKey(n); return k && k.length > 2 && (custName.includes(k) || k.includes(custName)) }))
-    if (exact.length === 1) consider('business_id', exact[0].id, 0.9, 'name', `שם הנמען במסמך: "${x.customer_name}"`)
-    else if (part.length === 1) consider('business_id', part[0].id, 0.75, 'name', `שם הנמען דומה ל"${part[0].name}"`)
+  // the recipient's name as printed (owner, 2026-12-16: "the company is printed on every receipt, fill it in, we only approve"):
+  // the company's own words in any spelling, or a printed name people already assigned to one company. recipient.js, tested.
+  if (x.customer_name) {
+    const seen = (await sb('fin_documents?select=business_id,cust:extraction->>customer_name&business_id=not.is.null&or=(status.in.(approved,sent),business_source.eq.manual)&order=updated_at.desc&limit=800').catch(() => [])) || []
+    const m = matchRecipient(x.customer_name, companies.filter((c) => c.active !== false), aliasMap(seen))
+    if (m) consider('business_id', m.id, m.confidence, m.source, m.reason)
   }
+  // no recipient line (a Meta receipt names the ad account, an email names the project company): the company named in the
+  // document itself, never inside the supplier's own name. Likely: assigned, with a note to look.
+  {
+    const t = matchInText([x.customer_name, x.description, x.project_hint, fields.email_subject, text].filter(Boolean).join('\n'), companies.filter((c) => c.active !== false), [x.supplier_name, supplier?.name, fields.supplier_name].filter(Boolean).join(' '))
+    if (t) consider('business_id', t.id, t.confidence, t.source, t.reason)
+  }
+  const nameKey = (t) => String(t || '').replace(/["'״׳`]/g, '').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean).join(' ')
   const custAddr = nameKey(x.customer_address)
   if (custAddr && custAddr.length > 5) {
     const hit = companies.filter((c) => c.active !== false && c.address && nameKey(c.address).length > 5 && (custAddr.includes(nameKey(c.address)) || nameKey(c.address).includes(custAddr)))
@@ -111,7 +124,7 @@ export async function assign({ fields, x, mailbox, fromEmail, text, supplier, cf
     const m = r.match || {}; const a = r.action || {}
     const supplierHit = (m.supplier_id && supplier?.id === m.supplier_id) || (m.supplier_name && like(fields.supplier_name, m.supplier_name))
     switch (r.kind) {
-      case 'recipient_company': if (custVat && m.reg_number && digits(m.reg_number) === custVat) consider('business_id', a.business_id, 0.99, 'rule', `כלל: ${r.name}`, r.id); break
+      case 'recipient_company': if (custVat && m.reg_number && sameId(m.reg_number, custVat)) consider('business_id', a.business_id, 0.99, 'rule', `כלל: ${r.name}`, r.id); break
       case 'sender_company': if (m.sender && like(fromEmail, m.sender)) consider('business_id', a.business_id, 0.9, 'rule', `כלל: ${r.name}`, r.id); break
       case 'supplier_company': if (supplierHit) consider('business_id', a.business_id, 0.9, 'rule', `כלל: ${r.name}`, r.id); break
       case 'supplier_category': if (supplierHit) consider('category', a.category, 0.97, 'rule', `כלל: ${r.name}`, r.id); break
@@ -125,18 +138,36 @@ export async function assign({ fields, x, mailbox, fromEmail, text, supplier, cf
     }
   }
 
+  // ---- a Meta ads receipt names its ad account ("Your Meta ads receipt (Account ID: 1895193714805232)"), and every ad account
+  // belongs to one company (owner, 2026-12-20: "the Meta receipt always lands, tied to every campaign"). The map is
+  // fin_settings.meta_ad_accounts { account id: company id }; an account not in it is learned from documents of that account a
+  // person assigned. Meta's receipts carry no recipient, and the supplier's history (every company advertises) must not decide.
+  const acct = metaAccountId([fields.email_subject, fileName, x.notes, text].filter(Boolean).join(' \n '))
+  if (acct) {
+    let biz = (cfg.metaAccounts || {})[acct] || null; let why = `חשבון המודעות ${acct}`
+    if (!biz) {
+      const past = (await sb(`fin_documents?email_subject=ilike.${encodeURIComponent(`*${acct}*`)}&business_id=not.is.null&or=(status.in.(approved,sent),business_source.eq.manual)&status=not.in.(rejected,duplicate,archived)&select=business_id&limit=30`)) || []
+      const ids = [...new Set(past.map((r) => r.business_id))]
+      if (ids.length === 1) { biz = ids[0]; why = `חשבון המודעות ${acct} (${past.length} מסמכים שאדם שייך)` }
+    }
+    const co = biz && companies.find((c) => c.id === biz && c.active !== false)
+    if (co) consider('business_id', co.id, 0.97, 'document', `${why}: ${co.name}`)
+  }
+
   // ---- supplier defaults and what people approved before (learning, never changing approved records) ----
   if (supplier && supplier.status !== 'pending') {
     // approved documents, and documents whose company a person set by hand (a correction teaches the next document)
     const past = (await sb(`fin_documents?supplier_id=eq.${supplier.id}&or=(status.in.(approved,sent),business_source.eq.manual)&status=not.in.(rejected,duplicate,archived)&select=business_id,project_id,category&order=updated_at.desc&limit=30`)) || []
     const best = (k) => {
-      const c = {}
-      for (const p of past) if (p[k]) c[p[k]] = (c[p[k]] || 0) + 1
+      const c = {}; let had = 0
+      for (const p of past) if (p[k]) { c[p[k]] = (c[p[k]] || 0) + 1; had++ }
       const [v, n] = Object.entries(c).sort((a, b) => b[1] - a[1])[0] || []
-      return v ? { v, n, share: n / past.length, distinct: Object.keys(c).length } : null
+      return v ? { v, n, of: had, share: n / had, distinct: Object.keys(c).length } : null
     }
     if (supplier.default_category) consider('category', supplier.default_category, 0.95, 'supplier', `ברירת המחדל של ${supplier.name}`)
-    const hc = best('category'); if (hc) consider('category', hc.v, Math.min(0.94, 0.5 + hc.share * 0.45 * Math.min(1, hc.n / 3)), 'history', `${hc.n} מתוך ${past.length} המסמכים המאושרים של הספק`)
+    // what people decided for this supplier teaches the next document (owner, 2026-12-20: "I check and correct you"):
+    // two or more of its documents, all in one category → that category, above anything the reading guesses
+    const hc = best('category'); if (hc) consider('category', hc.v, hc.n >= 2 && hc.share === 1 ? 0.95 : Math.min(0.9, 0.5 + hc.share * 0.45 * Math.min(1, hc.n / 3)), 'history', `${hc.n} מתוך ${hc.of} המסמכים של הספק שאדם אישר`)
     if (supplier.default_business_id) consider('business_id', supplier.default_business_id, 0.85, 'supplier', `ברירת המחדל של ${supplier.name}`)
     // a supplier who works on several projects never decides the project by name alone
     const hp = best('project_id')
@@ -166,6 +197,17 @@ export async function assign({ fields, x, mailbox, fromEmail, text, supplier, cf
   const aiCatConf = (x.field_confidence || {}).category ?? 0.6
   if (x.category && cats.some((c) => c.name === x.category)) consider('category', x.category, Math.min(0.9, aiCatConf), 'ai', `Claude (${Math.round(aiCatConf * 100)}%)`)
   for (const c of cats) if ((c.keywords || []).some((k) => k && k.length > 2 && like(hay, k))) consider('category', c.name, 0.65, 'keywords', `מילת מפתח של "${c.name}"`)
+  // what the document IS: a garage is vehicles, a print shop is printing, a supermarket is refreshments (categoryHints.js).
+  // The supplier's name and the items decide; a category the document can never be (a garage is never building materials)
+  // is dropped when only the reading or a keyword proposed it.
+  const items = [x.description, fields.description, ...(Array.isArray(x.understanding?.line_items) ? x.understanding.line_items.map((r) => r?.description) : [])].filter(Boolean).join(' \n ')
+  const byKind = categoryFromHints({ supplier: [x.supplier_name, x.supplier_trading_name, supplier?.name, supplier?.trading_name].filter(Boolean).join(' \n '), items }, cats, x.category ? { category: x.category } : null)
+  if (byKind?.category) {
+    if (sug.category && ['ai', 'keywords'].includes(sug.category.source) && byKind.ruled_out.includes(sug.category.value)) delete sug.category
+    consider('category', byKind.category, byKind.confidence, 'document', byKind.reason)
+  } else if (byKind && !byKind.category && sug.category && ['ai', 'keywords'].includes(sug.category.source)) {
+    sug.category.confidence = Math.min(sug.category.confidence, 0.8)
+  }
   if (mailbox?.business_id) consider('business_id', mailbox.business_id, 0.6, 'mailbox', `התיבה ${mailbox.email || ''}`)
 
   // a project of company B with a document of company A is a conflict
@@ -205,6 +247,13 @@ export async function assign({ fields, x, mailbox, fromEmail, text, supplier, cf
     if (documentId) await insert('fin_rule_hits', { rule_id: h.rule_id, document_id: documentId, outcome: h.outcome, detail: h.detail }, 'return=minimal').catch(() => {})
     const r = rules.find((y) => y.id === h.rule_id)
     if (r && !counted.has(r.id)) { counted.add(r.id); await patch(`fin_rules?id=eq.${r.id}`, { hits: (r.hits || 0) + 1, last_hit_at: new Date().toISOString() }).catch(() => {}) }
+  }
+  // an invoice our own company issued to someone outside the group: money in, kept apart from the expenses
+  const issued = issuedByGroup(x, companies)
+  if (issued) {
+    out.business_id = issued.id; out.business_source = 'auto'; out.flow = 'income'
+    for (let i = issues.length - 1; i >= 0; i--) if (['no_company', 'company_suggested', 'company_check', 'unknown_recipient', 'business_id_conflict'].includes(issues[i].code)) issues.splice(i, 1)
+    issues.push({ level: 'info', code: 'issued_by_group', field: 'business_id', message: `חשבונית ש${issued.name} הוציאה ל${issued.to}: הכנסה, לא הוצאה. נשמרה בנפרד ולא נספרת בהוצאות` })
   }
   return { ...out, suggestions: sug, issues, pendingHits: documentId ? [] : hits }
 }

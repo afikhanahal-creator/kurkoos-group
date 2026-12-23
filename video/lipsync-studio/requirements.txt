@@ -1,0 +1,11 @@
+# AI LipSync Studio: local only. Licences in README.md.
+fastapi>=0.110
+uvicorn>=0.27
+python-multipart>=0.0.9
+numpy>=1.26
+opencv-python-headless>=4.9
+onnxruntime>=1.17          # face and mouth landmarks (CPU is enough)
+librosa>=0.10              # audio analysis
+soundfile>=0.12
+# optional: Hebrew transcript (downloads the model once into the Hugging Face cache)
+faster-whisper>=1.0

@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { supabase } from '../../lib/supabase.js'
 import { toast } from '../../lib/toast.js'
 import { REGISTRY, SYSTEMS } from '../../lib/aiControl/registry.js'
-import { cronHuman, cronNext, cadenceHuman, cleanCadence, projectChange, runsPerMonth, fmtUsd, fmtInt, DAY_NAMES, PRICE_AS_OF, projectUsage, MEASURED_FROM, modelAdvice, modelLabel, monthForecast } from '../../lib/aiControl/logic.js'
+import { cronHuman, cronNext, cadenceHuman, cleanCadence, projectChange, runsPerMonth, fmtUsd, fmtInt, DAY_NAMES, PRICE_AS_OF, projectUsage, billRows, MEASURED_FROM, modelAdvice, modelLabel, monthForecast } from '../../lib/aiControl/logic.js'
 import './AiControlTab.css'
 
 /* ============================================================
@@ -110,7 +110,7 @@ export default function AiControlTab() {
       <header className="aic-head">
         <div>
           <h1 className="aic-title">מרכז הבקרה של AI</h1>
-          <p className="aic-sub">כמה קריאות יש בכל פרויקט, וכמה משלמים עליהן.</p>
+          <p className="aic-sub">כמה אנחנו מוציאים על API היום, השבוע והחודש, ועל איזה פרויקט.</p>
         </div>
         <div className="aic-live">
           <span className={`aic-dot ${err ? 'is-bad' : ''}`} aria-hidden="true" />
@@ -207,20 +207,77 @@ function BillNotice({ billing }) {
     </p>
   )
 }
-/* what Anthropic charged, by API key: the way to find who spends money without reporting it */
-function BillByKey({ billing, period, label }) {
-  if (billing.status !== 'ok') return null
-  const b = billing.periods[period]
-  const rows = billing.keys.filter((k) => k[period]?.usd > 0).sort((x, y) => y[period].usd - x[period].usd)
+/* money to read at a glance: always cents, and a sum too small for them says so instead of $0.00 */
+const money = (v) => (v == null ? '—' : v === 0 ? '$0' : v < 0.01 ? '<$0.01' : `$${Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`)
+const dm = (iso) => `${+iso.slice(8, 10)}.${+iso.slice(5, 7)}`
+
+/* dollars per day of this month, the 1st on the right. One tab stop: the arrows move between the days */
+function DayBars({ days, today }) {
+  const [at, setAt] = useState(null)
+  const [y, m] = today.split('-').map(Number)
+  const list = Array.from({ length: new Date(Date.UTC(y, m, 0)).getUTCDate() }, (_, i) => `${today.slice(0, 8)}${String(i + 1).padStart(2, '0')}`)
+  const past = list.filter((d) => d <= today)
+  const top = past.reduce((a, d) => ((days[d] || 0) > (days[a] || 0) ? d : a), past[0])
+  const max = days[top] || 0
+  if (!max) return null
+  const say = (d) => `${dm(d)}${d === today ? ' (היום, עד כה)' : ''}`
+  const move = (e) => {
+    const step = { ArrowLeft: 1, ArrowRight: -1 }[e.key]
+    if (!step) return
+    e.preventDefault()
+    setAt((v) => past[Math.min(past.length - 1, Math.max(0, past.indexOf(v ?? today) + (v ? step : 0)))])
+  }
   return (
-    <section className="aic-card aic-sum">
-      <div className="aic-card__head"><h2>החיוב של Claude לפי מפתח API: {label}</h2><span className="aic-muted">מהחשבון ב-Anthropic{billing.refreshedAt && <>, מעודכן עד {fmtTime(billing.refreshedAt)}</>}</span></div>
-      {!b ? <p className="aic-muted">הנתונים של התקופה הזו עוד לא הגיעו מ-Anthropic. זה לוקח בדרך כלל כמה שעות.</p>
-        : !rows.length ? <p className="aic-muted">לא היה חיוב בתקופה הזו.</p>
-          : <div className="aic-table-wrap"><table className="aic-table aic-sum__table">
-            <thead><tr><th>מפתח</th><th>Workspace</th><th>קריאות</th><th>חויב</th></tr></thead>
-            <tbody>{rows.map((k) => <tr key={k.id} className="aic-row"><td><b><bdi>{k.name || 'בלי מפתח (למשל מהאתר של Anthropic)'}</bdi></b></td><td><bdi>{k.workspace || '—'}</bdi></td><td className="aic-num">{fmtInt(k[period].requests)}</td><td className="aic-num"><b><bdi dir="ltr">{fmtUsd(k[period].usd)}</bdi></b></td></tr>)}</tbody>
-          </table></div>}
+    <div className="aic-daily">
+      <div className="aic-daily__head"><h3>הוצאה לפי יום</h3><p aria-live="polite">{at ? <>{say(at)}: <b><bdi dir="ltr">{money(days[at] || 0)}</bdi></b></> : <>היום היקר ביותר: {say(top)}, <b><bdi dir="ltr">{money(max)}</bdi></b></>}</p></div>
+      <div className="aic-daily__plot" tabIndex={0} role="group" aria-label="הוצאה לפי יום. חצים ימינה ושמאלה עוברים בין הימים" onKeyDown={move} onBlur={() => setAt(null)} onMouseLeave={() => setAt(null)}>
+        {list.map((d) => <span key={d} className={`aic-daily__day ${d === (at || top) ? 'is-on' : ''}`} onMouseEnter={() => setAt(d <= today ? d : null)} onClick={() => setAt(d <= today ? d : null)}><i style={{ blockSize: `${((days[d] || 0) / max) * 100}%` }} /></span>)}
+      </div>
+      <div className="aic-daily__axis" aria-hidden="true">{list.map((d, i) => <span key={d}>{i % 7 === 0 ? dm(d) : ''}</span>)}</div>
+    </div>
+  )
+}
+
+/* the answer the screen exists for: how much, on what, today / this week / this month side by side */
+function Bill({ billing, paid, usage, forecast }) {
+  const billed = billing.status === 'ok'
+  const today = usage.days[usage.days.length - 1]
+  const weekFrom = usage.days[usage.days.length - 1 - new Date(`${today}T12:00:00Z`).getUTCDay()]
+  const range = { today: dm(today), week: weekFrom === today ? dm(today) : `${dm(weekFrom)} עד ${dm(today)}`, month: `1.${+today.slice(5, 7)} עד ${dm(today)}` }
+  const total = Object.fromEntries(PERIODS.map(({ id }) => [id, billed ? billing.periods[id]?.usd ?? null : paid.total[id].usd]))
+  const rows = billed ? billRows(billing.keys)
+    : paid.rows.filter((r) => r.state === 'used').map((r) => ({ project: r.project, keys: [], today: r.today.usd, week: r.week.usd, month: r.month.usd })).sort((a, b) => b.month - a.month)
+  const daily = billed ? billing.days : Object.fromEntries(Object.entries(usage.total.byDay).map(([d, v]) => [d, v.cost]))
+  const late = billed && PERIODS.some(({ id }) => total[id] == null)
+  return (
+    <section className="aic-card aic-bill" aria-labelledby="aic-bill-h">
+      <div className="aic-card__head">
+        <h2 id="aic-bill-h">{billed ? 'כמה חויבנו על Claude API' : 'כמה נמדד על API, חלקי'}</h2>
+        {billed && billing.refreshedAt && <span className="aic-muted">לפי Anthropic, נכון ל-{fmtTime(billing.refreshedAt)}</span>}
+      </div>
+      <table className="aic-bill__table">
+        <thead><tr><td />{PERIODS.map((p) => <th key={p.id} scope="col">{p.label}<small><bdi>{range[p.id]}</bdi></small></th>)}</tr></thead>
+        <tbody>
+          <tr className="aic-bill__total"><th scope="row">סה״כ</th>{PERIODS.map((p) => <td key={p.id}><bdi dir="ltr">{money(total[p.id])}</bdi></td>)}</tr>
+          {rows.map((r) => {
+            const share = total.month > 0 ? Math.min(1, r.month / total.month) : 0
+            return (
+              <tr key={r.project}>
+                <th scope="row">
+                  <bdi>{r.project}</bdi>
+                  {r.keys.length > 0 && <small>{r.keys.length === 1 ? 'מפתח' : 'מפתחות'}: <bdi>{r.keys.join(', ')}</bdi></small>}
+                  {share > 0 && <span className="aic-bill__share"><i><i style={{ inlineSize: `${share * 100}%` }} /></i><small>{share < 0.01 ? 'פחות מ-1%' : `${Math.round(share * 100)}%`} מהחודש</small></span>}
+                </th>
+                {PERIODS.map((p) => <td key={p.id} className={r[p.id] ? '' : 'is-zero'}><bdi dir="ltr">{total[p.id] == null ? '—' : money(r[p.id])}</bdi></td>)}
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+      {!rows.length && <p className="aic-muted">עוד אין הוצאה החודש.</p>}
+      {late && <p className="aic-muted">"—": החיוב של התקופה הזו עוד לא הגיע מ-Anthropic. זה לוקח בדרך כלל כמה שעות.</p>}
+      {daily && <DayBars days={daily} today={today} />}
+      <p className="aic-bill__foot">{forecast > 0 && total.month > 0 && <>בקצב הזה, עד סוף החודש: בערך <b><bdi dir="ltr">{money(forecast)}</bdi></b> (הערכה). </>}{billed && 'לא כולל את המנוי של Claude, את OpenAI ואת Gemini, שמחויבים בנפרד.'}</p>
     </section>
   )
 }
@@ -231,7 +288,6 @@ function Summary({ data, go, onManage }) {
   const [period, setPeriod] = useState('month')
   const [open, setOpen] = useState({})
   const s = useMemo(() => projectUsage({ jobs, usage: usage.jobs, folders: usage.folders || {}, fixed: data.settings?.fixed_costs || [] }), [jobs, usage, data.settings])
-  const label = PERIODS.find((p) => p.id === period).label
   const byId = Object.fromEntries(jobs.map((j) => [j.id, j]))
   const planPaid = s.fixed.rows.filter((f) => /claude|anthropic|קלוד/i.test(f.name)).reduce((a, f) => a + f.usd, 0)
   const pcAt = jobs.filter(isSub).map((j) => j.last_run_at).filter(Boolean).sort().pop()
@@ -249,23 +305,11 @@ function Summary({ data, go, onManage }) {
   return (
     <>
       <BillNotice billing={billing} />
-      <section className="aic-sumcards" aria-label="בחירת תקופה">
-        {PERIODS.map((p) => {
-          const a = s.paid.total[p.id]; const b = s.plan.total[p.id]
-          return (
-            <button key={p.id} type="button" className={`aic-kpi aic-period ${period === p.id ? 'is-on' : ''}`} aria-pressed={period === p.id} onClick={() => setPeriod(p.id)}>
-              <span className="aic-kpi__label">{p.label}</span>
-              <span className="aic-sumcard__row aic-is-paid"><span>{billed ? 'חיוב Claude API' : 'נמדד עד עכשיו'}</span><strong dir="ltr">{!billed ? fmtUsd(a.usd) : billing.periods[p.id] ? fmtUsd(billing.periods[p.id].usd) : '—'}</strong></span>
-              {billed && <span className="aic-sumcard__row"><span>{billing.periods[p.id] ? 'נמדד לפי פרויקט' : 'נמדד. החיוב עוד לא הגיע'}</span><b><bdi dir="ltr">{fmtUsd(a.usd)}</bdi></b></span>}
-              <span className="aic-sumcard__row"><span>קריאות API בתשלום</span><b><Calls x={a} /></b></span>
-              <span className="aic-sumcard__row"><span>קריאות Claude במנוי</span><b><Calls x={b} /></b></span>
-            </button>
-          )
-        })}
-      </section>
+      <Bill billing={billing} paid={s.paid} usage={usage} forecast={billed ? monthForecast(billing.periods.month?.usd) : null} />
 
       <section className="aic-card aic-sum">
-        <div className="aic-card__head"><h2>לפי פרויקט: {label}</h2><span className="aic-muted">לחיצה על פרויקט פותחת את הפעולות שבו</span></div>
+        <div className="aic-card__head"><div><h2>קריאות וטוקנים לפי פרויקט</h2><p className="aic-muted aic-sum__lead">מה שהמערכות שלנו מדווחות. לחיצה על פרויקט פותחת את הפעולות שבו.</p></div>
+          <div className="aic-seg aic-seg--small" role="group" aria-label="תקופה">{PERIODS.map((p) => <button key={p.id} type="button" className={period === p.id ? 'is-on' : ''} aria-pressed={period === p.id} onClick={() => setPeriod(p.id)}>{p.label}</button>)}</div></div>
         <div className="aic-table-wrap">
           <table className="aic-table aic-sum__table">
             <thead><tr><th>פרויקט</th><th>קריאות</th><th>טוקנים</th><th>עלות שנמדדה</th></tr></thead>
@@ -294,7 +338,7 @@ function Summary({ data, go, onManage }) {
                   {g.key !== 'other' && <tr className="aic-sum__total"><td>סה״כ {g.key === 'paid' ? 'API שנמדד' : 'Claude Code'}</td><td className="aic-num"><Calls x={g.total[period]} /></td><td className="aic-num"><Tokens x={g.total[period]} /></td>
                     <td className="aic-num">{g.key === 'paid' ? <bdi dir="ltr">{fmtUsd(g.total[period].usd)}</bdi> : planPaid > 0 ? <><bdi dir="ltr">{fmtUsd(planPaid)}</bdi> <small className="aic-muted">לחודש</small></> : <button type="button" className="aic-link" onClick={() => go('budget')}>להזין את מחיר המנוי</button>}</td></tr>}
                   {g.key === 'paid' && billed && billing.periods[period] && <>
-                    <tr className="aic-row"><td className="aic-sum__plain"><b>לא מזוהה</b><small className="aic-sum__runs">חויב ב-Claude, אבל אף פרויקט לא דיווח עליו</small></td><td className="aic-num">—</td><td className="aic-num">—</td><td className="aic-num"><b className={billing.periods[period].gap > 0 ? 'aic-sum__off' : ''}><bdi dir="ltr">{fmtUsd(billing.periods[period].gap)}</bdi></b></td></tr>
+                    <tr className="aic-row"><td className="aic-sum__plain"><b>חויב ולא דווח</b><small className="aic-sum__runs">החלוקה לפי פרויקט בטבלה למעלה</small></td><td className="aic-num">—</td><td className="aic-num">—</td><td className="aic-num"><b className={billing.periods[period].gap > 0 ? 'aic-sum__off' : ''}><bdi dir="ltr">{fmtUsd(billing.periods[period].gap)}</bdi></b></td></tr>
                     <tr className="aic-sum__total"><td>החיוב של Claude API</td><td className="aic-num">{fmtInt(billing.periods[period].requests)}</td><td className="aic-num">—</td><td className="aic-num"><bdi dir="ltr">{fmtUsd(billing.periods[period].usd)}</bdi></td></tr>
                   </>}
                 </tbody>
@@ -306,10 +350,8 @@ function Summary({ data, go, onManage }) {
           <b>{billed && billing.periods.month ? 'סך ההוצאה החודש' : 'נמדד עד עכשיו החודש'}: <bdi dir="ltr">{fmtUsd(usage.total.month.cost + s.fixed.total)}</bdi></b>{' '}
           <span className="aic-muted">API <bdi dir="ltr">{fmtUsd(usage.total.month.cost)}</bdi> + {s.fixed.rows.length ? <>מנויים <bdi dir="ltr">{fmtUsd(s.fixed.total)}</bdi> ({s.fixed.rows.map((f) => f.name).join(', ')})</> : 'מנויים קבועים שעוד לא הוזנו'}{!(billed && billing.periods.month) && blind.length > 0 && <>. לא כולל, כי לא נמדד: {blind.join(', ')}</>}</span>
         </p>
-        <p className="aic-hint">"לפחות": בחלק מההיסטוריה נשמרה העלות בלי מספר הקריאות, ולכן המספר האמיתי גבוה יותר. "לא נמדד": יש שם פעילות, אבל היא לא מדווחת לכאן. מספר ההפעלות מחושב לפי התזמון. העלות לפי פרויקט מחושבת לפי המחירון.{billed && ' החיוב מגיע מ-Anthropic באיחור של כמה שעות, אחרי הנחות ולפני זיכויים. OpenAI ו-Gemini לא כלולים בו: מהם נספר רק מה שנמדד.'}{pcAt && <> נתוני Claude Code מעודכנים עד {fmtTime(pcAt)}.</>}</p>
+        <details className="aic-how"><summary>איך המספרים מחושבים</summary><p>"לפחות": בחלק מההיסטוריה נשמרה העלות בלי מספר הקריאות, ולכן המספר האמיתי גבוה יותר. "לא נמדד": יש שם פעילות, אבל היא לא מדווחת לכאן. מספר ההפעלות מחושב לפי התזמון. העלות לפי פרויקט מחושבת לפי המחירון.{billed && ' החיוב מגיע מ-Anthropic באיחור של כמה שעות, אחרי הנחות ולפני זיכויים. OpenAI ו-Gemini לא כלולים בו: מהם נספר רק מה שנמדד.'}{pcAt && <> נתוני Claude Code מעודכנים עד {fmtTime(pcAt)}.</>}</p></details>
       </section>
-
-      <BillByKey billing={billing} period={period} label={label} />
 
       {(urgent > 0 || unassigned.jobs.length > 0) && <button type="button" className="aic-link" onClick={() => go('dash')}>{[urgent > 0 && plural(urgent, 'התראה דחופה אחת', 'התראות דחופות'), unassigned.jobs.length > 0 && plural(unassigned.jobs.length, 'פעולה אחת לא משויכת', 'פעולות לא משויכות')].filter(Boolean).join(' · ')}: לפירוט</button>}
     </>

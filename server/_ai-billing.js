@@ -57,22 +57,40 @@ async function periodCost(start, key, fetchImpl) {
   throw new BillError('too_many')   // a cut list would look like a small bill
 }
 
+/** dollars per Israeli day of this month. Hourly rows, because Anthropic's own days are UTC days. Only for the chart: null when it fails */
+async function dailyCost(start, now, key, fetchImpl) {
+  try {
+    const end = Math.floor(now / HOUR) * HOUR
+    if (end <= start) return null
+    const d = await get('analytics/cost', [['starting_at', new Date(start).toISOString()], ['ending_at', new Date(end).toISOString()], ['time_bucket_width', '1h'], ['order_by', 'time'], ['order', 'asc'], ['limit', '1000']], key, fetchImpl)
+    if (!Array.isArray(d.data) || d.has_more) return null
+    const days = {}
+    for (const x of d.data) {
+      const cents = Number(x.cost?.amount), at = Date.parse(x.starting_at)
+      if (!Number.isFinite(cents) || !Number.isFinite(at)) return null
+      const day = israelParts(at).date; days[day] = r4((days[day] || 0) + cents / 100)
+    }
+    return days
+  } catch { return null }
+}
+
 /** id → name of the keys or the workspaces. Only a label: without it the id is shown */
 async function names(path, params, key, fetchImpl) {
   try { return Object.fromEntries(((await get(path, [['limit', '1000'], ...params], key, fetchImpl)).data || []).map((x) => [x.id, x.name])) } catch { return {} }
 }
 
 const r4 = (n) => Math.round(n * 1e4) / 1e4
-/** { status: 'off' } · { status: 'error', code } · { status: 'ok', refreshedAt, periods: { today, week, month }, keys }. A period is null while Anthropic has no data for it yet */
+/** { status: 'off' } · { status: 'error', code } · { status: 'ok', refreshedAt, periods: { today, week, month }, days, keys }. A period is null while Anthropic has no data for it yet */
 export async function readBill({ key = process.env.ANTHROPIC_ADMIN_KEY, now = Date.now(), fetchImpl = fetch } = {}) {
   const k = String(key || '').trim()
   if (!k) return { status: 'off' }
   try {
     const from = billPeriods(now), P = Object.keys(from)
-    const [costs, keyNames, spaceNames] = await Promise.all([
+    const [costs, keyNames, spaceNames, days] = await Promise.all([
       Promise.all(P.map((p) => (now - from[p] < HOUR ? { rows: [], refreshedAt: null } : periodCost(from[p], k, fetchImpl)))),
       names('api_keys', [], k, fetchImpl),
       names('workspaces', [['include_default', 'true'], ['include_archived', 'true']], k, fetchImpl),
+      dailyCost(from.month, now, k, fetchImpl),
     ])
     const refreshedAt = costs.map((c) => c.refreshedAt).filter(Boolean).sort().pop() || null
     const periods = {}, keys = {}
@@ -86,7 +104,7 @@ export async function readBill({ key = process.env.ANTHROPIC_ADMIN_KEY, now = Da
         c.usd = r4(c.usd + r.usd); c.requests += r.requests || 0
       }
     })
-    return { status: 'ok', refreshedAt, periods, keys: Object.values(keys) }
+    return { status: 'ok', refreshedAt, periods, days, keys: Object.values(keys) }
   } catch (e) { return { status: 'error', code: e instanceof BillError ? e.code : 'unknown' } }
 }
 

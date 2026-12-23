@@ -527,6 +527,21 @@ export function withBill(agg, bill, claude) {
   return { ...bill, periods }
 }
 
+/** which project an API key belongs to, by the name it has in the Anthropic console. A key that is not here goes by its own name */
+const KEY_PROJECT = [[/solaya/i, 'סולאיה'], [/afik|אפיק/i, 'אפיק הנחל'], [/article|yazamut/i, 'מאמרים'], [/מנוע התוכן/, 'אתר קורקוס ומנוע התוכן'], [/^claude_code/i, 'Claude Code']]
+export const keyProject = (name) => (name ? KEY_PROJECT.find(([re]) => re.test(name))?.[1] || name : 'בלי מפתח')
+/** the bill's keys → one row per project, the biggest of the month first: { project, keys: [names], today, week, month } in dollars */
+export function billRows(keys = []) {
+  const m = {}
+  for (const k of keys) {
+    const project = keyProject(k.name)
+    const r = m[project] || (m[project] = { project, keys: [], today: 0, week: 0, month: 0 })
+    if (k.name && k.name !== project && !r.keys.includes(k.name)) r.keys.push(k.name)
+    for (const p of ['today', 'week', 'month']) r[p] = round4(r[p] + num(k[p]?.usd))
+  }
+  return Object.values(m).filter((r) => r.today + r.week + r.month > 0).sort((a, b) => b.month - a.month || b.week - a.week)
+}
+
 /** the project names the first screen shows, where the stored one is too short to understand */
 const PROJECT_NAME = { SEO: 'SEO וקישורים', 'השקעות': 'IBI: תיק ודוחות' }
 /** calls are recorded from this day on. Before it there is only the imported finance history, so an earlier 0 is not a real 0 */

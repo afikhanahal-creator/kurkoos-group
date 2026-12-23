@@ -18,7 +18,7 @@
 import { adminUser } from './_auth.js'
 import { rest, gate, usageRow, runEffect } from './_ai-usage.js'
 import { REGISTRY, REGISTRY_BY_ID } from '../src/lib/aiControl/registry.js'
-import { aggregate, alertsFor, recommend, monthForecast, cleanCadence, israelParts } from '../src/lib/aiControl/logic.js'
+import { aggregate, alertsFor, recommend, monthForecast, combinedSaving, cleanCadence, israelParts } from '../src/lib/aiControl/logic.js'
 
 const secretOk = (req) => {
   const given = String(req.headers?.authorization || '').replace(/^Bearer\s+/i, '').trim()
@@ -115,7 +115,7 @@ async function overview() {
   const liveCron = Object.fromEntries((Array.isArray(cronJobs) ? cronJobs : []).map((c) => [c.jobname, c]))
   const enriched = jobs.map((j) => {
     const live = j.trigger === 'pg_cron' && j.trigger_ref ? liveCron[j.trigger_ref] : null
-    return { ...j, gap: REGISTRY_BY_ID[j.id]?.gap || null, live_schedule: live ? live.schedule : null, live_active: live ? live.active : null, control: controlOf(j), runs: runStats[j.id] || null, cron_today: cronToday[j.id] || null }
+    return { ...j, model: j.model || REGISTRY_BY_ID[j.id]?.model || null, gap: REGISTRY_BY_ID[j.id]?.gap || null, live_schedule: live ? live.schedule : null, live_active: live ? live.active : null, control: controlOf(j), runs: runStats[j.id] || null, cron_today: cronToday[j.id] || null }
   })
   const alerts = alertsFor({ agg, jobs: enriched, budget: { ...(settings.budget || {}), projects: settings.project_budgets || {} }, runs: runStats, settings: settings.alerts })
   const recs = recommend({ agg, jobs: enriched, runs: runStats, prompts: promptStats })
@@ -129,7 +129,7 @@ async function overview() {
     recommendations: recs,
     settings,
     forecast: { month: monthForecast(agg.total.month.cost) },
-    saving: { month: recs.filter((r) => !r.sub).reduce((s, r) => s + (r.saveUsd || 0), 0), sub: recs.filter((r) => r.sub).reduce((s, r) => s + (r.saveUsd || 0), 0) },
+    saving: combinedSaving(recs, agg),
     unassigned: { usage: unassignedUsage, jobs: enriched.filter((j) => j.status === 'unassigned').map((j) => j.id) },
     log: log || [],
   }
@@ -271,8 +271,18 @@ async function ingest({ events = [], runs = [] }) {
   if (ev.length) {
     const plain = ev.filter((x) => !x.meta?.dedupe)
     if (plain.length && await rest('ai_usage', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(plain) }, 10000)) inserted += plain.length
-    for (const x of ev.filter((y) => y.meta?.dedupe)) {
-      // a re-sent aggregate replaces the old one (the day's total grew)
+    // a re-sent aggregate replaces the old one (the day's total grew). In batches: row by row, a month of Claude Code took
+    // longer than the function may run. The last one wins when a key comes twice.
+    const keyed = [...new Map(ev.filter((y) => y.meta?.dedupe).map((x) => [x.meta.dedupe, x])).values()]
+    const single = []
+    for (let i = 0; i < keyed.length; i += 40) {
+      const part = keyed.slice(i, i + 40)
+      const list = part.map((x) => `"${x.meta.dedupe.replace(/["\\]/g, '\\$&')}"`).join(',')
+      const cleared = await rest(`ai_usage?meta->>dedupe=in.(${encodeURIComponent(list)})`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } }, 10000)
+      if (cleared && await rest('ai_usage', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(part) }, 10000)) inserted += part.length
+      else single.push(...part)
+    }
+    for (const x of single) {
       await rest(`ai_usage?meta->>dedupe=eq.${encodeURIComponent(x.meta.dedupe)}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } })
       if (await rest('ai_usage', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(x) })) inserted++
     }

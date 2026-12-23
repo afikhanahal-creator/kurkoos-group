@@ -17,6 +17,16 @@ A price the code does not know is saved as `null` and shown as missing ("—"), 
 priced as its parent (`claude-opus-5-6` stays unknown until it is added to `TOKEN_PRICES` in
 `src/lib/aiControl/logic.js`).
 
+## The first screen, and the recommended model
+
+Three cards (today, week, month) show the subscription's API value and the money paid side by side; a click sets the period
+of the whole screen. "על מה זה הולך" ranks the jobs in two groups with separate scales, because the two kinds of dollars are
+never added up. Each job shows the models it used in the last 30 days (share by value) and the one to move to.
+
+The recommended model is `MODEL_CHOICE` in `src/lib/aiControl/logic.js`: a judgement per job, with its reason. Update it when a
+job or the model line-up changes. The saving is an estimate: the same measured tokens at the recommended model's price. It is
+not a promise about quality, and it does not lower the number of tokens. Nothing switches a model by itself.
+
 ## How the controls reach the real scheduler
 
 | Trigger | What "pause" or "change frequency" does |

@@ -23,12 +23,12 @@ export const REGISTRY = [
   kg('KG-FIN-MORNING', 'הנהלת חשבונות', 'דוח בוקר ותיקון מסמכים תקועים', { kind: 'cron', provider: 'anthropic', model: 'claude-haiku-5-5', trigger: 'vercel_cron', trigger_schedule: '57 4 * * *', trigger_ref: '/api/finance?action=morning', critical: false, monitored: 'yes' }),
   kg('KG-FIN-WHATSAPP', 'הנהלת חשבונות', 'קבלת מסמכים מוואטסאפ (Webhook)', { kind: 'webhook', provider: 'anthropic', model: 'claude-haiku-5-5', trigger: 'webhook', critical: true, monitored: 'yes' }),
   kg('KG-FIN-DRIVEHOOK', 'הנהלת חשבונות', 'התראות שינוי מ-Google Drive (Webhook)', { kind: 'webhook', provider: 'google', trigger: 'webhook', monitored: 'partial', description: 'קריאות Drive API: ללא עלות טוקנים' }),
-  kg('KG-FIN-APP', 'הנהלת חשבונות', 'פעולות במסך: העלאה, "קריאה מחדש", ייצוא', { kind: 'on_demand', provider: 'anthropic', trigger: 'on_demand', monitored: 'yes' }),
+  kg('KG-FIN-APP', 'הנהלת חשבונות', 'פעולות במסך: העלאה, "קריאה מחדש", ייצוא', { kind: 'on_demand', provider: 'anthropic', model: 'claude-haiku-5-5 → sonnet-5-5 → opus-5-5', trigger: 'on_demand', monitored: 'yes' }),
   kg('KG-FIN-ASSISTANT', 'הנהלת חשבונות', 'העוזר החכם בהנהלת החשבונות', { kind: 'on_demand', provider: 'anthropic', model: 'claude-opus-5-5', trigger: 'on_demand', monitored: 'yes' }),
   // ---- Kurkoos: budget / quotes ----
   kg('KG-BUD-CRON', 'ניהול תקציב', 'תזכורות וואטסאפ יומיות לתשלומים', { kind: 'cron', provider: 'green-api', trigger: 'vercel_cron', trigger_schedule: '7 5 * * *', trigger_ref: '/api/budget?action=cron', monitored: 'partial', description: 'הודעות וואטסאפ דרך Green API (מנוי, לא לפי טוקנים)' }),
-  kg('KG-BUD-APP', 'ניהול תקציב', 'קריאת מסמכים וייבוא חכם בתקציב', { kind: 'on_demand', provider: 'anthropic', trigger: 'on_demand', monitored: 'yes' }),
-  kg('KG-QUOTES-OCR', 'הצעות מחיר', 'קריאת כתב יד והצעות מחיר', { kind: 'on_demand', provider: 'anthropic', trigger: 'on_demand', monitored: 'yes' }),
+  kg('KG-BUD-APP', 'ניהול תקציב', 'קריאת מסמכים וייבוא חכם בתקציב', { kind: 'on_demand', provider: 'anthropic', model: 'claude-haiku-5-5 → sonnet-5-5', trigger: 'on_demand', monitored: 'yes' }),
+  kg('KG-QUOTES-OCR', 'הצעות מחיר', 'קריאת כתב יד והצעות מחיר', { kind: 'on_demand', provider: 'anthropic', model: 'claude-opus-5-5', trigger: 'on_demand', monitored: 'yes' }),
   // ---- Kurkoos: content engine & site ----
   kg('KG-ENGINE-CLAUDE', 'מנוע התוכן', 'בקשה לעורך / שיפור פרומפט (Claude)', { kind: 'on_demand', provider: 'anthropic', model: 'claude-sonnet-5-5', trigger: 'on_demand', monitored: 'yes' }),
   kg('KG-ENGINE-IMAGE', 'מנוע התוכן', 'סטודיו התמונות (gpt-image-1)', { kind: 'on_demand', provider: 'openai', model: 'gpt-image-1', trigger: 'on_demand', monitored: 'yes' }),

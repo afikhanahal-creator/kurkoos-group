@@ -1,6 +1,6 @@
 // node scripts/ai-control-tests.mjs — the AI control center's logic (docs/ai-control/README.md). No network, no database.
 import assert from 'node:assert/strict'
-import { costOf, tokensOf, parseCron, cronRunsPerMonth, cronHuman, cronNext, isDue, cleanCadence, cadenceHuman, runsPerMonth, projectChange, aggregate, alertsFor, recommend, monthForecast, israelParts, projectSpend } from '../src/lib/aiControl/logic.js'
+import { costOf, tokensOf, parseCron, cronRunsPerMonth, cronHuman, cronNext, isDue, cleanCadence, cadenceHuman, runsPerMonth, projectChange, aggregate, alertsFor, recommend, monthForecast, israelParts, projectSpend, modelAdvice, modelLabel, combinedSaving, MODEL_CHOICE, tokenPrice } from '../src/lib/aiControl/logic.js'
 import { REGISTRY, REGISTRY_BY_ID, jobForRequest } from '../src/lib/aiControl/registry.js'
 import { decide, usageRow, withJob, currentJob } from '../server/_ai-usage.js'
 import { cadenceToCron, seedRows } from '../server/ai-control.js'
@@ -18,7 +18,8 @@ await t('prices: Anthropic tokens with cache, as the finance system counts them'
   near(costOf('claude-fable-5-2', { input_tokens: 1e6, output_tokens: 1e6, cache_read_input_tokens: 1e6 }).usd, 48.2)   // 8 + 40 + 0.20
   near(costOf('claude-sonnet-5-5', { cache_read_input_tokens: 1e6 }).usd, 0.1)
   near(costOf('claude-opus-5-5-20260401', { input_tokens: 1e6 }).usd, 4)
-  assert.equal(costOf('claude-opus-5-6', { input_tokens: 1e6 }).usd, null)   // a version with no known price stays unknown
+  near(costOf('claude-opus-5-6', { input_tokens: 1e6, cache_read_input_tokens: 1e6 }).usd, 4.2)
+  assert.equal(costOf('claude-opus-5-9', { input_tokens: 1e6 }).usd, null)   // a version with no known price stays unknown
   near(costOf('claude-haiku-5-5', { cache_creation_input_tokens: 1e6 }).usd, 0.125)                    // 0.1 × 1.25
   near(costOf('claude-sonnet-5-5-20261101', { input_tokens: 1e6 }).usd, 2)                              // dated id
   assert.equal(costOf('claude-sonnet-5-5', {}).basis, 'list_price')
@@ -277,6 +278,32 @@ await t('money per project: paid = API + subscriptions; the Claude Code value is
   assert.equal(r.rows[0].project, 'עבודה ידנית')            // sorted by money paid
   assert.ok(!r.rows.some((x) => x.project === 'SEO'))         // nothing spent, nothing listed
   near(r.total.total, 102.5); near(r.total.subValue, 584)
+})
+
+await t('model advice: the measured tokens at the recommended price; only dearer models are repriced', () => {
+  const rows = [
+    { day: day(1), job_id: 'PC-CC-SESSIONS', provider: 'claude-code', model: 'claude-fable-5-2', calls: 10, in_tokens: 1e6, out_tokens: 0, sub_usd: 8 },
+    { day: day(1), job_id: 'PC-CC-SESSIONS', provider: 'claude-code', model: 'claude-opus-5-5', calls: 10, in_tokens: 2e6, out_tokens: 0, sub_usd: 8 },
+  ]
+  const a = aggregate(rows, NOW)
+  const x = modelAdvice({ id: 'PC-CC-SESSIONS' }, a.jobs['PC-CC-SESSIONS'])
+  assert.equal(x.to, 'claude-opus-5-6'); near(x.save, 4); near(x.pct, 0.25)   // Fable 8 → 4; Opus 5.5 costs the same as 5.6
+  assert.equal(x.now.length, 2); near(x.now[0].share, 0.5)
+  const only = modelAdvice({ id: 'PC-CC-SESSIONS' }, aggregate(rows.slice(1), NOW).jobs['PC-CC-SESSIONS'])
+  assert.equal(only.to, null)                                                 // nothing dearer in use: stay
+})
+await t('model advice: nothing measured → the model in the code and a price-list percent, no dollars', () => {
+  const x = modelAdvice({ id: 'AF-WA-REPLY', model: 'claude-haiku-4-5' }, null)
+  assert.equal(x.measured, false); assert.equal(x.to, 'claude-haiku-5-5'); near(x.pct, 0.9); assert.equal(x.save, null)
+  assert.equal(modelAdvice({ id: 'KG-FIN-SCANTICK', model: 'claude-haiku-5-5 → x' }, null).to, null)
+  assert.equal(modelAdvice({ id: 'NOPE' }, null).known, false)
+  assert.equal(modelLabel('claude-opus-5-5'), 'Opus 5.5'); assert.equal(modelLabel('claude-haiku-4-5-20251001'), 'Haiku 4.5'); assert.equal(modelLabel('dall-e-3'), 'dall-e-3')
+  for (const [id, c] of Object.entries(MODEL_CHOICE)) { assert.ok(REGISTRY_BY_ID[id], id); assert.ok(c.why, id); if (c.to) assert.ok(tokenPrice(c.to), id) }
+})
+await t('savings together never pass what the job costs', () => {
+  const a = { jobs: { A: { last30: { cost: 10, sub: 0 } }, B: { last30: { cost: 0, sub: 100 } } } }
+  const r = combinedSaving([{ job: 'A', saveUsd: 5 }, { job: 'A', saveUsd: 5 }, { job: 'B', sub: true, saveUsd: 90 }, { job: 'B', sub: true, saveUsd: 90 }], a)
+  near(r.month, 7.5); near(r.sub, 99)
 })
 
 console.log(process.exitCode ? `failed (${n} passed)` : `ai-control: ${n} tests passed`)

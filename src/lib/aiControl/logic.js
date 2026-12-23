@@ -10,17 +10,17 @@
    Anthropic: the same list as server/finance/env.js and the Afik site's lib/ai-usage.js (per million tokens: input, output).
    Cache writes cost 1.25x input, cache reads 0.1x (0.05x on Opus 5.5, as finance counts it).
    OpenAI / Google: per unit, marked `estimate` — check the provider's pricing page before relying on them (PRICE_AS_OF). */
-export const PRICE_AS_OF = '2026-12-22'
+export const PRICE_AS_OF = '2026-12-23'
 export const TOKEN_PRICES = {
   'claude-fable-5-2': [8, 40], 'claude-fable-5-1': [10, 50], 'claude-fable-5': [10, 50],
-  'claude-opus-5-5': [4, 20], 'claude-opus-5': [5, 25], 'claude-opus-4-8': [5, 25], 'claude-opus-4-7': [5, 25], 'claude-opus-4-6': [5, 25],
-  'claude-sonnet-5-5': [2, 10], 'claude-sonnet-5': [2, 10], 'claude-sonnet-4-6': [3, 15],
+  'claude-opus-5-6': [4, 20], 'claude-opus-5-5': [4, 20], 'claude-opus-5': [5, 25], 'claude-opus-4-8': [5, 25], 'claude-opus-4-7': [5, 25], 'claude-opus-4-6': [5, 25],
+  'claude-sonnet-5-6': [2, 10], 'claude-sonnet-5-5': [2, 10], 'claude-sonnet-5': [2, 10], 'claude-sonnet-4-6': [3, 15],
   'claude-haiku-5-5': [0.1, 0.5], 'claude-haiku-4-5': [1, 5],
   // gpt-image-1 bills tokens: text input 5, image output 40 (per million) — the API reports them
   'gpt-image-1': [5, 40], 'gpt-image-1-mini': [2, 8], 'gpt-image-1.5': [5, 40],
 }
 // cache reads as a share of the input price, where the list price is not the usual tenth
-const CACHE_READ = { 'claude-fable-5-2': 0.025, 'claude-opus-5-5': 0.05, 'claude-sonnet-5-5': 0.05 }
+const CACHE_READ = { 'claude-fable-5-2': 0.025, 'claude-opus-5-6': 0.05, 'claude-opus-5-5': 0.05, 'claude-sonnet-5-6': 0.05, 'claude-sonnet-5-5': 0.05 }
 export const UNIT_PRICES = {
   'dall-e-3': { unit: 'image', usd: 0.12, basis: 'estimate' },          // hd 1792x1024
   'whisper-1': { unit: 'minute', usd: 0.006, basis: 'estimate' },
@@ -28,12 +28,12 @@ export const UNIT_PRICES = {
   'sora-2': { unit: 'second', usd: 0.1, basis: 'estimate' },
   'veo-3.0-generate-001': { unit: 'second', usd: 0.4, basis: 'estimate' },
 }
-export const CHEAPER = { 'claude-opus-5-5': 'claude-sonnet-5-5', 'claude-opus-5': 'claude-sonnet-5-5', 'claude-sonnet-5-5': 'claude-haiku-5-5', 'claude-sonnet-4-6': 'claude-haiku-5-5', 'claude-haiku-4-5': 'claude-haiku-5-5' }
+export const CHEAPER = { 'claude-opus-5-6': 'claude-sonnet-5-5', 'claude-sonnet-5-6': 'claude-haiku-5-5', 'claude-opus-5-5': 'claude-sonnet-5-5', 'claude-opus-5': 'claude-sonnet-5-5', 'claude-sonnet-5-5': 'claude-haiku-5-5', 'claude-sonnet-4-6': 'claude-haiku-5-5', 'claude-haiku-4-5': 'claude-haiku-5-5' }
 
 export function tokenPrice(model) {
   const m = String(model || '')
   // exact name, or the name plus a date or a context tag (claude-x-20260101, claude-x[1m]). A newer version of a known
-  // family (claude-opus-5-6) is NOT priced as its parent: an unknown price stays unknown instead of a guess.
+  // family (claude-opus-5-9) is NOT priced as its parent: an unknown price stays unknown instead of a guess.
   const key = Object.keys(TOKEN_PRICES).find((k) => m === k || (m.startsWith(k) && /^(-\d{8}|\[[^\]]*\])$/.test(m.slice(k.length))))
   return key ? { key, in: TOKEN_PRICES[key][0], out: TOKEN_PRICES[key][1] } : null
 }
@@ -249,7 +249,15 @@ export function aggregate(rows, now = Date.now()) {
     const j = jobs[id] || (jobs[id] = { today: blank(), week: blank(), month: blank(), last30: blank(), byDay: {}, models: {}, providers: {} })
     const day = String(r.day).slice(0, 10)
     for (const [k, from] of [['today', today], ['week', weekStart], ['month', monthStart], ['last30', d30]]) {
-      if (day >= from && day <= today) { add(j[k], r); add(total[k], r) }
+      if (day >= from && day <= today) {
+        add(j[k], r); add(total[k], r)
+        if (r.model) {
+          const ms = j[k].models || (j[k].models = {})
+          const m = ms[r.model] || (ms[r.model] = { calls: 0, usd: 0, in: 0, out: 0, cache_read: 0, cache_write: 0 })
+          m.calls += num(r.calls); m.usd += num(r.cost_usd) + num(r.sub_usd)
+          m.in += num(r.in_tokens); m.out += num(r.out_tokens); m.cache_read += num(r.cache_read); m.cache_write += num(r.cache_write)
+        }
+      }
     }
     if (day >= d30) {
       const bd = j.byDay[day] || (j.byDay[day] = blank()); add(bd, r)
@@ -311,6 +319,90 @@ export function alertsFor({ agg, jobs = [], budget = {}, runs = {}, settings = {
   return out.sort((a, b) => rank[a.level] - rank[b.level])
 }
 
+/* ---------------- which model, and which one would do ----------------
+   A choice per job, made from what the job does (the reason is shown next to it). `to: null` = the current choice is right.
+   A job that is not here gets advice only from measured short answers (modelAdvice below). */
+export const MODEL_CHOICE = {
+  'PC-CC-SESSIONS': { to: 'claude-opus-5-6', why: 'במקום Fable, שעולה כפול. להשאיר את Fable למשימות הקשות באמת' },
+  'PC-CC-MARKETPLACE': { to: 'claude-sonnet-5-5', why: 'עבודה חוזרת לפי הוראות קבועות, לא דורשת את המודל החזק' },
+  'PC-CC-IBI': { to: 'claude-sonnet-5-5', why: 'העתקה ואימות של מספרים לגיליון' },
+  'PC-WIN-MARKETQUEUE': { to: null, why: 'כבר על Sonnet, ורץ רק כשיש בקשה' },
+  'KG-FIN-SCANTICK': { to: null, why: 'כבר חסכוני: Haiku קורא ראשון, והחזקים רק כשיש ספק' },
+  'KG-FIN-APP': { to: null, why: 'כבר חסכוני: Haiku קורא ראשון, והחזקים רק כשיש ספק' },
+  'KG-FIN-WHATSAPP': { to: null, why: 'כבר על המודל הזול ביותר' },
+  'KG-FIN-NIGHTLY': { to: null, why: 'קריאת חשבוניות: דיוק חשוב יותר, והעלות זניחה' },
+  'KG-FIN-MORNING': { to: null, why: 'כבר על המודל הזול ביותר' },
+  'KG-FIN-ASSISTANT': { to: 'claude-sonnet-5-5', why: 'שאלות ותשובות על נתונים קיימים' },
+  'KG-BUD-APP': { to: null, why: 'כבר חסכוני: Haiku קורא ראשון, ו-Sonnet רק כשיש ספק' },
+  'KG-QUOTES-OCR': { to: null, why: 'כתב יד ומחירים: טעות בקריאה יקרה יותר מהמודל' },
+  'KG-ENGINE-CLAUDE': { to: null, why: 'כתיבה בעברית: Sonnet הוא האיזון הנכון' },
+  'KG-ARTICLE-IMAGES': { to: null, why: 'Haiku כבר הזול ביותר; העלות היא התמונה עצמה' },
+  'AF-LEAD-ANALYZE': { to: 'claude-sonnet-5-5', why: 'ניתוח קצר לפי תבנית קבועה' },
+  'AF-LEAD-RESEARCH': { to: 'claude-sonnet-5-5', why: 'חיפוש ברשת וסיכום' },
+  'AF-CHAT-SUMMARY': { to: 'claude-haiku-5-5', why: 'סיכום שיחה קצרה' },
+  'AF-DOC-EXTRACT': { to: 'claude-sonnet-5-5', why: 'שליפת שדות ממסמך' },
+  'AF-ASSET-CLASSIFY': { to: 'claude-haiku-5-5', why: 'סיווג לקטגוריות' },
+  'AF-MARKET-TITLES': { to: 'claude-sonnet-5-5', why: 'כותרות קצרות בעברית' },
+  'AF-MARKETING-ANGLES': { to: 'claude-sonnet-5-5', why: 'טיוטות שאדם עורך אחר כך' },
+  'AF-SEO-AI': { to: 'claude-sonnet-5-5', why: 'בדיקה לפי רשימה קבועה' },
+  'AF-VOICE': { to: 'claude-sonnet-5-5', why: 'עיבוד הודעה קצרה' },
+  'AF-WA-REPLY': { to: 'claude-haiku-5-5', why: 'הדור החדש של אותו מודל, בעשירית מהמחיר' },
+  'AF-CALLBACK-TIME': { to: null, why: 'כבר על המודל הזול ביותר' },
+  'AF-NAME-PROOF': { to: null, why: 'כבר על המודל הזול ביותר' },
+  'AF-WA-INTEL': { to: null, why: 'כבר על המודל הזול ביותר' },
+  'AF-PROBE': { to: null, why: 'כבר על המודל הזול ביותר' },
+}
+/** claude-opus-5-5 → Opus 5.5; anything else as it is */
+export const modelLabel = (m) => {
+  const x = /^claude-(opus|sonnet|haiku|fable|mythos)-(\d+)(?:-(\d{1,2}))?(?=$|-\d{8}|\[)/.exec(String(m || ''))
+  return x ? `${x[1][0].toUpperCase()}${x[1].slice(1)} ${x[2]}${x[3] ? '.' + x[3] : ''}` : String(m || '')
+}
+/**
+ * The models a job uses now and the one to move to.
+ *   now      [{ model, share }] by value in the last 30 days (measured: true), or the model set in the code (measured: false)
+ *   to       the model to move to, or null (stay). why: the reason. known: false = no basis for advice
+ *   save     the last 30 days' tokens priced at `to` instead (estimate; the number of tokens itself does not change)
+ *   pct      how much cheaper: measured from those tokens, or from the price list when nothing was measured
+ */
+export function modelAdvice(job, u) {
+  const models = Object.entries(u?.last30?.models || {}).filter(([m, v]) => m !== '<synthetic>' && (v.usd > 0 || v.calls > 0))
+  const all = models.reduce((s, [, v]) => s + v.usd, 0)
+  const calls = models.reduce((s, [, v]) => s + v.calls, 0)
+  const measured = models.length > 0
+  const now = measured
+    ? models.map(([model, v]) => ({ model, share: all > 0 ? v.usd / all : v.calls / (calls || 1) })).sort((a, b) => b.share - a.share)
+    : job.model ? [{ model: job.model, share: null }] : []
+  let choice = MODEL_CHOICE[job.id]
+  if (!choice && measured && calls >= 10) {
+    const avgOut = models.reduce((s, [, v]) => s + v.out, 0) / calls
+    const to = CHEAPER[now[0].model]
+    if (to && avgOut > 0 && avgOut < 600) choice = { to, why: `תשובות קצרות (${Math.round(avgOut)} טוקנים בממוצע)` }
+  }
+  const base = { now, measured, to: null, why: choice?.why || null, known: !!choice, save: null, pct: null }
+  if (!choice?.to) return base
+  const next = tokenPrice(choice.to)
+  const dearer = (m) => { const p = tokenPrice(m); return !!p && p.in > next.in }
+  if (!measured) return dearer(job.model) ? { ...base, to: choice.to, pct: 1 - next.in / tokenPrice(job.model).in } : base
+  let save = 0
+  for (const [m, v] of models) if (dearer(m) && v.in + v.out + v.cache_read + v.cache_write > 0) save += Math.max(0, v.usd - costOf(choice.to, v).usd)
+  if (!(save > 0)) return { ...base, why: models.some(([m]) => dearer(m)) ? choice.why : 'כבר על המודל המומלץ' }
+  return { ...base, to: choice.to, save: round4(save), pct: all > 0 ? save / all : null }
+}
+
+/** what all the recommendations save together: two on the same job shrink the same cost, so they multiply, never add up past it */
+export function combinedSaving(recs, agg) {
+  const left = {}
+  for (const r of recs) {
+    const l = agg.jobs[r.job]?.last30
+    const cost = l ? (r.sub ? l.sub : l.cost) : 0
+    if (!(r.saveUsd > 0) || !(cost > 0)) continue
+    const x = left[r.job] || (left[r.job] = { sub: !!r.sub, cost, keep: 1 })
+    x.keep *= 1 - Math.min(1, r.saveUsd / cost)
+  }
+  const sum = (sub) => round4(Object.values(left).filter((x) => x.sub === sub).reduce((s, x) => s + x.cost * (1 - x.keep), 0))
+  return { month: sum(false), sub: sum(true) }
+}
+
 /* ---------------- recommendations ----------------
    Rules over the measured data, never a guess shown as a fact: every item says what it is based on (`basis`) and how sure
    it is (`confidence`: measured | estimate | insufficient). `action` is what the "apply" button does (nothing runs without it). */
@@ -341,16 +433,11 @@ export function recommend({ agg, jobs = [], runs = {}, prompts = {} }) {
         }
       }
     }
-    // D. cheaper model for short answers
-    if (a && calls30 >= 10) {
-      const top = Object.entries(a.models).sort((x, y) => y[1] - x[1])[0]?.[0]
-      const cheaper = CHEAPER[top]
-      const avgOut = a.last30.calls ? a.last30.outTok / a.last30.calls : 0
-      if (cheaper && avgOut > 0 && avgOut < 600 && cost30 > 0.05) {
-        const pNow = tokenPrice(top), pNext = tokenPrice(cheaper)
-        const factor = pNow && pNext ? (pNext.in / pNow.in + pNext.out / pNow.out) / 2 : null
-        out.push({ id: `model:${j.id}`, job: j.id, type: 'model', title: `מודל זול יותר: ${j.name}`, problem: `${calls30} קריאות ב-30 יום במודל ${ltr(top)}, עם תשובה ממוצעת קצרה (${Math.round(avgOut)} טוקנים).`, proposal: `לנסות את ${ltr(cheaper)} למשימה הזו, ולהשוות איכות על דוגמה לפני מעבר מלא.`, saveUsd: factor != null ? round4(cost30 * (1 - factor)) : null, saveTokens: null, risk: 'ירידה אפשרית באיכות בהבנת מקרים מורכבים. כדאי לבדוק על 20 דוגמאות.', confidence: 'estimate', basis: 'אורך התשובות שנמדד + מחירון המודלים', action: { kind: 'note', text: `להחליף מודל ל-${ltr(cheaper)} (משתנה סביבה או קוד)` } })
-      }
+    // D. a cheaper model (the same advice the table's "recommended model" column shows)
+    const adv = modelAdvice(j, a)
+    if (a && adv.to && adv.measured && adv.save > 0.05) {
+      const nowText = adv.now.slice(0, 3).map((x) => `${ltr(modelLabel(x.model))} ${Math.round(x.share * 100)}%`).join(' · ')
+      out.push({ id: `model:${j.id}`, job: j.id, type: 'model', title: `מודל זול יותר: ${j.name}`, problem: `${fmtInt(calls30)} קריאות ב-30 יום. לפי מודל: ${nowText}.`, proposal: `לעבור ל-${ltr(modelLabel(adv.to))} (${ltr(adv.to)}). ${adv.why}.`, saveUsd: adv.save, saveTokens: null, risk: 'ירידה אפשרית באיכות במקרים מורכבים. כדאי לבדוק על כמה דוגמאות לפני מעבר מלא.', confidence: 'estimate', basis: 'אותם טוקנים שנמדדו, לפי מחירון המודל המומלץ', action: { kind: 'note', text: sub ? `לבחור ${ltr(modelLabel(adv.to))} באפליקציית Claude (בשיחה או במשימה המתוזמנת)` : `להחליף מודל ל-${ltr(adv.to)} (משתנה סביבה או קוד)` } })
     }
     // E/F. long prompts / large context
     if (a && calls30 >= 5) {

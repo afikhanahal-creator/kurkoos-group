@@ -464,7 +464,7 @@ assert.equal(STAGES.reduce((s, [, w]) => s + w, 0), 100)
   assert.equal(row(one[4], 'סה״כ')[5], c.gross)
   /* the bar of a group is red only when the group went over, whatever colour the group itself got */
   {
-    const bars = (net) => { const w = make({ bud_expenses: [exp(net, { category_id: 'b' })] }), planned = w.bud_lines.filter((l) => l.category_id === 'b').reduce((t, l) => t + l.amount, 0); return [planned, projectSheets(w, [w.bud_projects[0]], TODAY)[0].rows.find((r) => r.cells[0]?.v === 'גמר').cells[7].color] }
+    const bars = (net) => { const w = make({ bud_expenses: [exp(net, { category_id: 'b' })] }), planned = w.bud_lines.filter((l) => l.category_id === 'b').reduce((t, l) => t + l.amount, 0); return [planned, projectSheets(w, [w.bud_projects[0]], TODAY)[0].rows.find((r) => r.cells[0]?.v === 'סה״כ גמר').cells[7].color] }
     const planned = bars(1)[0]
     assert.deepEqual([bars(planned)[1], bars(planned + 500)[1], bars(1)[1]], ['#D9A516', '#A90B0C', '#2F9E6B'])
   }

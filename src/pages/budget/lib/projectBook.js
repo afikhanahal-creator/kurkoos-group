@@ -221,7 +221,7 @@ function planSheet(all, sup, colour, today) {
       }
       groups.push(head)
       const sums = valsOf(rows, p),
-        line = totals(group, head, refs, sums, { fill, color })
+        line = totals(`סה״כ ${group}`, head, refs, sums, { fill, color }) // named as a sum: a group of one category is not that category twice
       /* the bar of a group says how it stands, like the bar of a category: red only when it went over */
       line.cells[7].color = sums.used > sums.planned + 0.005 ? RED : sums.planned > 0 && sums.used / sums.planned >= 0.85 ? '#D9A516' : '#2F9E6B'
       out[head - 1] = line

@@ -190,7 +190,7 @@ export function budgetSheets(db, p, c, today) {
   }
   const colour = coloursOf(c.rows.map((r) => r.group))
   for (const [name, rows] of groupBy(c.rows, (r) => r.group)) {
-    out.push(totals(name, rows, { fill: colour.get(name)[0], color: colour.get(name)[1] }))
+    out.push(totals(`סה״כ ${name}`, rows, { fill: colour.get(name)[0], color: colour.get(name)[1] })) // named as a sum: a group of one category is not that category twice
     for (const r of rows) {
       const [fill, color, word] = TONE[stateOf(r)]
       out.push({

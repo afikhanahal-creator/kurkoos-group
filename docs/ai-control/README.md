@@ -42,6 +42,10 @@ the bill is there, the budget, the alerts and the forecast use it too.
 - It needs `ANTHROPIC_ADMIN_KEY` in Vercel. Without it, or when Anthropic refuses, the total says "לא ידוע" and the measured part is shown
   as a part, never as the spend. The notice names the report and the HTTP status of each refusal.
 - The bill arrives some hours late, after discounts and before credits. The invoice is what counts.
+- While Anthropic sends nothing, the month's sums can be copied by hand ("הזנת הסכום מהחיוב", stored in `ai_settings` as `manual_bill`,
+  for that month only). `monthSpend` picks what the top of every view shows: the bill, else the copied sum, else "לא ידוע". The budget and
+  the alerts do not use the copied sum.
+- A click on a project opens `UseDetail`: its tokens by kind, by model, and its operations.
 - It covers the one organization the key belongs to. OpenAI, Gemini and the Claude subscription are billed elsewhere.
 - Splitting by project is as fine as the keys are: projects that share a key are one row.
 

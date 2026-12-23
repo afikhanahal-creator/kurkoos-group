@@ -530,14 +530,32 @@ export function withBill(agg, bill, claude) {
 /** which project an API key belongs to, by the name it has in the Anthropic console. A key that is not here goes by its own name */
 const KEY_PROJECT = [[/solaya/i, 'סולאיה'], [/afik|אפיק/i, 'אפיק הנחל'], [/article|yazamut/i, 'מאמרים'], [/מנוע התוכן/, 'אתר קורקוס ומנוע התוכן'], [/^claude_code/i, 'Claude Code']]
 export const keyProject = (name) => (name ? KEY_PROJECT.find(([re]) => re.test(name))?.[1] || name : 'לא משויך למפתח')
+const addModels = (into, models) => {
+  for (const [name, v] of Object.entries(models || {})) {
+    const m = into[name] || (into[name] = { calls: 0, usd: 0, in: 0, out: 0, cache_read: 0, cache_write: 0 })
+    for (const f of Object.keys(m)) m[f] += num(v[f])
+  }
+}
+/** a project on the bill → does a project of ours (jobs) belong to it? The site's own systems share one key */
+export function inBillProject(project, ours) {
+  if (project === 'אפיק הנחל') return /^אפיק/.test(ours)
+  if (project === 'אתר קורקוס ומנוע התוכן') return ['אדמין האתר', 'הנהלת חשבונות', 'מנוע התוכן', 'ניהול תקציב', 'הצעות מחיר'].includes(ours)
+  return project === ours
+}
+/** the Claude API money of this month: from Anthropic, or as copied by hand this month, or null when nobody knows */
+export function monthSpend(billing, manual, now = Date.now()) {
+  if (billing?.status === 'ok' && billing.periods.month) return { usd: billing.periods.month.usd, from: 'anthropic', at: billing.refreshedAt }
+  if (manual?.month === israelParts(now).month && manual.rows?.length) return { usd: round4(manual.rows.reduce((a, r) => a + num(r.usd), 0)), from: 'manual', at: manual.at, rows: manual.rows }
+  return null
+}
 /** the bill's keys → one row per project, the biggest of the month first: { project, keys: [names], today, week, month } in dollars */
 export function billRows(keys = []) {
   const m = {}
   for (const k of keys) {
     const project = keyProject(k.name)
-    const r = m[project] || (m[project] = { project, keys: [], today: 0, week: 0, month: 0 })
+    const r = m[project] || (m[project] = { project, keys: [], today: 0, week: 0, month: 0, use: { today: {}, week: {}, month: {} } })
     if (k.name && k.name !== project && !r.keys.includes(k.name)) r.keys.push(k.name)
-    for (const p of ['today', 'week', 'month']) r[p] = round4(r[p] + num(k[p]?.usd))
+    for (const p of ['today', 'week', 'month']) { r[p] = round4(r[p] + num(k[p]?.usd)); addModels(r.use[p], k[p]?.models) }
   }
   return Object.values(m).filter((r) => r.today + r.week + r.month > 0).sort((a, b) => b.month - a.month || b.week - a.week)
 }
@@ -559,10 +577,10 @@ const NOT_BILLED = new Set(['indexnow', 'meta', 'metricool', 'green-api', 'make'
  */
 export function projectUsage({ jobs = [], usage = {}, folders = {}, fixed = [] }) {
   const P = ['today', 'week', 'month']
-  const zero = () => ({ calls: 0, atLeast: false, tokens: 0, tokensUnknown: 0, usd: 0, value: 0 })
+  const zero = () => ({ calls: 0, atLeast: false, tokens: 0, tokensUnknown: 0, usd: 0, value: 0, models: {} })
   const add = (a, u) => {
     a.calls += num(u.calls) + num(u.callsUnknown); a.atLeast = a.atLeast || num(u.callsUnknown) > 0
-    a.tokens += num(u.tokens); a.tokensUnknown += num(u.tokensUnknown); a.usd += num(u.cost); a.value += num(u.sub)
+    a.tokens += num(u.tokens); a.tokensUnknown += num(u.tokensUnknown); a.usd += num(u.cost); a.value += num(u.sub); addModels(a.models, u.models)
   }
   const blank = () => Object.fromEntries(P.map((k) => [k, zero()]))
   // a system that never reported anything is not measured, whatever its jobs say

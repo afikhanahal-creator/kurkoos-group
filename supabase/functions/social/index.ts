@@ -7,6 +7,7 @@
 //   GET  /social/callback      Facebook OAuth redirect (signed state)
 //   POST /social {a:'status'}  admin: is the Meta app set, connected pages (with their brand), queue
 //   POST /social {a:'assign',id,brand} admin: which brand a page publishes for (kurkoos, afik, or none)
+//   POST /social {a:'check',brand?}  admin: asks Facebook whether the connected pages can be published to right now
 //   POST /social {a:'config'}  admin: save the Meta App ID / App Secret
 //   POST /social {a:'start'}   admin: the Facebook login URL
 //   POST /social {a:'disconnect'}
@@ -298,13 +299,15 @@ async function callback(url: URL) {
       const ig = p.instagram_business_account
       if (ig && ig.id) rows.push({ id: 'ig:' + ig.id, network: 'instagram', brand: brandOf(p.name || ''), name: ig.name || p.name, username: ig.username || null, page_id: p.id, account_id: ig.id, token: p.access_token, picture: ig.profile_picture_url || null, connected_by: st.u, connected_at: new Date().toISOString() })
     }
-    if (!rows.length) return go('social=error&m=' + encodeURIComponent('לא נמצא עמוד פייסבוק. ודאו שבחרתם את עמוד קבוצת קורקוס בחלון ההרשאות'))
-    const { data: old } = await db.from('social_accounts').select('id,brand')
-    const kept = new Map((old || []).map((r) => [r.id, r.brand]))
-    // a brand chosen in settings wins; an unset one falls back to the page name
-    rows.forEach((r) => { const k = kept.get(r.id as string); if (k) r.brand = k })
-    await db.from('social_accounts').delete().in('network', ['facebook', 'instagram'])
-    const { error } = await db.from('social_accounts').insert(rows)
+    if (!rows.length) return go('social=error&m=' + encodeURIComponent('לא נמצא עמוד פייסבוק. ודאו שסימנתם את העמודים בחלון ההרשאות של פייסבוק'))
+    // Only the pages that came back are written. The pages of the other brand may belong to another Facebook user, so connecting one never removes them
+    const { data: old } = await db.from('social_accounts').select('id,network,brand').in('network', ['facebook', 'instagram'])
+    const seen = new Set(rows.map((r) => r.id)), kept = new Map((old || []).map((r) => [r.id, r.brand]))
+    // one page per brand and network. A brand chosen in settings wins; an unset one falls back to the page name, when the brand has no page yet
+    const used = new Set((old || []).filter((r) => r.brand && !seen.has(r.id)).map((r) => r.network + ':' + r.brand))
+    rows.forEach((r) => { const k = kept.get(r.id as string); if (k) { r.brand = k; used.add(r.network + ':' + k) } })
+    rows.forEach((r) => { if (kept.get(r.id as string) || !r.brand) return; const k = r.network + ':' + r.brand; if (used.has(k)) r.brand = null; else used.add(k) })
+    const { error } = await db.from('social_accounts').upsert(rows)
     if (error) throw new Error(error.message)
     return go('social=ok&n=' + rows.length)
   } catch (e) {
@@ -451,6 +454,26 @@ Deno.serve(async (req) => {
       const M = await mcCfg(); let mc: Record<string, unknown> = { set: !!M.token }
       if (M.token) { try { mc = { set: true, networks: await mcNetworks() } } catch (e) { mc = { set: true, error: String((e as Error).message).slice(0, 200) } } }
       return json({ app: !!(A.id && A.secret), appId: A.id ? A.id.slice(0, 4) + '…' : '', google: !!(G.id && G.secret), tiktok: !!(T.key && T.secret), tiktokMode: T.mode, redirect: REDIRECT, accounts: accs || [], queue: counts, mc }, 200, origin)
+    }
+    if (a === 'check') {
+      // nothing is published: the name of the page is read with its own key, and the permissions of that key are listed
+      const A = await app()
+      let sel = db.from('social_accounts').select('*').in('network', ['facebook', 'instagram']).not('brand', 'is', null)
+      if (body.brand === 'afik' || body.brand === 'kurkoos') sel = sel.eq('brand', body.brand)
+      const { data: accs, error } = await sel
+      if (error) throw new Error(error.message)
+      const out = await Promise.all((accs || []).map(async (x) => {
+        const ig = x.network === 'instagram', r = { id: x.id, network: x.network, brand: x.brand, name: ig && x.username ? '@' + x.username : x.name, ok: false, error: '' }
+        try {
+          await graph(`/${x.account_id}`, { fields: ig ? 'username' : 'name', access_token: x.token })
+          const d = (await graph('/debug_token', { input_token: x.token, access_token: `${A.id}|${A.secret}` })).data || {}
+          if (!d.is_valid) r.error = 'ההרשאה פגה. מתחברים שוב'
+          else if (!(d.scopes || []).includes(ig ? 'instagram_content_publish' : 'pages_manage_posts')) r.error = 'חסרה הרשאה לפרסם. מתחברים שוב ומאשרים את כל ההרשאות'
+          else r.ok = true
+        } catch (e) { r.error = String((e as Error).message || e).slice(0, 200) }
+        return r
+      }))
+      return json({ checked: out, at: new Date().toISOString() }, 200, origin)
     }
     if (a === 'config') {
       const id = String(body.app_id || '').trim(), sec = String(body.app_secret || '').trim(), conf = String(body.config_id || '').trim()

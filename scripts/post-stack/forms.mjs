@@ -55,10 +55,10 @@ export const pick = (cat, name, bg, head, r, l, foot, idea, cap, cta, o = {}) =>
     + tc(r[0], 772, 950, fit([r[0]], 62, 400), ink(r[1])) + tc(l[0], 307, 950, fit([l[0]], 62, 400), ink(l[1])), idea, cap, cta, o)
 }
 // a claim and three answers. The caption gives the answer
-export const quiz = (cat, name, bg, head, icon, foot, idea, cap, cta, o = {}) => {
-  const dk = dark(bg), a = dk ? W : N, box = (t, i) => R(560, 520 + i * 180, 440, 140, i == 1 ? (bg === D ? N : D) : dk ? W : N, 70)
+export const quiz = (cat, name, bg, head, icon, foot, idea, cap, cta, o = {}, hi = 1) => {
+  const dk = dark(bg), a = dk ? W : N, box = (t, i) => R(560, 520 + i * 180, 440, 140, i == hi ? (bg === D ? N : D) : dk ? W : N, 70)
   return post(cat, name, bg, head, foot, sv(seq(3, (i) => box('', i)), G(285, 770, 1.85, icon))
-    + ['נכון', 'לא נכון', 'תלוי'].map((t, i) => tc(t, 780, 555 + i * 180, 62, i == 1 ? W : dk ? N : W)).join(''), idea, cap, cta, o)
+    + ['נכון', 'לא נכון', 'תלוי'].map((t, i) => tc(t, 780, 555 + i * 180, 62, i == hi ? W : dk ? N : W)).join(''), idea, cap, cta, o)
 }
 // big type. a line may be plain, marked (=), struck out (~) or quiet (^)
 export const say = (cat, name, bg, lines, foot, idea, cap, cta, o = {}) => {

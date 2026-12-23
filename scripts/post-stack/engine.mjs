@@ -1,7 +1,7 @@
 // Prepares the stack posts for the "posts" screen of the engine: public/engine/studio/stack/engine.json (what V252 adds to the engine).
 //   node scripts/post-stack/engine.mjs            (images that did not change are not drawn or uploaded again)
 //   node scripts/post-stack/engine.mjs <folder>   also saves the drawn images there
-// lead.json (the opinion series) has no uploaded pictures: these are drawings only, and the engine draws them from their layers when they are shown.
+// lead.json (the opinion series) and afik.json (Afik HaNahal) have no uploaded pictures: these are drawings only, and the engine draws them from their layers when they are shown.
 import crypto from 'node:crypto'
 import fs from 'node:fs'
 import http from 'node:http'
@@ -12,12 +12,13 @@ const need = (n) => { for (const b of [import.meta.url, '/opt/node22/lib/node_mo
 const root = fileURLToPath(new URL('../../public', import.meta.url)), dir = root + '/engine/studio/stack/', memo = fileURLToPath(new URL('./engine-images.json', import.meta.url))
 const read = (f, d) => fs.existsSync(f) ? JSON.parse(fs.readFileSync(f)) : d
 const lib = read(dir + 'images.json'), done = read(memo, {}), out = process.argv[2]
-const posts = [...read(dir + 'posts.json').map((p) => ({ set: 'base', ...p })), ...read(dir + 'originals.json'), ...read(dir + 'more.json'), ...read(dir + 'lead.json')]
+const posts = [...read(dir + 'posts.json').map((p) => ({ set: 'base', ...p })), ...read(dir + 'originals.json'), ...read(dir + 'more.json'), ...read(dir + 'lead.json'), ...read(dir + 'afik.json')], live = (p) => p.set == 'lead' || p.set == 'afik' // drawn in the browser
 
 // ---------- captions
 // words the brand does not use ("הכי טוב"), in posts.json, which is never rewritten
 const WORDS = [['מה ההחלטה הכי טובה שקיבלתם', 'על איזו החלטה אתם הכי שמחים'], ['הכי טוב יקבל פוסט משלו', 'המצחיק מכולם יקבל פוסט משלו'], ['יצאו השיפורים הכי טובים', 'יצאו השיפורים שנשארו איתנו']]
 const SIGN = 'קבוצת קורקוס. מקרקע ועד מסירת מפתח.', TEL = '055-981-1814', URL_ = 'https://www.kurkoos-group.co.il'
+const sign = (p) => p.set == 'afik' ? 'אפיק הנחל. ייזום, שיווק ותיווך.' : SIGN, web = (p) => p.set == 'afik' ? 'https://www.afikhanahal.co.il' : URL_
 const bare = (s) => s.replace(/["'״׳.,!?:]/g, '').trim()
 // the short call to action joins the text only when the text ends with a question and does not already ask for the same thing
 function body(p) {
@@ -25,25 +26,25 @@ function body(p) {
   if (!/\?$/.test(last) || /\d{3}/.test(cta) || bare(cap).includes(bare(cta).split(/\s+/)[0])) return cap
   return `${cap}\n${/[?!]$/.test(cta) ? cta : cta.replace(/\.$/, '') + '.'}`
 }
-const fb = (p) => `${body(p)}\n\n${SIGN}\n${body(p).includes(TEL) ? '' : TEL + '\n'}${URL_}\n\n${p.tags}`
-const ig = (p) => `${body(p)}\n\n${SIGN}\n\n${p.tags}`
+const fb = (p) => `${body(p)}\n\n${sign(p)}\n${body(p).includes(TEL) ? '' : TEL + '\n'}${web(p)}\n\n${p.tags}`
+const ig = (p) => `${body(p)}\n\n${sign(p)}\n\n${p.tags}`
 const words = (s) => s.replace(/&quot;/g, '"').replace(/&amp;/g, '&').trim()
 const layers = (p) => [...p.html.matchAll(/>([^<>]*[א-ת][^<>]*)</g)].map((m) => words(m[1]))
 const sub = (p) => layers(p).find((t) => t.split(/\s+/).length >= 3 && !bare(p.head).includes(bare(t.replace(/\s+/g, ' ')).slice(0, 12))) || ''
 const PROJ = [['ramhal', /רמח["״]ל/], ['zrubavel', /זרובבל/], ['shikmim', /השקמים/], ['mohaliver', /מוהליבר/], ['bengurion', /בן גוריון/], ['hankin', /חנקין/], ['henrietta', /הנרייטה/], ['yordei', /יורדי הים/]]
 const OWN = { 208: 'henrietta' } // the text names no project, the note does
-const proj = (p) => OWN[p.id] || (PROJ.find(([, r]) => r.test(p.cap)) || PROJ.find(([, r]) => r.test(layers(p).join(' '))) || [''])[0]
+const proj = (p) => p.set == 'afik' ? '' : OWN[p.id] || (PROJ.find(([, r]) => r.test(p.cap)) || PROJ.find(([, r]) => r.test(layers(p).join(' '))) || [''])[0]
 
 // ---------- images: drawn by the same render.js the browser uses, kept in Cloudinary
 const src = (p) => p.html.replace(/i\/(\w+)\.webp/g, (s, k) => lib[k] || s)
 const sum = (p) => crypto.createHash('sha1').update(p.bg + src(p)).digest('hex').slice(0, 10)
 const flat = (p) => p.set == 'org' && (p.html.match(/url\((https:[^)]+)\)/) || [])[1]
-const todo = posts.filter((p) => !flat(p) && p.set != 'lead' && done[p.id]?.sum != sum(p))
+const todo = posts.filter((p) => !flat(p) && !live(p) && done[p.id]?.sum != sum(p))
 if (todo.length || out) {
   const type = { '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.woff2': 'font/woff2' }
   const srv = http.createServer((q, r) => { if (q.url == '/') { r.writeHead(200, { 'content-type': 'text/html' }); return r.end('<!doctype html><script src="/engine/studio/stack/render.js"></script>') } fs.readFile(path.join(root, decodeURIComponent(q.url.split('?')[0])), (e, b) => { r.writeHead(e ? 404 : 200, { 'content-type': type[path.extname(q.url)] || 'application/octet-stream' }); r.end(e ? '' : b) }) }).listen(0)
   const got = new Map(), pull = (u) => got.get(u) || got.set(u, fetch(u).then(async (r) => ({ status: r.status, headers: { 'access-control-allow-origin': '*', 'content-type': r.headers.get('content-type') || '' }, body: Buffer.from(await r.arrayBuffer()) }))).get(u)
-  const b = await need('playwright').chromium.launch(), work = (out ? posts.filter((p) => !flat(p) && p.set != 'lead') : todo).slice(); let n = 0
+  const b = await need('playwright').chromium.launch(), work = (out ? posts.filter((p) => !flat(p) && !live(p)) : todo).slice(); let n = 0
   await Promise.all(Array.from({ length: 4 }, async () => {
     const pg = await b.newPage(); await pg.route('https://res.cloudinary.com/**', async (r) => r.fulfill(await pull(r.request().url()))); await pg.goto(`http://127.0.0.1:${srv.address().port}/`)
     for (let p; (p = work.shift());) {
@@ -59,8 +60,8 @@ if (todo.length || out) {
   await b.close(); srv.close()
 }
 
-const list = posts.map((p) => ({ id: p.id, set: p.set, date: p.date, cat: p.cat, head: p.head, sub: sub(p).replace(/\s*\n\s*/g, ' '), cta: p.cta, fb: fb(p), ig: ig(p), ...(p.set == 'lead' ? { fmt: p.fmt } : { img: flat(p) || done[p.id].url }), ...(flat(p) ? { flat: 1 } : {}), ...(!flat(p) && !/i\/\w+\.webp/.test(p.html) ? { ill: 1 } : {}), ...(proj(p) ? { proj: proj(p) } : {}), ...(p.chk ? { chk: p.chk } : {}) })).sort((x, y) => x.date < y.date ? -1 : 1)
-const bad = list.filter((p) => (p.set != 'lead' && !/^https:\/\/res\.cloudinary\.com\//.test(p.img)) || /[–—]|undefined| - /.test(p.fb + p.ig + p.sub) || p.fb.length > 2200 || new RegExp(`${TEL}[^]*${TEL}`).test(p.fb))
+const list = posts.map((p) => ({ id: p.id, set: p.set, date: p.date, cat: p.cat, head: p.head, sub: sub(p).replace(/\s*\n\s*/g, ' '), cta: p.cta, fb: fb(p), ig: ig(p), ...(live(p) ? { fmt: p.fmt } : { img: flat(p) || done[p.id].url }), ...(flat(p) ? { flat: 1 } : {}), ...(!flat(p) && !/i\/\w+\.webp/.test(p.html) ? { ill: 1 } : {}), ...(proj(p) ? { proj: proj(p) } : {}), ...(p.chk ? { chk: p.chk } : {}) })).sort((x, y) => x.date < y.date ? -1 : 1)
+const bad = list.filter((p) => (!live(p) && !/^https:\/\/res\.cloudinary\.com\//.test(p.img)) || /[–—]|undefined| - /.test(p.fb + p.ig + p.sub) || p.fb.length > 2200 || new RegExp(`${TEL}[^]*${TEL}`).test(p.fb))
 if (bad.length) { console.error('bad posts: ' + bad.map((p) => p.id).join(', ')); process.exit(1) }
 fs.writeFileSync(dir + 'engine.json', '[\n' + list.map((p) => JSON.stringify(p)).join(',\n') + '\n]\n')
 console.log(`${list.length} posts for the engine, ${list.filter((p) => p.proj).length} on a project, ${todo.length} images drawn`)

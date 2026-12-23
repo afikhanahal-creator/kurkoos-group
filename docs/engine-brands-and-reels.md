@@ -16,3 +16,14 @@ with one button in the Afik tab. The AH mark is the official logo.
 owner's sentence are refused. The video goes to Cloudinary only. No transition sounds.
 
 The menu shows the daily screens; everything else is under "כלים מתקדמים" (`G_WORK`, `G_MAT`).
+
+## The Afik HaNahal channel (V266)
+
+- The card at the top of the "אפיק הנחל" tab shows whether Afik's Facebook page and Instagram account are connected. "בדיקת החיבור" asks the `social`
+  function (`a: 'check'`) whether the token is alive and holds the publishing permission. It publishes nothing and returns no token.
+- One Facebook login serves both companies. `social_accounts.brand` says whose page it is, and a post with `brand: 'afik'` goes to Afik's pages only.
+  There is no fallback to Kurkoos. Metricool knows only Kurkoos, so `sendMC` refuses an Afik post.
+- The login callback updates only the pages Facebook returned. Before this change it dropped every page that was not ticked, so deploy
+  `supabase/functions/social` before Afik logs in.
+- Putting posts on the calendar does not publish them. Automatic publishing is a separate button, with a second click to confirm.
+- Afik's hours are 10:00, 13:30 and 20:30, separate from the slots of Kurkoos.

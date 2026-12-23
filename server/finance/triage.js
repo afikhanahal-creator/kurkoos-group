@@ -30,10 +30,15 @@ const addrOf = (from) => (String(from || '').match(/<([^>]+)>/)?.[1] || String(f
 const domainOf = (addr) => addr.split('@')[1] || ''
 
 /* rules only. ctx: { supplierAddrs: Set of known supplier e-mail addresses and domains, noiseSenders: Set of addresses
-   that only ever sent skipped files, team: Set of the finance members' addresses, forwardedBy: who forwarded this email } */
+   that only ever sent skipped files, team: Set of the finance members' addresses, trusted: the owners' addresses (admins),
+   forwardedBy: who forwarded this email } */
 export function gate({ name = '', subject = '', from = '' }, ctx = {}) {
   const addr = addrOf(from); const domain = domainOf(addr)
   const file = String(name).replace(/[_.-]+/g, ' ')
+  // the owners' own mail (owner, 2026-12-23: "every email Yaakov Kurkoos sends may go into the system"): whatever an owner sends
+  // or forwards to a finance mailbox is read in full, file name included, and the full reading decides whether it is an expense
+  // document. Nothing about it is skipped by a rule or by the short check
+  if ((addr && ctx.trusted?.has(addr)) || (ctx.forwardedBy && ctx.trusted?.has(ctx.forwardedBy))) return { verdict: 'invoice', reason: 'נשלח ע״י בעלים: המסמך נקרא במלואו' }
   if (POSITIVE.test(file)) return { verdict: 'invoice', reason: 'שם הקובץ' }
   if (NOISE_FILE.test(file)) return { verdict: 'noise', reason: `שם הקובץ (${file.slice(0, 60)})`, cls: NOISE_CLASS(file) }
   if (addr && (ctx.supplierAddrs?.has(addr) || (domain && ctx.supplierAddrs?.has(`@${domain}`)))) return { verdict: 'invoice', reason: 'ספק מוכר' }

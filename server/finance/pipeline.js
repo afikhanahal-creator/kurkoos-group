@@ -457,8 +457,10 @@ export async function conductorContext(runs) {
   const skippedRows = ((await sb('fin_skipped?select=email_from&email_from=not.is.null&limit=5000').catch(() => [])) || [])
   const skipCount = new Map(); for (const r of skippedRows) { const a = addr(r.email_from); if (a) skipCount.set(a, (skipCount.get(a) || 0) + 1) }
   // the team's own addresses: a forward from one of them is read in full, and they never become "noise senders"
-  const team = new Set(((await sb('fin_members?select=email&active=is.true').catch(() => [])) || []).map((r) => addr(r.email)).filter(Boolean))
-  const gateCtx = { supplierAddrs, team, noiseSenders: new Set([...skipCount].filter(([a, n]) => n >= 3 && !supplierAddrs.has(a) && !team.has(a)).map(([a]) => a)) }
+  const members = ((await sb('fin_members?select=email,role&active=is.true').catch(() => [])) || [])
+  const team = new Set(members.map((r) => addr(r.email)).filter(Boolean))
+  const trusted = new Set(members.filter((r) => r.role === 'admin').map((r) => addr(r.email)).filter(Boolean))   // the owners: everything they send is read
+  const gateCtx = { supplierAddrs, team, trusted, noiseSenders: new Set([...skipCount].filter(([a, n]) => n >= 3 && !supplierAddrs.has(a) && !team.has(a)).map(([a]) => a)) }
   const tally = (k) => { const g = runs.collector.stat.details.conductor || (runs.collector.stat.details.conductor = {}); g[k] = (g[k] || 0) + 1 }
   return { gateCtx, tally }
 }

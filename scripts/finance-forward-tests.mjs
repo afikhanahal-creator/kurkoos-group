@@ -73,7 +73,14 @@ ok(forwardInfo({ subject: 'Fwd: x', from: YAAKOV, text: '---------- Forwarded me
 ok(parseForwardDate('Wed, 1 Jul 2026 10:00') === '2026-07-01T07:00:00.000Z', 'summer date: Israel is +3')
 ok(parseForwardDate('blah') === null, 'no date, no guess')
 
-// 9. The gate: a team member's forward is read in full; a team member is never a noise sender
+// 9. The owners' rule (2026-12-23): everything an owner sends or forwards is read in full, the reading decides
+const trusted = new Set(['yaacov.kurkus@gmail.com'])
+ok(gate({ name: 'scan_001.pdf', subject: 'x', from: YAAKOV }, { trusted }).verdict === 'invoice', 'owner: a file he sends himself is read in full')
+ok(gate({ name: 'brochure.pdf', subject: 'קטלוג', from: YAAKOV }, { trusted, noiseSenders: new Set(['yaacov.kurkus@gmail.com']) }).verdict === 'invoice', 'owner: not even a file name or the sender memory skips it')
+ok(gate({ name: 'brochure.pdf', subject: 'x', from: meta.email_from }, { trusted, forwardedBy: 'yaacov.kurkus@gmail.com' }).verdict === 'invoice', 'owner: a forward of his is read in full')
+ok(gate({ name: 'brochure.pdf', subject: 'x', from: 'Shop <news@shop.test>' }, { trusted }).verdict === 'noise', 'owner rule: someone else is judged as before')
+
+// 10. The gate (team members who are not owners): a team member's forward is read in full; a team member is never a noise sender
 const team = new Set(['yaacov.kurkus@gmail.com'])
 ok(gate({ name: 'scan_001.pdf', subject: 'x', from: meta.email_from }, { team, forwardedBy: 'yaacov.kurkus@gmail.com' }).verdict === 'invoice', 'gate: a forward by a team member is read in full')
 ok(gate({ name: 'newsletter.pdf', subject: 'x', from: meta.email_from }, { team, forwardedBy: 'yaacov.kurkus@gmail.com' }).verdict === 'noise', 'gate: a file whose own name says it is not a document is still skipped')

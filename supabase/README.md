@@ -9,6 +9,7 @@ owner runs it. The order matters only on a new project, or when a site table is 
 | 2 | `site_pages_engine.sql` | The page editor (`pages`, `page_drafts`, `page_versions`), the content engine (`engine_docs`, the `engine-media` bucket) and the old `stats` table. |
 | 3 | `dm_inbox.sql` | Instagram / Facebook messages and automations (`dm_*`). Service role only. |
 | 4 | `social_publishing.sql` | Direct publishing queue (`social_*`) and its cron job. |
+| 4b | `social_google_tiktok.sql` | Google Business Profile and TikTok as direct channels, and the link of the Google button. Run before deploying the `social` function. |
 | 5 | `migrations/20261102120000_meta_scan_rotation.sql` | Functions for the Meta ads scan agent, over `engine_docs`. |
 | 6 | `security_hardening.sql` | One-time removal of two old, open policies. Safe to run again. |
 | 7 | `site_staff.sql` | Who may change the site. Adds RESTRICTIVE policies to every non-finance table. **Run again after adding a site table.** |

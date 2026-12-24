@@ -22200,12 +22200,16 @@ function fixPost(p,iss){const v=Object.assign({},p.visual||{});const body=bodyOf
     const to=n?'x_t_dr01':rows>=3?'x_t_dr07':['x_t_dr03','x_t_dr05','x_t_dr09','x_t_dr04'][String(p.id||'').length%4];if(FX.L[to]){try{peConvert(p,to);changed.push('layout')}catch(e){}}}}
   return changed}
 const manualOf=p=>{try{return (pxWf(p).versions||[]).some(v=>!/לפני|שיפור/.test(v.label||''))}catch(e){return false}};
-function fixOne(p,iss){try{pxVersion(p,'לפני: תיקון בהירות')}catch(e){}const ch=fixPost(p,iss);{const again=clarityOf(p);if(again.length)fixPost(p,again).forEach(k=>ch.push(k))}if(ch.length){p.upd=new Date().toISOString();p.clarity={at:p.upd,fixed:ch};return true}return false}
+// 2026-12-24: the version was saved before knowing whether anything changes, and a post the check cannot fix came back every
+// 40 seconds for ever (20 posts, 1,800 writes an hour, and their version lists filled with copies). Now the version is kept
+// only when the post really changed, and the same text in the same design is tried once.
+const TRIED=new Set();window.__v73tried=k=>TRIED.has(k);
+function fixOne(p,iss){const k0=sigOf(p);if(TRIED.has(k0))return false;const was=pxSnap(p),wj=JSON.stringify(was);const ch=fixPost(p,iss);{const again=clarityOf(p);if(again.length)fixPost(p,again).forEach(k=>ch.push(k))}TRIED.add(k0);const real=ch.length>0&&JSON.stringify(pxSnap(p))!==wj;if(!real||clarityOf(p).length)TRIED.add(sigOf(p));if(real){try{const w=pxWf(p);w.versions.unshift({at:new Date().toISOString(),label:'לפני: תיקון בהירות',snap:was});w.versions=w.versions.slice(0,15);pxSaveWf(p)}catch(e){}p.upd=new Date().toISOString();p.clarity={at:p.upd,fixed:ch};return true}return false}
 function run(){let fixed=0,left=0;AG.posts.forEach(p=>{let iss;try{iss=clarityOf(p)}catch(e){return}if(!iss.length)return;if(manualOf(p)){left++;return}if(fixOne(p,iss))fixed++;if(clarityOf(p).length)left++});
   if(fixed){try{PRO._fc=null;TC&&TC.clear&&TC.clear()}catch(e){}try{saveAgent()}catch(e){}}
   // the canvas check (text that does not fit) runs in the background, a little at a time, once per post version
   const q=window.__v117q?window.__v117q(sigOf):AG.posts.filter(p=>specOf(p.layout)&&p._ovk!==sigOf(p));let qi=0,fx2=0;
-  (function step(){const t0=performance.now();while(qi<q.length&&performance.now()-t0<9){const p=q[qi++];try{const k=sigOf(p);const bad=overflowOf(p).length>0;OVC.set(k,bad);if(!bad){p._ovk=k}else if(!manualOf(p)){const iss=clarityOf(p);if(iss.length&&fixOne(p,iss))fx2++;const k2=sigOf(p);OVC.delete(k2);if(!overflowOf(p).length)p._ovk=k2}}catch(e){}}
+  (function step(){const t0=performance.now();while(qi<q.length&&performance.now()-t0<9){const p=q[qi++];try{const k=sigOf(p);const bad=overflowOf(p).length>0;OVC.set(k,bad);if(!bad){p._ovk=k}else if(!manualOf(p)){const iss=clarityOf(p);if(iss.length&&fixOne(p,iss))fx2++;const k2=sigOf(p);OVC.delete(k2);if(!overflowOf(p).length)p._ovk=k2}else TRIED.add(k)}catch(e){}}
     if(qi<q.length){if((window.PE&&PE.p)||(window.APP&&APP.cmp))setTimeout(step,900);else if(window.requestIdleCallback)requestIdleCallback(step,{timeout:2500});else setTimeout(step,160)}else if(q.length){try{PRO._fc=null;TC&&TC.clear&&TC.clear()}catch(e){}try{saveAgent()}catch(e){}try{window.__pxqDrop?window.__pxqDrop(q):window.__pxqClear&&window.__pxqClear()}catch(e){}/*V196o*/if(fx2){try{toast(`בדיקת בהירות: עוד ${fx2} פוסטים תוקנו`);render()}catch(e){}}}})();
   return{fixed,left,checking:q.length}}
 window.__v73run=run;
@@ -23965,7 +23969,7 @@ if(typeof composerSave==='function')composerSave=(f=>async function(){try{return
 const busy=()=>(window.PE&&PE.p)||(window.APP&&APP.cmp)||document.visibilityState!=='visible';
 window.__v117q=function(sigOf){if(busy())return [];const sched=new Set();try{APP.sched.items.forEach(i=>{if(i.pid)sched.add(i.pid);if(i.key)sched.add('k:'+i.key)})}catch(e){}
  const spec=p=>{try{return typeof specOf==='function'?specOf(p.layout):(FX&&FX.L&&FX.L[p.layout])}catch(e){return null}};
- const a=[],b=[],c=[];AG.posts.forEach(p=>{if(!p||!spec(p)||p._ovk===sigOf(p))return;(sched.has(p.id)||(p.key&&sched.has('k:'+p.key))?a:!p.tpl?b:c).push(p)});
+ const a=[],b=[],c=[];AG.posts.forEach(p=>{if(!p||!spec(p)||p._ovk===sigOf(p)||(window.__v73tried&&__v73tried(sigOf(p))))return;(sched.has(p.id)||(p.key&&sched.has('k:'+p.key))?a:!p.tpl?b:c).push(p)});
  ST.pending=a.length+b.length+c.length;ST.lastRun=Date.now();return a.concat(b,c).slice(0,40)};
 setInterval(()=>{try{if(ST.pending>0&&!busy()&&Date.now()-ST.lastRun>30000&&window.__v73run){const go=()=>{try{__v73run()}catch(e){}};if(window.requestIdleCallback)requestIdleCallback(go,{timeout:4000});else setTimeout(go,0)}}catch(e){}},10000);
 // 5. the layout tiles in the shape tab come from a small cache keyed by the clone's content, so re-opening the

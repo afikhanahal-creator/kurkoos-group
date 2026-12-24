@@ -3,6 +3,8 @@ then voice/timings.js with the start and end of every line, which index.html rea
     python3 video/studio/sirtut/tts.py [model]
 The key comes from the environment's network secret for generativelanguage.googleapis.com (or GEMINI_API_KEY)."""
 import base64, json, os, re, subprocess, sys, urllib.request, urllib.error, time
+try: sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')); import ai_report  # noqa: E402,F401  counts the calls in the AI control center
+except ImportError: pass
 H = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(H, 'voice'); sys.path.insert(0, H)
 from lines import LINES
 def dur(p): return float(subprocess.check_output(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', p]).decode())

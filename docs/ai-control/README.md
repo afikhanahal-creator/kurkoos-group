@@ -108,8 +108,12 @@ Nothing is changed automatically. Every recommendation has a button, and every c
   first 20 tasks the cloud scheduler returns (2026-12-23); older ones may be missing. It shows when a task ran, not its tokens.
   A new cloud task has to be added to the registry.
 - **Solaya's chatbot** (`SO-*` jobs, repo `Yogevkidar1985/solaya-chatbot`) sends its calls (`src/lib/ai-control.ts` there) once
-  `AI_CONTROL_SECRET` is set in its own Vercel project. It only reports: pausing or rescheduling here does not reach it. The site
-  checks it runs on its own chat are counted with the real chats. Its older days have no operation, only the bill's models.
+  `AI_CONTROL_SECRET` is set in its own Vercel project. It only reports: pausing or rescheduling here does not reach it. Questions its
+  own checks send through `/api/chat/debug` go to `SO-CHAT-TEST`, apart from real chats. Its older days have no operation, only the bill's models.
+- **Video scripts** (`KG-VIDEO-LOCAL`): `video/ai_report.py`, imported once by each script, reports calls, characters and tokens. It
+  needs `AI_CONTROL_SECRET` or `~/.ai-control/config.json`; without them the script runs and nothing is sent. A new script needs the import.
+- **Who reports**: `connections` in `logic.js` compares the bill with the reports, hour by hour, for the projects in `CONNECTED`
+  (`registry.js`). A project that is billed and silent shows as "לא מדווח" with the fix. A new project on the bill has to be added there.
 - The **IBI report** (`EX-IBI-REPORT`, a Make scenario).
 - The OpenAI and Gemini bills are not read: for them the totals come from the calls the code records.
 

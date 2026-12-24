@@ -11,6 +11,8 @@ The key is read from the environment only (never from a file in the repo). Lines
 re-synthesized faster, up to rate 1.2, so no line runs into the next one.
 """
 import argparse, base64, json, os, re, subprocess, sys, time, urllib.error, urllib.request
+try: sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')); import ai_report  # noqa: E402,F401  counts the calls in the AI control center
+except ImportError: pass
 
 H = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(H, 'voice')

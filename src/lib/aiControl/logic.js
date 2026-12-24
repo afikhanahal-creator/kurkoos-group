@@ -788,3 +788,31 @@ export function spendHours(months, from, to, chosen = []) {
   for (let d = from; d <= to; d = addDays(d, 1)) for (const [p, h] of Object.entries(months[d.slice(0, 7)]?.hours?.[d] || {})) if (!chosen.length || chosen.includes(p)) for (const [i, usd] of Object.entries(h)) out[i] += usd
   return out
 }
+
+/** Is every project that spends really reporting? Anthropic's bill, hour by hour, against the calls that reached us since the
+    project was connected (at most a week back). Only whole hours the bill already covers count, so its delay is not a gap.
+    months: { 'YYYY-MM': { hours } } (readSpendMonth) · rows: ai_usage rows [{ at, job_id, cost_usd }] · jobs: id → project
+    → [{ project, fix, state, since, billed, reported, last }]
+      ok       (nearly) all the billed money was reported      partial  some of it was not
+      silent   billed, and nothing was reported                stopped  reports came and then ended while the bill went on
+      quiet    nothing was billed, so there is nothing to check  unknown  the bill is not here */
+export function connections({ list, months, rows, projectOf, until, now = Date.now() }) {
+  const H = 3600_000, end = Math.floor(Math.min(now, until || 0) / H) * H
+  return list.map(({ project, since, fix }) => {
+    const start = Math.ceil(Math.max(Date.parse(since), now - 7 * 86400_000) / H) * H
+    const mine = (rows || []).filter((r) => { const p = projectOf(r.job_id); return p && inBillProject(project, p) }).map((r) => ({ at: Date.parse(r.at), usd: num(r.cost_usd) }))
+    const last = mine.reduce((a, r) => Math.max(a, r.at), 0)
+    const out = { project, fix: fix || null, since: new Date(start).toISOString(), last: last ? new Date(last).toISOString() : null }
+    if (!rows || !until) return { ...out, state: 'unknown', billed: null, reported: null }
+    let billed = 0, after = 0
+    for (let t = start; t < end; t += H) {
+      const p = israelParts(t), m = months[p.month]
+      if (!m?.hours) return { ...out, state: 'unknown', billed: null, reported: null }
+      const usd = num(m.hours[p.date]?.[project]?.[p.hour])
+      billed += usd; if (last && t > last) after += usd
+    }
+    const inside = mine.filter((r) => r.at >= start && r.at < end), reported = inside.reduce((a, r) => a + r.usd, 0)
+    const state = billed < 0.0005 ? 'quiet' : !inside.length ? 'silent' : after >= 0.02 && after >= billed * 0.2 ? 'stopped' : reported >= billed * 0.9 ? 'ok' : 'partial'
+    return { ...out, state, billed: round4(billed), reported: round4(reported) }
+  })
+}

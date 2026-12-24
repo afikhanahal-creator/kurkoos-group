@@ -55,7 +55,7 @@ export const REGISTRY = [
   kg('KG-GH-CONSTRUCTION', 'מאמרים', 'כתבת השבוע: ביצוע ובנייה', { kind: 'workflow', provider: 'anthropic', trigger: 'github_actions', trigger_schedule: '10 5 * * 0', trigger_ref: '.github/workflows/weekly-construction.yml', monitored: 'yes' }),
   kg('KG-GH-SUPERVISION', 'מאמרים', 'כתבת השבוע: פיקוח בנייה', { kind: 'workflow', provider: 'anthropic', trigger: 'github_actions', trigger_schedule: '20 5 * * 0', trigger_ref: '.github/workflows/weekly-supervision.yml', monitored: 'yes' }),
   kg('KG-GH-MENTOR', 'מאמרים', 'כתבת השבוע: מדריך המנטור', { kind: 'workflow', provider: 'anthropic', trigger: 'github_actions', trigger_schedule: '40 5 * * 0', trigger_ref: '.github/workflows/weekly-mentorguide.yml', monitored: 'yes' }),
-  kg('KG-VIDEO-LOCAL', 'וידאו', 'מנוע הווידאו המקומי (Gemini TTS, OpenAI)', { kind: 'local', provider: 'google', model: 'gemini tts', trigger: 'on_demand', monitored: 'no', gap: 'סקריפטים של Python שמורצים ידנית מהמחשב (video/engine, video/studio). לא מדווחים.' }),
+  kg('KG-VIDEO-LOCAL', 'וידאו', 'מנוע הווידאו המקומי (Gemini TTS, OpenAI)', { kind: 'local', provider: 'google', model: 'gemini tts', trigger: 'on_demand', monitored: 'partial', gap: 'סקריפטי הקריינות והתמלול מדווחים קריאות, תווים וטוקנים. המחיר של רוב השירותים האלה לא ידוע' }),
 
   // ---- Afik Hanahal (its own Vercel + Supabase; every call goes through lib/ai-usage.js recordAiUsage) ----
   af('AF-LEAD-ANALYZE', 'ניתוח ליד', { model: 'claude-opus-5-5' }),
@@ -93,8 +93,9 @@ export const REGISTRY = [
   cloud('CL-MEETINGS', 'דף הפגישות עם שלומי', 'רענון דף הפגישות', { trigger_schedule: '13 6-22/2 * * *', trigger_ref: 'trig_01Pv7EWSfje4M8jxEcwacDzh' }),
 
   // ---- Solaya's chatbot (its own repo, solaya-chatbot; reports from src/lib/ai-control.ts there; cron in UTC) ----
-  so('SO-CHAT-GUEST', 'צ\'אט: תשובה לאורח', { model: 'claude-sonnet-5', description: 'כשאורח שואל. כולל גם את בדיקות האתר האוטומטיות של סולאיה' }),
-  so('SO-CHAT-STAFF', 'צ\'אט: תשובה לצוות', { model: 'claude-sonnet-5', description: 'כשעובד שואל. כולל גם את בדיקות האתר האוטומטיות של סולאיה' }),
+  so('SO-CHAT-GUEST', 'צ\'אט: תשובה לאורח', { model: 'claude-sonnet-5', description: 'כשאורח שואל' }),
+  so('SO-CHAT-STAFF', 'צ\'אט: תשובה לצוות', { model: 'claude-sonnet-5', description: 'כשעובד שואל' }),
+  so('SO-CHAT-TEST', 'צ\'אט: בדיקות שלנו, לא אורחים', { model: 'claude-sonnet-5', description: 'שאלות שסקריפטים ומשימות בדיקה שולחים לצ\'אט דרך /api/chat/debug' }),
   so('SO-CHAT-PREP', 'צ\'אט: הבנת השאלה לפני התשובה', { model: 'claude-haiku-5-5', description: 'קריאות קצרות לפני תשובה: הקשר השיחה, תכנון והרחבת החיפוש' }),
   so('SO-CHAT-LANG', 'צ\'אט: תרגום לשפת האורח ובחזרה', { model: 'claude-haiku-5-5' }),
   so('SO-INSIGHTS', 'צ\'אט התובנות להנהלה', { model: 'claude-sonnet-5' }),
@@ -117,10 +118,20 @@ export const REGISTRY = [
   so('SO-MERGE', 'הצעות לאיחוד שאלות כפולות', { model: 'claude-haiku-5-5' }),
   so('SO-TRANSLATE', 'תרגום המסכים והתשובות', { model: 'claude-haiku-5-5' }),
   so('SO-OPS-FILES', 'קריאת קבצי תפעול וסגירות', { model: 'claude-haiku-5-5' }),
+  so('SO-EMBED', 'חיפוש לפי משמעות (embeddings)', { provider: 'google', model: 'gemini-embedding-001', monitored: 'partial', gap: 'נספרות קריאות. המחיר של מודל החיפוש לא ידוע כאן' }),
   so('SO-HACKATHON', 'סיכום תובנות מהאקתון', { model: 'claude-haiku-5-5' }),
 
   // ---- outside our code ----
   { id: 'EX-IBI-REPORT', system: SYSTEMS.EXT, project: 'השקעות', name: 'שליחת דוח תיק IBI (Make → וואטסאפ)', kind: 'cron', provider: 'make', trigger: 'unknown', trigger_schedule: '30 8 * * 1-4', trigger_ref: 'make', monitored: 'no', gap: 'תרחיש ב-Make.com. לא מחובר לכאן' },
+]
+
+/** the projects on Anthropic's bill that report their calls here, and since when: what `connections` (logic.js) checks the bill
+    against. fix: what is usually wrong when the bill shows calls and no report came */
+export const CONNECTED = [
+  { project: 'סולאיה', since: '2026-12-24T12:00:00Z', fix: 'solaya' },
+  { project: 'אפיק הנחל', since: '2026-12-23T08:00:00Z', fix: 'afik' },
+  { project: 'אתר קורקוס ומנוע התוכן', since: '2026-12-22T14:00:00Z' },
+  { project: 'מאמרים', since: '2026-12-22T14:00:00Z' },
 ]
 
 /** rows an earlier registry wrote into ai_jobs, replaced since (Solaya now reports per operation, SO-*): not shown any more */

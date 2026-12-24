@@ -1,9 +1,9 @@
 // node scripts/ai-control-tests.mjs — the AI control center's logic (docs/ai-control/README.md). No network, no database.
 import assert from 'node:assert/strict'
 import { withBill, billRows, billModels, billDates, parseCostFile, mergeCostFile, importedBill, monthSpend, inBillProject, costOf, tokensOf, parseCron, cronRunsPerMonth, cronHuman, cronNext, isDue, cleanCadence, cadenceHuman, runsPerMonth, projectChange, aggregate, alertsFor, recommend, monthForecast, israelParts, projectUsage, modelAdvice, modelLabel, combinedSaving, MODEL_CHOICE, tokenPrice } from '../src/lib/aiControl/logic.js'
-import { spendOps, spendHours, cheaperModels, spendBetween, daySpend, monthsBetween, daysBetween, firstSpendMonth, addMonths } from '../src/lib/aiControl/logic.js'
+import { connections, spendOps, spendHours, cheaperModels, spendBetween, daySpend, monthsBetween, daysBetween, firstSpendMonth, addMonths } from '../src/lib/aiControl/logic.js'
 import { readBill, readSpendMonth, readSpendDetail, billPeriods, israelMidnight } from '../server/_ai-billing.js'
-import { REGISTRY, REGISTRY_BY_ID, RETIRED, jobForRequest } from '../src/lib/aiControl/registry.js'
+import { REGISTRY, REGISTRY_BY_ID, RETIRED, CONNECTED, jobForRequest } from '../src/lib/aiControl/registry.js'
 import { decide, usageRow, withJob, currentJob } from '../server/_ai-usage.js'
 import { cadenceToCron, seedRows, controlOf } from '../server/ai-control.js'
 import { jobOf, folderOf, readConversation } from './ai-usage-collector.mjs'
@@ -412,6 +412,19 @@ await t('bill: no analytics report → the older reports: billed days divided by
   near(b.days['2026-12-22'], 0.6); assert.deepEqual(b.unpriced, ['claude-new-9'])   // 23:00 UTC is the next day in Israel
   assert.ok(seen.every(([p, beta]) => !!beta === p.includes('/analytics/')))
   assert.deepEqual(await readBill({ key: 'k', now: NOW2, fetchImpl: f(true) }), { status: 'error', code: 'auth', tried: ['analytics/cost 404', 'usage_report/messages 403'] })
+})
+await t('connections: the bill against the reports, hour by hour', () => {
+  const now = Date.parse('2026-12-24T16:30:00Z'), until = Date.parse('2026-12-24T16:00:00Z'), since = '2026-12-23T08:00:00Z'
+  const months = { '2026-12': { hours: { '2026-12-22': { A: { 11: 9 }, B: { 11: 9 } }, '2026-12-23': { A: { 12: 1 }, B: { 12: 0.01 }, D: { 12: 1 }, E: { 11: 1 } }, '2026-12-24': { A: { 14: 0.5, 18: 3 }, D: { 14: 1 }, E: { 14: 5 } } } } }
+  const row = (at, job_id, cost_usd) => ({ at, job_id, cost_usd })
+  const rows = [row('2026-12-23T10:05:00Z', 'a', 1), row('2026-12-24T12:10:00Z', 'a', 0.5), row('2026-12-23T10:05:00Z', 'd', 1), row('2026-12-24T12:59:00Z', 'd', 0.1), row('2026-12-23T09:30:00Z', 'e', 1)]
+  const run = (x = {}) => Object.fromEntries(connections({ list: ['A', 'B', 'C', 'D', 'E'].map((project) => ({ project, since })), months, rows, projectOf: (id) => id.toUpperCase(), until, now, ...x }).map((r) => [r.project, r]))
+  const r = run()
+  assert.deepEqual(Object.values(r).map((x) => x.state), ['ok', 'silent', 'quiet', 'partial', 'stopped'])
+  near(r.A.billed, 1.5); near(r.A.reported, 1.5)   // the days before the connection and the hour the bill does not cover yet stay out
+  assert.equal(r.B.last, null); assert.equal(r.E.last, '2026-12-23T09:30:00.000Z')
+  assert.equal(run({ months: {} }).A.state, 'unknown'); assert.equal(run({ rows: null }).B.state, 'unknown')   // no data is never "not reporting"
+  for (const x of CONNECTED) assert.ok(REGISTRY.some((j) => inBillProject(x.project, j.project)), x.project)
 })
 await t('spend calendar: Israeli days and projects of a month, every page, spans of at most 31 days', async () => {
   const asked = []

@@ -19,8 +19,8 @@
 import { adminUser } from './_auth.js'
 import { rest, gate, usageRow, runEffect } from './_ai-usage.js'
 import { bill, spendMonth, spendDetail } from './_ai-billing.js'
-import { REGISTRY, REGISTRY_BY_ID, RETIRED } from '../src/lib/aiControl/registry.js'
-import { aggregate, withBill, importedBill, mergeCostFile, alertsFor, recommend, monthForecast, combinedSaving, cleanCadence, israelParts, firstSpendMonth, daysBetween, spendOps, DETAIL_MAX_DAYS } from '../src/lib/aiControl/logic.js'
+import { REGISTRY, REGISTRY_BY_ID, RETIRED, CONNECTED } from '../src/lib/aiControl/registry.js'
+import { aggregate, connections, withBill, importedBill, mergeCostFile, alertsFor, recommend, monthForecast, combinedSaving, cleanCadence, israelParts, firstSpendMonth, daysBetween, spendOps, DETAIL_MAX_DAYS } from '../src/lib/aiControl/logic.js'
 
 const secretOk = (req) => {
   const given = String(req.headers?.authorization || '').replace(/^Bearer\s+/i, '').trim()
@@ -58,6 +58,25 @@ async function seed() {
 }
 
 const DAY = 86400_000
+const ROWS_MAX = 1000   // PostgREST returns no more than this at once
+/** which projects really report, by Anthropic's bill. null when the bill cannot say it */
+async function readConnections(claudeBill, jobs, now = Date.now()) {
+  if (claudeBill?.status !== 'ok' || claudeBill.source) return null   // only the analytics report knows the hours and the keys
+  const from = now - 7 * DAY, ids = [...new Set([israelParts(from).month, israelParts(now).month])]
+  const [rows, ...got] = await Promise.all([
+    rest(`ai_usage?provider=eq.anthropic&source=neq.backfill&at=gte.${encodeURIComponent(new Date(from).toISOString())}&select=at,job_id,cost_usd&order=at.desc&limit=${ROWS_MAX}`, {}, 10000),
+    ...ids.map((m) => spendMonth(m)),
+  ])
+  const project = Object.fromEntries(jobs.map((j) => [j.id, j.project]))
+  // a full page may miss older rows: compare only from its oldest row on, or a cut list would look like missing reports
+  const oldest = rows?.length >= ROWS_MAX ? Date.parse(rows[rows.length - 1].at) + 3600_000 : 0
+  return connections({
+    list: CONNECTED.map((x) => (oldest > Date.parse(x.since) ? { ...x, since: new Date(oldest).toISOString() } : x)),
+    months: Object.fromEntries(ids.map((m, i) => [m, got[i]])), rows: Array.isArray(rows) ? rows : null,
+    projectOf: (id) => project[id], until: Date.parse(claudeBill.refreshedAt) || null, now,
+  })
+}
+
 async function overview() {
   await seed()
   const since62 = israelParts(Date.now() - 62 * DAY).date
@@ -78,6 +97,7 @@ async function overview() {
   ])
   if (!Array.isArray(jobs)) return { installed: false, registry: REGISTRY }
 
+  const linked = await readConnections(claudeBill, jobs).catch(() => null)
   const settings = Object.fromEntries((settingsRows || []).map((r) => [r.key, r.value]))
   const agg = aggregate(days || [])
   // Anthropic refuses its bill to an individual account: then the cost file the owner uploaded stands in, in the same shape
@@ -140,6 +160,7 @@ async function overview() {
     jobs: enriched,
     usage: agg,
     billing,
+    connections: linked,
     alerts,
     recommendations: recs,
     settings,
@@ -288,7 +309,7 @@ async function ingest({ events = [], runs = [] }) {
     const row = usageRow({
       job: ID.test(String(e.job || '')) ? e.job : null, provider: e.provider, model: e.model, usage: e.usage, units: e.units, unit: e.unit,
       ms: e.ms, status: ['ok', 'error', 'skipped'].includes(e.status) ? e.status : 'ok', error: e.error, feature: e.feature, reason: e.reason,
-      runId: e.run_id, source: ['github', 'afik', 'solaya', 'collector'].includes(e.source) ? e.source : 'collector',
+      runId: e.run_id, source: ['github', 'afik', 'solaya', 'video', 'collector'].includes(e.source) ? e.source : 'collector',
       at: Number.isFinite(Date.parse(e.at)) ? new Date(e.at).toISOString() : undefined, calls: Number.isFinite(Number(e.calls)) ? Math.max(0, Math.round(e.calls)) : 1,
       meta: e.dedupe ? { dedupe: String(e.dedupe).slice(0, 120), ...(e.meta && typeof e.meta === 'object' ? e.meta : {}) } : (e.meta && typeof e.meta === 'object' ? e.meta : null),
     })

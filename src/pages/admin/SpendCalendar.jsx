@@ -146,7 +146,7 @@ export default function SpendCalendar({ load, loadDetail, jobs, onManage, today,
                     <button type="button" className={`aic-cal__proj ${on ? 'is-on' : ''}`} aria-pressed={chosen.includes(p.name)} onClick={() => toggle(p.name)}>
                       <Box on={chosen.includes(p.name)} />
                       <bdi>{p.name}</bdi><b>{sum ? <Money v={p.usd} /> : '…'}</b>
-                      <i aria-hidden="true"><i style={{ inlineSize: `${top > 0 ? (p.usd / top) * 100 : 0}%` }} /></i>
+                      <i aria-hidden="true"><i style={{ '--part': top > 0 ? p.usd / top : 0 }} /></i>
                     </button>
                   </li>
                 )

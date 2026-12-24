@@ -1,5 +1,7 @@
 # one continuous read of the whole narration (one voice, one request), cut at the pauses into v01..v11
 import base64,json,subprocess,sys,re,urllib.request,os
+try: sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')); import ai_report  # noqa: E402,F401  counts the calls in the AI control center
+except ImportError: pass
 sys.path.insert(0,'/home/user/kurkoos-group/video/studio/beton28');import tts
 L=tts.lines();OUT=tts.OUT
 fix=lambda t:t.replace('לחוזק','לְחוֹזֶק').replace('מקרקע','מִקַּרְקַע').replace('החוזק','הַחוֹזֶק')

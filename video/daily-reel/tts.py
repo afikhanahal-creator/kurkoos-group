@@ -12,6 +12,8 @@ never printed. Lines in script.txt are joined with spaces; ElevenLabs tags such 
 Settings that matched the owner's Nimrod2 recordings: stability 0.5, similarity 0.75.
 """
 import argparse, base64, difflib, json, os, re, subprocess, sys, urllib.error, urllib.request
+try: sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')); import ai_report  # noqa: E402,F401  counts the calls in the AI control center
+except ImportError: pass
 
 API = 'https://api.elevenlabs.io/v1'
 HERE = os.path.dirname(os.path.abspath(__file__))

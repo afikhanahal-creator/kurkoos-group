@@ -523,6 +523,54 @@ function PlanUse({ plan, range, byId, onManage, planPaid, go, at }) {
     </section>
   )
 }
+/* the bill knows every dollar, the reports know which operation spent it. This says for which projects the second one arrives */
+const CONN = {
+  ok: ['ok', 'מדווח'], partial: ['warn', 'מדווח חלקית'], silent: ['bad', 'לא מדווח'], stopped: ['bad', 'הפסיק לדווח'],
+  quiet: ['muted', 'אין מה לבדוק'], unknown: ['muted', 'לא ידוע'],
+}
+const VERCEL_NAME = { afik: 'אפיק הנחל', solaya: 'סולאיה' }
+function Connections({ list }) {
+  if (!list?.length) return null
+  const say = (x) => {
+    const paid = <bdi dir="ltr">{money(x.billed)}</bdi>, told = <bdi dir="ltr">{money(x.reported)}</bdi>, since = fmtTime(x.since)
+    if (x.state === 'ok') return <>מאז {since} חויבו {paid}, ולכולם או כמעט לכולם ידוע איזו פעולה הוציאה אותם.</>
+    if (x.state === 'partial') return <>מאז {since} חויבו {paid}, ורק על {told} דווח איזו פעולה הוציאה אותם.</>
+    if (x.state === 'silent') return <>מאז {since} חויבו {paid}, ולא הגיע אף דיווח. הסכום נספר למעלה, אבל לא ידוע איזו פעולה הוציאה אותו.</>
+    if (x.state === 'stopped') return <>מאז {since} חויבו {paid}, והדיווחים נעצרו באמצע.</>
+    if (x.state === 'quiet') return <>לא הייתה הוצאה על Claude מאז {since}, ולכן אי אפשר לדעת עדיין אם הדיווח עובד.</>
+    return 'החיוב לפי שעות לא הגיע מ-Anthropic, ולכן אי אפשר להשוות.'
+  }
+  return (
+    <section className="aic-card aic-conn" aria-labelledby="aic-conn-h">
+      <h2 id="aic-conn-h">אילו פרויקטים מדווחים לנו על כל קריאה</h2>
+      <p className="aic-muted aic-sum__lead">משווים את החיוב של Anthropic לדיווחים שהגיעו, בשבוע האחרון או מיום החיבור.</p>
+      <ul>
+        {list.map((x) => {
+          const [tone, label] = CONN[x.state] || CONN.unknown
+          return (
+            <li key={x.project}>
+              <b><bdi>{x.project}</bdi></b><span className={`aic-tag aic-tag--${tone}`}>{label}</span>
+              <div>
+                <p>{say(x)}{x.last && <span className="aic-muted"> דיווח אחרון: {fmtTime(x.last)}.</span>}</p>
+                {x.fix && (x.state === 'silent' || x.state === 'stopped') && (
+                  <details className="aic-how aic-conn__fix"><summary>איך מתקנים</summary>
+                    <ol>
+                      <li>ב-Vercel, בפרויקט של {VERCEL_NAME[x.fix]}: Settings, ואז Environment Variables.</li>
+                      <li>בודקים שקיים <bdi dir="ltr">AI_CONTROL_SECRET</bdi>, שמסומן בו Production, ושהערך זהה לזה שבפרויקט של אתר קורקוס.</li>
+                      <li>ב-Deployments עושים Redeploy לפריסה העליונה. בלי זה הערך לא נכנס לתוקף.</li>
+                    </ol>
+                  </details>
+                )}
+              </div>
+            </li>
+          )
+        })}
+      </ul>
+      <p className="aic-bill__foot">OpenAI, Gemini ושירותי קול ותמלול: אין חיבור לחיוב שלהם. רואים רק את הקריאות שהקוד שלנו מדווח.</p>
+    </section>
+  )
+}
+
 function Summary({ data, go, onManage, entering, setEntering, onSaved }) {
   const { usage, jobs, alerts, unassigned } = data
   const billing = data.billing || { status: 'off' }
@@ -549,6 +597,7 @@ function Summary({ data, go, onManage, entering, setEntering, onSaved }) {
     <>
       <BillNotice billing={billing} spend={spend} />
       <Bill billing={billing} spend={spend} s={s} range={range} today={today} byId={byId} onManage={onManage} entering={entering} setEntering={setEntering} onSaved={onSaved} />
+      <Connections list={data.connections} />
       <PlanUse plan={s.plan} range={range} byId={byId} onManage={onManage} planPaid={planPaid} go={go} at={pcAt} />
 
       <details className="aic-card aic-sum aic-more">

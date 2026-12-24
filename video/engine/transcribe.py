@@ -21,6 +21,8 @@ import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from media import extract_wav, load_wav, probe  # noqa: E402
+try: sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')); import ai_report  # noqa: E402,F401  counts the calls in the AI control center
+except ImportError: pass
 
 IVRIT = "ivrit-ai/whisper-large-v3-turbo-ct2"
 IVRIT_REV = "72ad623a37947395efcc3933132353790e5a12f5"

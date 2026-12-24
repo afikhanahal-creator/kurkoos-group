@@ -9,6 +9,8 @@ Each line starts at its slot; a line longer than its slot is sped up to fit (at 
 Music is ducked under the voice. Output: out/<project folder>.mp4 (with voice) or out/<folder>_music.mp4 (without).
 """
 import os, sys, json, glob, subprocess, urllib.request
+try: sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')); import ai_report  # noqa: E402,F401  counts the calls in the AI control center
+except ImportError: pass
 path = sys.argv[1]; DIR = os.path.dirname(os.path.abspath(path)); OUT = os.path.join(DIR, 'out'); VO = os.path.join(DIR, 'vo')
 pj = json.load(open(path, encoding='utf-8')); name = os.path.basename(DIR)
 def dur(p): return float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', p], capture_output=True, text=True).stdout or 0)

@@ -4,6 +4,8 @@ script.json: {"lines": [{"id": "v01", "text": "..."}], "voice": "Charon", "model
 Writes vo/<id>.wav (48 kHz mono, silence trimmed) and vo/durations.json. Lines already made are kept unless --fresh.
 The key comes from the environment's network secret for generativelanguage.googleapis.com (or GEMINI_API_KEY)."""
 import base64, json, os, re, subprocess, sys, time, urllib.request, urllib.error, hashlib
+try: sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')); import ai_report  # noqa: E402,F401  counts the calls in the AI control center
+except ImportError: pass
 path = sys.argv[1]; DIR = os.path.dirname(os.path.abspath(path)); VO = os.path.join(DIR, 'vo'); os.makedirs(VO, exist_ok=True)
 sc = json.load(open(path, encoding='utf-8'))
 # spellings with nikud for words the voice reads wrong (from video/studio/pikuach/tts.py and new ones)

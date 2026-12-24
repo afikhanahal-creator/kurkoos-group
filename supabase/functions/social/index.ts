@@ -32,6 +32,7 @@
 // Only posts the person queued from the engine are ever published.
 // ============================================================
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4'
+import './yt-meta.js'
 
 const SB_URL = Deno.env.get('SUPABASE_URL')!
 const SB_SERVICE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
@@ -64,6 +65,8 @@ async function app() {
 }
 
 // ---------- Metricool (Kurkoos brand only)
+// deno-lint-ignore no-explicit-any
+const ytMeta = (globalThis as any).ytMeta
 const MC_API = 'https://app.metricool.com/api'
 const MC_NET: Record<string, string> = { ig: 'instagram', tt: 'tiktok', yt: 'youtube', gmb: 'gmb' }
 const HANDOFF_MS = 20 * 60 * 1000
@@ -96,7 +99,9 @@ const jerusalem = (d: Date) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asi
 async function pubMetricool(nets: string[], q: Record<string, unknown>, when: Date) {
   const video = q.media_kind === 'video'
   const providers = nets.map((n) => ({ network: MC_NET[n] }))
-  const text = String(q.text_ig || q.text_fb || '')
+  const caption = String(q.text_ig || q.text_fb || '')
+  // YouTube is handed over on its own (see run), so its description can carry the link
+  const text = nets.length === 1 && nets[0] === 'yt' ? ytMeta.description(caption, q.link) : caption
   const info: Record<string, unknown> = {
     text: nets.length === 1 && nets[0] === 'gmb' ? text.slice(0, 1500) : text,
     providers, publicationDate: { dateTime: jerusalem(when), timezone: 'Asia/Jerusalem' },
@@ -105,7 +110,7 @@ async function pubMetricool(nets: string[], q: Record<string, unknown>, when: Da
   }
   if (nets.includes('ig')) info.instagramData = { type: video ? 'REEL' : 'POST', showReelOnFeed: true, collaborators: [] }
   if (nets.includes('tt')) info.tiktokData = { privacyOption: 'PUBLIC_TO_EVERYONE', title: String(q.title || '').slice(0, 90), disableComment: false, disableDuet: false, disableStitch: false, autoAddMusic: false }
-  if (nets.includes('yt')) info.youtubeData = { title: String(q.title || q.label || 'קבוצת קורקוס').slice(0, 100), type: 'short', privacy: 'public', madeForKids: false, tags: [] }
+  if (nets.includes('yt')) info.youtubeData = ytMeta.data({ name: q.label, text: caption, exact: q.title && q.title !== q.label ? q.title : '' }) // a title that differs from the label was written for YouTube
   if (nets.includes('gmb')) info.gmbData = { type: 'publication' }
   const d = await mcFetch('/v2/scheduler/posts', {}, { method: 'POST', body: JSON.stringify(info) })
   const x = (d && (d.data || d)) || {}
@@ -388,11 +393,15 @@ async function run(only?: string) {
       viaMc.filter((n) => !nets.includes(n)).forEach((n) => { const m = 'יוטיוב: מקבל רק סרטון'; errs.push(m); results[n] = { error: m } })
       if (nets.length) {
         if (!q.media_url && nets.some((n) => n !== 'gmb')) nets.forEach((n) => { const m = `${MC_NET[n]}: חסרה תמונה או סרטון`; errs.push(m); results[n] = { error: m } })
-        else try {
-          const when = new Date(Math.max(at, now + 5 * 60 * 1000))
-          const r = await pubMetricool(nets, q, when)
-          nets.forEach((n) => { results[n] = { id: r.id || 'metricool', uuid: r.uuid, via: 'metricool', at: when.toISOString() } })
-        } catch (e) { const m = 'Metricool: ' + String((e as Error).message || e).slice(0, 220); errs.push(m); nets.forEach((n) => { results[n] = { error: m } }) }
+        // YouTube goes as a post of its own: its own description, and a refusal there never stops the other channels
+        else for (const group of [nets.filter((n) => n !== 'yt'), nets.filter((n) => n === 'yt')]) {
+          if (!group.length) continue
+          try {
+            const when = new Date(Math.max(at, now + 5 * 60 * 1000))
+            const r = await pubMetricool(group, q, when)
+            group.forEach((n) => { results[n] = { id: r.id || 'metricool', uuid: r.uuid, via: 'metricool', at: when.toISOString() } })
+          } catch (e) { const m = 'Metricool: ' + String((e as Error).message || e).slice(0, 220); errs.push(m); group.forEach((n) => { results[n] = { error: m } }) }
+        }
       }
     }
     const nets = q.nets as string[]

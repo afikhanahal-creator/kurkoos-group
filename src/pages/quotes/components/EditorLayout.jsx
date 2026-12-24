@@ -237,7 +237,7 @@ export function EditorLayout({ view, onChange, action, notice, formTop, hasScan 
                   <MessageSquareText className="size-5" aria-hidden />
                   הערה
                 </button>
-                <button type="button" className={`${tool} ${hasVatColumn(data) ? 'border-navy bg-navy/10!' : ''}`} aria-pressed={hasVatColumn(data)} title="עמודה נוספת עם המחיר של כל שורה כולל מע״מ" onClick={() => change(toggleVatColumn)}>
+                <button type="button" className={`${tool} ${hasVatColumn(data) ? 'border-navy bg-navy/10!' : ''}`} aria-pressed={hasVatColumn(data)} title="בכל שורה: סכום המע״מ והמחיר כולל מע״מ" onClick={() => change(toggleVatColumn)}>
                   <Percent className="size-5" aria-hidden />
                   <span className="lg:max-[1400px]:sr-only">עמודת מע״מ</span>
                 </button>

@@ -20,7 +20,7 @@ import {
 } from 'docx'
 import { asShown, docRef, FONTS, hasVatColumn, isHebrew, isNumbered } from './model.js'
 import { footerText, NOTES } from './documentHtml.js'
-import { computeTotals, finalLabel, formatDate, formatMoney, formatNumber, lineTotal, lineWithVat } from './money.js'
+import { computeTotals, finalLabel, formatDate, formatMoney, formatNumber, lineTotal, lineVat, lineWithVat } from './money.js'
 
 const PAGE = { width: 11906, height: 16838 } // A4 in twentieths of a point
 const SIDE = 800
@@ -130,7 +130,7 @@ export async function renderWord(view) {
 
   // Work table
   const withVat = hasVatColumn(data)
-  const numbers = withVat ? [800, 1450, 1550, 1650] : [900, 1650, 1750]
+  const numbers = withVat ? [700, 1450, 1450, 1300, 1550] : [900, 1650, 1750]
   const W = [CONTENT - numbers.reduce((x, y) => x + y, 0), ...numbers]
   const head = (text, width, alignment, more = []) =>
     cell([p([...he(text, { bold: true, size: 18, color: 'FFFFFF' }), ...more], { alignment })], width, {
@@ -161,7 +161,9 @@ export async function renderWord(view) {
           cell([p(line.qty === null ? [] : [en(formatNumber(line.qty, 3))], { alignment: AlignmentType.CENTER })], W[1]),
           cell([num(line.price === null ? '' : formatMoney(line.price))], W[2]),
           cell([num(total === null ? '' : formatMoney(total), true)], W[3]),
-          ...(withVat ? [cell([num(total === null ? '' : formatMoney(lineWithVat(line, data.vatRate)), true)], W[4])] : []),
+          ...(withVat
+            ? [cell([num(total === null ? '' : formatMoney(lineVat(line, data.vatRate)))], W[4]), cell([num(total === null ? '' : formatMoney(lineWithVat(line, data.vatRate)), true)], W[5])]
+            : []),
         ],
       })
     })
@@ -287,7 +289,7 @@ export async function renderWord(view) {
                 head('כמות', W[1], AlignmentType.CENTER),
                 head('מחיר ליחידה', W[2], AlignmentType.END),
                 head(withVat ? 'לפני מע"מ' : 'סה"כ', W[3], AlignmentType.END),
-                ...(withVat ? [head('כולל מע"מ ', W[4], AlignmentType.END, [en(`${formatNumber(data.vatRate)}%`, { bold: true, size: 18, color: 'FFFFFF' })])] : []),
+                ...(withVat ? [head('מע"מ ', W[4], AlignmentType.END, [en(`${formatNumber(data.vatRate)}%`, { bold: true, size: 18, color: 'FFFFFF' })]), head('כולל מע"מ', W[5], AlignmentType.END)] : []),
               ],
             }),
             ...rows,

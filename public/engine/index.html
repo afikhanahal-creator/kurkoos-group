@@ -17236,7 +17236,7 @@ function vArticle(){const a=ARTICLES.find(x=>x.id===APP.art.id);const m=APP.art.
   return h}
 async function artSchedule(){const a=ARTICLES.find(x=>x.id===APP.art.id);const offs=[0,1,3,5,7,9,11,13,15,17];const base=new Date();base.setDate(base.getDate()+1);let n=0;
   for(let i=0;i<APP.art.pkg.length;i++){const p=APP.art.pkg[i];const d=new Date(base);d.setDate(base.getDate()+offs[i]);while(d.getDay()>=5)d.setDate(d.getDate()+1);const r=recSlots(kindOf(p)).find(x=>x.d===d.getDay())||{h:10,m:0};let at=`${dkey(d)}T${pad(r.h)}:${pad(r.m)}`;while(taken(at)){d.setDate(d.getDate()+1);at=`${dkey(d)}T${pad(r.h)}:${pad(r.m)}`}
-    if(!AG.posts.includes(p))AG.posts.unshift(p);APP.sched.items.push({id:'s'+uid(),pid:p.id,at,nets:{fb:true,ig:true},status:'draft',label:(p._role||'')+' · '+a.t.slice(0,40)});saveSched(APP.sched.items[APP.sched.items.length-1]);n++}
+    if(!AG.posts.includes(p))AG.posts.unshift(p);APP.sched.items.push({id:'s'+uid(),pid:p.id,at,nets:window.__v177.bulkNets(p),status:'draft',label:(p._role||'')+' · '+a.t.slice(0,40)});saveSched(APP.sched.items[APP.sched.items.length-1]);n++}
   saveAgent();renderAgent();toast(`${n} פוסטים תוזמנו כטיוטות. אשרו כל אחד בתור`);APP.art=null;go('queue')}
 async function expertSeries(dom){const as=ARTICLES.filter(a=>a.dom===dom).slice().sort((x,y)=>x.d.localeCompare(y.d)).slice(0,5);const made=[];
   as.forEach((a,i)=>{const sh=artShots(a,1);const p=mkPost({layout:i%2?'ed_photo':'ed_cover',theme:i%2?'light':'dark',project:'general',label:`המדריך ל${dom} · פרק ${i+1}`,head:a.t.split(':')[0].split(' ').slice(0,7).join(' '),sub:a.ex.split(' ').slice(0,12).join(' '),kicker:`פרק ${i+1} מתוך ${as.length}`,shots:sh,fb:`המדריך ל${dom}, פרק ${i+1}: ${a.t}\n\n${a.ex}\n\nלכתבה המלאה: ${a.url}`});if(p){p.article={id:a.id,url:a.url,t:a.t};made.push(p)}});
@@ -17321,7 +17321,7 @@ async function onAppClick(e){const b=e.target.closest('[data-app],[data-view]');
    case 'qf':APP.qf=b.dataset.k;render();return;case 'cm':APP.calMode=b.dataset.m;APP.calOff=0;render();return;
    case 'coff':APP.calOff=+b.dataset.d?APP.calOff+(+b.dataset.d):0;render();return;
    case 'bf':APP.bf=b.dataset.k;render();return;
-   case 'schedser':{const x=APP.bf.slice(4);const inS=new Set(APP.sched.items.map(i=>i.key||i.pid));const ps=(window.__used?__used.fresh(AG.posts.filter(p=>p.series===x)):AG.posts.filter(p=>p.series===x)).filter(p=>!inS.has(p.key||p.id));ps.forEach(p=>{const it={id:'s'+uid(),pid:p.key?null:p.id,key:p.key||null,at:nextSlot(kindOf(p)),nets:{fb:true,ig:true},status:'draft',label:x+' · '+stripStars(p.visual.headline||p.hook).replace(/\n/g,' ').slice(0,50)};APP.sched.items.push(it);saveSched(it)});toast(`${ps.length} פוסטים מהסדרה נוספו למשבצות הפנויות`);go('queue');return}
+   case 'schedser':{const x=APP.bf.slice(4);const inS=new Set(APP.sched.items.map(i=>i.key||i.pid));const ps=(window.__used?__used.fresh(AG.posts.filter(p=>p.series===x)):AG.posts.filter(p=>p.series===x)).filter(p=>!inS.has(p.key||p.id));ps.forEach(p=>{const it={id:'s'+uid(),pid:p.key?null:p.id,key:p.key||null,at:nextSlot(kindOf(p)),nets:window.__v177.bulkNets(p),status:'draft',label:x+' · '+stripStars(p.visual.headline||p.hook).replace(/\n/g,' ').slice(0,50)};APP.sched.items.push(it);saveSched(it)});toast(`${ps.length} פוסטים מהסדרה נוספו למשבצות הפנויות`);go('queue');return}
    case 'idea':{const x=(KC.ideas||ruleIdeas())[+b.dataset.i];go('create');runIdea(x);return}
    case 'addcomp':APP.cform=!APP.cform;if(APP.view!=='competitors')APP.view='competitors';render();if(APP.cform)setTimeout(()=>{const f=document.querySelector('#cform input');if(f)f.focus()},30);return;
    case 'research':{const c=compList().find(x=>x.id===b.dataset.cid);if(c)research(c);return}
@@ -17694,7 +17694,7 @@ async function pxClick(e){const b=e.target.closest('[data-px]');if(!b)return;con
    case 'dlf':{pxPopClose();if(p){const cv=exportFmt(p,b.dataset.f);saveCanvas(cv,`kurkoos-${p.key||p.id}-${b.dataset.f}.png`)}return}
    case 'del':{if(!p)return;if(b.dataset.ok!=='1'){b.dataset.ok='1';b.classList.add('arm');b.setAttribute('aria-label','לחצו שוב למחיקה');toast('לחצו שוב כדי למחוק');return}const l=pxList();const i=l.findIndex(x=>x.id===p.id);AG.posts.splice(AG.posts.indexOf(p),1);saveAgent();PRO.cur=(l[i+1]||l[i-1]||{}).id||null;toast('הפוסט נמחק');pxAgentRender();return}
    case 'bstage':{AG.posts.filter(x=>PRO.sel.has(x.id)).forEach(x=>{pxWf(x).stage=b.dataset.k;setPostStatus(x.key||x.id,b.dataset.k);pxSaveWf(x)});toast(`${PRO.sel.size} פוסטים אושרו`);PRO.sel.clear();pxAgentRender();return}
-   case 'bqueue':{const ps=AG.posts.filter(x=>PRO.sel.has(x.id));ps.forEach(q=>{if(itemOf(q)||(window.__used&&__used.of(q)))return;const it={id:'s'+uid(),pid:q.id,key:q.key||null,at:nextSlot(kindOf(q)),nets:{fb:true,ig:true},status:'draft'};APP.sched.items.push(it);saveSched(it)});toast(`${ps.length} פוסטים נוספו לתור במשבצות הפנויות הבאות`);PRO.sel.clear();pxIndex();pxAgentRender();return}
+   case 'bqueue':{const ps=AG.posts.filter(x=>PRO.sel.has(x.id));ps.forEach(q=>{if(itemOf(q)||(window.__used&&__used.of(q)))return;const it={id:'s'+uid(),pid:q.id,key:q.key||null,at:nextSlot(kindOf(q)),nets:window.__v177.bulkNets(q),status:'draft'};APP.sched.items.push(it);saveSched(it)});toast(`${ps.length} פוסטים נוספו לתור במשבצות הפנויות הבאות`);PRO.sel.clear();pxIndex();pxAgentRender();return}
    case 'bcopy':copyText(AG.posts.filter(x=>PRO.sel.has(x.id)).map(x=>x.fb).join('\n\n———\n\n'));return;
    case 'bdl':download(AG.posts.filter(x=>PRO.sel.has(x.id)));return;
    case 'bclear':PRO.sel.clear();pxAgentRender();return;
@@ -18030,7 +18030,7 @@ function prPlan(days){days=days||28;const slots=pxFreeSlots(days).map(k=>{const 
   const placed=prItems().map(x=>({at:x.it.at,p:x.p,m:prMeta(x.p)}));let n=0,art=0;
   slots.forEach(at=>{const wk=placed.filter(y=>prDays(y.at,at)<7);const needArt=!wk.length||wk.filter(y=>y.p.article).length/wk.length*100<PR.artShare;let best=-1,bs=1e9;
     cand.forEach((x,i)=>{let s=prOk(x,placed.filter(y=>y.at<at).sort((a,b)=>a.at.localeCompare(b.at)),at)*10;if(needArt&&!x.p.article)s+=4;if(!needArt&&x.p.article)s+=.5;s+=i*.001;if(s<bs){bs=s;best=i}});
-    if(best<0||bs>=30)return;const x=cand.splice(best,1)[0];const it={id:'s'+uid(),pid:x.p.id,key:x.p.key||null,at,nets:{fb:true,ig:true},status:'draft',label:prNorm((x.p.visual&&x.p.visual.headline)||x.p.hook).slice(0,60)};APP.sched.items.push(it);saveSched(it);placed.push({at,p:x.p,m:x.m});n++;if(x.p.article)art++});
+    if(best<0||bs>=30)return;const x=cand.splice(best,1)[0];const it={id:'s'+uid(),pid:x.p.id,key:x.p.key||null,at,nets:window.__v177.bulkNets(x.p),status:'draft',label:prNorm((x.p.visual&&x.p.visual.headline)||x.p.hook).slice(0,60)};APP.sched.items.push(it);saveSched(it);placed.push({at,p:x.p,m:x.m});n++;if(x.p.article)art++});
   toast(n?`נוספו ${n} טיוטות ללוח, ${art} מהן מפנות לכתבות. שום דבר לא פורסם`:'לא נמצאו פוסטים שמתאימים בלי חזרתיות');try{render()}catch(e){}}
 function prPanel(compact){const list=prItems();const hits=prScan(list);const wk=prWeeks(list);const month=dkey(new Date()).slice(0,7);const mon=list.filter(x=>x.it.at.slice(0,7)===month);const artM=mon.length?Math.round(mon.filter(x=>x.p.article).length/mon.length*100):0;
   const by={};hits.forEach(h=>{by[h.t]=(by[h.t]||0)+1});const score=list.length?Math.max(0,Math.round(100-hits.length/list.length*60)):100;const T={dup:'כפולים',series:'סדרה ברצף',img:'תמונה חוזרת',render:'עודף הדמיות',layout:'עיצוב חוזר'};
@@ -18274,7 +18274,7 @@ function gaSchedule(ids,fromDay){let posts=ids.map(id=>AG.posts.find(p=>p.id===i
   if(!slots.length){toast('אין משבצות פנויות. הוסיפו שעות בלוח הזמנים');return 0}
   const placed=prItems().map(x=>({at:x.it.at,p:x.p,m:prMeta(x.p)}));let cand=posts.map(p=>({p,m:prMeta(p)}));const made=[];
   for(const at of slots){if(!cand.length)break;let best=-1,bs=1e9;cand.forEach((x,i)=>{const s=prOk(x,placed.filter(y=>y.at<at).sort((a,b)=>a.at.localeCompare(b.at)),at)*10+i*.001;if(s<bs){bs=s;best=i}});
-    if(bs>=40)continue;const x=cand.splice(best,1)[0];const it={id:'s'+uid(),pid:x.p.id,key:x.p.key||null,at,nets:{fb:true,ig:true},status:'draft',label:prNorm((x.p.visual&&x.p.visual.headline)||x.p.hook).slice(0,60)};APP.sched.items.push(it);saveSched(it);placed.push({at,p:x.p,m:x.m});made.push(it)}
+    if(bs>=40)continue;const x=cand.splice(best,1)[0];const it={id:'s'+uid(),pid:x.p.id,key:x.p.key||null,at,nets:window.__v177.bulkNets(x.p),status:'draft',label:prNorm((x.p.visual&&x.p.visual.headline)||x.p.hook).slice(0,60)};APP.sched.items.push(it);saveSched(it);placed.push({at,p:x.p,m:x.m});made.push(it)}
   if(made.length)ddPush([],made.map(i=>i.id));return made}
 // ---- lightbox: big screen viewer ----
 function gaOpen(id){const l=gaList().map(x=>x.p.id);GA.lb={ids:l.includes(id)?l:[id,...l],i:Math.max(0,l.indexOf(id))};gaLbRender()}
@@ -18404,7 +18404,7 @@ document.addEventListener('click',e=>{const s=e.target.closest('.pr-panel .pr-sc
 async function appInit(){schedInit();APP.comps=lsGet('app_comps',{});buildShell();
   // hand off the old buttons to the new schedule
   document.addEventListener('click',e=>{const b=e.target.closest('#ag-results [data-act="queue"]');if(!b)return;e.stopPropagation();e.preventDefault();const p=AG.posts.find(x=>x.id===b.closest('[data-id]').dataset.id);if(p)openComposer({p,sched:true,at:nextSlot(kindOf(p))})},true);
-  const agq=document.getElementById('ag-queue');if(agq)agq.addEventListener('click',e=>{e.stopImmediatePropagation();e.preventDefault();const ps=AG.posts.filter(p=>AG.sel.has(p.id));let n=0;ps.forEach(p=>{if(itemOf(p)||(window.__used&&__used.of(p)))return;const it={id:'s'+uid(),pid:p.key?null:p.id,key:p.key||null,at:nextSlot(kindOf(p)),nets:{fb:true,ig:true},status:'draft',label:stripStars(p.visual.headline||p.hook).slice(0,60)};APP.sched.items.push(it);saveSched(it);n++});toast(n?`${n} פוסטים נוספו לתור במשבצות הפנויות`:'סמנו פוסטים קודם');if(n)go('queue')},true);
+  const agq=document.getElementById('ag-queue');if(agq)agq.addEventListener('click',e=>{e.stopImmediatePropagation();e.preventDefault();const ps=AG.posts.filter(p=>AG.sel.has(p.id));let n=0;ps.forEach(p=>{if(itemOf(p)||(window.__used&&__used.of(p)))return;const it={id:'s'+uid(),pid:p.key?null:p.id,key:p.key||null,at:nextSlot(kindOf(p)),nets:window.__v177.bulkNets(p),status:'draft',label:stripStars(p.visual.headline||p.hook).slice(0,60)};APP.sched.items.push(it);saveSched(it);n++});toast(n?`${n} פוסטים נוספו לתור במשבצות הפנויות`:'סמנו פוסטים קודם');if(n)go('queue')},true);
   render();bindDnD();try{window.__bootReveal&&window.__bootReveal()}catch(e){}
   const cn=document.getElementById('conn2');const setC=()=>{if(cn){cn.className='conn2'+(mcpNS?' on':'');cn.querySelector('span').textContent=mcpNS?'Metricool מחובר':'Metricool: לא מחובר בתצוגה הזו'}};setC();setTimeout(setC,4000);
   const db=await ((window.claude&&window.claude.use)?window.claude.use('db').catch(()=>null):null);APP.db=db;
@@ -27827,7 +27827,7 @@ function guideAll(){return `<details class="v177g v192g" open><summary>מה לע
  <h4>אינסטגרם · ישיר, אוטומטי, חינם</h4><ol><li>באפליקציית אינסטגרם של @kurkoos_group: הגדרות, "סוג חשבון וכלים", ועוברים לחשבון מקצועי מסוג עסק.</li><li>באותו מקום, או ב Meta Business Suite: מקשרים את החשבון לעמוד הפייסבוק "Kurkoos Group".</li><li>חוזרים לכאן, "חיבור מחדש", ובחלון של פייסבוק מסמנים גם את חשבון האינסטגרם.</li><li>השורה של אינסטגרם תהפוך ל"מחובר", ומאז כל פוסט יוצא לבד במועד.</li></ol>
  <h4>טיקטוק · היום: העלאה מהירה</h4><ol><li>במועד הפוסט הוא מופיע ב"להעלות עכשיו" (בעמוד "היום" ובכרטיס הזה). בטלפון: "שיתוף לאפליקציה" פותח את טיקטוק עם הסרטון או התמונה, והטקסט מועתק. מדביקים ומפרסמים.</li><li>אחרי הפרסום: "סימנתי שהועלה".</li><li>פרסום אוטומטי ישיר בעתיד: אפליקציה ב developers.tiktok.com עם Content Posting API, ובדיקה של טיקטוק (בדרך כלל כמה שבועות). עד שהבדיקה עוברת, טיקטוק מפרסם רק כפרטי.</li></ol>
  <h4>יוטיוב · היום: העלאה מהירה, סרטונים בלבד</h4><ol><li>במועד: "שיתוף לאפליקציה" או "פתיחה" ל YouTube Studio, מעלים את הסרטון שהורד, מדביקים כותרת וטקסט.</li><li>פרסום אוטומטי ישיר בעתיד: פרויקט ב Google Cloud עם YouTube Data API ובדיקה של גוגל. עד שהבדיקה עוברת, יוטיוב נועל כל העלאה כפרטית.</li></ol>
- <h4>גוגל עסקים · היום: העלאה מהירה</h4><ol><li>במועד: "פתיחה" לפרופיל העסק, "הוספת עדכון", מדביקים את הטקסט ומעלים את התמונה שהורדה.</li><li>פרסום אוטומטי ישיר בעתיד: בקשת גישה ל Business Profile API מגוגל, ואחרי האישור מחברים כאן.</li></ol>
+ <h4>גוגל עסקים · ישיר, אוטומטי, תמונות בלבד</h4><ol><li>מתחברים כאן, ב"גוגל עסקים · חיבור ישיר", וליד הפרופיל בוחרים "מפרסם עבור".</li><li>מאז כל תזמון מרוכז כולל גם את גוגל. אפשר לכבות ב"גם לגוגל עסקים", ליד כפתור התזמון.</li><li>פוסטים שכבר בלוח: בלוח השנה, ברשימה, "הוספת גוגל עסקים".</li></ol>
  <p class="muted">Metricool בלי API: אפשר להמשיך לתזמן בו ידנית. הטקסט והתמונה מוכנים כאן בלחיצה.</p></details>`}
 function queueHtml(){const items=[...ST.q.values()].filter(x=>x.status!=='cancelled').sort((a,b)=>String(a.at).localeCompare(String(b.at)));
  const up=items.filter(x=>['queued','publishing','error','partial'].includes(x.status)).slice(0,12),done=items.filter(x=>x.status==='done').slice(-5).reverse();
@@ -27931,7 +27931,13 @@ document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.c
  }catch(x){b.disabled=false;toast(String(x.message||'הפעולה לא הצליחה').slice(0,120))}});
 // on the "היום" page too, at the top
 try{render=(f=>function(){const r=f.apply(this,arguments);try{if(APP.view==='today'){const box=document.getElementById('appviews');if(box&&!box.querySelector('.v193')){const h=manHtml();if(h)box.insertAdjacentHTML('afterbegin',h)}}}catch(e){}return r})(render)}catch(e){}
-window.__v177={load,ST,enqueue,syncQueue,call,manList,drop};
+/* ---------- V267 · many posts at once go to Google Business Profile too, when it is connected to the brand of the post ---------- */
+const G_KEY='v267_gmb',gPref=()=>{try{return lsGet(G_KEY,true)!==false}catch(e){return true}};
+const gOk=brand=>connected('google',brand==='afik'?'afik':'kurkoos');
+const bulkNets=p=>Object.assign({fb:true,ig:true},gPref()&&gOk(p&&p.brand)?{gmb:true}:{});
+const gSwitch=brand=>gOk(brand)?`<label class="v267"><input type="checkbox" data-v267 ${gPref()?'checked':''}><span>גם לגוגל עסקים</span></label>`:'';
+document.addEventListener('change',e=>{const t=e.target;if(!t.matches||!t.matches('[data-v267]'))return;try{lsSet(G_KEY,t.checked)}catch(x){}document.querySelectorAll('[data-v267]').forEach(x=>{x.checked=t.checked})});
+window.__v177={load,ST,enqueue,syncQueue,call,manList,drop,bulkNets,gSwitch,gOk};
 })();
 
 // ================= V178 · "שכפול לאפיק הנחל": any post becomes a copy in the brand of Afik HaNahal, the group's
@@ -28051,7 +28057,7 @@ function vAfik(){const A=all(),l=list(),W=window.__v266,old=window.__v265.stale(
  const n=k=>A.filter(p=>stk(p)===k).length,cats=[...new Set(A.map(p=>p.cat).filter(c=>c&&A.some(p=>stk(p)&&p.cat===c)))],plan=planIds().length;
  return top+`<div class="v178bar"><label class="v178q">${I('search')}<input type="search" data-v178q value="${E(AF.q)}" placeholder="חיפוש בכותרת ובטקסט" aria-label="חיפוש בפוסטים של אפיק הנחל"></label>
   ${sel('set','סדרה',[['own','תיווך ונדל"ן ('+n(true)+')'],['copy','ששוכפלו מקורקוס ('+n(false)+')'],['','כל הפוסטים ('+A.length+')']])}${sel('hue','צבע',[['','כל הצבעים'],['green','עם ירוק זוהר ('+A.filter(green).length+')'],['calm','בלי ירוק']])}${sel('cat','נושא',[['','כל הנושאים'],...cats.map(c=>[c,c])])}${sel('use','מצב',[['','הכול'],...[['free','עוד לא בשימוש'],['sched','בתזמון'],['pub','פורסמו'],['past','היו בלוח'],['sim','דומים לפוסט אחר']].map(([k,t])=>[k,t,A.filter(p=>stOf(p)===k&&(!AF.set||(AF.set==='own')===stk(p))).length]).filter(([k,,c])=>c||k===AF.use||k==='free'||k==='pub').map(([k,t,c])=>[k,t+' ('+c+')'])])}</div>
-  <div class="v178sub"><b class="v178n" role="status">${l.length===1?'פוסט אחד':l.length+' פוסטים'}</b>${window.__stackPlan?`<span class="v178pl">${sel('plan','לפי התאריכים המוצעים',[[7,'השבוע הקרוב'],[14,'שבועיים'],[31,'חודש']])}<button type="button" class="px-btn red" data-v178="plan"${plan?'':' disabled'}>${plan===1?'הכנסת פוסט אחד ללוח':plan?`הכנסת ${plan} פוסטים ללוח`:'אין מה להכניס ללוח'}</button></span>`:''}
+  <div class="v178sub"><b class="v178n" role="status">${l.length===1?'פוסט אחד':l.length+' פוסטים'}</b>${window.__stackPlan?`<span class="v178pl">${sel('plan','לפי התאריכים המוצעים',[[7,'השבוע הקרוב'],[14,'שבועיים'],[31,'חודש']])}${window.__v177.gSwitch('afik')}<button type="button" class="px-btn red" data-v178="plan"${plan?'':' disabled'}>${plan===1?'הכנסת פוסט אחד ללוח':plan?`הכנסת ${plan} פוסטים ללוח`:'אין מה להכניס ללוח'}</button></span>`:''}
   ${old?`<button type="button" class="px-btn" data-v178="fresh">עדכון ${old===1?'פוסט אחד':old+' פוסטים'} לפונט ולסגנון של אפיק</button>`:''}</div>
   ${l.length?`<div class="v178grid">${l.slice(0,AF.lim).map(card).join('')}</div>`:'<div class="v178empty"><b>אין פוסטים בסינון הזה</b></div>'}${l.length>AF.lim?`<button type="button" class="px-btn v178more" data-v178="more">עוד פוסטים (${l.length-AF.lim})</button>`:''}`}
 function again(){const box=document.getElementById('appviews');if(APP.view!=='afik'||!box)return;box.innerHTML=vAfik();try{paint(box)}catch(x){}}
@@ -31271,7 +31277,7 @@ function page(){const {out,facets,total}=list();const f=G.f;const F=facets;const
    ${G.fopen?`<div class="v207flt">${sel('plat','פלטפורמה',Object.keys(F.plat).map(k=>[k,PLAT[k]||k,F.plat[k]]),'כל הפלטפורמות')}${sel('type','סוג תוכן',Object.keys(F.type).map(k=>[k,TYPES[k]||k,F.type[k]]),'כל הסוגים')}${sel('cat','קטגוריה',Object.keys(F.cat).map(k=>[k,C[k]||k,F.cat[k]]),'כל הקטגוריות')}${sel('proj','פרויקט',Object.keys(F.proj).sort().map(k=>[k,P[k]||k,F.proj[k]]),'כל הפרויקטים')}${sel('ser','סדרה או קמפיין',(F.stack?[['stack','כל הסדרות שלנו',F.stack]]:[]).concat(Object.keys(F.ser).sort((a,b)=>a.localeCompare(b,'he')).slice(0,80).map(k=>[k,k,F.ser[k]])),'כל הסדרות')}${sel('date','תאריך',[['week','עודכנו השבוע'],['month','עודכנו החודש'],['planned','מתוכננים לעתיד']],'כל התאריכים')}${active?'<button type="button" class="v207b" data-v207="clear">ניקוי הסינון</button>':''}</div>`:''}
    <p class="v207cnt" role="status">${out.length===total?total+' פוסטים':out.length+' מתוך '+total+' פוסטים'}</p>
    ${out.length?`<div class="v207grid">${out.slice(0,G.lim).map(card).join('')}</div>${out.length>G.lim?`<button type="button" class="v207more" data-v207="more">עוד ${Math.min(48,out.length-G.lim)} פוסטים (נשארו ${out.length-G.lim})</button>`:''}`:`<div class="v207empty sm"><h2>אין פוסטים שמתאימים</h2><p>נסו מילה אחרת או נקו את הסינון.</p><button type="button" class="v207b" data-v207="clear">ניקוי הסינון והחיפוש</button></div>`}
-   ${G.sel.size?`<div class="v207sel" role="region" aria-label="פעולות לנבחרים"><b>${G.sel.size} נבחרו</b>${window.__stackPlan&&[...G.sel].some(window.__stackPlan.can)?'<button type="button" class="v207b pri" data-v207="bplan">תזמון לפי התאריך המוצע</button>':''}<button type="button" class="v207b pri" data-v207="bsched">תזמון במשבצות הפנויות</button><button type="button" class="v207b" data-v207="bok">סימון כמאושרים</button><button type="button" class="v207b" data-v178="clone" data-ids="${[...G.sel].join(',')}">שכפול לאפיק הנחל</button><button type="button" class="v207b" data-v207="bdup">שכפול</button><button type="button" class="v207b" data-v207="bdl">הורדה</button><button type="button" class="v207b dz" data-v207="bdel">מחיקה</button><button type="button" class="v207b ghost" data-v207="ball">בחירת כל ${Math.min(out.length,500)} המוצגים</button><button type="button" class="v207b ghost" data-v207="bnone">ביטול הבחירה</button></div>`:''}</div>`}
+   ${G.sel.size?`<div class="v207sel" role="region" aria-label="פעולות לנבחרים"><b>${G.sel.size} נבחרו</b>${window.__stackPlan&&[...G.sel].some(window.__stackPlan.can)?'<button type="button" class="v207b pri" data-v207="bplan">תזמון לפי התאריך המוצע</button>':''}${window.__v177.gSwitch('kurkoos')}<button type="button" class="v207b pri" data-v207="bsched">תזמון במשבצות הפנויות</button><button type="button" class="v207b" data-v207="bok">סימון כמאושרים</button><button type="button" class="v207b" data-v178="clone" data-ids="${[...G.sel].join(',')}">שכפול לאפיק הנחל</button><button type="button" class="v207b" data-v207="bdup">שכפול</button><button type="button" class="v207b" data-v207="bdl">הורדה</button><button type="button" class="v207b dz" data-v207="bdel">מחיקה</button><button type="button" class="v207b ghost" data-v207="ball">בחירת כל ${Math.min(out.length,500)} המוצגים</button><button type="button" class="v207b ghost" data-v207="bnone">ביטול הבחירה</button></div>`:''}</div>`}
 // ---------- drawing ----------
 let IO=null;
 function kpaint(cv){const p=(AG.posts||[]).find(x=>x.id===cv.dataset.ktp);if(!p)return;Promise.resolve(ensureImgs(p)).catch(()=>{}).then(()=>{try{thumb(cv,p,0)}catch(e){}})}
@@ -33474,7 +33480,7 @@ window.__stackPlan = (ids) => {
   const made = []
   for (const id of ids) {
     if (!canPlan(id)) continue
-    const p = byId(id), it = { id: 's' + uid(), pid: p.id, key: p.key || null, at: planAt(p), nets: { fb: true, ig: true }, status: 'draft', label: p.visual.headline.slice(0, 60), ...(p.brand ? { brand: p.brand } : {}) }
+    const p = byId(id), it = { id: 's' + uid(), pid: p.id, key: p.key || null, at: planAt(p), nets: window.__v177.bulkNets(p), status: 'draft', label: p.visual.headline.slice(0, 60), ...(p.brand ? { brand: p.brand } : {}) }
     APP.sched.items.push(it); saveSched(it); made.push(it.id)
   }
   if (made.length) try { ddPush([], made) } catch (e) {}
@@ -33797,11 +33803,14 @@ function row(it, late) {
   <div class="q55a">${sw ? `<button type="button" class="q55sw" role="switch" aria-checked="${live(it)}" data-q55="auto" data-id="${id}" aria-label="פרסום אוטומטי: ${n}" ${w ? 'disabled' : ''}><span>פרסום אוטומטי</span><i></i></button>` : ''}
   ${s.retry && !late ? b('retry', 'לנסות שוב', 'pri') : ''}${can ? b('move', late ? 'מועד חדש' : 'שינוי מועד', 'pri2') : ''}${can && !it.reel && itemPost(it) ? b('edit', 'עריכה') : ''}${s.lock ? '' : b('del', 'הסרה', 'del')}</div></li>`
 }
+// pictures that wait without Google Business Profile, although it is connected to their brand. Not one that goes out in the next minutes
+const noG = (next) => site() ? next.filter((it) => !it.orph && !it.reel && !(it.nets && it.nets.gmb) && !state(it).lock && Date.parse(it.at) > Date.now() + 6e5 && itemPost(it) && X.gOk(window.__v266 && __v266.ofItem(it) ? 'afik' : 'kurkoos')) : []
 function html() {
   const { next, late } = split(), days = new Map(); next.forEach((it) => { const k = it.at.slice(0, 10); days.set(k, [...(days.get(k) || []), it]) })
-  const off = next.filter((it) => !it.orph && !live(it)), f = next[0]
+  const off = next.filter((it) => !it.orph && !live(it)), f = next[0], ng = noG(next)
   return `<section class="q55" aria-label="פוסטים שמחכים בתור"><header class="q55h"><div><h2>${next.length === 1 ? 'פוסט אחד מחכה בתור' : next.length ? next.length + ' פוסטים מחכים בתור' : 'אין פוסטים בתור'}</h2>${f ? `<p>הבא: ${esc(dayName(f.at.slice(0, 10))[0])} בשעה ${esc(f.at.slice(11, 16))}</p>` : '<p>בוחרים פוסט, קובעים מועד, והוא מופיע כאן.</p>'}</div><button type="button" class="q55b add" data-q55="add">הוספת פוסט לתור</button></header>
   ${off.length && site() ? `<div class="q55w"><span>${off.length === 1 ? 'פוסט אחד לא יתפרסם לבד' : off.length + ' פוסטים לא יתפרסמו לבד'}</span>${off.length > 1 || V.busy ? `<button type="button" class="q55b" data-q55="all" ${V.busy ? 'disabled' : ''}>${V.busy || (V.all ? `להפעיל ל-${off.length} פוסטים? לחצו שוב` : 'להפעיל פרסום אוטומטי לכולם')}</button>` : ''}</div>` : ''}
+  ${ng.length || V.gb ? `<div class="q55w"><span>${ng.length === 1 ? 'פוסט אחד לא מסומן לגוגל עסקים' : ng.length + ' פוסטים לא מסומנים לגוגל עסקים'}</span><button type="button" class="q55b" data-q55="gmb" ${V.gb || V.busy ? 'disabled' : ''}>${V.gb || (V.g ? `להוסיף ל-${ng.length === 1 ? 'פוסט אחד' : ng.length + ' פוסטים'}? לחצו שוב` : 'הוספת גוגל עסקים')}</button></div>` : ''}
   ${[...days].map(([k, l]) => { const [a, b] = dayName(k); return `<h3 class="q55d">${esc(a)}<small>${esc(b)}</small></h3><ul>${l.map((it) => row(it)).join('')}</ul>` }).join('')}
   ${late.length ? `<details class="q55l"${V.late ? ' open' : ''}><summary>המועד עבר ולא רשום שפורסמו<b>${late.length}</b></summary><ul>${late.map((it) => row(it, 1)).join('')}</ul></details>` : ''}</section>`
 }
@@ -33858,7 +33867,17 @@ async function stop(it) {
 async function on(it) { it.pub = Object.assign({}, it.pub || {}, { on: true, state: '', err: '' }); it.upd = Date.now(); refresh(); await X.enqueue(it, true); refresh() }
 document.addEventListener('click', async (e) => {
   const b = e.target.closest && e.target.closest('[data-q55]'); if (!b) { return } e.preventDefault()
-  const a = b.dataset.q55, { next } = split(), it = b.dataset.id && (find(b.dataset.id) || next.find((x) => x.id === b.dataset.id)); if (a !== 'all') V.all = false
+  const a = b.dataset.q55, { next } = split(), it = b.dataset.id && (find(b.dataset.id) || next.find((x) => x.id === b.dataset.id)); if (a !== 'all') V.all = false; if (a !== 'gmb') V.g = false
+  if (a === 'gmb') {
+    if (!V.g) { V.g = true; refresh(); return } V.g = false
+    const l = noG(next); let n = 0, bad = 0
+    for (const x of l) {
+      V.gb = `מוסיף ${++n} מתוך ${l.length}…`; refresh(); const on = live(x)
+      x.nets = { ...x.nets, gmb: true }; x.upd = Date.now(); saveSched(x)
+      if (on) { await X.enqueue(x, false); if (x.pub.state !== 'queued') bad++ } // the server holds its own copy of the channels
+    }
+    V.gb = ''; refresh(); toast(bad ? `${l.length - bad} מתוך ${l.length} יעלו גם לגוגל עסקים. השאר מסומנים ברשימה` : l.length === 1 ? 'הפוסט יעלה גם לגוגל עסקים' : `${l.length} פוסטים יעלו גם לגוגל עסקים`); return
+  }
   if (a === 'add') { const G = window.__v207 && __v207.G; if (G) { Object.assign(G.f, { use: 'free', q: '', st: '' }); G.old = false } go('gallery'); return }
   if (a === 'all') {
     if (!V.all) { V.all = true; refresh(); return } V.all = false

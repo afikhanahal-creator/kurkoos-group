@@ -28150,7 +28150,7 @@ function vAfik(){const A=all(),l=list(),W=window.__v266,old=window.__v265.stale(
  if(!A.length)return top+`<div class="v178empty"><b>עוד אין פוסטים של אפיק הנחל</b><p>הפוסטים המוכנים נטענים תוך כמה שניות. אפשר גם לסמן פוסטים בטאב "פוסטים" וללחוץ "שכפול לאפיק הנחל".</p><button type="button" class="px-btn red" data-view="gallery">לפוסטים</button></div>`;
  const n=k=>A.filter(p=>stk(p)===k).length,cats=[...new Set(A.map(p=>p.cat).filter(c=>c&&A.some(p=>stk(p)&&p.cat===c)))],plan=planIds().length;
  return top+`<div class="v178bar"><label class="v178q">${I('search')}<input type="search" data-v178q value="${E(AF.q)}" placeholder="חיפוש בכותרת ובטקסט" aria-label="חיפוש בפוסטים של אפיק הנחל"></label>
-  ${sel('set','סדרה',[['own','תיווך ונדל"ן ('+n(true)+')'],['copy','ששוכפלו מקורקוס ('+n(false)+')'],['','כל הפוסטים ('+A.length+')']])}${sel('hue','צבע',[['','כל הצבעים'],['green','עם ירוק זוהר ('+A.filter(green).length+')'],['calm','בלי ירוק']])}${sel('cat','נושא',[['','כל הנושאים'],...cats.map(c=>[c,c])])}${sel('use','מצב',[['','הכול'],...[['free','עוד לא בשימוש'],['sched','בתזמון'],['pub','פורסמו'],['past','היו בלוח'],['sim','דומים לפוסט אחר']].map(([k,t])=>[k,t,A.filter(p=>stOf(p)===k&&(!AF.set||(AF.set==='own')===stk(p))).length]).filter(([k,,c])=>c||k===AF.use||k==='free'||k==='pub').map(([k,t,c])=>[k,t+' ('+c+')'])])}</div>
+  ${sel('set','סדרה',[['own','תיווך ונדל"ן ('+n(true)+')'],['copy','ששוכפלו מקורקוס ('+n(false)+')'],['','כל הפוסטים ('+A.length+')']])}${sel('hue','צבע',[['','כל הצבעים'],['green','עם ירוק זוהר ('+A.filter(green).length+')'],['calm','בלי ירוק']])}${sel('cat','נושא',[['','כל הנושאים'],...cats.map(c=>[c,c+' ('+A.filter(p=>p.cat===c&&(!AF.set||(AF.set==='own')===stk(p))).length+')'])])}${sel('use','מצב',[['','הכול'],...[['free','עוד לא בשימוש'],['sched','בתזמון'],['pub','פורסמו'],['past','היו בלוח'],['sim','דומים לפוסט אחר']].map(([k,t])=>[k,t,A.filter(p=>stOf(p)===k&&(!AF.set||(AF.set==='own')===stk(p))).length]).filter(([k,,c])=>c||k===AF.use||k==='free'||k==='pub').map(([k,t,c])=>[k,t+' ('+c+')'])])}</div>
   <div class="v178sub"><b class="v178n" role="status">${l.length===1?'פוסט אחד':l.length+' פוסטים'}</b>${window.__stackPlan?`<span class="v178pl">${sel('plan','לפי התאריכים המוצעים',[[7,'השבוע הקרוב'],[14,'שבועיים'],[31,'חודש']])}${window.__v177.gSwitch('afik')}<button type="button" class="px-btn red" data-v178="plan"${plan?'':' disabled'}>${plan===1?'הכנסת פוסט אחד ללוח':plan?`הכנסת ${plan} פוסטים ללוח`:'אין מה להכניס ללוח'}</button></span>`:''}
   ${old?`<button type="button" class="px-btn" data-v178="fresh">עדכון ${old===1?'פוסט אחד':old+' פוסטים'} לפונט ולסגנון של אפיק</button>`:''}</div>
   ${l.length?`<div class="v178grid">${l.slice(0,AF.lim).map(card).join('')}</div>`:'<div class="v178empty"><b>אין פוסטים בסינון הזה</b></div>'}${l.length>AF.lim?`<button type="button" class="px-btn v178more" data-v178="more">עוד פוסטים (${l.length-AF.lim})</button>`:''}`}
@@ -33549,8 +33549,12 @@ async function addAll() {
   const list = await kcJson('studio/stack/engine.json'), have = new Set(AG.posts.map((p) => p.id))
   window.__stackGlow = new Set(list.filter((x) => x.glow).map((x) => 'stk_' + x.id)) // Afik posts with a neon green mark
   const add = list.map(make).filter((p) => !have.has(p.id) && SYNC.h[p.id] !== 'x')
-  if (add.length) { add.forEach((p) => { SYNC.h[p.id] = 'new' }); AG.posts.unshift(...add); saveAgent() }
-  return add.length
+  // the line "see a professional" also reaches posts that were already here, only where the text is still the one that was written
+  const PRO = 'יש להתייעץ עם איש מקצוע.\n\n', by = new Map(AG.posts.map((p) => [p.id, p])); let told = 0
+  for (const x of list) { const p = x.fb.includes(PRO) && by.get('stk_' + x.id); if (!p) continue; let hit = 0; for (const k of ['fb', 'ig']) if (p[k] === x[k].replace(PRO, '')) { p[k] = x[k]; hit = 1 } if (hit) { p.upd = now(); told++ } }
+  if (add.length) { add.forEach((p) => { SYNC.h[p.id] = 'new' }); AG.posts.unshift(...add) }
+  if (add.length || told) saveAgent()
+  return add.length + told
 }
 let tries = 0
 ;(function wait() {

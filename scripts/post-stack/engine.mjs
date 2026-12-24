@@ -18,7 +18,7 @@ const posts = [...read(dir + 'posts.json').map((p) => ({ set: 'base', ...p })), 
 // words the brand does not use ("הכי טוב"), in posts.json, which is never rewritten
 const WORDS = [['מה ההחלטה הכי טובה שקיבלתם', 'על איזו החלטה אתם הכי שמחים'], ['הכי טוב יקבל פוסט משלו', 'המצחיק מכולם יקבל פוסט משלו'], ['יצאו השיפורים הכי טובים', 'יצאו השיפורים שנשארו איתנו']]
 const SIGN = 'קבוצת קורקוס. מקרקע ועד מסירת מפתח.', TEL = '055-981-1814', URL_ = 'https://www.kurkoos-group.co.il'
-const sign = (p) => p.set == 'afik' ? 'אפיק הנחל. ייזום, שיווק ותיווך.' : SIGN, web = (p) => p.set == 'afik' ? 'https://www.afikhanahal.co.il' : URL_
+const sign = (p) => p.isr ? 'ישראל בן יהודה, אפיק הנחל.\nיזמות והשבחת מקרקעין.' : p.set == 'afik' ? 'אפיק הנחל. ייזום, שיווק ותיווך.' : SIGN, web = (p) => p.set == 'afik' ? 'https://www.afikhanahal.co.il' : URL_
 const bare = (s) => s.replace(/["'״׳.,!?:]/g, '').trim()
 // the short call to action joins the text only when the text ends with a question and does not already ask for the same thing
 function body(p) {
@@ -26,8 +26,10 @@ function body(p) {
   if (!/\?$/.test(last) || /\d{3}/.test(cta) || bare(cap).includes(bare(cta).split(/\s+/)[0])) return cap
   return `${cap}\n${/[?!]$/.test(cta) ? cta : cta.replace(/\.$/, '') + '.'}`
 }
-const fb = (p) => `${body(p)}\n\n${sign(p)}\n${body(p).includes(TEL) ? '' : TEL + '\n'}${web(p)}\n\n${p.tags}`
-const ig = (p) => `${body(p)}\n\n${sign(p)}\n\n${p.tags}`
+// law, planning and tax in a post of Afik: the reader is sent to a professional, on the last line before the tags
+const pro = (p) => p.set == 'afik' && p.chk ? 'יש להתייעץ עם איש מקצוע.\n\n' : ''
+const fb = (p) => `${body(p)}\n\n${sign(p)}\n${body(p).includes(TEL) ? '' : TEL + '\n'}${web(p)}\n\n${pro(p)}${p.tags}`
+const ig = (p) => `${body(p)}\n\n${sign(p)}\n\n${pro(p)}${p.tags}`
 const words = (s) => s.replace(/&quot;/g, '"').replace(/&amp;/g, '&').trim()
 const layers = (p) => [...p.html.matchAll(/>([^<>]*[א-ת][^<>]*)</g)].map((m) => words(m[1]))
 const sub = (p) => layers(p).find((t) => t.split(/\s+/).length >= 3 && !bare(p.head).includes(bare(t.replace(/\s+/g, ' ')).slice(0, 12))) || ''

@@ -1,7 +1,7 @@
 // The rules of the admin tab "סרטונים לסושיאל": exact publish times, one record per post, and matching a post to its video.
 // The texts are what Kurkoos really published (read on 2026-12-23), shortened. Run: node scripts/social-videos-tests.mjs
 import assert from 'node:assert/strict'
-import { articles, driveView, factCheck, firstLine, groupPosts, israelDate, israelToIso, matchPosts, netOfUrl, postKey, published, rewritePrompt, similar, toIso } from '../src/lib/socialVideos/core.js'
+import { articles, coverFiles, coverName, driveView, factCheck, firstLine, groupPosts, israelDate, israelToIso, matchPosts, netOfUrl, postKey, published, rewritePrompt, similar, toIso } from '../src/lib/socialVideos/core.js'
 import { POSTS, VIDEOS } from '../src/lib/socialVideos/seed.js'
 
 let n = 0
@@ -55,10 +55,19 @@ await test('Drive links: every form becomes a view link, anything else is refuse
   assert.equal(driveView(`https://drive.google.com/drive/folders/${id}?usp=x`), `https://drive.google.com/drive/folders/${id}`)
   for (const u of ['', 'x', 'http://drive.google.com/file/d/' + id, 'https://drive.google.com.evil.com/file/d/' + id, 'javascript:alert(1)']) assert.equal(driveView(u), '')
 })
+await test('the cover download: the full file first, a cover replaced by hand as it is, and a clean Hebrew file name', () => {
+  assert.deepEqual(coverFiles('/social-videos/mas-shevach.webp'), ['/social-videos/full/mas-shevach.webp', '/social-videos/mas-shevach.webp'])
+  assert.deepEqual(coverFiles('https://x.supabase.co/storage/v1/a.webp'), ['https://x.supabase.co/storage/v1/a.webp'])
+  assert.deepEqual(coverFiles(''), [])
+  assert.equal(coverName('לפני שסוגרים את הקירות'), 'לפני שסוגרים את הקירות – קאבר.jpg')
+  assert.equal(coverName('מה/מו: "למה"?'), 'מה מו למה – קאבר.jpg')
+  assert.equal(coverName(' '), 'סרטון – קאבר.jpg')
+})
 await test('seed: every video has a cover, a Drive link, a caption with its article; every post has its key and its video', async () => {
   const { existsSync } = await import('node:fs')
   for (const [id, v] of Object.entries(VIDEOS)) {
     assert.ok(existsSync(new URL('../public' + v.cover, import.meta.url)), id)
+    assert.ok(existsSync(new URL('../public' + coverFiles(v.cover)[0], import.meta.url)), `${id}: the full 1080x1920 cover for the download is missing in public/social-videos/full/`)
     assert.equal(driveView(v.drive), v.drive, id)
     assert.ok(v.caption.includes(v.article) && !v.caption.startsWith(v.title), id)
   }

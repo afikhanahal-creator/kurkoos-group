@@ -83,6 +83,7 @@
 .sv-card__wait.is-checking, .adm[data-theme='dark'] .sv-card__wait.is-checking { color: var(--adm-muted); font-weight: 400; }
 .sv-card__acts { margin-top: auto; display: grid; grid-template-columns: 1.35fr 1fr; gap: 0.5rem; }
 .sv-card__acts .sv-btn { padding: 0 0.4rem; }
+.sv-card__acts .sv-btn--dl { grid-column: 1 / -1; }
 .sv-empty { padding: 3.5rem 1rem; text-align: center; color: var(--adm-muted); background: var(--adm-surface); border: 1.5px dashed var(--adm-border-strong); border-radius: var(--adm-radius); }
 
 /* פורסמו ולא ברשימה */
@@ -157,7 +158,7 @@
 @media (max-width: 760px) {
   .sv-dlg__body { grid-template-columns: minmax(0, 1fr); padding: 1rem; gap: 1.1rem; }
   .sv-dlg__side { position: static; grid-template-columns: 84px 1fr; }
-  .sv-dlg__cover { grid-row: span 2; }
+  .sv-dlg__cover { grid-row: span 3; }
   .sv-dlg__side .sv-btn { align-self: center; }
   .sv-fields, .sv-pub__form { grid-template-columns: minmax(0, 1fr); }
 }

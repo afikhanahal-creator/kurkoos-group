@@ -72,6 +72,8 @@ function safeInfo(raw, date) {
     media: (Array.isArray(info.media) ? info.media : []).filter((u) => /^https:\/\//.test(String(u))).slice(0, 10),
     // נשלח תמיד כטיוטה: הפרסום עצמו מאושר רק ב-Metricool
     draft: true,
+    // יוטיוב: אף סרטון לא מסומן "מיועד לילדים", גם אם הדפדפן שלח אחרת (selfDeclaredMadeForKids ביוטיוב)
+    ...(providers.some((p) => p.network === 'youtube') ? { youtubeData: { ...info.youtubeData, madeForKids: false } } : {}),
   }
 }
 

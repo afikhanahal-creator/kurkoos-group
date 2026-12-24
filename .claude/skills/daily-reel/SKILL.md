@@ -120,8 +120,12 @@ moral readable, the same Shlomi in every shot. Go through section 5.3 of the 12 
    של היום מחכה להקלטה של נמרוד").
 4. The admin tab "סרטונים לסושיאל" cannot read the private Drive. Add the reel to `VIDEOS` in `src/lib/socialVideos/seed.js` (id = the article's slug;
    title, `drive` = the view link of the light mp4, caption, article, `made`, `dur`) with its cover as `public/social-videos/<id>.webp` (540×960, under
-   60 KB), run `node scripts/social-videos-tests.mjs`, commit and push to this branch. It shows on the live site after the next merge to main; until
-   then the owner can add it there with "הוספת סרטון". The publish dates are read from the networks by the tab itself: never write one by hand.
+   60 KB), run `node scripts/social-videos-tests.mjs`, commit and push to this branch. The caption must
+   not begin with the reel's title (the test refuses it). Then put it live the same day (owner, 2026-12-24: "להעלות תמיד"; this covers only the reel's
+   entry in `seed.js` and its cover, nothing else): in a worktree on a new branch from `origin/main`, add only that entry and cover, run the
+   social-videos tests, `bash scripts/check.sh` and `npm run build` (restore the files the build rewrites), open a PR, check it is clean and holds only
+   those files, merge it, and check that `https://www.kurkoos-group.co.il/social-videos/<id>.webp` answers `image/webp`. If any check fails, do not
+   merge: say so. The publish dates are read from the networks by the tab itself: never write one by hand.
 5. Finish with a message of at most 6 lines in Hebrew: the title, the moral, the Drive folder link, and the caption ready to copy. If
    something was not done or did not pass, say it first.
 

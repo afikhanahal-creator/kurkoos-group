@@ -8,6 +8,7 @@
 // אופציונלי: OPENAI_ENGINE_IMAGE_MODEL (ברירת מחדל gpt-image-1).
 // ============================================================
 
+import { trackFetch } from './_ai-usage.js'
 import { adminUser } from './_auth.js'
 const _rl = new Map()
 // counts images, not requests: 60 images in 10 minutes per admin
@@ -57,14 +58,14 @@ export default async function handler(req, res) {
       fd.append('model', model); fd.append('prompt', prompt); fd.append('size', size); fd.append('quality', quality); fd.append('n', String(n))
       fd.append('output_format', 'jpeg'); fd.append('output_compression', '85')
       fd.append('image', new Blob([Buffer.from(m[2], 'base64')], { type: m[1] }), 'current.' + (m[1].split('/')[1] === 'jpeg' ? 'jpg' : m[1].split('/')[1]))
-      r = await fetch('https://api.openai.com/v1/images/edits', { method: 'POST', headers: { Authorization: `Bearer ${KEY}` }, body: fd, signal })
+      r = await trackFetch(fetch('https://api.openai.com/v1/images/edits', { method: 'POST', headers: { Authorization: `Bearer ${KEY}` }, body: fd, signal }), { provider: 'openai', model, feature: 'edit', prompt })
     } else {
-      r = await fetch('https://api.openai.com/v1/images/generations', {
+      r = await trackFetch(fetch('https://api.openai.com/v1/images/generations', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${KEY}` },
         body: JSON.stringify({ model, prompt, size, quality, n, output_format: 'jpeg', output_compression: 85 }),
         signal,
-      })
+      }), { provider: 'openai', model, feature: 'generate', prompt })
     }
     const data = await r.json().catch(() => ({}))
     if (!r.ok) {

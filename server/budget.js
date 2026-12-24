@@ -108,6 +108,9 @@ export default async function handler(req, res) {
   if (!env.sbUrl() || !env.sbKey()) return answer(500, { error: 'SUPABASE_SERVICE_ROLE_KEY is missing' })
   try {
     if (action === 'cron') {
+      const { gate } = await import('./_ai-usage.js')
+      const g = await gate('KG-BUD-CRON')
+      if (!g.run) return answer(200, { skipped: g.why })
       const result = await morning()
       return answer(result.error || result.failed ? 502 : 200, result)
     }

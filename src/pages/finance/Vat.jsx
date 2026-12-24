@@ -7,6 +7,7 @@ import { CLASS, RULES, auditVat } from './vatRules.js'
 import { saveBlob } from './zip.js'
 import { Empty, Icon, PageHead, Pill } from './ui.jsx'
 import Select from './Select.jsx'
+import { isPhone } from './viewport.js'
 
 /* The VAT centre. Every figure here is the answer of the one VAT service (vatRules.js) for the documents now in the
    system, so it is always current; the nightly agent keeps the record of what changed. "Confirmed" is VAT on a tax
@@ -20,7 +21,14 @@ export default function Vat() {
   const [biz, setBiz] = useState('')
   const [per, setPer] = useState('')
   const [cls, setCls] = useState('')
-  const [limit, setLimit] = useState(40)
+  // a phone shows what needs a decision first (owner, 2026-12-20: "shorten the VAT centre on mobile"): two figures, eight
+  // documents, and the tables behind a tap
+  const phone = isPhone()
+  const step = phone ? 8 : 40
+  const [limit, setLimit] = useState(step)
+  const [moreFigs, setMoreFigs] = useState(false)
+  const [showGrid, setShowGrid] = useState(!phone)
+  const [showAll, setShowAll] = useState(!phone)
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState(null)
   const [showRules, setShowRules] = useState(false)
@@ -73,14 +81,15 @@ export default function Vat() {
         <Select className="fin-select" value={per} onChange={(e) => setPer(e.target.value)} aria-label="חודש חשבונאי"><option value="">כל החודשים</option>{periods.map((p) => <option key={p} value={p}>{monthLabel(p)}</option>)}</Select>
       </div>
 
-      <dl className="fin-vat__figs">
+      <dl className={`fin-vat__figs fin-figs-fold ${moreFigs ? 'is-open' : ''}`}>
         <div className="is-main"><dt>מע״מ מאושר לקיזוז</dt><dd>{money(t.eligible)}</dd><small>חשבוניות מס שאושרו, בלי שום דבר פתוח</small></div>
         <div className={t.potential ? 'is-wait' : ''}><dt>ממתין לאישור</dt><dd>{money(t.potential)}</dd><small>יתווסף לקיזוז אחרי טיפול ב-{n(t.need)} מסמכים</small></div>
-        <div><dt>מע״מ שזוהה במסמכים</dt><dd>{money(t.found)}</dd><small>כל רכישה פעם אחת</small></div>
-        <div><dt>לא מקוזז</dt><dd>{money(t.blocked)}</dd><small>לפי סוג ההוצאה</small></div>
-        <div><dt>זיכויים</dt><dd>{money(t.credit)}</dd><small>מקטינים את הקיזוז</small></div>
-        <div><dt>מסמכים שנבדקו</dt><dd>{n(scope.length)}</dd><small>{n(scope.filter((x) => ['invoice', 'invoice_receipt'].includes(x.doc.doc_type)).length)} חשבוניות מס · {n(scope.filter((x) => x.doc.doc_type === 'credit').length)} זיכויים</small></div>
+        <div className="is-more"><dt>מע״מ שזוהה במסמכים</dt><dd>{money(t.found)}</dd><small>כל רכישה פעם אחת</small></div>
+        <div className="is-more"><dt>לא מקוזז</dt><dd>{money(t.blocked)}</dd><small>לפי סוג ההוצאה</small></div>
+        <div className="is-more"><dt>זיכויים</dt><dd>{money(t.credit)}</dd><small>מקטינים את הקיזוז</small></div>
+        <div className="is-more"><dt>מסמכים שנבדקו</dt><dd>{n(scope.length)}</dd><small>{n(scope.filter((x) => ['invoice', 'invoice_receipt'].includes(x.doc.doc_type)).length)} חשבוניות מס · {n(scope.filter((x) => x.doc.doc_type === 'credit').length)} זיכויים</small></div>
       </dl>
+      <button type="button" className="fin-btn fin-btn--ghost fin-figs-more" aria-expanded={moreFigs} onClick={() => setMoreFigs((v) => !v)}>{moreFigs ? 'פחות נתונים' : 'עוד 4 נתונים'} <span style={{ display: 'inline-flex', transform: moreFigs ? 'rotate(180deg)' : 'none' }}><Icon name="chev" size={15} /></span></button>
 
       <section className="fin-panel-block" aria-label="מסמכים שמחכים לטיפול">
         <header className="fin-vat__head"><h3>מחכים לטיפול ({n(queue.length)})</h3><small>מסודר לפי הסכום שעל הכף</small></header>
@@ -98,13 +107,13 @@ export default function Vat() {
             ))}
           </ul>
         )}
-        {queue.length > limit && <p className="fin-vat__more"><button type="button" className="fin-btn" onClick={() => setLimit((v) => v + 40)}>הצגת עוד {n(Math.min(40, queue.length - limit))}</button></p>}
+        {queue.length > limit && <p className="fin-vat__more"><button type="button" className="fin-btn" onClick={() => setLimit((v) => v + step)}>הצגת עוד {n(Math.min(step, queue.length - limit))}</button></p>}
       </section>
 
       {grid.length > 0 && (
         <section className="fin-panel-block" aria-label="לפי חברה וחודש">
-          <header className="fin-vat__head"><h3>לפי חברה וחודש</h3></header>
-          <div className="fin-table-wrap fin-table-wrap--flat">
+          <header className="fin-vat__head"><h3>לפי חברה וחודש</h3>{phone && <button type="button" className="fin-btn fin-btn--sm" aria-expanded={showGrid} onClick={() => setShowGrid((v) => !v)}>{showGrid ? 'הסתרה' : 'הצגה'}</button>}</header>
+          {showGrid && <div className="fin-table-wrap fin-table-wrap--flat">
             <table className="fin-table fin-vat__grid">
               <thead><tr><th>חודש</th><th>חברה</th><th className="fin-num">מסמכים</th><th className="fin-num">מאושר לקיזוז</th><th className="fin-num">ממתין</th><th className="fin-num">לא מקוזז</th><th className="fin-num">לטיפול</th></tr></thead>
               <tbody>{grid.map((r) => (
@@ -114,12 +123,13 @@ export default function Vat() {
                 </tr>
               ))}</tbody>
             </table>
-          </div>
+          </div>}
         </section>
       )}
 
       <section className="fin-panel-block" aria-label="כל המסמכים">
-        <header className="fin-vat__head"><h3>כל המסמכים ({n(listed.length)})</h3></header>
+        <header className="fin-vat__head"><h3>כל המסמכים ({n(listed.length)})</h3>{phone && <button type="button" className="fin-btn fin-btn--sm" aria-expanded={showAll} onClick={() => setShowAll((v) => !v)}>{showAll ? 'הסתרה' : 'הצגה'}</button>}</header>
+        {showAll && <>
         <p className="fin-vat__chips">
           <button type="button" className={`fin-vat__chip ${!cls ? 'is-on' : ''}`} aria-pressed={!cls} onClick={() => setCls('')}>הכול</button>
           {Object.entries(CLASS).filter(([k]) => scope.some((x) => x.a.cls === k)).map(([k, [, label]]) => <button key={k} type="button" className={`fin-vat__chip ${cls === k ? 'is-on' : ''}`} aria-pressed={cls === k} onClick={() => setCls(cls === k ? '' : k)}>{label} ({n(scope.filter((x) => x.a.cls === k).length)})</button>)}
@@ -136,12 +146,13 @@ export default function Vat() {
             </li>
           ))}
         </ul>
-        {listed.length > limit && <p className="fin-vat__more"><button type="button" className="fin-btn" onClick={() => setLimit((v) => v + 40)}>הצגת עוד {n(Math.min(40, listed.length - limit))}</button></p>}
+        {listed.length > limit && <p className="fin-vat__more"><button type="button" className="fin-btn" onClick={() => setLimit((v) => v + step)}>הצגת עוד {n(Math.min(step, listed.length - limit))}</button></p>}
+        </>}
       </section>
 
       <section className="fin-panel-block" aria-label="הכללים">
         <header className="fin-vat__head"><h3>הכללים שלפיהם המערכת מסווגת</h3><button type="button" className="fin-btn fin-btn--sm" aria-expanded={showRules} onClick={() => setShowRules((v) => !v)}>{showRules ? 'הסתרה' : 'הצגה'}</button></header>
-        <p className="fin-callout">הכללים כאן הם הקריאה של המערכת את החוק ואת ההנחיות שקיבלה. הם לא אושרו עדיין על ידי רו״ח, ולכן שום קיזוז לא מדווח מכאן לבד: הדוח מיועד לבדיקה ולאישור של רו״ח.</p>
+        <p className={`fin-callout ${showRules ? '' : 'fin-phone-hide'}`}>הכללים כאן הם הקריאה של המערכת את החוק ואת ההנחיות שקיבלה. הם לא אושרו עדיין על ידי רו״ח, ולכן שום קיזוז לא מדווח מכאן לבד: הדוח מיועד לבדיקה ולאישור של רו״ח.</p>
         {showRules && <dl className="fin-vat__rules">{Object.entries(RULES).map(([k, r]) => <div key={k}><dt>{r.title} <Pill tone={r.confirmed ? 'ok' : 'warn'}>{r.confirmed ? 'אושר על ידי רו״ח' : 'ממתין לאישור רו״ח'}</Pill></dt><dd>{r.text}<small>מקור: {r.source}</small></dd></div>)}</dl>}
       </section>
     </div>

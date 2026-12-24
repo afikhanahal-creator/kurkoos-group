@@ -244,6 +244,10 @@
 - [כמה עולה פיקוח בנייה](https://www.kurkoos-group.co.il/construction-supervision/mechir-pikuach-bniya)
 - [בדיקות לפני קניית מגרש לבניית בית](https://www.kurkoos-group.co.il/real-estate-guide/bdikot-lifnei-kniyat-migrash)
 - [יש לכם מגרש: לבנות, למכור או לעבוד עם יזם](https://www.kurkoos-group.co.il/real-estate-guide/yesh-li-migrash)
+- [איך מזהים אזור ביקוש](https://www.kurkoos-group.co.il/real-estate-guide/how-to-identify-high-demand-area)
+- [איך לבחור אדריכל לבית](https://www.kurkoos-group.co.il/constructions/how-to-choose-architect-for-house)
+- [פיקוח על עבודות גמר](https://www.kurkoos-group.co.il/construction-supervision/fikuach-al-avodot-gmar)
+- [יזמות נדל"ן ב-2027](https://www.kurkoos-group.co.il/yazamut-nadlan/real-estate-development-forecast-2027)
 
 ## עמודים מרכזיים
 
@@ -269,4 +273,4 @@
 מקצועית, לא שירות שהקבוצה מציעה. אין להסיק מהאתר התמחות בתחומים שלא נכתבו כאן
 במפורש.
 
-עודכן: 1.11.2026
+עודכן: 21.12.2026

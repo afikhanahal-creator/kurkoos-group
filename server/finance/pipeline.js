@@ -9,9 +9,11 @@ import { understandingIssues } from '../../src/pages/finance/understand.js'
 import { allocationInText } from '../../src/pages/finance/vatRules.js'
 import { extract, understandDoc, verify, needsVerify, crossCheck, relevanceOf, firstReadOk, CLASS_LABEL, RELEVANT_CLASSES } from './extract.js'
 import { validate, minConfidence } from './validate.js'
+import { dateFromEmail } from './emailDate.js'
 import { assign, identifySupplier, settings, flushHits } from './assign.js'
 import { applyUploadChoice, keepMismatch } from './uploadChoice.js'
 import { gate, triage } from './triage.js'
+import { forwardInfo, forwardedMeta, addrOf } from './forwarded.js'
 import { expand, readable, mimeByName, ZIP, DOCX, XLSX, TIFF } from './unpack.js'
 import { fetchFromEmail } from './linked.js'
 import * as gmail from './providers/gmail.js'
@@ -193,7 +195,7 @@ export async function absorbDuplicate({ originalId, path, name, mime, size, hash
   await audit('document', originalId, 'duplicate_absorbed', { file_name: name || null, from: meta.email_from || null, source: meta.source || null, why }, { email: 'agent' }).catch(() => {})
 }
 
-export async function analyze(x, { selfId = null, selfCreated = null, mailbox = null, fromEmail = '', subject = '', text = '', mime = '' } = {}, runs) {
+export async function analyze(x, { selfId = null, selfCreated = null, mailbox = null, fromEmail = '', subject = '', text = '', mime = '', fileName = '', emailDate = null } = {}, runs) {
   const vat = digits(x.supplier_vat_id)
   const fields = {
     supplier_name: x.supplier_name || null,
@@ -218,6 +220,10 @@ export async function analyze(x, { selfId = null, selfCreated = null, mailbox = 
     extraction: { ...x, allocation_number: allocationInText(x) },
     email_subject: subject || undefined,
   }
+  // no date printed on a document that came by email (Meta's receipts): the date written in the email, else the day it was
+  // sent (owner, 2026-12-20: "you must work out the date from when the invoice was emailed or from the email's body")
+  const fromMail = !fields.issue_date && emailDate ? dateFromEmail({ text: [text, x.notes, x.totals_text, x.description].filter(Boolean).join('\n'), emailDate }) : null
+  if (fromMail) { fields.issue_date = fromMail.date; fields.field_confidence = { ...(fields.field_confidence || {}), issue_date: fromMail.source === 'email_body' ? 0.85 : 0.75 } }
   // step 4: the supplier (existing, or a suggestion that waits for approval in controlled mode)
   const cfg = await settings()
   const sup = await identifySupplier(x, { fromEmail, cfg, documentId: selfId })
@@ -226,7 +232,7 @@ export async function analyze(x, { selfId = null, selfCreated = null, mailbox = 
   if (x.supplier_email) fields.supplier_email = x.supplier_email
 
   // steps 5-7: company, category, project
-  const cls = await assign({ fields, x, mailbox, fromEmail, text, supplier, cfg, documentId: selfId })
+  const cls = await assign({ fields, x, mailbox, fromEmail, text, supplier, cfg, documentId: selfId, fileName })
   if (runs) runs.classification.stat.processed++
   for (const k of ['business_id', 'project_id', 'category', 'business_source']) if (cls[k]) fields[k] = cls[k]
   fields.suggestions = { ...cls.suggestions, supplier: { value: supplier?.id || null, match: sup.match, confidence: Math.round((sup.confidence || 0) * 100) / 100, pending: !!sup.pending } }
@@ -274,6 +280,7 @@ export async function analyze(x, { selfId = null, selfCreated = null, mailbox = 
   fields.issues = [...validate(fields, { duplicateOf, possibleDuplicate: !!possibleDuplicate, flagAmount: thresholds.length ? Math.min(...thresholds) : null, supplierMedian, extractionNotes: x.notes, quality: x.quality, disagree: x.verification?.disagree }), ...cls.issues]
   // the deeper reading: line items against the totals, a contractor claim's arithmetic (warnings only: the paper decides)
   fields.issues.push(...understandingIssues(fields))
+  if (fromMail) fields.issues.push({ level: 'info', code: 'date_from_email', field: 'issue_date', message: fromMail.reason })
   // a suspected duplicate is linked to the original, never dropped: a person confirms or dismisses it
   fields.duplicate_of = duplicateOf || possibleDuplicate || null
   fields.duplicate_state = duplicateOf ? 'confirmed' : possibleDuplicate ? 'suspected' : null
@@ -386,7 +393,7 @@ export async function processStored(doc, runs, trigger = 'upload', started = Dat
     x = await readDocument(isText ? { text: buf.toString('utf8').replace(/<style[\s\S]*?<\/style>/gi, '').replace(/<[^>]+>/g, ' '), categories: await categories() } : { ...readable(mime, buf), categories: await categories(), hint: `${trigger} file ${doc.file_name || ''}` }, runs, { deadline: started + 25_000 })
     runs.ocr.stat.processed++
     const mb = doc.mailbox_id ? await one(`fin_mailboxes?id=eq.${doc.mailbox_id}&select=*`) : null
-    const fields = await analyze(x, { selfId: doc.id, selfCreated: doc.created_at, mailbox: mb, fromEmail: doc.email_from || '', subject: doc.email_subject || '', mime: doc.file_mime || '' }, runs)
+    const fields = await analyze(x, { selfId: doc.id, selfCreated: doc.created_at, mailbox: mb, fromEmail: doc.email_from || '', subject: doc.email_subject || '', mime: doc.file_mime || '', fileName: doc.file_name || '', emailDate: doc.email_date || null }, runs)
     applyUploadChoice(fields, doc, await companyNames())      // a company (and, on the first reading, a category) chosen at upload wins
     // a person already said "not a duplicate": a new reading does not raise it again
     if (doc.duplicate_state === 'dismissed' && fields.duplicate_state === 'suspected') { fields.duplicate_state = 'dismissed'; fields.issues = fields.issues.filter((i) => i.code !== 'possible_duplicate') }
@@ -449,7 +456,11 @@ export async function conductorContext(runs) {
   for (const r of kept) { const a = addr(r.email_from); if (!a) continue; supplierAddrs.add(a); const dm = a.split('@')[1]; if (dm && !GENERIC.test(dm)) supplierAddrs.add(`@${dm}`) }
   const skippedRows = ((await sb('fin_skipped?select=email_from&email_from=not.is.null&limit=5000').catch(() => [])) || [])
   const skipCount = new Map(); for (const r of skippedRows) { const a = addr(r.email_from); if (a) skipCount.set(a, (skipCount.get(a) || 0) + 1) }
-  const gateCtx = { supplierAddrs, noiseSenders: new Set([...skipCount].filter(([a, n]) => n >= 3 && !supplierAddrs.has(a)).map(([a]) => a)) }
+  // the team's own addresses: a forward from one of them is read in full, and they never become "noise senders"
+  const members = ((await sb('fin_members?select=email,role&active=is.true').catch(() => [])) || [])
+  const team = new Set(members.map((r) => addr(r.email)).filter(Boolean))
+  const trusted = new Set(members.filter((r) => r.role === 'admin').map((r) => addr(r.email)).filter(Boolean))   // the owners: everything they send is read
+  const gateCtx = { supplierAddrs, team, trusted, noiseSenders: new Set([...skipCount].filter(([a, n]) => n >= 3 && !supplierAddrs.has(a) && !team.has(a)).map(([a]) => a)) }
   const tally = (k) => { const g = runs.collector.stat.details.conductor || (runs.collector.stat.details.conductor = {}); g[k] = (g[k] || 0) + 1 }
   return { gateCtx, tally }
 }
@@ -462,7 +473,10 @@ export function messageProcessor({ mb, runs, stats, started, gateCtx, tally }) {
     const before = { imported: stats.imported, skipped: stats.skipped }
     let unreadable = 0
     const msg = await prov.getMessage(token, id)
-    const meta = { email_message_id: id, email_subject: (msg.subject || '').slice(0, 300), email_from: (msg.from || '').slice(0, 300), email_date: msg.date, mailbox_id: mb.id, source: mb.provider }
+    // a forwarded email is read as the original supplier's, with its own subject and date (forwarded.js)
+    const fwd = forwardInfo(msg)
+    const meta = forwardedMeta({ email_message_id: id, email_subject: (msg.subject || '').slice(0, 300), email_from: (msg.from || '').slice(0, 300), email_date: msg.date, mailbox_id: mb.id, source: mb.provider }, fwd)
+    if (fwd) tally('forwarded')
     // a logo or a signature image (under 15 KB) is not a document; a ZIP opens into its files further down
     const files = msg.files.map((f) => ({ ...f, mime: mimeOf(f.name, f.mime) })).filter((f) => MAIL_OK.has(f.mime) && f.size <= MAX_FILE && !(f.mime.startsWith('image/') && f.mime !== TIFF && f.size < 15_000))
     let got = 0
@@ -483,7 +497,7 @@ export function messageProcessor({ mb, runs, stats, started, gateCtx, tally }) {
         runs.collector.stat.details.not_financial = [...(runs.collector.stat.details.not_financial || []), `${meta.email_subject} · ${name}`].slice(-20)
         await insert('fin_skipped', { source: mb.provider, mailbox_id: mb.id, email_subject: meta.email_subject, email_from: meta.email_from, file_name: String(name).slice(0, 200), file_hash: hash, document_class: cls, confidence: conf, reason }, 'return=minimal').catch(() => {})
       }
-      const g = gate({ name: String(name).split(' › ').pop(), subject: meta.email_subject, from: meta.email_from }, gateCtx)   // a file inside a ZIP is judged by its own name
+      const g = gate({ name: String(name).split(' › ').pop(), subject: meta.email_subject, from: meta.email_from }, fwd ? { ...gateCtx, forwardedBy: fwd.byAddr } : gateCtx)   // a file inside a ZIP is judged by its own name
       if (g.verdict === 'noise') { await skipAs(g.cls, 1, `דולג בלי קריאה: ${g.reason}`, 'skipped_by_rule'); return }
       // the automatic reading's spending cap (budget.js): the file is kept and read the next night, nothing is paid now
       const cap = await overBudget().catch(() => ({ over: false }))
@@ -535,7 +549,7 @@ export function messageProcessor({ mb, runs, stats, started, gateCtx, tally }) {
       runs.collector.stat.processed++
       const base = { ...meta, file_path: path, file_name: String(name).slice(0, 200), file_mime: mime.startsWith('text/') ? 'text/html' : mime, file_size: buf.length, file_hash: hash, attempts: 1 }
       const fields = x
-        ? await analyze(x, { mailbox: mb, fromEmail: meta.email_from, subject: meta.email_subject, text: msg.text || '', mime }, runs)
+        ? await analyze(x, { mailbox: mb, fromEmail: meta.email_from, subject: meta.email_subject, text: msg.text || '', mime, fileName: name, emailDate: meta.email_date || null }, runs)
         : { status: 'failed', failures: 1, stage: 'failed', stage_at: new Date().toISOString(), next_retry_at: nextRetry(1), issues: [{ level: 'error', code: 'ocr_failed', field: null, message: `הקריאה נכשלה (ניסיון 1): ${explainFailure(failure)}. ניסיון נוסף אוטומטי בסריקת הלילה.` }] }
       if (x) Object.assign(fields, usageFields(x))
       const pendingHits = fields._pendingHits; delete fields._pendingHits
@@ -552,6 +566,9 @@ export function messageProcessor({ mb, runs, stats, started, gateCtx, tally }) {
       try {
         const row = await insert('fin_documents', { ...base, ...fields }); stats.imported++; got++; seen.accepted++
         if (row) { await settlePlaceholder(row).catch(() => {}); await flushHits(row.id, pendingHits); if (fields.supplier_id) await patch(`fin_suppliers?id=eq.${fields.supplier_id}&suggested_from=is.null&status=eq.pending`, { suggested_from: row.id }).catch(() => {}) }
+        // a document an owner sent or forwarded: the team hears of it on WhatsApp from the office line (ownerNotice.js)
+        const owner = fwd && gateCtx.trusted?.has(fwd.byAddr) ? fwd.byAddr : (gateCtx.trusted?.has(addrOf(msg.from)) ? addrOf(msg.from) : '')
+        if (row && owner) { tally('owner_notice'); const { notifyOwnerMailDocument } = await import('./ownerNotice.js'); await notifyOwnerMailDocument({ ...base, ...fields, ...row }, { byAddr: owner, forwarded: !!fwd }).catch(() => {}) }
       } catch (e) {
         // the document was not stored: a supplier suggested only by it goes too
         if (newSupplier) await sb(`fin_suppliers?id=eq.${newSupplier}&status=eq.pending`, { method: 'DELETE', prefer: 'return=minimal' }).catch(() => {})

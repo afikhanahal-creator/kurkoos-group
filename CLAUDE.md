@@ -1,5 +1,12 @@
 # Kurkoos Group website
 
+## Checks and hard limits
+
+`bash scripts/check.sh` runs the fast tests (finance rules, page-editor coverage, sign-in) in a few seconds. In cloud
+sessions a Stop hook (`.claude/hooks/on-stop.sh`) runs it before Claude finishes and sends a failure back. It gives up
+after three tries, so run it again before a merge, together with `npm run build` and, after a finance change, `scripts/finance-e2e`.
+Claude does not read `.env` files, because they hold live keys (denied in `.claude/settings.json`).
+
 ## Supabase free plan — storage budget (the project was restricted on 2026-11-06)
 
 The free plan's 1 GB of files and 5 GB of traffic are per Supabase **organization**. This project and the Afik Hanahal one
@@ -23,7 +30,9 @@ site and the engine manifest point there, and the Supabase copies were deleted. 
 
 `supabase/README.md` lists every SQL file, the order they run in and the rules. Two that matter most: a policy that must
 stay strict is defined in one file only (permissive policies are OR-ed, so a looser twin cancels it), and every table the
-code uses has its `create table` in `supabase/`. The owner runs SQL in the Supabase editor; give only the block.
+code uses has its `create table` in `supabase/`. The owner runs SQL in the Supabase editor; give only the block. Claude never
+runs SQL or migrations on the live project: the free plan has no point-in-time restore, and one wrong statement can drop
+data or open the RLS that guards finance and admin. The Supabase SQL tools are denied in `.claude/settings.json`.
 
 ## Every page lives in the page editor
 
@@ -65,6 +74,33 @@ to every non-finance public table and to storage writes: re-run it after adding 
 site needs one line: `insert into public.site_staff (user_id, email) select id, email from auth.users where email = '<email>';`
 A finance admin is not a website admin by that alone (owner, 2026-11-29): a finance member who is not on the list gets
 `/admin/finance` only (`is_finance_only()`, checked in `Admin.jsx` and in `api/[fn].js`).
+
+## Admin tab "סרטונים לסושיאל"
+
+Every Kurkoos video (never a private one) with its cover, Drive link, caption and exact publish time per network: `src/pages/admin/SocialVideosTab.jsx`,
+rules in `src/lib/socialVideos/core.js`, starting data in `seed.js` there, sync in `server/social-videos.js` (it only reads the networks: on
+opening the tab, and by itself a few times a day through the crons in `vercel.json`, one entry per hour because the free Vercel plan refuses a cron that
+runs more than once a day). TikTok needs no key: without Metricool's it is read from TikTok's public embed of the channel. No video file
+is kept on the site or in Supabase, only a cover of at most 720px webp, and for the "הורדת קאבר" button a
+1080x1920 copy in `public/social-videos/full/<same name>.webp` (under 160 KB, loaded only on a click). Saved in `engine_docs` (collections `social_videos`, `social_posts`, `social_sync`);
+a saved row wins over the seed. What a person assigned by hand (`how: 'hand'`) is never changed by the sync. Run
+`node scripts/social-videos-tests.mjs` after touching it.
+
+## Videos: motion follows the 12 principles of animation
+
+Every video we make or edit (3D scenes, motion graphics, AI generation, edited footage with effects) plans and reviews its
+motion with `.claude/skills/animation-12-principles/SKILL.md` (owner, 2026-12-07): read it before planning the motion, and run
+its acceptance checklist (section 5.3) on the render before delivery. It serves the brief: it never adds an effect, gesture or
+movement the owner did not ask for, and the rules below still win.
+
+## Videos: lips move with the voice
+
+When a character speaks on a voice recorded apart from the picture (ElevenLabs, a client recording, an AI clip whose sound
+we replace), sync the mouth before delivery (owner, 2026-12-09). Spoken lines on Pixar/AI close-ups: Sync Labs per
+`.claude/skills/hebrew-lipsync/SKILL.md` (the owner rejected MuseTalk's soft, distorted mouth there on 2026-12-16).
+Small faces, previews, or no Sync Labs plan: MuseTalk per `.claude/skills/muse-lab/SKILL.md` (gate: a clean
+`muselab.py qa` with SyncNet best offset 0 and conf ≥ 0.3, and an eye check). Screams: `video/engine/lipsync/lipsync.py
+retime` per `.claude/skills/lip-sync/SKILL.md` (score ≥ 0.85). Never deliver a shot with held frames.
 
 ## Videos: no white noise, ever
 

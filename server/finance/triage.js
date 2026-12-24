@@ -30,13 +30,22 @@ const addrOf = (from) => (String(from || '').match(/<([^>]+)>/)?.[1] || String(f
 const domainOf = (addr) => addr.split('@')[1] || ''
 
 /* rules only. ctx: { supplierAddrs: Set of known supplier e-mail addresses and domains, noiseSenders: Set of addresses
-   that only ever sent skipped files } */
+   that only ever sent skipped files, team: Set of the finance members' addresses, trusted: the owners' addresses (admins),
+   forwardedBy: who forwarded this email } */
 export function gate({ name = '', subject = '', from = '' }, ctx = {}) {
   const addr = addrOf(from); const domain = domainOf(addr)
   const file = String(name).replace(/[_.-]+/g, ' ')
+  // the owners' own mail (owner, 2026-12-23: "every email Yaakov Kurkoos sends may go into the system"): whatever an owner sends
+  // or forwards to a finance mailbox is read in full, file name included, and the full reading decides whether it is an expense
+  // document. Nothing about it is skipped by a rule or by the short check
+  if ((addr && ctx.trusted?.has(addr)) || (ctx.forwardedBy && ctx.trusted?.has(ctx.forwardedBy))) return { verdict: 'invoice', reason: 'נשלח ע״י בעלים: המסמך נקרא במלואו' }
   if (POSITIVE.test(file)) return { verdict: 'invoice', reason: 'שם הקובץ' }
   if (NOISE_FILE.test(file)) return { verdict: 'noise', reason: `שם הקובץ (${file.slice(0, 60)})`, cls: NOISE_CLASS(file) }
   if (addr && (ctx.supplierAddrs?.has(addr) || (domain && ctx.supplierAddrs?.has(`@${domain}`)))) return { verdict: 'invoice', reason: 'ספק מוכר' }
+  // a forward by a team member is a document they chose to send to the finance mailbox: read it in full. A team member is never a
+  // "noise sender" either, even after a few forwards that were not invoices (forwarded.js)
+  if (ctx.forwardedBy && ctx.team?.has(ctx.forwardedBy)) return { verdict: 'invoice', reason: 'הועבר לתיבה ע״י חבר צוות' }
+  if (addr && ctx.team?.has(addr)) return { verdict: 'unsure', reason: 'נשלח ע״י חבר צוות' }
   if (addr && ctx.noiseSenders?.has(addr)) return { verdict: 'noise', reason: 'שולח ששלח רק מסמכים לא רלוונטיים', cls: 'marketing' }
   if (POSITIVE.test(String(subject))) return { verdict: 'invoice', reason: 'נושא המייל' }
   return { verdict: 'unsure', reason: 'לא ברור מהשם, מהשולח ומהנושא' }
@@ -59,7 +68,7 @@ export async function triage({ buf, mime, text, name, subject, from }) {
   const schema = { type: 'object', additionalProperties: false, required: ['is_financial_document', 'document_class', 'relevance_confidence'], properties: {
     is_financial_document: { type: 'boolean' }, document_class: { type: 'string' }, relevance_confidence: { type: 'number', description: '0 to 1' },
   } }
-  const r = await claudePost({ model: env.modelTriage(), max_tokens: 200, output_config: { format: { type: 'json_schema', schema } }, messages: [{ role: 'user', content }] })
+  const r = await claudePost({ model: env.modelTriage(), max_tokens: 200, output_config: { format: { type: 'json_schema', schema } }, messages: [{ role: 'user', content }] }, { feature: 'triage' })
   const d = await r.json().catch(() => ({}))
   if (!r.ok) throw new Error((d.error && d.error.message) || `triage ${r.status}`)
   const x = JSON.parse(claudeText(d) || '{}')

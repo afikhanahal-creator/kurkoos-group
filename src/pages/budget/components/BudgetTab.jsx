@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { Fragment, useMemo, useState } from 'react'
 import { insert, patch, remove } from '../lib/backend.js'
 import { basis, groupBy, isWaiting, lineTotal, round2, sum } from '../lib/calc.js'
-import { money, moneyExact, pct, showDate } from '../lib/format.js'
+import { money, moneyExact, showDate } from '../lib/format.js'
 import { changed, newId, stamp, useStore } from '../lib/store.jsx'
 import { FixCategory, LockDialog } from './Actions.jsx'
 import { ExpenseForm, useCreate, useOptions } from './ExpenseForm.jsx'
@@ -277,9 +277,7 @@ export function BudgetTab({ project, stats: s }) {
                             </td>
                             <td className="bar full" style={{ order: 8 }}>
                               {r.planned > 0 && (
-                                <div title={pct(r.pct)}>
-                                  <Ruler small budget={r.planned} paid={r.paid} pending={r.pending} />
-                                </div>
+                                <Ruler small title={r.name} budget={r.planned} paid={r.paid} pending={r.pending} />
                               )}
                             </td>
                             <td className="end">

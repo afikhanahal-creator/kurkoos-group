@@ -377,6 +377,19 @@ assert.equal(STAGES.reduce((s, [, w]) => s + w, 0), 100)
   assert.deepEqual(sheets.map((s) => s.name), ['תקציב', 'תקציב מול ביצוע', 'מחוץ לתקציב'])
   const back = readItems(values, TODAY).lines
   assert.deepEqual(back.map((l) => [l.category, l.title, l.amount, l.planned_date, l.supplier]), [['ברזל', '', 3e6, null, ''], ['ריצוף', '', 2e6, null, ''], ['ריצוף', 'מטבח', 3000, '2027-02-01', 'ספק א']])
+  /* the VAT stands beside every sum, and the figures on top follow the table */
+  const at = (rows, name) => rows.find((r) => r[1] === name && !r[2]),
+    headers = values.find((r) => r[1] === 'קטגוריה')
+  assert.deepEqual([headers.slice(6, 9), at(values, 'ברזל').slice(6, 9)], [['סכום', 'מע״מ', 'כולל מע״מ'], [3e6, 540000, 3540000]])
+  const plain = (sh) => sh.rows.map((r) => r.cells.map((x) => x?.v ?? '')),
+    cards = plain(sheets[0])
+  assert.deepEqual([cards[3].filter(Boolean), cards[4].filter((v) => v !== '')], [['תקציב הפרויקט', 'חולק לקטגוריות', 'נשאר לחלק', 'מע״מ 18%', 'סה״כ כולל מע״מ'], [5e6, 5003000, -3000, 900540, 5903540]])
+  assert.equal(sheets[0].rows[4].cells[2].f, 'A5-B5')
+  /* a budget written with VAT: the VAT inside the sum and the sum before it, and the file still comes back as it was typed */
+  const inside = budgetSheets(db, { ...db.bud_projects[0], budget_vat: 'incl' }, c, TODAY)[0],
+    insideRows = plain(inside)
+  assert.deepEqual([insideRows.find((r) => r[1] === 'קטגוריה').slice(6, 9), at(insideRows, 'ברזל').slice(6, 9)], [['סכום', 'מתוכו מע״מ', 'לפני מע״מ'], [3e6, 457627.12, 2542372.88]])
+  assert.deepEqual(readItems(insideRows, TODAY).lines.map((l) => l.amount), [3e6, 2e6, 3000])
   const here = c.rows.map((r) => ({ name: r.name, lines: r.lines.map((l) => ({ ...l, total: l.unit_id ? l.amount * 3 : l.amount, supplier: l.supplier_id ? 'ספק א' : '', notes: lineNotes(l, l.unit_id && c.units[0]) })) }))
   assert.ok(compare(here, back, 'replace').every((r) => r.kind === 'same'))
   const edited = readItems([['קטגוריה', 'תיאור', 'כמות', 'מחיר ליחידה', 'סכום'], ['ברזל', '', 10, 250.5, null], ['גינון', '', '', '', 400], ['חשמל', '', '', '', 'לבדוק'], ['סה״כ', '', '', '', 2905]], TODAY)
@@ -446,7 +459,23 @@ assert.equal(STAGES.reduce((s, [, w]) => s + w, 0), 100)
   assert.deepEqual([row(one[0], 'סה״כ חולק לקטגוריות')[1], row(one[0], 'סה״כ חולק לקטגוריות')[4], row(one[0], 'תקציב הפרויקט')[1]], [c.allocated, c.used, c.budget])
   assert.deepEqual([row(one[1], 'סה״כ')[2], row(one[1], 'סה״כ')[9]], [c.allocated, c.gross])
   assert.equal(row(one[3], 'סה״כ')[6], c.gross)
+  /* the VAT of the budget stands in the first sheet and in the detail, and adds up to the same figure */
+  assert.deepEqual([row(one[0], 'סה״כ חולק לקטגוריות').slice(9, 11), row(one[2], 'סה״כ').slice(7, 9)], [[c.allocated * 0.18, c.allocated * 1.18], [c.allocated * 0.18, c.allocated * 1.18]])
   assert.equal(row(one[4], 'סה״כ')[5], c.gross)
+  /* the bar of a group is red only when the group went over, whatever colour the group itself got */
+  {
+    const bars = (net) => { const w = make({ bud_expenses: [exp(net, { category_id: 'b' })] }), planned = w.bud_lines.filter((l) => l.category_id === 'b').reduce((t, l) => t + l.amount, 0); return [planned, projectSheets(w, [w.bud_projects[0]], TODAY)[0].rows.find((r) => r.cells[0]?.v === 'סה״כ גמר').cells[7].color] }
+    const planned = bars(1)[0]
+    assert.deepEqual([bars(planned)[1], bars(planned + 500)[1], bars(1)[1]], ['#D9A516', '#A90B0C', '#2F9E6B'])
+  }
+  /* an expense that waits for approval gets a column of its own, only when there is one, so that a row adds up to its total */
+  {
+    const w = make({ bud_expenses: [exp(1000, { category_id: 'b' }), exp(400, { category_id: 'b', status: 'pending', approval: 'waiting' })] }),
+      s = projectSheets(w, [w.bud_projects[0]], TODAY)[1],
+      t = row(s, 'סה״כ'),
+      has = (x) => x.rows.some((r) => r.cells.some((y) => y?.v === 'ממתין לאישור'))
+    assert.deepEqual([has(s), has(one[1]), t[5], t[3] + t[4] + t[5] + t[9]], [true, false, 400, t[10]])
+  }
   assert.equal(row(two[0], 'סה״כ חולק לקטגוריות')[1], c.allocated) // an empty project adds nothing
   assert.ok((await readXlsx(await new Blob([buildStyledXlsx(two)]).arrayBuffer())).length > 5)
 }
@@ -662,5 +691,17 @@ assert.equal(STAGES.reduce((s, [, w]) => s + w, 0), 100)
   const { knowsWhat, missedHand } = await import('../server/budget-brain.js'), homes = [{ id: 'p', name: 'מגרש 5' }]
   if (!missedHand({ quality: { handwritten: true }, project: '' }, homes) || missedHand({ quality: { handwritten: true }, project: 'מגרש 5' }, homes) || missedHand({ quality: { handwritten: false }, project: '' }, homes) || missedHand({ quality: { handwritten: true } }, [])) throw new Error('handwriting without a project is read again')
   if (knowsWhat({ category: 'אחר' }, ['ברזל']) || !knowsWhat({ category: 'ברזל' }, ['ברזל']) || knowsWhat({ category: 'ברזל', field_confidence: { category: 0.5 } }, ['ברזל'])) throw new Error('knowsWhat')
+}
+{
+  // the card over a bar: its parts add up to the budget, and an overrun is named as one
+  const { moneyRows } = await import('../src/pages/budget/lib/tip.js'), num = (r) => Number(r.n.replace(/[^0-9.-]/g, ''))
+  const fine = moneyRows({ paid: 300, pending: 200, budget: 1000 }), by = Object.fromEntries(fine.filter(Boolean).map((r) => [r.k, r]))
+  assert.deepEqual(fine.filter(Boolean).map((r) => r.k), ['paid', 'open', 'free', 'sum'])
+  assert.equal(num(by.paid) + num(by.open) + num(by.free), num(by.sum))
+  assert.deepEqual([by.paid.sub, by.open.sub, by.free.sub], ['30%', '20%', '50%'])
+  const over = moneyRows({ paid: 900, pending: 300, budget: 1000 }).filter(Boolean)
+  assert.deepEqual(over.map((r) => r.k), ['paid', 'open', 'over', 'sum'])
+  assert.equal(num(over[2]), 200)
+  assert.deepEqual(moneyRows({ paid: 50, pending: 0, budget: 0 }).filter(Boolean).map((r) => r.k), ['paid']) // no budget: only what was paid
 }
 console.log('budget control: all passed')

@@ -48,7 +48,7 @@ export const costOf = (model, inTok = 0, outTok = 0) => { const [i, o] = PRICE[m
 /* What one answer cost, with prompt caching counted as it is billed: the part of the prompt that was read from the
    cache costs a tenth of the input price (a twentieth on Opus 5.5), the part written to it a quarter more. `in` is the
    whole prompt (fresh + written + read), so the token totals mean the same as before caching. */
-const CACHE_READ = { 'claude-opus-5-5': 0.05 }
+const CACHE_READ = { 'claude-opus-5-5': 0.05, 'claude-sonnet-5-5': 0.05 }
 export function usageOf(d, fallbackModel) {
   const u = d?.usage || {}; const model = d?.model || fallbackModel
   const fresh = u.input_tokens || 0; const wrote = u.cache_creation_input_tokens || 0; const read = u.cache_read_input_tokens || 0; const out = u.output_tokens || 0

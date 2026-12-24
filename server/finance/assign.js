@@ -16,6 +16,8 @@ import { categoryFromHints } from '../../src/pages/finance/categoryHints.js'
 const norm = async (t) => (await rpc('fin_norm', { t: String(t || '') }).catch(() => null)) || ''
 const like = (a, b) => !!a && !!b && String(a).toLowerCase().includes(String(b).toLowerCase())
 const digits = (s) => String(s || '').replace(/\D/g, '') || null
+/** the Meta ad account a receipt is for: "Account ID: 1895193714805232" / "מזהה חשבון: …" → the digits, else null */
+export const metaAccountId = (t) => (String(t || '').match(/(?:Account\s*ID|מזהה\s*(?:ה)?חשבון)\s*[:：#]?\s*(\d{10,20})/i) || [])[1] || null
 
 export async function settings() {
   const rows = (await sb('fin_settings?select=key,value')) || []
@@ -26,6 +28,7 @@ export async function settings() {
     categoryThreshold: Number(s.category_auto_threshold ?? 0.85),
     projectThreshold: Number(s.project_auto_threshold ?? 0.9),
     secondApprovalAmount: Number(s.second_approval_amount ?? 0) || null,
+    metaAccounts: s.meta_ad_accounts && typeof s.meta_ad_accounts === 'object' ? s.meta_ad_accounts : {},
   }
 }
 
@@ -60,7 +63,7 @@ export async function identifySupplier(x, { fromEmail, cfg, documentId }) {
   return { supplier: created, match: isNew ? 'new' : 'name', created: isNew && !!created, pending: created?.status === 'pending', confidence: conf }
 }
 
-export async function assign({ fields, x, mailbox, fromEmail, text, supplier, cfg, documentId }) {
+export async function assign({ fields, x, mailbox, fromEmail, text, supplier, cfg, documentId, fileName = '' }) {
   const out = { business_id: null, project_id: null, category: null }
   const sug = {}
   const issues = []
@@ -133,6 +136,22 @@ export async function assign({ fields, x, mailbox, fromEmail, text, supplier, cf
       case 'amount_approval': if (Math.abs(Number(fields.total_amount) || 0) >= Number(m.min_amount || Infinity)) { fields.requires_second_approval = true; hits.push({ rule_id: r.id, outcome: 'flagged', detail: `סכום ${fields.total_amount} דורש שני מאשרים` }) } break
       default: break
     }
+  }
+
+  // ---- a Meta ads receipt names its ad account ("Your Meta ads receipt (Account ID: 1895193714805232)"), and every ad account
+  // belongs to one company (owner, 2026-12-20: "the Meta receipt always lands, tied to every campaign"). The map is
+  // fin_settings.meta_ad_accounts { account id: company id }; an account not in it is learned from documents of that account a
+  // person assigned. Meta's receipts carry no recipient, and the supplier's history (every company advertises) must not decide.
+  const acct = metaAccountId([fields.email_subject, fileName, x.notes, text].filter(Boolean).join(' \n '))
+  if (acct) {
+    let biz = (cfg.metaAccounts || {})[acct] || null; let why = `חשבון המודעות ${acct}`
+    if (!biz) {
+      const past = (await sb(`fin_documents?email_subject=ilike.${encodeURIComponent(`*${acct}*`)}&business_id=not.is.null&or=(status.in.(approved,sent),business_source.eq.manual)&status=not.in.(rejected,duplicate,archived)&select=business_id&limit=30`)) || []
+      const ids = [...new Set(past.map((r) => r.business_id))]
+      if (ids.length === 1) { biz = ids[0]; why = `חשבון המודעות ${acct} (${past.length} מסמכים שאדם שייך)` }
+    }
+    const co = biz && companies.find((c) => c.id === biz && c.active !== false)
+    if (co) consider('business_id', co.id, 0.97, 'document', `${why}: ${co.name}`)
   }
 
   // ---- supplier defaults and what people approved before (learning, never changing approved records) ----

@@ -1213,9 +1213,31 @@ await page.locator('.fin-datechip__x').click(); await page.waitForTimeout(300)
 const cleared = await page.locator('.fin-table tbody tr').count()
 // a person without approval rights cannot send
 const empSend = await api(empToken, { action: 'send-to-accountant', ids: [sql("select id from fin_documents limit 1")], to: 'x@y.test' })
-record('SEND', 'סינון לפי טווח תאריכים ושליחה לרו״ח', 'לוח שנה של שני חודשים: לחיצה ראשונה מתחילה, השנייה מסיימת, הטווח מוצג מראש בריחוף; "החל" מסנן את הרשימה; "שליחה לרו״ח" שולחת מייל אחד עם כל הקבצים המקוריים וקובץ CSV; ניקוי מחזיר הכול; עובד לא יכול לשלוח',
+// the bound PDF (owner, 2026-12-21): every marked document in one file, a contents page and each document from a page of its own
+const bundleIds = sql(`select string_agg(id::text, ',') from (select id from fin_documents where status not in ('archived','rejected','duplicate') and file_path is not null order by created_at limit 4) x`).split(',')
+const bundled = await api(adminToken, { action: 'bundle-pdf', ids: bundleIds })
+const bundleBytes = bundled.status === 200 ? Buffer.from(bundled.data.pdf, 'base64') : Buffer.alloc(0)
+const { PDFDocument: PD } = createRequire(import.meta.url)('pdf-lib')
+const bundlePages = bundleBytes.length ? (await PD.load(bundleBytes)).getPageCount() : 0
+const bundleDl = await (async () => {
+  await go('/documents'); await page.waitForTimeout(900)
+  const boxes = page.locator('.fin-table tbody tr input[type=checkbox]')
+  for (let i = 0; i < 3; i++) await boxes.nth(i).check()
+  await page.locator('.fin-bulk').getByRole('button', { name: 'פעולות נוספות' }).click()
+  const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 30000 }).catch(() => null), page.getByRole('menuitem', { name: /קובץ PDF אחד/ }).click()])
+  const name = dl ? dl.suggestedFilename() : ''
+  await page.keyboard.press('Escape')
+  return name
+})()
+const loose = await api(adminToken, { action: 'send-to-accountant', ids: bundleIds, to: 'cpa@accountants.test', bundle: false, period: 'בלי איגוד' })
+const lgL = await fetch(`${FAKES}/__log`).then((r) => r.json())
+const mailLoose = [...lgL.emails].reverse().find((e) => /בלי איגוד/.test(e.subject || ''))
+record('BUNDLE', 'כל המסמכים המסומנים בקובץ PDF אחד', 'השליחה לרו״ח מצרפת קובץ PDF אחד (תוכן עניינים, וכל מסמך בעמוד משלו) עם Excel ו-CSV; אותו קובץ יורד מהסרגל של המסומנים; בלי איגוד, כל מקור מצורף בנפרד',
+  `שליחה: ${mailS ? mailS.attachments.map((a) => a.filename.replace(/^.*\./, '')).join(',') : '-'}; הורדה מהשרת: ${bundled.status}, ${bundled.data?.included} מסמכים, ${bundlePages} עמודים; מהסרגל: "${bundleDl}"; בלי איגוד: ${mailLoose ? mailLoose.attachments.length : '-'} קבצים`,
+  !!mailS && mailS.attachments.filter((a) => /\.pdf$/.test(a.filename) && /מסמכים-לרוח/.test(a.filename)).length === 1 && bundled.status === 200 && bundled.data.included >= 1 && bundlePages >= bundleIds.length + 1 && /\.pdf$/.test(bundleDl) && !!mailLoose && mailLoose.attachments.length === bundleIds.length + 2)
+record('SEND', 'סינון לפי טווח תאריכים ושליחה לרו״ח', 'לוח שנה של שני חודשים: לחיצה ראשונה מתחילה, השנייה מסיימת, הטווח מוצג מראש בריחוף; "החל" מסנן את הרשימה; "שליחה לרו״ח" שולחת מייל אחד עם קובץ PDF מאוגד, Excel ו-CSV; ניקוי מחזיר הכול; עובד לא יכול לשלוח',
   `חודשים: ${months}; אחרי לחיצה ראשונה: "${midTitle}"; תצוגה מקדימה: ${preview} ימים; צ׳יפ: "${chip}"; שורות: ${inRange}/${totalRows} (צפוי ${expectRange}), בסרגל: "${barCount}"; נמען מוצע: "${prefilled}"; מייל: ${mailS ? `"${mailS.subject}" אל ${mailS.to}, ${mailS.attachments.length} קבצים (${mailS.attachments.filter((a) => /\.csv$/.test(a.filename)).length} CSV, ${mailS.attachments.filter((a) => /\.xlsx$/.test(a.filename)).length} Excel)` : 'לא נשלח'}; הודעה: "${sentNote}"; יומן: ${auditSend}; אחרי ניקוי: ${cleared}; עובד: ${empSend.status}`,
-  months.split(' | ').length === 2 && /\?/.test(midTitle) && preview === 2 && new RegExp(`${dayHe(RANGE[0])}.*${dayHe(RANGE[1])}`).test(chip) && inRange === Number(expectRange) && inRange > 0 && inRange < totalRows && !!mailS && mailS.to.includes('cpa@accountants.test') && mailS.attachments.length === withFiles + 2 && mailS.attachments[0].filename.endsWith('.xlsx') && mailS.attachments[1].filename.endsWith('.csv') && auditSend === '1' && cleared === totalRows && empSend.status === 403 && /נשלח/.test(sentNote),
+  months.split(' | ').length === 2 && /\?/.test(midTitle) && preview === 2 && new RegExp(`${dayHe(RANGE[0])}.*${dayHe(RANGE[1])}`).test(chip) && inRange === Number(expectRange) && inRange > 0 && inRange < totalRows && !!mailS && mailS.to.includes('cpa@accountants.test') && mailS.attachments.length >= 3 && mailS.attachments.length <= withFiles + 3 && mailS.attachments.some((a) => /מסמכים-לרוח.*\.pdf$/.test(a.filename)) && mailS.attachments[0].filename.endsWith('.xlsx') && mailS.attachments[1].filename.endsWith('.csv') && auditSend === '1' && cleared === totalRows && empSend.status === 403 && /נשלח/.test(sentNote),
   [calShot, rangeShot, sendShot])
 
 // ORDER: "כל המסמכים" opens on what arrived last, like the control center (a paper dated last month that came in today
@@ -3047,7 +3069,7 @@ await page.getByRole('button', { name: 'מצב בהיר' }).click()
   // the agent: a run records the state; a second run with nothing changed writes nothing; one changed document is recorded with before and after
   const tok = await login('admin@kurkoos.test', 'Passw0rd!x'); const tokE = await login('worker@kurkoos.test', 'W0rker!xx')
   const run1 = await api(tok, { action: 'vat-audit' }); const run2 = await api(tok, { action: 'vat-audit' })
-  const target = sql("select id from fin_documents where status='review' and doc_type in ('invoice','invoice_receipt') and vat_amount > 0 and total_amount is not null and amount_before_vat is not null and category is not null and exists (select 1 from fin_categories c where c.name = fin_documents.category and c.vat_deductible_pct > 0) limit 1")
+  const target = sql("select id from fin_documents where status='review' and doc_type in ('invoice','invoice_receipt') and vat_amount > 0 and total_amount is not null and amount_before_vat is not null and category is not null and exists (select 1 from fin_categories c where c.name = fin_documents.category and c.vat_deductible_pct > 0) and amount_before_vat < 5000 order by created_at, id limit 1")   // under every allocation threshold, so only the category decides (an invoice that also lacks an allocation number stays "review" whatever its category; the pick used to depend on row order)
   const before = sql(`select coalesce(category,'')||'|'||coalesce(category_id::text,'') from fin_documents where id='${target}'`).split('|')
   const zero = sql("select id||'|'||name from fin_categories where vat_deductible_pct = 0 order by name limit 1").split('|')
   sql(`update fin_documents set category='${zero[1]}', category_id='${zero[0]}' where id='${target}'`)
@@ -4017,6 +4039,22 @@ await page.getByRole('button', { name: 'מצב בהיר' }).click()
   record('CATKIND', 'קטגוריה לפי מה שהמסמך הוא', 'חשבונית של מוסך נכנסת ל"רכב ודלק" גם כשהקריאה אמרה "חומרי בניין"; חשבונית של מכון העתקות נכנסת ל"הדפסות" ולא ל"ציוד משרדי"; ליד כל אחת הסיבה',
     `מוסך: ${g}; העתקות: ${p2}`,
     /^רכב ודלק\|רכב ודלק\|document\|שם הספק: מוסך/.test(g) && /^הדפסות\|הדפסות\|document\|שם הספק: העתקות/.test(p2), [catShot])
+}
+
+// a Meta ads receipt names its ad account, and the account belongs to one company (owner, 2026-12-20): Raita's account goes to
+// Raita even though every earlier receipt of that supplier was another company's
+{
+  const raita = sql(`select id from fin_businesses where name like 'ראיתה%' limit 1`)
+  sql(`insert into fin_settings (key, value) values ('meta_ad_accounts', '{"1895193714805232":"${raita}"}'::jsonb) on conflict (key) do update set value = excluded.value`)
+  const f = 'Meta ads receipt (Account ID: 1895193714805232).pdf'
+  await go(''); await page.waitForTimeout(600)
+  await page.locator('.fin__upload').click(); await page.waitForTimeout(400)
+  await page.locator('.fin-modal [data-testid=upload-input]').setInputFiles([`${FIX}/${f}`]); await page.waitForTimeout(400)
+  await page.locator('.fin-modal [data-testid=upload-go]').click()
+  await waitProcessed([f]); await page.keyboard.press('Escape')
+  const got = sql(`select coalesce(b.name,'-')||'|'||coalesce(d.business_source,'-')||'|'||coalesce(d.suggestions->'business_id'->>'reason','-') from fin_documents d left join fin_businesses b on b.id=d.business_id where d.file_name='${f}'`)
+  record('METAACCT', 'קבלת Meta משויכת לפי חשבון המודעות', 'קבלה של Meta בלי נמען, שמספר חשבון המודעות שלה שייך לראיתה, נכנסת לראיתה לבד, עם הסיבה',
+    got, /^ראיתה[^|]*\|auto\|חשבון המודעות 1895193714805232/.test(got))
 }
 
 // no document window wider than a phone, in any state (owner, 2026-12-18: a document sent to the accountant slid sideways on an

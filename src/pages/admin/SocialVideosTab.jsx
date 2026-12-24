@@ -4,6 +4,7 @@ import { compressImage, uploadMedia } from '../../lib/cms.js'
 import { toast } from '../../lib/toast.js'
 import { NETS, NET_IDS, STYLES, driveView, factCheck, groupPosts, israelDate, israelToIso, netOfUrl, postKey, published } from '../../lib/socialVideos/core.js'
 import { adoptPosts, loadAll, rewrite, savePost, saveVideo, syncNow } from '../../lib/socialVideos/api.js'
+import { downloadCover } from '../../lib/socialVideos/cover.js'
 import './SocialVideosTab.css'
 
 /* ============================================================
@@ -143,6 +144,13 @@ function SyncLine({ sync, checking, onCheck }) {
 /* ---------- כרטיס סרטון ---------- */
 const Cover = ({ v }) => (v.cover ? <img src={v.cover} alt="" width="540" height="960" loading="lazy" decoding="async" /> : <span className="sv-card__none">אין קאבר</span>)
 
+/* הורדת הקאבר: אותו כפתור בכרטיס ובחלון הסרטון */
+function CoverButton({ cover, title, label, onError }) {
+  const [busy, setBusy] = useState(false)
+  const get = async () => { setBusy(true); try { await downloadCover({ cover, title }) } catch (e) { onError(e.message) } finally { setBusy(false) } }
+  return <button type="button" className="sv-btn sv-btn--dl" disabled={busy} onClick={get} aria-label={label}><Icon name="download" size={17} /> {busy ? 'מוריד…' : 'הורדת קאבר'}</button>
+}
+
 function Card({ v, checking, onOpen }) {
   // פרסום אחד לכל רשת: הראשון. כל הפרסומים מופיעים בחלון הסרטון
   const nets = NET_IDS.map((n) => v.pub.find((p) => p.net === n)).filter(Boolean)
@@ -170,6 +178,7 @@ function Card({ v, checking, onOpen }) {
       <div className="sv-card__acts">
         {v.drive ? <a className="sv-btn" href={v.drive} target="_blank" rel="noopener noreferrer">צפייה בדרייב</a> : <button type="button" className="sv-btn" onClick={onOpen}>הוספת קישור</button>}
         <button type="button" className="sv-btn" onClick={onOpen} aria-label={`הכיתוב של ${v.title}`}>כיתוב</button>
+        {v.cover && <CoverButton cover={v.cover} title={v.title} label={`הורדת הקאבר של ${v.title}`} onError={toast.error} />}
       </div>
     </li>
   )
@@ -285,6 +294,7 @@ function VideoDialog({ v, posts, setPost, onClose, onSave, onRemove }) {
             <div className="sv-dlg__cover">{f.cover ? <img src={f.cover} alt="תמונת הקאבר" /> : <span>אין קאבר</span>}</div>
             <button type="button" className="sv-btn" disabled={!!busy} onClick={() => file.current?.click()}>{busy === 'cover' ? 'מעלה…' : f.cover ? 'החלפת קאבר' : 'העלאת קאבר'}</button>
             <input ref={file} type="file" accept="image/*" hidden onChange={pickCover} />
+            {f.cover && <CoverButton cover={f.cover} title={f.title} onError={(t) => say(false, t)} />}
             {v?.drive && <a className="sv-btn" href={v.drive} target="_blank" rel="noopener noreferrer">צפייה בדרייב</a>}
           </div>
 

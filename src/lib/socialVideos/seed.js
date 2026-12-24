@@ -2,6 +2,16 @@
    אלה נתוני הפתיחה: כל עריכה באדמין נשמרת במסד וגוברת עליהם. סרטון חדש נוסף מהאדמין, או כאן יחד עם קאבר ב-public/social-videos. */
 
 export const VIDEOS = {
+  "breicha-bevila": {
+    "title": "מה מסתתר מתחת לבריכה",
+    "drive": "https://drive.google.com/file/d/1zrownr1Ja71HlSnQcifFHgBwpae9m6k4/view",
+    "cover": "/social-videos/breicha-bevila.webp",
+    "caption": "הבריכה הכי יפה ברחוב. ומה מסתתר מתחתיה? 🏊\n\nמלמעלה רואים מים ודק. מתחת לחיפוי יש גוף בטון, איטום וצנרת שאף אחד כבר לא יראה.\n\nלכן ממלאים את הבריכה במים עוד לפני החיפוי ובודקים שהיא לא דולפת 💧 ובודקים את הצנרת בלחץ ומצלמים אותה לפני שמכסים.\n\nואת כל זה מתכננים יחד עם הבית, לא אחרי שהחצר גמורה.\nבריכה טובה מתחילה מתחת למים.\n\nהכתבה המלאה 👇\nhttps://www.kurkoos-group.co.il/constructions/breicha-bevila\n\nמתכננים בריכה? ספרו לנו בתגובות באיזה שלב אתם.\n\n#קבוצתקורקוס #שלומיעושהסדר #בריכה #בנייתבית #וילה",
+    "article": "https://www.kurkoos-group.co.il/constructions/breicha-bevila",
+    "made": "2026-12-24",
+    "dur": 42,
+    "series": "שלומי עושה סדר"
+  },
   "likuei-chashmal-instalatzia-lifnei-sgira": {
     "title": "לפני שסוגרים את הקירות",
     "drive": "https://drive.google.com/file/d/1UbiiK3H2hUjSsuI-LiJOrOE9DMM-Y9ez/view",

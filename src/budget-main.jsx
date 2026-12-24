@@ -1,5 +1,6 @@
 /* The project budgets' own entry: a separate page of the site (budget-app.html), like the finance system and the price
    quotes. It is served for /admin/budget (staff) and for /b/<token> (a read-only report), and loads nothing of the public website. */
+import './lib/saveFile.js'
 import { lazy, StrictMode, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'

@@ -1,5 +1,6 @@
 /* The price quotes' own entry: a separate page of the site (quotes-app.html), like the finance system. It is served for
    /admin/quotes (staff) and for /q/<token> (a customer who got a link), and loads nothing of the public website. */
+import './lib/saveFile.js'
 import { lazy, StrictMode, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'

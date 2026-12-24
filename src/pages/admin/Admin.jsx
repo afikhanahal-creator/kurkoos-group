@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { supabase, hasSupabase } from '../../lib/supabase.js'
 import { useAuth } from '../../lib/useAuth.js'
+import '../../lib/saveFile.js'
 import OverviewTab from './OverviewTab.jsx'
 import ProjectsTab from './ProjectsTab.jsx'
 import CountersTab from './CountersTab.jsx'

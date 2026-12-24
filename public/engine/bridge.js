@@ -376,6 +376,7 @@
   const downloads = {
     save: async ({ filename, data }) => {
       const blob = data instanceof Blob ? data : new Blob([data])
+      if (window.kcSave) { window.kcSave(blob, filename); return { saved: true } }
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename || 'download'
       document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove() }, 4000)
       return { saved: true }

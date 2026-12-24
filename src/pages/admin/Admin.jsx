@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { supabase, hasSupabase } from '../../lib/supabase.js'
 import { useAuth } from '../../lib/useAuth.js'
+import { loadSaveFile } from '../../lib/saveFile.js'
 import OverviewTab from './OverviewTab.jsx'
 import ProjectsTab from './ProjectsTab.jsx'
 import CountersTab from './CountersTab.jsx'
@@ -124,6 +125,7 @@ const NAV_GROUPS = ['ראשי', 'תוכן', 'לקוחות', 'שיווק', 'עי�
 const THEME_KEY = 'kurkoos-adm-theme'
 
 export default function Admin() {
+  useEffect(loadSaveFile, []) // downloads that work on a phone too
   const session = useAuth()
   // a finance member who is not on the site staff list (supabase/site_staff.sql is_finance_only, finance admins too) and
   // a finance member who is not an admin (fin_is_external) never get the website admin, only /admin/finance

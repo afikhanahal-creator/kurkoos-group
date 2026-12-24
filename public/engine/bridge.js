@@ -148,27 +148,47 @@
   // V196: the cursor of each cached collection is also kept in localStorage, so a read that starts before IndexedDB has
   // answered (the posts, while the page is still loading) can already ask the server for the right rows
   const HINT = 'engine_cur_'
-  const freshQ = (col, last) => `${T}?collection=eq.${enc(col)}&updated_at=gte.${enc(last)}&select=id,data,updated_at&order=updated_at`
+  // gt, never gte: gte sends the newest rows again on every question. When the newest rows of a collection were written
+  // together that is a lot (drafts: 112 rows, 269 KB), and it used up the free plan's traffic (2026-12-24)
+  const freshQ = (col, last) => `${T}?collection=eq.${enc(col)}&updated_at=gt.${enc(last)}&select=id,data,updated_at&order=updated_at`
   const idsQ = (col) => `${T}?collection=eq.${enc(col)}&select=id&order=id`
   const fullQ = (col) => `${T}?collection=eq.${enc(col)}&select=id,data,updated_at&order=id`
   const progOf = (col, cached) => col !== 'posts' ? null : cached
     ? (n, t) => { if (t > 200) loadBar({ t: `מעדכן פוסטים ששונו… ${Math.min(n, t).toLocaleString('he-IL')} מתוך ${t.toLocaleString('he-IL')}`, f: n / t }) }
     : (n, t) => loadBar({ t: t ? `טוען את הפוסטים מהשרת… ${Math.min(n, t).toLocaleString('he-IL')} מתוך ${t.toLocaleString('he-IL')}` : 'טוען את הפוסטים מהשרת…', f: t ? n / t : 0.1 })
+  // how many rows the collection has now: headers only, no rows
+  async function countOf(col) {
+    const r = await call(`${T}?collection=eq.${enc(col)}&select=id&limit=1`, { method: 'HEAD', headers: { Prefer: 'count=exact' } })
+    const m = /\/(\d+)$/.exec(r.headers.get('content-range') || '')
+    return m ? +m[1] : null
+  }
+  // a row that was deleted (or missed) shows as a different count. Only then is the list of ids asked for, and it settles
+  // both directions. Returns { gone: [ids], added: [rows] }, or null when the count agrees
+  async function settle(col, map, count) {
+    if (count != null && count === map.size) return null
+    const ids = new Set((await pages(idsQ(col))).map((x) => x.id))
+    const gone = [...map.keys()].filter((id) => !ids.has(id)), miss = [...ids].filter((id) => !map.has(id)), added = []
+    for (let i = 0; i < miss.length; i += 50) {
+      const part = miss.slice(i, i + 50).map((id) => '"' + String(id).replace(/(["\\])/g, '\\$1') + '"').join(',')
+      added.push(...await pages(`${T}?collection=eq.${enc(col)}&id=in.(${enc(part)})&select=id,data,updated_at&order=id`))
+    }
+    return { gone, added }
+  }
   async function readAll(col, own, early) {
     const put = own ? cachePut : cachePutLater
     if (early) await booted
     const c = await cacheGet(col)
     if (c && c.rows && c.last) {
-      // the rows changed since the cursor and the list of ids are asked for together (they were one after the other)
+      // the rows changed since the cursor and the number of rows are asked for together
       const use = early && early.last === c.last && early.fresh
       const freshP = use ? early.fresh : pages(freshQ(col, c.last), progOf(col, true))
-      const idsP = use ? early.ids : pages(idsQ(col))
+      const countP = use ? early.count : countOf(col)
       const fresh = await freshP
-      const ids = new Set((await idsP).map((x) => x.id))
-      const map = new Map(c.rows.filter(([id]) => ids.has(id)))
-      // updated_at=gte returns the newest rows again every time; only a row that really differs counts as a change
-      let changed = map.size !== c.rows.length
-      fresh.forEach((x) => { if (!changed) { const o = map.get(x.id); if (o === undefined || JSON.stringify(o) !== JSON.stringify(x.data)) changed = true } map.set(x.id, x.data) })
+      const map = new Map(c.rows)
+      fresh.forEach((x) => map.set(x.id, x.data))
+      const diff = await settle(col, map, await countP)
+      if (diff) { diff.gone.forEach((id) => map.delete(id)); diff.added.forEach((x) => map.set(x.id, x.data)) }
+      const changed = !!(fresh.length || (diff && (diff.gone.length || diff.added.length)))
       const last = maxTs(fresh, c.last)
       if (changed || last !== c.last) put(col, { rows: [...map.entries()], last })
       if (col === 'posts') loadBar(null)
@@ -218,53 +238,81 @@
       onSnapshot: (cb, onErr) => watchDoc(col, id, cb, onErr),
     }
   }
-  // ---------- האזנה: טעינה מלאה, ואחריה בדיקה כל כמה שניות מה השתנה
+  // ---------- האזנה: טעינה מלאה, ואחריה שאלה אחת משותפת לכל האוספים: "מה השתנה?"
+  // 2026-12-24: every collection used to ask for itself every 4 seconds, day and night. One forgotten tab sent 150,000
+  // requests a day and went through the free plan's 5 GB of traffic. Now one small request covers all of them, only a
+  // collection that changed is read, and a tab nobody uses goes quiet: every 10 s while someone works, every minute after
+  // two idle minutes, and nothing after half an hour idle or while the tab is hidden. Any touch, key or return to the tab
+  // asks again at once. scripts/engine-traffic-test.mjs checks these numbers.
+  const LIVE = 10000, QUIET = 60000, QUIET_AFTER = 2 * 60000, OFF_AFTER = 30 * 60000, COUNT_EVERY = 5 * 60000
   const watchers = {}
-  function poke(col) { const w = watchers[col]; if (w) w.forEach((x) => x.kick()) }
-  function watchCol(col, cb, onErr) {
-    let map = null, last = '', stop = false, timer = 0, full = 0, busy = false
-    const tick = async () => {
-      if (stop || busy) return
-      busy = true
-      try {
-        if (map && Date.now() - full > 60000) {
-          // V196: the same answer as a full read (the cache plus the rows changed since its cursor, minus deleted ids), from
-          // the rows in memory: only the rows changed since the last read are fetched and compared
-          const rows = await pages(`${T}?collection=eq.${enc(col)}&updated_at=gte.${enc(last)}&select=id,data,updated_at&order=updated_at`)
-          const ids = new Set((await pages(`${T}?collection=eq.${enc(col)}&select=id&order=id`)).map((x) => x.id))
-          const changes = []
-          rows.forEach((x) => { if (!ids.has(x.id)) return; const was = map.get(x.id); if (was === undefined || JSON.stringify(was) !== JSON.stringify(x.data)) { changes.push({ type: was === undefined ? 'added' : 'modified', doc: docSnap(x.id, x.data, true) }); map.set(x.id, x.data) } })
-          map.forEach((v, id) => { if (!ids.has(id)) changes.push({ type: 'removed', doc: docSnap(id, v, true) }) })
-          changes.forEach((c) => { if (c.type === 'removed') map.delete(c.doc.id) })
-          last = maxTs(rows, last); full = Date.now()
-          if (changes.length) { cachePutLater(col, { rows: [...map.entries()], last }); cb(qSnap(map, changes)) }
-        } else if (!map) {
-          const got = await readAll(col), next = got.map
-          const changes = []
-          if (map) {
-            next.forEach((v, id) => { if (!map.has(id)) changes.push({ type: 'added', doc: docSnap(id, v, true) }); else if (JSON.stringify(map.get(id)) !== JSON.stringify(v)) changes.push({ type: 'modified', doc: docSnap(id, v, true) }) })
-            map.forEach((v, id) => { if (!next.has(id)) changes.push({ type: 'removed', doc: docSnap(id, v, true) }) })
-          }
-          const first = !map
-          map = next; full = Date.now(); last = got.last
-          if (first || changes.length) cb(qSnap(map, first ? null : changes))
-        } else {
-          const rows = await pages(`${T}?collection=eq.${enc(col)}&updated_at=gte.${enc(last)}&select=id,data,updated_at&order=updated_at`)
-          last = maxTs(rows, last); const changes = []
-          rows.forEach((x) => { const was = map.get(x.id); if (JSON.stringify(was) !== JSON.stringify(x.data)) { changes.push({ type: was === undefined ? 'added' : 'modified', doc: docSnap(x.id, x.data, true) }); map.set(x.id, x.data) } })
-          if (changes.length) cb(qSnap(map, changes))
-        }
-      } catch (e) {
-        if (col === 'posts' && !map) loadBar({ t: e && e.code === 'not_signed_in' ? 'ההתחברות פגה. התחברו שוב בעמוד הניהול ורעננו' : 'אין חיבור לשרת כרגע. מנסה שוב…', f: 0 })
-        if (onErr && e && e.code !== 'unavailable') { try { onErr(e) } catch (x) {} }
+  const all = () => Object.values(watchers).flat().filter((w) => w.map)
+  let feedT = 0, feedBusy = false, feedAgain = false, fails = 0, used = Date.now(), counted = Date.now()
+  function nextIn() {
+    if (document.visibilityState === 'hidden') return 0
+    const idle = Date.now() - used
+    if (idle > OFF_AFTER) return 0
+    return Math.max(idle > QUIET_AFTER ? QUIET : LIVE, fails ? Math.min(QUIET, LIVE * fails) : 0)
+  }
+  function plan(ms) { clearTimeout(feedT); feedT = 0; const t = ms == null ? nextIn() : ms; if (t) feedT = setTimeout(feed, t) }
+  function poke(col) { if (watchers[col] && watchers[col].length) plan(300) }
+  function inUse() { const was = Date.now() - used; used = Date.now(); if (all().length && (!feedT || was > QUIET_AFTER) && !feedBusy) plan(200) }
+  ;['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach((e) => addEventListener(e, inUse, { passive: true, capture: true }))
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { clearTimeout(feedT); feedT = 0 } else { used = Date.now(); if (all().length && !feedBusy) plan(200) } })
+  async function feed() {
+    feedT = 0
+    if (feedBusy) { feedAgain = true; return }
+    const list = all(); if (!list.length) return
+    feedBusy = true
+    try {
+      const since = {}; list.forEach((w) => { if (!since[w.col] || w.last < since[w.col]) since[w.col] = w.last })
+      const cond = Object.keys(since).map((c) => `and(collection.eq."${c}",updated_at.gt."${since[c]}")`).join(',')
+      const rows = await (await call(`${T}?or=(${enc(cond)})&select=collection&limit=1000`, { method: 'GET' })).json()
+      const hot = new Set(rows.map((x) => x.collection))
+      for (const w of list) if (hot.has(w.col)) await w.pull()
+      if (Date.now() - counted > COUNT_EVERY) {
+        counted = Date.now()
+        const n = {}; for (const w of all()) { if (!(w.col in n)) n[w.col] = await countOf(w.col); if (n[w.col] !== w.map.size) await w.settle(n[w.col]) }
       }
-      busy = false
-      if (!stop) { clearTimeout(timer); timer = setTimeout(tick, document.visibilityState === 'hidden' ? 20000 : 4000) }
+      fails = 0
+    } catch (e) {
+      fails++
+      if (e && e.code !== 'unavailable') list.forEach((w) => { if (w.onErr) { try { w.onErr(e) } catch (x) {} } })
     }
-    const me = { kick: () => { clearTimeout(timer); timer = setTimeout(tick, 300) } }
-    ;(watchers[col] = watchers[col] || []).push(me)
-    setTimeout(tick, 0)
-    return () => { stop = true; clearTimeout(timer); watchers[col] = (watchers[col] || []).filter((x) => x !== me) }
+    feedBusy = false
+    if (feedAgain) { feedAgain = false; plan(300) } else plan()
+  }
+  function watchCol(col, cb, onErr) {
+    let stop = false, timer = 0, tries = 0
+    const w = { col, map: null, last: '', onErr }
+    // rows from the server and ids that are gone -> the changes, in the shape the app expects
+    const apply = (rows, gone) => {
+      if (stop) return
+      const changes = []
+      rows.forEach((x) => { const was = w.map.get(x.id); if (was === undefined || JSON.stringify(was) !== JSON.stringify(x.data)) { changes.push({ type: was === undefined ? 'added' : 'modified', doc: docSnap(x.id, x.data, true) }); w.map.set(x.id, x.data) } })
+      gone.forEach((id) => { if (w.map.has(id)) { changes.push({ type: 'removed', doc: docSnap(id, w.map.get(id), true) }); w.map.delete(id) } })
+      w.last = maxTs(rows, w.last)
+      if (changes.length) { cachePutLater(col, { rows: [...w.map.entries()], last: w.last }); cb(qSnap(w.map, changes)) }
+    }
+    w.pull = async () => apply(await pages(freshQ(col, w.last)), [])
+    w.settle = async (n) => { const last = w.last; const d = await settle(col, w.map, n); if (d) { apply(d.added, d.gone); w.last = last } }
+    const start = async () => {
+      if (stop) return
+      try {
+        const got = await readAll(col)
+        if (stop) return
+        w.last = got.last; w.map = got.map
+        cb(qSnap(w.map, null))
+        if (!feedT && !feedBusy) plan()
+      } catch (e) {
+        if (col === 'posts' && !w.map) loadBar({ t: e && e.code === 'not_signed_in' ? 'ההתחברות פגה. התחברו שוב בעמוד הניהול ורעננו' : 'אין חיבור לשרת כרגע. מנסה שוב…', f: 0 })
+        if (onErr && e && e.code !== 'unavailable') { try { onErr(e) } catch (x) {} }
+        if (!w.map && !stop) timer = setTimeout(start, Math.min(QUIET, 4000 * ++tries))
+      }
+    }
+    ;(watchers[col] = watchers[col] || []).push(w)
+    timer = setTimeout(start, 0)
+    return () => { stop = true; clearTimeout(timer); watchers[col] = (watchers[col] || []).filter((x) => x !== w) }
   }
   function watchDoc(col, id, cb, onErr) {
     let lastJson = null
@@ -289,7 +337,7 @@
   // for them, while the browser is still reading the page). The first read of the posts takes this answer; it is used
   // once, and only within a minute, otherwise the read goes to the server as before.
   const PRE = {}
-  // With a cursor hint the changed rows and the ids are requested right now; on a browser that never opened the engine
+  // With a cursor hint the changed rows and the row count are requested right now; on a browser that never opened the engine
   // (no cursor, no sync record) the full read starts right now. Otherwise the read waits for IndexedDB, as before.
   function prefetch(col) {
     if (PRE[col]) return
@@ -299,7 +347,7 @@
     const guess = Math.ceil((n || (never && col === 'posts' ? 8300 : 0)) / 1000)
     let early = null
     const quiet = (p) => { p.catch(() => {}); return p }
-    if (hint) early = { last: hint, fresh: quiet(pages(freshQ(col, hint), progOf(col, true), 0, true)), ids: quiet(pages(idsQ(col), null, guess, true)) }
+    if (hint) early = { last: hint, fresh: quiet(pages(freshQ(col, hint), progOf(col, true), 0, true)), count: quiet(countOf(col)) }
     else if (never) { const prog = progOf(col, false); if (prog) prog(0, null); early = { full: quiet(pages(fullQ(col), prog, guess, true)) } }
     const p = readAll(col, true, early || { late: 1 }); p.catch(() => {}); PRE[col] = { p, t: Date.now() }
   }

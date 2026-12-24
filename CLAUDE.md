@@ -26,6 +26,13 @@ old preview (`prune.cjs --previews`). Engine photos and studio designs are re-en
 site and the engine manifest point there, and the Supabase copies were deleted. A new project video goes to Cloudinary
 (`uploadVideoFile`), never to the `media` bucket. Meta captures and studio designs had nothing left to prune.
 
+**Traffic is a separate quota: 5 GB a month** (2026-12-24: Supabase warned; the Fair Use Policy applies from 2027-01-24). It was not
+visitors: one engine tab left open sent 154,000 reads and 23,000 writes in a day, because `public/engine/bridge.js` asked every
+collection every 4 seconds with `updated_at=gte`, which returns the newest rows again each time. Rules for the engine's sync: one
+shared "what changed" request, `gt` and never `gte`, slower when idle, silent when hidden or idle for half an hour; never add a timer
+that reads or writes `engine_docs`, and a background check saves only a real change. After touching it:
+`node scripts/engine-traffic-test.mjs`. To see who uses traffic: Supabase logs, `edge_logs` grouped by path, query and user agent.
+
 ## Database files
 
 `supabase/README.md` lists every SQL file, the order they run in and the rules. Two that matter most: a policy that must

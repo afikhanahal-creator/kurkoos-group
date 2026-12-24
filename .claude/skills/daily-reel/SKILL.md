@@ -71,16 +71,23 @@ Then `python3 $R/build.py $J --plan` prints every word with its number and time.
 ## 5. The pictures: 3 Canva clips of 15 seconds
 Read `.claude/skills/animation-12-principles/SKILL.md` first. Fill `canva_request.json` for parts 1, 2 and 3 (4 shots each, about 3.7 s a
 shot, in the order of the narration) and send each with `create-video` (add `model_info` as the tool asks). Keep: engine h3max, 9:16,
-15 s, 768p, style `3d-render`, both reference images (Shlomi in Pixar MAHdyuwQYww, his real photo MAHdIzhmK3A), his clothes and height.
+15 s, 768p, style `3d-render`, both reference images (Shlomi in Pixar MAHdyuwQYww, his real photo MAHdIzhmK3A), his clothes and height. `continuity` holds 600 characters at most.
 - **One story in one place**, not an office lecture every day: the office, a building site, an empty plot, a finished villa, a model house on
   the hood of his car. Use the binder in one shot a reel at most; when it shows, he holds it square to the camera and still, so the logo sits on it.
 - **Describe the same background in every shot of every part** (what stands behind him, left and right, the light, the ground). In the first reel the
   white villas showed in 3 of 14 shots only, because the other shots did not name them.
+- **The second character is Moti** (owner, 2026-12-24), whenever the story needs another man (a plasterer, a contractor, a doubter): never an
+  anonymous worker. Three references: his Pixar frame MAHemSggcw4 (`presenter_2`), his real photo MAHdPjHRjy8 (`detail`), and the height
+  picture of the two together MAHemfnJi1Y (`scene`). Always write: balding, high bare forehead, no hair between the forehead and the black
+  kippa, short greying hair at the sides only, short beard, no glasses, plain white shirt, a white hard hat under his left arm, never on his head.
+- **Shlomi (1.90 m) is taller than anyone beside him** (the owner asked for it many times). Words alone gave two men of the same height; the
+  height picture plus "the top of Moti's kippa is level with Shlomi's glasses" in `continuity` and in `constraints` fixed it. Both stand upright.
+- Dials, gauges and phone screens come back with garbled digits, and a needle may move the wrong way: draw a clean dial or screen over them in the edit.
 - Counting on fingers and lettering on props come out wrong: show "three" with three objects, and ask for blank props, appliances included.
 - Every shot shows what the sentence says, with one readable action: preparation, contact, result, and a face that reacts.
 - Poll `get-video-generation-status` after the wait it names, with the newest continuation token. Download the finished clip at once with
   `curl -L` to `$J/clips/part1.mp4` (the links expire).
-- "Your Canva AI usage is temporarily paused" is normal after each clip, usually 5 to 10 minutes. Wait until the time it names (a background
+- "Your Canva AI usage is temporarily paused" is normal after each clip, usually 2 to 10 minutes. Wait until the time it names (a background
   `sleep`), then send the same request again. If it is still paused after 3 hours, save what exists, tell the owner, and stop.
 - `python3 $R/build.py $J --clips`, and look at the sheet. A clip fails when the face, hair or glasses are not Shlomi, his mouth talks, letters or
   a logo appear, a hand is broken, or the house is not Israeli. Replace one failed clip a day at most; otherwise cut around it.

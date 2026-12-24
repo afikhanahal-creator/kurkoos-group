@@ -33549,8 +33549,12 @@ async function addAll() {
   const list = await kcJson('studio/stack/engine.json'), have = new Set(AG.posts.map((p) => p.id))
   window.__stackGlow = new Set(list.filter((x) => x.glow).map((x) => 'stk_' + x.id)) // Afik posts with a neon green mark
   const add = list.map(make).filter((p) => !have.has(p.id) && SYNC.h[p.id] !== 'x')
-  if (add.length) { add.forEach((p) => { SYNC.h[p.id] = 'new' }); AG.posts.unshift(...add); saveAgent() }
-  return add.length
+  // the line "see a professional" also reaches posts that were already here, only where the text is still the one that was written
+  const PRO = 'יש להתייעץ עם איש מקצוע.\n\n', by = new Map(AG.posts.map((p) => [p.id, p])); let told = 0
+  for (const x of list) { const p = x.fb.includes(PRO) && by.get('stk_' + x.id); if (!p) continue; let hit = 0; for (const k of ['fb', 'ig']) if (p[k] === x[k].replace(PRO, '')) { p[k] = x[k]; hit = 1 } if (hit) { p.upd = now(); told++ } }
+  if (add.length) { add.forEach((p) => { SYNC.h[p.id] = 'new' }); AG.posts.unshift(...add) }
+  if (add.length || told) saveAgent()
+  return add.length + told
 }
 let tries = 0
 ;(function wait() {

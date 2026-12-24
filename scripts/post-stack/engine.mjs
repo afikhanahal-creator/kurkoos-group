@@ -26,8 +26,10 @@ function body(p) {
   if (!/\?$/.test(last) || /\d{3}/.test(cta) || bare(cap).includes(bare(cta).split(/\s+/)[0])) return cap
   return `${cap}\n${/[?!]$/.test(cta) ? cta : cta.replace(/\.$/, '') + '.'}`
 }
-const fb = (p) => `${body(p)}\n\n${sign(p)}\n${body(p).includes(TEL) ? '' : TEL + '\n'}${web(p)}\n\n${p.tags}`
-const ig = (p) => `${body(p)}\n\n${sign(p)}\n\n${p.tags}`
+// law, planning and tax in a post of Afik: the reader is sent to a professional, on the last line before the tags
+const pro = (p) => p.set == 'afik' && p.chk ? 'יש להתייעץ עם איש מקצוע.\n\n' : ''
+const fb = (p) => `${body(p)}\n\n${sign(p)}\n${body(p).includes(TEL) ? '' : TEL + '\n'}${web(p)}\n\n${pro(p)}${p.tags}`
+const ig = (p) => `${body(p)}\n\n${sign(p)}\n\n${pro(p)}${p.tags}`
 const words = (s) => s.replace(/&quot;/g, '"').replace(/&amp;/g, '&').trim()
 const layers = (p) => [...p.html.matchAll(/>([^<>]*[א-ת][^<>]*)</g)].map((m) => words(m[1]))
 const sub = (p) => layers(p).find((t) => t.split(/\s+/).length >= 3 && !bare(p.head).includes(bare(t.replace(/\s+/g, ' ')).slice(0, 12))) || ''

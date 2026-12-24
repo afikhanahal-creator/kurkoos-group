@@ -3,7 +3,7 @@
 import { N, T, M, E, W, D, R, C, P, L, sv, seq, tr, tc, iphone, one, term, call, plot } from './israel-forms.mjs'
 const X = { chk: 1 }
 // colours of real earth, used only where the soil is the subject
-const RED = '#a8553a', SAND = '#d9b98a', DRY = '#c9a24e', BERRY = '#e5484d'
+const RED = '#a8553a', SAND = '#d9b98a', DRY = '#c9a24e', BERRY = '#ec5a5e'
 const tuft = (x, y, h, c, w = 6) => L([-1, 1].map((d) => `M${x} ${y}C${x} ${y - h * 0.5} ${x + d * h * 0.12} ${(y - h * 0.74).toFixed(0)} ${(x + d * h * 0.42).toFixed(0)} ${(y - h * 0.8).toFixed(0)}`).join('') + `M${x} ${y}V${y - h}`, c, w)
 const house = (x, y, w, h, c) => P(`M${x} ${y + h}V${y + h * 0.4}L${x + w / 2} ${y}L${x + w} ${y + h * 0.4}V${y + h}Z`, c)
 const drops = (n, x, y, dx, c) => seq(n, (i) => L(`M${x + i * dx} ${y + (i % 2) * 44}l-12 40`, c, 8))

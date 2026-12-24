@@ -2,6 +2,16 @@
    אלה נתוני הפתיחה: כל עריכה באדמין נשמרת במסד וגוברת עליהם. סרטון חדש נוסף מהאדמין, או כאן יחד עם קאבר ב-public/social-videos. */
 
 export const VIDEOS = {
+  "likuei-chashmal-instalatzia-lifnei-sgira": {
+    "title": "לפני שסוגרים את הקירות",
+    "drive": "https://drive.google.com/file/d/1UbiiK3H2hUjSsuI-LiJOrOE9DMM-Y9ez/view",
+    "cover": "/social-videos/likuei-chashmal-instalatzia-lifnei-sgira.webp",
+    "caption": "מחר סוגרים לכם את הקירות. צילמתם אותם היום? 📸\n\nביום שהטיח עולה, הצינורות והחשמל נעלמים מהעין. עד אותו בוקר, תיקון צנרת הוא עבודה של שעה. למחרת זה כבר חציבה, טיח וצבע.\n\nלפני שהטיח מגיע:\n✅ בדיקת לחץ לצנרת המים, עם צילום של המד בהתחלה ובסוף\n✅ סופרים נקודות חשמל ותקשורת בכל חדר, מול התוכנית\n✅ מצלמים כל קיר פתוח מכמה זוויות, עם תאריך, ושומרים לפי חדרים\n\nהקבלן אומר שהכול תקין? תחייכו, ותבקשו לראות את המד.\n\nמה שלא צילמתם היום, תחפשו מחר עם פטיש 🔨\n\nהכתבה המלאה 👇\nhttps://www.kurkoos-group.co.il/construction-supervision/likuei-chashmal-instalatzia-lifnei-sgira\n\nצילמתם את הקירות שלכם לפני הטיח? ספרו לנו בתגובות.\n\n#קבוצתקורקוס #שלומיעושהסדר #פיקוחבנייה #בנייתביתפרטי #אינסטלציה #חשמל",
+    "article": "https://www.kurkoos-group.co.il/construction-supervision/likuei-chashmal-instalatzia-lifnei-sgira",
+    "made": "2026-12-24",
+    "dur": 42,
+    "series": "שלומי עושה סדר"
+  },
   "heitel-hashbacha": {
     "title": "החשבון שמחכה למגרש שלכם",
     "drive": "https://drive.google.com/file/d/1BzjdreCj5IK5n4Tm1Cxsac8xftEA-AGr/view",

@@ -32,7 +32,7 @@ const fb = (p) => `${body(p)}\n\n${sign(p)}\n${body(p).includes(TEL) ? '' : TEL 
 const ig = (p) => `${body(p)}\n\n${sign(p)}\n\n${pro(p)}${p.tags}`
 const words = (s) => s.replace(/&quot;/g, '"').replace(/&amp;/g, '&').trim()
 const layers = (p) => [...p.html.matchAll(/>([^<>]*[א-ת][^<>]*)</g)].map((m) => words(m[1]))
-const sub = (p) => layers(p).find((t) => t.split(/\s+/).length >= 3 && !bare(p.head).includes(bare(t.replace(/\s+/g, ' ')).slice(0, 12))) || ''
+const sub = (p) => layers(p).find((t) => t !== 'ייזום, שיווק ותיווך' && t.split(/\s+/).length >= 3 && !bare(p.head).includes(bare(t.replace(/\s+/g, ' ')).slice(0, 12))) || ''
 const PROJ = [['ramhal', /רמח["״]ל/], ['zrubavel', /זרובבל/], ['shikmim', /השקמים/], ['mohaliver', /מוהליבר/], ['bengurion', /בן גוריון/], ['hankin', /חנקין/], ['henrietta', /הנרייטה/], ['yordei', /יורדי הים/]]
 const OWN = { 208: 'henrietta' } // the text names no project, the note does
 const proj = (p) => p.set == 'afik' ? '' : OWN[p.id] || (PROJ.find(([, r]) => r.test(p.cap)) || PROJ.find(([, r]) => r.test(layers(p).join(' '))) || [''])[0]

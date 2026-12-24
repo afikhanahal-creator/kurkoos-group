@@ -18,7 +18,7 @@ const posts = [...read(dir + 'posts.json').map((p) => ({ set: 'base', ...p })), 
 // words the brand does not use ("הכי טוב"), in posts.json, which is never rewritten
 const WORDS = [['מה ההחלטה הכי טובה שקיבלתם', 'על איזו החלטה אתם הכי שמחים'], ['הכי טוב יקבל פוסט משלו', 'המצחיק מכולם יקבל פוסט משלו'], ['יצאו השיפורים הכי טובים', 'יצאו השיפורים שנשארו איתנו']]
 const SIGN = 'קבוצת קורקוס. מקרקע ועד מסירת מפתח.', TEL = '055-981-1814', URL_ = 'https://www.kurkoos-group.co.il'
-const sign = (p) => p.set == 'afik' ? 'אפיק הנחל. ייזום, שיווק ותיווך.' : SIGN, web = (p) => p.set == 'afik' ? 'https://www.afikhanahal.co.il' : URL_
+const sign = (p) => p.isr ? 'ישראל בן יהודה, אפיק הנחל.\nיזמות והשבחת מקרקעין.' : p.set == 'afik' ? 'אפיק הנחל. ייזום, שיווק ותיווך.' : SIGN, web = (p) => p.set == 'afik' ? 'https://www.afikhanahal.co.il' : URL_
 const bare = (s) => s.replace(/["'״׳.,!?:]/g, '').trim()
 // the short call to action joins the text only when the text ends with a question and does not already ask for the same thing
 function body(p) {

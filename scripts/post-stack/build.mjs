@@ -15,6 +15,10 @@ import buyers from './afik/buyers.mjs'
 import sellers from './afik/sellers.mjs'
 import land from './afik/land.mjs'
 import glow from './afik/glow.mjs'
+import isrA from './afik/israel.mjs'
+import isrB from './afik/israel-b.mjs'
+import isrC from './afik/israel-c.mjs'
+import isrD from './afik/israel-d.mjs'
 import { POST_IMAGES } from './originals-images.mjs'
 
 const OUT = new URL('../../public/engine/studio/stack/', import.meta.url)
@@ -86,6 +90,24 @@ const afik = SRC.map((p, i) => ({ ...p, id: 2001 + i, set: 'afik', date: p.date 
   afik.push(...row)
 }
 
+// Israel Ben Yehuda on land (israel*.mjs): a second post on Monday, Wednesday and Friday, and on the other days too once the green series is over.
+// Every file has a hundred ids of its own, so a post added at the end of one never moves another
+const ISR = [isrA, isrB, isrC, isrD].flatMap((l, k) => l.map((p, i) => ({ ...p, id: 3001 + k * 100 + i, set: 'afik', isr: 1, ...(p.chk ? { chk: LAWYER } : {}) })))
+{
+  // eves and days of holidays that fall on these weekdays
+  const HOL = new Set([...OFF, '2027-04-21', '2027-04-28', '2027-06-11', '2027-10-01', '2027-10-11'])
+  const WET = /גשם|שלולית|בוץ|חורף/, end = afik.filter((p) => p.id > 2231).map((p) => p.date).sort().at(-1), by = {}, days = []
+  for (let t = Date.UTC(2026, 11, 28); days.length < ISR.length; t += 864e5) { const x = new Date(t), s = x.toISOString().slice(0, 10), d = x.getUTCDay(); if (!HOL.has(s) && ([1, 3, 5].includes(d) || (s > end && d < 5))) days.push(s) }
+  const first = ISR.shift(); ISR.forEach((p) => (by[p.fmt] ||= []).push(p))
+  const row = [first, ...Object.values(by).flatMap((l, n) => l.map((p, i) => ({ p, k: (i * 0.618 % 1 + n * 0.001 + (i + 0.5) / l.length * 9) }))).sort((x, y) => x.k - y.k).map((x) => x.p)]
+  const near = (p, q) => p.bg === q.bg || (p.fmt === q.fmt && p.fmt !== 'האייפון של ישראל')
+  for (let i = 1; i < row.length; i++) if (near(row[i], row[i - 1])) { const j = row.findIndex((p, k) => k > i && !near(p, row[i - 1])); if (j > 0) row.splice(i, 0, row.splice(j, 1)[0]) }
+  // posts about rain go out in the rainy months
+  const wetDay = (s) => /-(11|12|01|02|03)-/.test(s)
+  row.forEach((p, i) => { if (i && WET.test(p.head) && !wetDay(days[i])) { const j = row.findIndex((q, k) => k > 0 && wetDay(days[k]) && !WET.test(q.head) && q.bg === p.bg); if (j > 0) [row[i], row[j]] = [row[j], row[i]] } })
+  row.forEach((p, i) => { p.date = days[i] }); ISR.unshift(first); afik.push(...ISR)
+}
+
 const all = [...org, ...more], bad = [], lib = JSON.parse(fs.readFileSync(new URL('images.json', OUT)))
 for (const p of [...more, ...lead150, ...afik]) {
   const t = p.head + ' ' + p.cap + ' ' + p.html.replace(/<[^>]*>/g, ' ')
@@ -96,14 +118,15 @@ for (const p of [...more, ...lead150, ...afik]) {
   for (const [, f] of p.html.matchAll(/(i\/[\w]+\.\w+)/g)) if (!(/\.(png|svg)$/.test(f) ? fs.existsSync(new URL(f, OUT)) : lib[f.slice(2, -5)])) bad.push(`${p.id} missing ${f}`)
 }
 if (lead150.length !== 150 || new Set(lead150.map((p) => p.date)).size !== 150) bad.push('the opinion series: 150 posts, one a day')
-const old = afik.filter((p) => p.id < 2232), green = afik.filter((p) => p.id > 2231)
+const old = afik.filter((p) => p.id < 2232), green = afik.filter((p) => p.id > 2231 && p.id < 3000)
 if (old.length !== 231 || new Set(old.map((p) => p.date)).size !== 231) bad.push('Afik: 231 posts, one a day')
 if (new Set(green.map((p) => p.date)).size !== glow.length) bad.push('Afik green: one a day')
 for (const p of green) if (!p.html.includes('#82f67f')) bad.push(`${p.id} has no green`)
+if (new Set(ISR.map((p) => p.date)).size !== ISR.length || ISR.some((p) => !p.date)) bad.push('Israel: one a day')
 if (all.some((p) => !p.date) || new Set(all.map((p) => p.date)).size !== all.length) bad.push('dates are missing or repeat')
 const base = JSON.parse(fs.readFileSync(new URL('posts.json', OUT)))
 const heads = new Map(); for (const p of [...base, ...more, ...lead150, ...afik]) { if (heads.has(p.head)) bad.push(`headline repeats: ${p.head}`); heads.set(p.head, 1) }
 if (bad.length) { console.error(bad.join('\n')); process.exit(1) }
 const save = (f, l) => fs.writeFileSync(new URL(f, OUT), '[\n' + l.sort((x, y) => x.id - y.id).map((p) => JSON.stringify(p)).join(',\n') + '\n]\n')
 save('originals.json', org); save('more.json', more); save('lead.json', lead150); save('afik.json', afik)
-console.log(`${base.length} + ${org.length} + ${more.length} + ${lead150.length} = ${base.length + org.length + more.length + lead150.length} posts, and ${afik.length} for Afik HaNahal (${afik.filter((p) => p.glow).length} with green) until ${afik.map((p) => p.date).sort().at(-1)}. ${all.map((p) => p.date).sort().at(0)} to ${all.map((p) => p.date).sort().at(-1)}`)
+console.log(`${base.length} + ${org.length} + ${more.length} + ${lead150.length} = ${base.length + org.length + more.length + lead150.length} posts, and ${afik.length} for Afik HaNahal (${ISR.length} of Israel, ${afik.filter((p) => p.glow).length} with green) until ${afik.map((p) => p.date).sort().at(-1)}. ${all.map((p) => p.date).sort().at(0)} to ${all.map((p) => p.date).sort().at(-1)}`)

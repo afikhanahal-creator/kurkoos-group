@@ -13,8 +13,6 @@ function setDef(k,v){const o=defNets();o[k]=v;if(!KEYS.some(([x])=>o[x]))o[k]=tr
 try{buildInfo=(f=>function(q){const info=f.apply(this,arguments);try{
  if(q.nets.tiktok&&!info.providers.some(p=>p.network==='tiktok'))info.providers.push({network:'tiktok'});
  if(q.nets.youtube&&!info.providers.some(p=>p.network==='youtube'))info.providers.push({network:'youtube'});
- // never "made for kids": Metricool sends this to YouTube as status.selfDeclaredMadeForKids
- if(q.nets.youtube)info.youtubeData={...info.youtubeData,madeForKids:false};
  info.draft=true}catch(e){}return info})(buildInfo)}catch(e){}
 
 /* the rendered post goes with the draft (site only: the file sits in public storage that Metricool can read) */

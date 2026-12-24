@@ -84,6 +84,14 @@ export function driveView(url) {
   return dir ? `https://drive.google.com/drive/folders/${dir[1]}` : ''
 }
 
+/* הקבצים להורדת הקאבר, לפי סדר הניסיון: לסרטון מהרשימה יש קובץ מלא (1080×1920) ב-full/, שנטען רק בלחיצה.
+   קאבר שהוחלף ביד יורד כמו שהוא. */
+export function coverFiles(cover) {
+  const own = /^\/social-videos\/([\w-]+\.webp)$/.exec(cover || '')
+  return own ? [`/social-videos/full/${own[1]}`, cover] : cover ? [cover] : []
+}
+export const coverName = (title) => `${String(title || '').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim() || 'סרטון'} – קאבר.jpg`
+
 const HOSTS = { fb: /(^|\.)(facebook\.com|fb\.watch)$/, ig: /(^|\.)instagram\.com$/, tt: /(^|\.)tiktok\.com$/, yt: /(^|\.)(youtube\.com|youtu\.be)$/ }
 /** הרשת של כתובת פוסט ('' אם זו לא אחת מהארבע) */
 export function netOfUrl(url) {

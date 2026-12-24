@@ -218,3 +218,8 @@ html:is(.v222-on,:has(#v265)) :is(#v171snack,#v171chip){display:none!important}
 :is(.v266,#v266b,.v178bar,.v178sub,.v178c) :is(button,select,summary):focus-visible{outline:3px solid #105572;outline-offset:2px}
 @media(max-width:760px){.v266{padding:16px 14px}.v266 li{grid-template-columns:42px minmax(0,1fr)}.v266 li em{grid-column:1/-1;max-width:none}#appviews .v178bar{display:grid;grid-template-columns:1fr 1fr}.v178bar .v178q,.v178bar .v178s:nth-of-type(2){grid-column:1/-1}.v178s select{width:100%}.v178pl{margin:0;width:100%}.v178pl .px-btn,.v178pl .v178s{width:100%}}
 .v178c .v178a{gap:5px}.v178c .v178a .px-btn{padding-inline:9px;min-width:0}.v178c .v178a .v178del{margin-inline-start:auto}
+
+/* V267: "also to Google Business Profile", next to the buttons that schedule many posts */
+.v267{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 6px;font:16px Almoni,Heebo,Arial,sans-serif;color:inherit;cursor:pointer}
+.v267 input{width:20px;height:20px;margin:0;accent-color:#a90b0c}
+.q55w+.q55w{margin-top:10px}

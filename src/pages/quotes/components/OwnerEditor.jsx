@@ -1,9 +1,10 @@
-import { Archive, ArchiveRestore, Copy, EllipsisVertical, FileText, History, Palette, Pencil, PenLine, Send, Trash2, Undo2 } from 'lucide-react'
+import { Archive, ArchiveRestore, Copy, EllipsisVertical, FileDown, FileText, History, LoaderCircle, Palette, Pencil, PenLine, Send, Trash2, Undo2 } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useEffect, useRef, useState } from 'react'
-import { api, messageOf } from '../lib/client.js'
+import { api, messageOf, saveToDevice } from '../lib/client.js'
+import { pdfFile, wordFile } from '../lib/exports.js'
 import { docRef, DOC_TYPES } from '../lib/model.js'
-import { useAssets } from '../lib/files.js'
+import { loadAssets, useAssets } from '../lib/files.js'
 import { useAutosave } from '../lib/useAutosave.js'
 import { BrandPanel } from './BrandPanel.jsx'
 import { RenameDialog } from './DocumentRow.jsx'
@@ -111,6 +112,17 @@ export function OwnerEditor({ doc, type, blank, branding: startBranding, heading
       {data.internal ? 'שליחה או הורדה' : 'שליחה ללקוח'}
     </Button>
   )
+  const [downloading, setDownloading] = useState('')
+  const download = (kind) => {
+    if (downloading) return
+    setDownloading(kind)
+    void withSaved(async (d) => {
+      const assets = await loadAssets(d.branding)
+      saveToDevice(kind === 'pdf' ? await pdfFile(d, assets) : await wordFile(d, assets))
+      toast(kind === 'pdf' ? 'ה-PDF ירד למחשב, לתיקיית ההורדות.' : 'קובץ ה-Word ירד למחשב, לתיקיית ההורדות.')
+    }).finally(() => setDownloading(''))
+  }
+  const pdfIcon = downloading === 'pdf' ? <LoaderCircle className="spin size-5" aria-hidden /> : <FileDown className="size-5" aria-hidden />
   const menuItem = (label, Icon, run, danger = false) => (
     <button
       type="button"
@@ -137,6 +149,17 @@ export function OwnerEditor({ doc, type, blank, branding: startBranding, heading
         )}
       >
         <SaveBadge state={state} />
+        {record && !choosing && (
+          <>
+            <Button variant="secondary" className="max-lg:hidden" aria-busy={downloading === 'pdf'} onClick={() => download('pdf')}>
+              {pdfIcon}
+              הורדת PDF
+            </Button>
+            <IconButton label="הורדת PDF" className="lg:hidden" aria-busy={downloading === 'pdf'} onClick={() => download('pdf')}>
+              {pdfIcon}
+            </IconButton>
+          </>
+        )}
         {!choosing && <div className="hidden lg:block">{shareButton}</div>}
         {record && (
           <IconButton label="מחיקת המסמך" className="hover:text-bad max-sm:hidden" onClick={() => setPanel('delete')}>
@@ -211,6 +234,8 @@ export function OwnerEditor({ doc, type, blank, branding: startBranding, heading
 
       {panel === 'menu' && record && (
         <Modal title="פעולות נוספות" onClose={() => setPanel(null)}>
+          {menuItem('הורדת PDF', FileDown, () => download('pdf'))}
+          {menuItem('הורדת קובץ Word לעריכה', FileText, () => download('word'))}
           {menuItem('שינוי שם המסמך', Pencil, () => setPanel('name'))}
           {menuItem('יצירת עותק', Copy, () =>
             withSaved(async (d) => {

@@ -123,7 +123,7 @@ export function DocForm({ data, number, onChange }) {
           <VatPicker mode={data.vatMode} rate={data.vatRate} onChange={(c) => set(c.vatMode ? { ...c, vatColumn: null } : c)} />
           <label className="mt-3 flex min-h-11 items-center gap-3 font-semibold">
             <input type="checkbox" className="size-6 shrink-0 accent-navy" checked={hasVatColumn(data)} onChange={() => onChange(toggleVatColumn)} />
-            עמודה נוספת עם המחיר כולל מע״מ
+            עמודות מע״מ: סכום המע״מ והמחיר כולל מע״מ בכל שורה
           </label>
         </div>
         <dl className="space-y-1 border-t border-rule pt-4 @3xl:border-0 @3xl:pt-0">

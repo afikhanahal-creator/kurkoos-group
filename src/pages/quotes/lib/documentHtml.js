@@ -1,5 +1,5 @@
 import { asShown, docRef, FONTS, hasVatColumn, isHebrew, isNumbered } from './model.js'
-import { computeTotals, finalLabel, formatDate, formatMoney, formatNumber, lineTotal, lineWithVat } from './money.js'
+import { computeTotals, finalLabel, formatDate, formatMoney, formatNumber, lineTotal, lineVat, lineWithVat } from './money.js'
 
 /**
  * The one template for the document. The live preview, the customer's link and the PDF all use it,
@@ -49,6 +49,7 @@ export function documentCss(branding) {
   .sheet th.n, .sheet td.n { text-align: left; }
   .sheet th.q, .sheet td.q { text-align: center; }
   .sheet td.total { font-weight: 600; }
+  .sheet table.vat th, .sheet table.vat td { padding-inline: 7px; }
   .sheet tr.group { break-after: avoid; page-break-after: avoid; }
   .sheet tr.group td { font-size: 15.5px; font-weight: 700; color: var(--p); background: color-mix(in srgb, var(--p) 11%, white); border-bottom-color: color-mix(in srgb, var(--p) 30%, white); }
   .sheet tr.note td, .sheet .text.notes { background: color-mix(in srgb, var(--a) 7%, white); }
@@ -98,7 +99,7 @@ const hintClass = (edit, value) => (edit && !String(value ?? '').trim() ? ' ph' 
 
 function rowsHtml(data, edit) {
   const withVat = hasVatColumn(data)
-  const all = `colspan="${withVat ? 5 : 4}"`
+  const all = `colspan="${withVat ? 6 : 4}"`
   const rows = data.lines.filter((l) => edit || l.text.trim() || l.price !== null)
   if (!rows.length) return `<tr class="empty"><td ${all}>כאן יופיע פירוט העבודות</td></tr>`
   return rows
@@ -117,6 +118,7 @@ function rowsHtml(data, edit) {
         <td class="q"${spot(edit, 'qty')}>${line.qty === null ? '' : ltr(formatNumber(line.qty, 3))}</td>
         <td class="n${hintClass(edit, line.price)}"${spot(edit, 'price', line.price, '₪')}>${line.price === null ? '' : ltr(formatMoney(line.price))}</td>
         <td class="n total">${total === null ? '' : ltr(formatMoney(total))}</td>${withVat ? `
+        <td class="n">${total === null ? '' : ltr(formatMoney(lineVat(line, data.vatRate)))}</td>
         <td class="n total">${total === null ? '' : ltr(formatMoney(lineWithVat(line, data.vatRate)))}</td>` : ''}
       </tr>`
     })
@@ -155,9 +157,9 @@ export function bodyHtml(view, edit = null) {
       ${field('projectAddress', 'כתובת הפרויקט', 'רחוב ועיר', false, true)}
       ${field('subject', 'הנדון', 'נושא העבודה', false, true)}
     </div>
-    <table>
-      <colgroup><col>${(withVat ? [54, 100, 108, 112] : [64, 112, 120]).map((w) => `<col style="width:${w}px">`).join('')}</colgroup>
-      <thead><tr><th>תיאור העבודה</th><th class="q">כמות</th><th class="n">מחיר ליחידה</th><th class="n">${withVat ? `לפני מע"מ</th><th class="n">כולל מע"מ ${ltr(`${formatNumber(data.vatRate)}%`)}` : 'סה"כ'}</th></tr></thead>
+    <table${withVat ? ' class="vat"' : ''}>
+      <colgroup><col>${(withVat ? [46, 96, 96, 88, 104] : [64, 112, 120]).map((w) => `<col style="width:${w}px">`).join('')}</colgroup>
+      <thead><tr><th>תיאור העבודה</th><th class="q">כמות</th><th class="n">מחיר ליחידה</th><th class="n">${withVat ? `לפני מע"מ</th><th class="n">מע"מ ${ltr(`${formatNumber(data.vatRate)}%`)}</th><th class="n">כולל מע"מ` : 'סה"כ'}</th></tr></thead>
       <tbody>${rowsHtml(data, edit)}</tbody>
     </table>
     <div class="sums">

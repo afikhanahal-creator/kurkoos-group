@@ -70,6 +70,8 @@ function safeInfo(raw, date) {
     providers,
     publicationDate: { dateTime: dt, timezone: tz },
     media: (Array.isArray(info.media) ? info.media : []).filter((u) => /^https:\/\//.test(String(u))).slice(0, 10),
+    // יוטיוב: אף סרטון שלנו לא מסומן "מיועד לילדים" (selfDeclaredMadeForKids), גם אם נשלח ערך אחר
+    ...(providers.some((p) => p.network === 'youtube') ? { youtubeData: { ...info.youtubeData, madeForKids: false } } : {}),
     // נשלח תמיד כטיוטה: הפרסום עצמו מאושר רק ב-Metricool
     draft: true,
   }

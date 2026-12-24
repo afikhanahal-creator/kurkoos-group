@@ -5,7 +5,10 @@ import { toast } from '../../lib/toast.js'
 import { NETS, NET_IDS, STYLES, driveView, factCheck, groupPosts, israelDate, israelToIso, netOfUrl, postKey, published } from '../../lib/socialVideos/core.js'
 import { adoptPosts, loadAll, rewrite, savePost, saveVideo, syncNow } from '../../lib/socialVideos/api.js'
 import { downloadCover } from '../../lib/socialVideos/cover.js'
+import '../../../supabase/functions/social/yt-meta.js'
 import './SocialVideosTab.css'
+
+const ytMeta = globalThis.ytMeta   // הכותרת והתיאור ליוטיוב, אותם כללים כמו בפרסום האוטומטי
 
 /* ============================================================
    סרטונים לסושיאל: כל הסרטונים של קבוצת קורקוס במקום אחד.
@@ -243,7 +246,7 @@ function VideoDialog({ v, posts, setPost, onClose, onSave, onRemove }) {
     return () => { root.style.overflow = was; if (opener.current?.isConnected) opener.current.focus({ preventScroll: true }) }
   }, [])
   const close = () => { if (busy !== 'save' && (!dirty || window.confirm('יש שינויים שלא נשמרו. לסגור בלי לשמור?'))) onClose() }
-  const copy = async () => { try { await navigator.clipboard.writeText(f.caption); say(true, 'הכיתוב הועתק') } catch { say(false, 'ההעתקה נחסמה בדפדפן. מסמנים את הטקסט ומעתיקים') } }
+  const copy = async (text = f.caption, what = 'הכיתוב הועתק') => { try { await navigator.clipboard.writeText(text); say(true, what) } catch { say(false, 'ההעתקה נחסמה בדפדפן. מסמנים את הטקסט ומעתיקים') } }
 
   const save = async (e) => {
     e.preventDefault()
@@ -303,7 +306,9 @@ function VideoDialog({ v, posts, setPost, onClose, onSave, onRemove }) {
               <div className="sv-label">
                 <label htmlFor="sv-cap">הכיתוב</label>
                 <span className={count > IG_MAX ? 'is-bad' : ''}>{count > IG_MAX ? `${count.toLocaleString('he-IL')} תווים, אינסטגרם מקבל עד ${IG_MAX.toLocaleString('he-IL')}` : `${count.toLocaleString('he-IL')} תווים`}</span>
-                <button type="button" className="sv-link" disabled={!f.caption} onClick={copy}>העתקת הכיתוב</button>
+                <button type="button" className="sv-link" disabled={!f.caption} onClick={() => copy()}>העתקת הכיתוב</button>
+                <button type="button" className="sv-link" disabled={!f.title.trim()} onClick={() => copy(ytMeta.title(f.title, f.caption), 'הכותרת ליוטיוב הועתקה')}>כותרת ליוטיוב</button>
+                <button type="button" className="sv-link" disabled={!f.caption} onClick={() => copy(ytMeta.description(f.caption, v?.article), 'התיאור ליוטיוב הועתק')}>תיאור ליוטיוב</button>
               </div>
               <textarea id="sv-cap" value={f.caption} onChange={set('caption')} rows={13} dir="rtl" readOnly={!!busy && busy !== 'cover'} />
               {before !== null && (

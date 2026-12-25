@@ -112,6 +112,11 @@ export default async function handler(req, res) {
     return
   }
 
+  // one registered Google return address serves two systems: a state that starts with "gsc." belongs to the search rankings
+  if (route === 'finance-oauth' && /[?&]state=gsc\./.test(String(req.url || ''))) {
+    return (await import('../server/search-console.js')).signInReturn(req, res)
+  }
+
   const mod = await ROUTES[route]()
   return inJob(route, req, () => mod.default(req, res))
 }

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { fetchIndexState, fetchSearch } from '../../lib/adminApi.js'
+import { connectSearch, disconnectSearch, fetchIndexState, fetchSearch } from '../../lib/adminApi.js'
 import './AnalyticsTab.css'
 import './SearchTab.css'
 
@@ -87,28 +87,62 @@ function Section({ title, sub, children }) {
   return <section className="an-section"><div className="an-sect-head"><h4 className="an-h5">{title}</h4>{sub && <span className="an-sub">{sub}</span>}</div>{children}</section>
 }
 
-function Setup({ state, onRetry }) {
+/* מה קרה בחזרה מגוגל (?gsc=… מ-signInReturn בשרת) */
+const RETURNED = {
+  declined: 'ההתחברות בוטלה בגוגל. אפשר לנסות שוב.',
+  scope: 'גוגל לא קיבל אישור לקריאת Search Console. התחברו שוב, וסמנו את התיבה של Search Console במסך ההרשאות.',
+  state: 'ההתחברות לקחה יותר מדי זמן או התחילה בדפדפן אחר. התחברו שוב מכאן.',
+  staff: 'החשבון שלך באתר לא מורשה לחבר את גוגל.',
+  failed: 'גוגל לא השלים את ההתחברות. נסו שוב בעוד רגע.',
+}
+
+function ConnectButton({ label = 'התחברות עם Google' }) {
+  const [s, setS] = useState({ busy: false, error: '' })
+  const go = () => { setS({ busy: true, error: '' }); connectSearch().then((d) => window.location.assign(d.url)).catch((e) => setS({ busy: false, error: e.message })) }
+  return <><button type="button" className="se-google" disabled={s.busy} onClick={go}>
+    <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.7 1.2 9.2 3.6l6.9-6.9C35.9 2.4 30.5 0 24 0 14.6 0 6.5 5.4 2.6 13.2l8 6.2C12.4 13.7 17.7 9.5 24 9.5z" /><path fill="#4285F4" d="M47 24.6c0-1.6-.2-3.1-.4-4.6H24v9h12.9c-.6 3-2.2 5.5-4.8 7.2l7.7 6C44.4 38 47 31.9 47 24.6z" /><path fill="#FBBC05" d="M10.5 28.6a14.5 14.5 0 0 1 0-9.2l-8-6.2a24 24 0 0 0 0 21.6l8-6.2z" /><path fill="#34A853" d="M24 48c6.500 0 11.900-2.100 15.900-5.800l-7.700-6c-2.200 1.500-4.900 2.300-8.200 2.300-6.300 0-11.600-4.200-13.500-9.900l-8 6.200C6.500 42.600 14.600 48 24 48z" /></svg>
+    {s.busy ? 'עוברים לגוגל…' : label}</button>{s.error && <p className="an-error" role="alert">{s.error}</p>}</>
+}
+
+function Setup({ state, returned, onRetry }) {
   const [copied, setCopied] = useState(false)
-  const { missing, email, project } = state
+  const { missing, signIn, service, project, account, via } = state
   const api = `https://console.cloud.google.com/apis/library/searchconsole.googleapis.com${project ? `?project=${project}` : ''}`
-  const copy = () => navigator.clipboard?.writeText(email).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000) }).catch(() => {})
+  const copy = () => navigator.clipboard?.writeText(service).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000) }).catch(() => {})
+  const enable = <>פותחים את <a href={api} target="_blank" rel="noopener noreferrer">Search Console API בענן של גוגל</a> ולוחצים Enable</>
+  const retry = <button type="button" className="se-btn" onClick={onRetry}>סיימתי, לבדוק חיבור</button>
+  const who = account && <bdi dir="ltr">{account}</bdi>
+  let body
+  if (via === 'google' && missing === 'api') body = <><p className="se-done"><b>מחובר בתור {who} ✓</b></p><p>נשאר דבר אחד, פעם אחת בלבד: {enable}. לפעמים לוקח לגוגל כמה דקות.</p>{retry}</>
+  else if (via === 'google' && missing === 'property') body = <><p>החשבון {who} מחובר, אבל אין לו גישה לאתר ב-Search Console. התחברו עם החשבון שבו רואים שם את האתר.</p><ConnectButton label="התחברות עם חשבון אחר" /></>
+  else if (missing === 'expired') body = <><p>ההרשאה של {who || 'החשבון'} פגה או בוטלה. מתחברים שוב, והנתונים חוזרים.</p><ConnectButton label="התחברות מחדש" /></>
+  else if (signIn) body = <><p className="an-muted">מתחברים פעם אחת עם חשבון Google שרואה את האתר ב-Search Console. האתר מקבל הרשאת קריאה בלבד, דרך ה-API הרשמי של גוגל.</p><ConnectButton />
+    <p className="an-footnote">אם גוגל מציג "האפליקציה לא אומתה", זו האפליקציה שלכם: לוחצים "מתקדם" ואז "המשך".</p></>
+  else if (!service) body = <p className="an-muted">חסרים <code>GOOGLE_CLIENT_ID</code> ו-<code>GOOGLE_CLIENT_SECRET</code> ב-Vercel.</p>
+  const byService = service && via !== 'google' && missing !== 'expired' && <ol className="an-steps">
+    <li>{enable}.</li>
+    <li>ב-<a href="https://search.google.com/search-console/users" target="_blank" rel="noopener noreferrer">משתמשים והרשאות ב-Search Console</a> בוחרים את האתר, "הוספת משתמש", ומדביקים את הכתובת הזו עם הרשאה "מלאה":
+      <span className="an-inline"><input dir="ltr" readOnly value={service} aria-label="כתובת חשבון השירות" onFocus={(e) => e.target.select()} /><button type="button" onClick={copy}>{copied ? 'הועתק ✓' : 'העתקה'}</button></span></li>
+  </ol>
   return (
     <section className="an-setup">
       <h3>חיבור Google Search Console</h3>
-      {missing === 'credentials'
-        ? <p className="an-muted">קודם צריך לחבר את Google Analytics (לשונית "תנועה וסטטיסטיקות"). הדירוגים משתמשים באותו חיבור.</p>
-        : <>
-          <p className="an-muted">החיבור הקיים ל-Google Analytics יכול לקרוא גם את הדירוגים. נשארו שתי פעולות חד פעמיות, בערך שתי דקות, בלי מפתח חדש:</p>
-          <ol className="an-steps">
-            <li>{missing === 'access' && <b className="se-done">בוצע ✓ </b>}פותחים את <a href={api} target="_blank" rel="noopener noreferrer">Google Search Console API</a> ולוחצים Enable.</li>
-            <li>פותחים את <a href="https://search.google.com/search-console/users" target="_blank" rel="noopener noreferrer">משתמשים והרשאות ב-Search Console</a>, בוחרים את האתר, לוחצים "הוספת משתמש", מדביקים את הכתובת הזו ובוחרים הרשאה "מלאה":
-              <span className="an-inline"><input dir="ltr" readOnly value={email} aria-label="כתובת חשבון השירות" onFocus={(e) => e.target.select()} /><button type="button" onClick={copy}>{copied ? 'הועתק ✓' : 'העתקה'}</button></span></li>
-          </ol>
-          <button type="button" className="se-btn" onClick={onRetry}>סיימתי, לבדוק חיבור</button>
-          <p className="an-footnote">אחרי ההפעלה לפעמים לוקח לגוגל כמה דקות. הנתונים עצמם מוכנים, כי גוגל שומר 16 חודשים אחורה.</p>
-        </>}
+      {RETURNED[returned] && <p className="an-error se-returned" role="alert">{RETURNED[returned]}</p>}
+      {body}
+      {byService && (signIn ? <details className="se-other"><summary>גוגל חוסם את ההתחברות? יש דרך אחרת</summary>{byService}{retry}</details> : <>{byService}{retry}</>)}
     </section>
   )
+}
+
+/* מי מחובר, וניתוק. הניתוק מוחק רק את החיבור הזה, ולא נוגע ב-Gmail וב-Drive של הנהלת החשבונות */
+function Account({ via, account, onChange }) {
+  const [ask, setAsk] = useState(false)
+  const [error, setError] = useState('')
+  if (via !== 'google') return <p className="an-footnote">הנתונים נקראים דרך חשבון השירות של Analytics.</p>
+  const off = () => disconnectSearch().then(onChange).catch((e) => setError(e.message))
+  return <div className="se-account"><span>מחובר לגוגל בתור <bdi dir="ltr">{account}</bdi>, קריאה בלבד</span>
+    {ask ? <><button type="button" onClick={off}>כן, לנתק</button><button type="button" onClick={() => setAsk(false)}>ביטול</button></> : <button type="button" onClick={() => setAsk(true)}>ניתוק</button>}
+    {error && <span className="an-error" role="alert">{error}</span>}</div>
 }
 
 const VERDICT = { PASS: ['באינדקס', 'is-good'], NEUTRAL: ['לא באינדקס', 'is-bad'], FAIL: ['בעיה', 'is-bad'], PARTIAL: ['חלקי', 'is-bad'] }
@@ -130,6 +164,9 @@ export default function SearchTab() {
   const [st, setSt] = useState({ phase: 'loading' })
   const [find, setFind] = useState('')
   const [more, setMore] = useState(false)
+  // נקרא פעם אחת ומנוקה מהכתובת, כדי שרענון לא יציג הודעה ישנה
+  const [returned] = useState(() => new URLSearchParams(window.location.search).get('gsc'))
+  useEffect(() => { if (!returned) return; const u = new URL(window.location.href); u.searchParams.delete('gsc'); window.history.replaceState(null, '', u) }, [returned])
   const seq = useRef(0)
   const load = useCallback(() => {
     const id = ++seq.current
@@ -142,7 +179,7 @@ export default function SearchTab() {
   const list = useMemo(() => (D?.queries || []).filter((q) => q.key.includes(find.trim().toLowerCase())), [D, find])
 
   if (st.phase === 'loading') return <div className="an"><div className="an-skeleton" role="status">טוען דירוגים מגוגל…</div></div>
-  if (st.phase === 'setup') return <div className="an"><Setup state={st} onRetry={load} /></div>
+  if (st.phase === 'setup') return <div className="an"><Setup state={st} returned={returned} onRetry={load} /></div>
   if (st.phase === 'error') return <div className="an"><section className="an-setup"><h3>הדירוגים לא נטענו</h3><p className="an-error" role="alert">{st.message}</p><button type="button" className="se-btn" onClick={load}>ניסיון נוסף</button></section></div>
 
   const c = D.totals.cur, p = D.totals.prev
@@ -160,6 +197,7 @@ export default function SearchTab() {
         <div className="an-seg" role="group" aria-label="תקופה">{DAYS.map(([d, l]) => <button key={d} type="button" aria-pressed={days === d} className={days === d ? 'is-on' : ''} onClick={() => setDays(d)}>{l}</button>)}</div>
       </header>
 
+      {returned === 'ok' && <p className="se-ok" role="status">החיבור לגוגל הצליח ✓</p>}
       <section className="an-metrics se-metrics">{tiles.map(([l, v, ch, tip]) => (
         <div key={l} className="an-metric"><span className="an-metric__label">{l}</span><span className="an-metric__value">{v}</span><span className="an-metric__foot">{ch}</span><span className="se-tip">{tip}</span></div>))}
       </section>
@@ -212,6 +250,7 @@ export default function SearchTab() {
         <Section title="מכשירים">{D.devices.map((d) => <div key={d.key} className="an-row"><span>{DEVICE[d.key] || d.key}</span><span>{num(d.clicks)} קליקים, מיקום {pos(d.position)}</span></div>)}</Section>
         <Section title="מפות אתר">{D.sitemaps.length ? D.sitemaps.map((s) => <div key={s.path} className="an-row"><bdi dir="ltr" className="se-page">{s.path.replace(/^https?:\/\/[^/]+/, '')}</bdi><span className={s.errors ? 'an-delta is-bad' : ''}>{s.errors ? `${s.errors} שגיאות` : `נקראה ${day(s.read)}`}</span></div>) : <p className="an-empty">אין מידע</p>}</Section>
       </div>
+      <Account via={D.via} account={D.account} onChange={load} />
     </div>
   )
 }

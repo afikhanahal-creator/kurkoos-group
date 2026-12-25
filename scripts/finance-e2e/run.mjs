@@ -4086,8 +4086,8 @@ await page.getByRole('button', { name: 'מצב בהיר' }).click()
   const actives = sql("select string_agg(id::text, ',' order by created_at) from fin_whatsapp_senders where active").split(',').filter(Boolean)
   const first = (await api(tk, { action: 'mail-notice' })).data
   const set1 = (await api(tk, { action: 'mail-notice-set', senders: [actives[0], '00000000-0000-0000-0000-000000000000'] })).data
-  const empSet = await api(empToken, { action: 'mail-notice-set', senders: [] })
-  const fmSet = await api(fmToken, { action: 'mail-notice-set', senders: [] })
+  const empSet = await api(await login('worker@kurkoos.test', 'W0rker!xx'), { action: 'mail-notice-set', senders: [] })   // fresh tokens: the run is long
+  const fmSet = await api(await login('fm-exec@kurkoos.test', 'FmExec!xx1'), { action: 'mail-notice-set', senders: [] })
   const stored = sql("select value::text from fin_settings where key='owner_mail_notice'")
   await page.goto(`${APP}/scanners`); await page.waitForSelector('.fin-wa__notice'); await page.waitForTimeout(500)
   const onRows = await page.locator('.fin-wa__notice[aria-pressed="true"]').count()

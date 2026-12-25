@@ -3,6 +3,7 @@ import { forwardInfo, forwardedMeta, parseForwardDate } from '../server/finance/
 import { gate } from '../server/finance/triage.js'
 import { ownerNoticeText } from '../server/finance/ownerNotice.js'
 import { candidateQueries } from '../server/finance/providers/gmail.js'
+import { watchDecision } from '../server/finance/agents.js'
 
 let pass = 0, fail = 0
 const ok = (c, name, got) => { if (c) { pass++; console.log('ok   ', name) } else { fail++; console.log('FAIL ', name, got === undefined ? '' : JSON.stringify(got)) } }
@@ -99,5 +100,11 @@ ok(!/undefined|null/.test(ownerNoticeText({ supplier: 'x', total: 5 })), 'notice
 const qs = candidateQueries(new Date('2026-12-25T00:00:00Z'), '', null)
 ok(qs.length === 2 && /-in:sent/.test(qs[0]) && /in:inbox in:sent/.test(qs[1]) && !/-in:sent/.test(qs[1]), 'collection: the inbox query and the sent-to-itself query', qs)
 ok(qs.every((q) => /-in:spam -in:trash/.test(q) && /after:1798156800/.test(q)), 'collection: both skip spam and trash, from the same moment', qs)
+// 13. The one-minute watch: a new message starts the collection; a message that already started one waits 15 minutes
+const now = Date.parse('2026-12-25T10:00:00Z')
+ok(watchDecision(['a', 'b'], new Set(['a', 'b']), {}, now).run === false, 'watch: nothing new, nothing runs (and nothing is written)')
+ok(watchDecision(['a', 'n'], new Set(['a']), {}, now).run === true, 'watch: a message not seen before starts the collection at once')
+ok(watchDecision(['n'], new Set(), { n: now - 5 * 60_000 }, now).run === false, 'watch: a message that keeps failing is not retried every minute')
+ok(watchDecision(['n'], new Set(), { n: now - 16 * 60_000 }, now).run === true, 'watch: after 15 minutes it is tried again')
 console.log(`forward: ${pass} passed, ${fail} failed`)
 process.exit(fail ? 1 : 0)

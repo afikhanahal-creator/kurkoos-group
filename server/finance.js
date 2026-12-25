@@ -15,7 +15,7 @@ import crypto from 'node:crypto'
 import { env } from './finance/env.js'
 import { sb, one, insert, patch, q, caller, audit, removeFile, rpc, download } from './finance/db.js'
 import { PROVIDERS, processStored, revalidate } from './finance/pipeline.js'
-import { syncAll, retryFailed, dailySummary, runDaily, newDocRuns, closeRuns, engineTick, morningReport, quickCollectTick, duplicateSweepTick } from './finance/agents.js'
+import { syncAll, retryFailed, dailySummary, runDaily, newDocRuns, closeRuns, engineTick, morningReport, quickCollectTick, duplicateSweepTick, mailWatchTick } from './finance/agents.js'
 import { ADAPTERS } from './finance/adapters.js'
 import { publicProviders } from './finance/providers.js'
 import { ask } from './finance/assistant.js'
@@ -224,6 +224,16 @@ export default async function handler(req, res) {
     const g = await aiGate('KG-FIN-NIGHTLY')
     if (!g.run) { res.status(200).json({ skipped: g.why }); return }
     try { res.status(200).json({ results: await runDaily(origin(req)) }) } catch (e) { res.status(500).json({ error: String(e.message || e) }) }
+    return
+  }
+  // the one-minute mail watch (pg_cron every minute → here; the same secret as the scan engine): new mail of the connected
+  // mailboxes is in the system a minute after it arrives. Writes nothing while there is no new mail (agents.js mailWatchTick)
+  if (req.method === 'GET' && url.searchParams.get('action') === 'mail-watch') {
+    const secret = process.env.FINANCE_TICK_SECRET || process.env.CRON_SECRET
+    const given = String(req.headers.authorization || '').replace(/^Bearer /, '')
+    const ok = (secret && given === secret) || (given.length >= 32 && await rpc('fin_tick_ok', { p_token: given }).catch(() => false) === true)
+    if (!ok) { res.status(401).json({ error: 'unauthorized' }); return }
+    try { res.status(200).json({ watch: await mailWatchTick({ started: Date.now() }) }) } catch (e) { res.status(500).json({ error: String(e.message || e).slice(0, 200) }) }
     return
   }
   // the scan engine, every minute while a scan has work (pg_cron + pg_net in Supabase; secret in Vault)

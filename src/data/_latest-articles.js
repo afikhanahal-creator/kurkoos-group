@@ -1,6 +1,30 @@
 /* קובץ שנוצר אוטומטית ע"י scripts/generate-sitemap-paths.mjs — אל תערכו ידנית */
 export default [
   {
+    "path": "/construction-supervision/fikuach-al-avodot-gmar",
+    "date": "2026-12-20",
+    "title": "פיקוח על עבודות גמר: איפה ליקוי קטן הופך לבעיה של עשר שנים",
+    "column": "supervision"
+  },
+  {
+    "path": "/constructions/how-to-choose-architect-for-house",
+    "date": "2026-12-20",
+    "title": "איך לבחור אדריכל לבית: השאלות שקבלן היה שואל בפגישה הראשונה",
+    "column": "constructions"
+  },
+  {
+    "path": "/real-estate-guide/how-to-identify-high-demand-area",
+    "date": "2026-12-20",
+    "title": "איך מזהים אזור ביקוש לפני כולם, ולמה המחיר במודעות הוא הסימן האחרון",
+    "column": "brokerage"
+  },
+  {
+    "path": "/yazamut-nadlan/real-estate-development-forecast-2027",
+    "date": "2026-12-20",
+    "title": "2027 בלי נבואות: שלושה הימורים של יזם שמתכנן לשלוש שנים",
+    "column": "yazamut"
+  },
+  {
     "path": "/construction-supervision/contractor-works-insurance-certificate",
     "date": "2026-12-13",
     "title": "אישור ביטוח עבודות קבלניות: מה המפקח בודק לפני שהקבלן עולה לשטח",
@@ -47,29 +71,5 @@ export default [
     "date": "2026-12-06",
     "title": "קו רכבת חדש עובר ליד הקרקע שלך: למה היזם שילם פי שניים לפני שהחפירה בכלל התחילה",
     "column": "yazamut"
-  },
-  {
-    "path": "/construction-supervision/defective-concrete-structure-inspection",
-    "date": "2026-11-22",
-    "title": "ליקויי שלד בבית חדש: מה בודקים לפני היציקה, כשעוד אפשר לתקן",
-    "column": "supervision"
-  },
-  {
-    "path": "/constructions/service-after-handover",
-    "date": "2026-11-22",
-    "title": "שירות אחרי מסירה: מה הקבלן חייב לתקן, ואיך גורמים לו לטפל",
-    "column": "constructions"
-  },
-  {
-    "path": "/madrich-yazamim/arvut-chok-mecher",
-    "date": "2026-11-22",
-    "title": "ערבות חוק מכר: מה היא מחייבת ולמה יזמים צעירים מפספסים את המשמעות",
-    "column": "mentorguide"
-  },
-  {
-    "path": "/real-estate-guide/price-negotiation-real-estate",
-    "date": "2026-11-22",
-    "title": "משא ומתן על מחיר נכס: איך סוגרים פער בלי שהעסקה נופלת",
-    "column": "brokerage"
   }
 ]

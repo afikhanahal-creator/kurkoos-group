@@ -1,0 +1,14 @@
+/* POST to one of the site's own /api handlers with the signed-in admin's token */
+import { supabase } from './supabase.js'
+
+export async function adminPost(route, body = {}) {
+  const { data: { session } } = await supabase.auth.getSession()
+  if (!session) throw new Error('נדרשת התחברות')
+  const res = await fetch(`/api/${route}`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` }, body: JSON.stringify(body) })
+  const out = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(out.error || `שגיאה (${res.status})`)
+  return out
+}
+export const fetchSearch = (days = 28) => adminPost('search-console', { type: 'dashboard', days })
+export const fetchIndexState = () => adminPost('search-console', { type: 'index' })
+export const fetchOps = () => adminPost('ops')

@@ -21,6 +21,7 @@ import SocialEngineTab, { openEngine } from './SocialEngineTab.jsx'
 import SocialVideosTab from './SocialVideosTab.jsx'
 import ContentTab from './ContentTab.jsx'
 import AnalyticsTab from './AnalyticsTab.jsx'
+import SearchTab from './SearchTab.jsx'
 import PagesTab from './PagesTab.jsx'
 import DmTab from './DmTab.jsx'
 import AiControlTab from './AiControlTab.jsx'
@@ -110,6 +111,7 @@ const TABS = [
   { id: 'dm', label: 'הודעות ואוטומציות', sub: 'הודעות ותגובות מאינסטגרם ומהעמודים בפייסבוק, ותשובות אוטומטיות', icon: 'chat', group: 'לקוחות' },
   { id: 'newsletter', label: 'ניוזלטר', sub: 'מאגר הנרשמים + חיבור ESP/וובהוק לאוטומציות', icon: 'newsletter', group: 'לקוחות' },
   { id: 'analytics', label: 'תנועה וסטטיסטיקות', sub: 'חיבור Google Analytics — כמה נכנסים לאתר ומה הם רואים', icon: 'counters', group: 'לקוחות' },
+  { id: 'seo', label: 'דירוגים בגוגל', sub: 'באיזה מקום האתר מופיע בכל חיפוש, מה עלה, מה ירד ומה קרוב לעמוד הראשון', icon: 'counters', group: 'שיווק' },
   { id: 'social', label: 'מנוע התוכן לרשתות', sub: 'תזמון, עיצוב ופרסום לפייסבוק ואינסטגרם · נפתח במסך מלא', icon: 'engine', group: 'שיווק', ext: true },
   { id: 'videos', label: 'סרטונים לסושיאל', sub: 'כל הסרטונים של קבוצת קורקוס: צפייה בדרייב, הכיתוב, ומתי כל סרטון פורסם בכל רשת', icon: 'video', group: 'שיווק' },
   { id: 'engine', label: 'תוכן האתר ותחרות', sub: 'סוכני הכתיבה, הנושאים הבאים, פוסטים מוכנים מהכתבות, והמתחרים', icon: 'counters', group: 'שיווק' },
@@ -292,6 +294,7 @@ export default function Admin() {
           {tab === 'dm' && <DmTab />}
           {tab === 'newsletter' && <NewsletterTab />}
           {tab === 'analytics' && <AnalyticsTab />}
+          {tab === 'seo' && <SearchTab />}
           {tab === 'social' && <SocialEngineTab />}
           {tab === 'videos' && <SocialVideosTab />}
           {tab === 'engine' && <ContentEngineTab />}

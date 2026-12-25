@@ -1,0 +1,25 @@
+/* דירוגים בגוגל, מעל השפה של AnalyticsTab.css */
+.se-metrics { border-radius: var(--an-card-radius); border-bottom: 1px solid var(--an-line); }
+.se-tip { font-size: 0.76rem; line-height: 1.45; color: var(--an-muted); }
+.se-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.se-rank { display: inline-block; min-width: 2.7rem; padding: 0.12rem 0.4rem; border-radius: 7px; text-align: center; font-weight: 800; color: var(--adm-ink, #16202e); background: color-mix(in srgb, var(--an-line) 55%, transparent); }
+.se-rank.is-top { background: var(--an-good); color: #fff; }
+.se-rank.is-first { background: color-mix(in srgb, var(--an-good) 20%, transparent); }
+.se-rank.is-second { background: color-mix(in srgb, var(--an-warn) 20%, transparent); }
+.se-rank.is-none { background: none; color: var(--an-muted); }
+.se-new { font-size: 0.78rem; font-weight: 700; color: var(--an-accent); }
+.se-page { display: inline-block; max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; font-size: 0.82rem; color: var(--an-accent); text-decoration: none; }
+a.se-page:hover { text-decoration: underline; }
+.se-warn { display: block; font-size: 0.76rem; font-weight: 700; color: var(--an-warn); }
+.se-move { white-space: nowrap; }
+.se-ai { display: flex; gap: 2rem; flex-wrap: wrap; }
+.se-ai span { display: flex; align-items: baseline; gap: 0.5rem; }
+.se-ai i { font-style: normal; color: var(--an-muted); font-size: 0.85rem; }
+.se-ai b { font-size: 1.5rem; font-weight: 800; }
+.se-comp { display: flex; flex-direction: column; gap: 0.2rem; padding: 0.5rem 0; border-bottom: 1px solid var(--an-line); }
+.se-comp:last-child { border-bottom: 0; }
+.se-done { color: var(--an-good); }
+.se-btn { align-self: flex-start; min-height: 42px; padding: 0.5rem 1.1rem; border: 0; border-radius: 10px; background: #0a2540; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.se-btn:disabled { opacity: 0.6; cursor: progress; }
+.se-btn:focus-visible, .se-page:focus-visible { outline: 2px solid var(--an-accent); outline-offset: 2px; }
+@media (max-width: 680px) { .se-page { max-width: 210px; } .se-scroll .an-table { min-width: 560px; } }

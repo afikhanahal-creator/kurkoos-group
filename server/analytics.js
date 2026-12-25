@@ -20,9 +20,10 @@ const TOKEN_URL = 'https://oauth2.googleapis.com/token'
 const SCOPE = 'https://www.googleapis.com/auth/analytics.readonly'
 
 /* ---------- OAuth: JWT חתום RS256 → access token (במטמון ~50 דק') ---------- */
-let _tok = { v: null, exp: 0 }
-async function googleToken() {
-  if (_tok.v && Date.now() < _tok.exp) return _tok.v
+const _tok = new Map()   // לפי scope: גם server/search-console.js משתמש באותו חשבון שירות
+export async function googleToken(scope = SCOPE) {
+  const hit = _tok.get(scope)
+  if (hit && Date.now() < hit.exp) return hit.v
   const email = (process.env.GA_SA_CLIENT_EMAIL || '').trim()
   let key = process.env.GA_SA_PRIVATE_KEY || ''
   if (!email || !key) throw new Error('NOT_CONFIGURED')
@@ -38,7 +39,7 @@ async function googleToken() {
   }
   const now = Math.floor(Date.now() / 1000)
   const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url')
-  const unsigned = `${b64({ alg: 'RS256', typ: 'JWT' })}.${b64({ iss: email, scope: SCOPE, aud: TOKEN_URL, iat: now, exp: now + 3600 })}`
+  const unsigned = `${b64({ alg: 'RS256', typ: 'JWT' })}.${b64({ iss: email, scope, aud: TOKEN_URL, iat: now, exp: now + 3600 })}`
   const signer = createSign('RSA-SHA256')
   signer.update(unsigned)
   const jwt = `${unsigned}.${signer.sign(key, 'base64url')}`
@@ -49,8 +50,8 @@ async function googleToken() {
   })
   const data = await res.json()
   if (!res.ok || !data.access_token) throw new Error('GOOGLE_AUTH_FAILED: ' + (data.error_description || data.error || res.status))
-  _tok = { v: data.access_token, exp: Date.now() + 50 * 60 * 1000 }
-  return _tok.v
+  _tok.set(scope, { v: data.access_token, exp: Date.now() + 50 * 60 * 1000 })
+  return data.access_token
 }
 
 /* ---------- Property ID: env או site_settings (במטמון 10 דק') ---------- */

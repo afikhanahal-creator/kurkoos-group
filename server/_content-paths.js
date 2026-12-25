@@ -45,6 +45,11 @@ export default [
     ]
   },
   {
+    "path": "/construction-supervision/fikuach-al-avodot-gmar",
+    "lastmod": "2026-12-20",
+    "date": "2026-12-20"
+  },
+  {
     "path": "/construction-supervision/likuei-aluminium-trisim-bayit-hadash",
     "lastmod": "2026-09-27",
     "date": "2026-09-27"
@@ -201,6 +206,11 @@ export default [
       "https://filnzlnvujnlazwcxbuq.supabase.co/storage/v1/object/public/engine-media/blob/862767f9a7803ffe27a58210f3eb99bd",
       "https://filnzlnvujnlazwcxbuq.supabase.co/storage/v1/object/public/engine-media/blob/d10c93398380ee0859f4fac9d9d0b1f4"
     ]
+  },
+  {
+    "path": "/constructions/how-to-choose-architect-for-house",
+    "lastmod": "2026-12-20",
+    "date": "2026-12-20"
   },
   {
     "path": "/constructions/industrialized-construction-schedule",
@@ -483,6 +493,11 @@ export default [
     "date": "2026-09-06"
   },
   {
+    "path": "/real-estate-guide/how-to-identify-high-demand-area",
+    "lastmod": "2026-12-20",
+    "date": "2026-12-20"
+  },
+  {
     "path": "/real-estate-guide/iskaot-noflot",
     "lastmod": "2026-06-07",
     "date": "2026-06-07"
@@ -621,6 +636,11 @@ export default [
     "path": "/yazamut-nadlan/rami-tender-land-floor-price",
     "lastmod": "2026-06-28",
     "date": "2026-06-28"
+  },
+  {
+    "path": "/yazamut-nadlan/real-estate-development-forecast-2027",
+    "lastmod": "2026-12-20",
+    "date": "2026-12-20"
   },
   {
     "path": "/yazamut-nadlan/rental-yield-vs-interest-rate-investor",

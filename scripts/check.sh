@@ -8,7 +8,7 @@ if [ ! -d node_modules ]; then
 fi
 fail=0
 for t in finance-tax-tests finance-calendar-tests finance-recurring-tests finance-report-tests \
-         finance-understand-tests finance-guardian-tests site-auth-tests check-pages; do
+         finance-understand-tests finance-guardian-tests site-auth-tests search-console-tests check-pages; do
   if out=$(node "scripts/$t.mjs" 2>&1); then
     echo "ok    $t"
   else

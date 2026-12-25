@@ -129,11 +129,14 @@ export default function Admin() {
   const session = useAuth()
   // a finance member who is not on the site staff list (supabase/site_staff.sql is_finance_only, finance admins too) and
   // a finance member who is not an admin (fin_is_external) never get the website admin, only /admin/finance
-  const [financeOnly, setFinanceOnly] = useState(false)
+  // null while the check is on its way: nothing of the site admin is drawn until it says who this is (an accountant used to see
+  // the admin's frame for a moment before being sent to the finance system)
+  const [financeOnly, setFinanceOnly] = useState(null)
   useEffect(() => {
     if (!session || !supabase) return
+    setFinanceOnly(null)
     Promise.all([supabase.rpc('fin_is_external'), supabase.rpc('is_finance_only')])
-      .then(([a, b]) => setFinanceOnly(a?.data === true || b?.data === true), () => {})
+      .then(([a, b]) => setFinanceOnly(a?.data === true || b?.data === true), () => setFinanceOnly(false))
   }, [session])
   // ?tab=<id> opens a tab directly; ?embed=1 shows only that tab (the content engine embeds the inbox this way)
   const params = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : new URLSearchParams()
@@ -178,6 +181,7 @@ export default function Admin() {
   if (!hasSupabase) return <div className="adm-msg">החיבור ל‑Supabase לא מוגדר (חסרים משתני סביבה).</div>
   if (session === undefined) return <div className="adm-msg adm-msg--loading"><span className="adm-spin" />טוען…</div>
   if (session === null) return <Login />
+  if (financeOnly === null) return <div className="adm-msg adm-msg--loading"><span className="adm-spin" />טוען…</div>
   if (financeOnly) return (
     <div className="adm-msg" dir="rtl">
       <p>החשבון הזה מורשה למערכת הנהלת החשבונות בלבד.</p>

@@ -87,6 +87,8 @@ const ROLES = {
   'member-mfa-reset': ['admin'],
   'send-to-accountant': ['admin', 'finance_manager'],
   'bundle-pdf': ['admin', 'finance_manager', 'accountant'],
+  'mail-notice': ['admin', 'finance_manager'],
+  'mail-notice-set': ['admin'],
   tick: ['admin', 'finance_manager', 'employee'],
   'retry-doc': ['admin', 'finance_manager', 'employee'],
   'duplicate-decide': ['admin', 'finance_manager'],
@@ -701,6 +703,16 @@ export default async function handler(req, res) {
       case 'send-to-accountant': {
         const r = await sendToAccountant({ ids: body.ids, to: body.to, note: String(body.note || '').slice(0, 2000), subject: String(body.subject || '').slice(0, 200) || null, ccMe: !!body.cc_me, period: String(body.period || '').slice(0, 60) || null, mark: !!body.mark, bundle: body.bundle !== false, user })
         res.status(200).json(r)
+        return
+      }
+      case 'mail-notice': {   // who gets the WhatsApp notice of a document an owner sent by email (ownerNotice.js)
+        const { noticeRecipients } = await import('./finance/ownerNotice.js')
+        const r = await noticeRecipients(); res.status(200).json({ explicit: r.explicit, senders: r.senders.map((x) => x.id) })
+        return
+      }
+      case 'mail-notice-set': {
+        const { setNoticeRecipients } = await import('./finance/ownerNotice.js')
+        const r = await setNoticeRecipients(body.senders, user); res.status(200).json({ explicit: r.explicit, senders: r.senders.map((x) => x.id) })
         return
       }
       case 'bundle-pdf': {

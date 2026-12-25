@@ -4079,6 +4079,29 @@ await page.getByRole('button', { name: 'מצב בהיר' }).click()
     `מסמכים: ${ids.length}; גולשים: ${wide.join(', ') || 'אין'}; שם חתוך: ${nameCut || 'אין'}`, ids.length >= 3 && !wide.length && !nameCut, [wideShot])
 }
 
+// who gets the WhatsApp notice of a document an owner sent by email (owner, 2026-12-25: "make sure Shlomi gets them exactly like
+// Yaakov"): the "מספרי WhatsApp" screen shows it next to every number, and an admin turns it on or off there
+{
+  const tk = await login('admin@kurkoos.test', 'Passw0rd!x')
+  const actives = sql("select string_agg(id::text, ',' order by created_at) from fin_whatsapp_senders where active").split(',').filter(Boolean)
+  const first = (await api(tk, { action: 'mail-notice' })).data
+  const set1 = (await api(tk, { action: 'mail-notice-set', senders: [actives[0], '00000000-0000-0000-0000-000000000000'] })).data
+  const empSet = await api(empToken, { action: 'mail-notice-set', senders: [] })
+  const fmSet = await api(fmToken, { action: 'mail-notice-set', senders: [] })
+  const stored = sql("select value::text from fin_settings where key='owner_mail_notice'")
+  await page.goto(`${APP}/scanners`); await page.waitForSelector('.fin-wa__notice'); await page.waitForTimeout(500)
+  const onRows = await page.locator('.fin-wa__notice[aria-pressed="true"]').count()
+  const offBtn = page.locator('.fin-wa__notice[aria-pressed="false"]:not([disabled])').first()
+  const canTurnOn = await offBtn.count()
+  if (canTurnOn) { await offBtn.click(); await page.waitForTimeout(1200) }
+  const after = (await api(tk, { action: 'mail-notice' })).data
+  const noticeShot = await shot('145-wa-notice', page)
+  sql("delete from fin_settings where key='owner_mail_notice'")
+  record('WANOTICE', 'מי מקבל הודעה על מסמך חדש מהמייל: בחירה ליד כל מספר', 'לפני בחירה: המספרים של המנהלים; מנהל קובע רשימה (מזהה לא קיים נזרק); עובד ומנהל כספים לא יכולים לשנות; במסך ליד כל מספר מצב ההודעה, ולחיצה מוסיפה מספר',
+    `התחלה: ${first.explicit}/${first.senders?.length}; נשמר: ${JSON.stringify(set1)}; במסד: ${stored}; עובד: ${empSet.status}; מנהל כספים: ${fmSet.status}; במסך: ${onRows} מקבלים, הוספה: ${canTurnOn ? after.senders?.length : 'אין מספר נוסף'}`,
+    first.explicit === false && set1.explicit === true && set1.senders?.length === 1 && set1.senders[0] === actives[0] && !/00000000/.test(stored) && empSet.status === 403 && fmSet.status === 403 && onRows === 1 && (!canTurnOn || (after.senders?.length === 2 && after.senders.includes(actives[0]))), [noticeShot])
+}
+
 record('UI', 'אין שגיאות JavaScript בדפדפן', '0 שגיאות', consoleErrors.length ? consoleErrors.slice(0, 5).join(' || ') : '0', consoleErrors.length === 0)
 fs.writeFileSync(`${OUT}/results.json`, JSON.stringify({ at: new Date().toISOString(), results, extra: { companiesShot, projectsShot, agentsShot, autoShot, dataShot, settingsShot } }, null, 1))
 console.log(`\n${results.filter((r) => r.pass).length}/${results.length} passed`)

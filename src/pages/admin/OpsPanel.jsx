@@ -32,7 +32,7 @@ export default function OpsPanel({ onNavigate }) {
 
   const items = []
   if (!seo) items.push(idle('קליקים מגוגל · 28 יום', seo, 'seo'))
-  else if (!seo.configured) items.push(<Item key="g" label="דירוגים בגוגל" value="לא מחובר" note="שתי פעולות קצרות לחיבור" tone="is-warn" onClick={go('seo')} />)
+  else if (!seo.configured) items.push(<Item key="g" label="דירוגים בגוגל" value="לא מחובר" note="לחיצה לחיבור עם Google" tone="is-warn" onClick={go('seo')} />)
   else {
     const c = seo.totals.cur, p = seo.totals.prev, first = seo.money.filter((m) => m.hit && m.hit.position <= 10).length
     items.push(<Item key="g" label="קליקים מגוגל · 28 יום" value={num(c.clicks)} note={`${p ? `${num(p.clicks)} בתקופה הקודמת, ` : ''}${num(c.impressions)} חשיפות`} onClick={go('seo')} />)

@@ -11,4 +11,6 @@ export async function adminPost(route, body = {}) {
 }
 export const fetchSearch = (days = 28) => adminPost('search-console', { type: 'dashboard', days })
 export const fetchIndexState = () => adminPost('search-console', { type: 'index' })
+export const connectSearch = () => adminPost('search-console', { type: 'connect' })
+export const disconnectSearch = () => adminPost('search-console', { type: 'disconnect' })
 export const fetchOps = () => adminPost('ops')

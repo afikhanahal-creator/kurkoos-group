@@ -1,6 +1,6 @@
 // node scripts/ai-control-tests.mjs — the AI control center's logic (docs/ai-control/README.md). No network, no database.
 import assert from 'node:assert/strict'
-import { withBill, billRows, billModels, billDates, parseCostFile, mergeCostFile, importedBill, monthSpend, inBillProject, costOf, tokensOf, parseCron, cronRunsPerMonth, cronHuman, cronNext, isDue, cleanCadence, cadenceHuman, runsPerMonth, projectChange, aggregate, alertsFor, recommend, monthForecast, israelParts, projectUsage, modelAdvice, modelLabel, combinedSaving, MODEL_CHOICE, tokenPrice } from '../src/lib/aiControl/logic.js'
+import { withBill, billRows, savingOptions, billDates, parseCostFile, mergeCostFile, importedBill, monthSpend, inBillProject, costOf, tokensOf, parseCron, cronRunsPerMonth, cronHuman, cronNext, isDue, cleanCadence, cadenceHuman, runsPerMonth, projectChange, aggregate, alertsFor, recommend, monthForecast, israelParts, projectUsage, modelAdvice, modelLabel, combinedSaving, MODEL_CHOICE, tokenPrice } from '../src/lib/aiControl/logic.js'
 import { connections, spendOps, spendHours, cheaperModels, spendBetween, daySpend, monthsBetween, daysBetween, firstSpendMonth, addMonths } from '../src/lib/aiControl/logic.js'
 import { readBill, readSpendMonth, readSpendDetail, billPeriods, israelMidnight } from '../server/_ai-billing.js'
 import { REGISTRY, REGISTRY_BY_ID, RETIRED, CONNECTED, jobForRequest } from '../src/lib/aiControl/registry.js'
@@ -484,8 +484,11 @@ await t('cost file: columns by name, spans, a part of a month says since when, s
   assert.deepEqual(b.ranges.last7, ['2026-12-17', '2026-12-23']); near(b.periods.last7.usd, 6.02); near(b.periods.month.usd, 6.02)
   near(b.periods.prev.usd, 1.5); assert.equal(b.periods.prev.since, '2026-11-24')
   const rows = billRows(b.keys); assert.deepEqual(rows.map((r) => r.project), ['אפיק הנחל', 'סולאיה']); near(rows[1].kinds.month.search, 0.27); near(rows[1].prev, 1.5)
-  const m = billModels(rows, 'month'); assert.deepEqual(m.map((x) => x.model), ['claude-sonnet-5', 'claude-haiku-4-5', 'web_search', 'claude-opus-4-8'])
-  assert.equal(m[0].to, null); near(m[1].save, 1.8); near(m[3].save, 0.01)
+  // a cost file has no tokens: the price list alone. One proposal for each project and model, the small ones left out
+  const m = savingOptions(rows, 'month', 0)
+  assert.deepEqual(m.options.map((o) => [o.model, o.to, o.kind]).filter(([x]) => /4-/.test(x)).sort(), [['claude-haiku-4-5', 'claude-haiku-5-5', 'newer'], ['claude-opus-4-8', 'claude-opus-5-5', 'newer']])
+  near(m.options.find((o) => o.model === 'claude-haiku-4-5').save, 1.8); near(m.total, 6.02); assert.deepEqual(m.best.map((x) => x.model), ['web_search'])
+  assert.equal(new Set(m.options.map((o) => o.id)).size, m.options.length); assert.ok(savingOptions(rows, 'month').options.every((o) => o.save >= 0.1))
   // a later file replaces its own days and keeps the rest; an old file leaves today unknown, and a new month too
   const kept = mergeCostFile({ at: 'old', rows: f.rows }, [['2026-12-23', 'x', null, null, 9]], 'new'); assert.equal(kept.at, 'new'); near(kept.rows.reduce((a, r) => a + r[4], 0), 16.47)
   const old = importedBill({ at: '2026-12-23T10:00:00Z', from: f.from, to: f.to, rows: f.rows }, Date.parse('2027-01-02T10:00:00Z'))

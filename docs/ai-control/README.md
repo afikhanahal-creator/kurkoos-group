@@ -36,7 +36,7 @@ the bill is there, the budget, the alerts and the forecast use it too.
 - The first panel (`Bill`) shows today, this week and this month side by side, one row per project, and the days of the month
   (Israeli days, from hourly rows). `KEY_PROJECT` in `logic.js` turns a key's name into its project; a key that is not there goes by its
   own name. `ANTHROPIC_ADMIN_KEY` may also be a personal key with the Organization scope, if its owner is an admin.
-- The spend calendar (`SpendCalendar.jsx`) sits above the table when the bill comes from the analytics report. It asks for one month at a
+- The spend calendar (`SpendCalendar.jsx`) sits under the savings panel when the bill comes from the analytics report. It asks for one month at a
   time (action `spend`, `readSpendMonth`: hourly rows by key, added up to Israeli days and projects) and adds up any span and any projects
   in the browser (`spendBetween`). No sum is shown while a month of the span is missing. It goes back to 1.2026, at most 12 months.
 - Under the calendar, `SpendDetail.jsx` says what the chosen days and projects went to (action `spend-detail`, spans of up to 93 days).
@@ -53,8 +53,8 @@ the bill is there, the budget, the alerts and the forecast use it too.
   file of the Cost page and uploads it ("העלאת קובץ העלויות"): `parseCostFile` finds the columns by name (Anthropic does not document
   them) and shows the total before saving, `bill_import` in `ai_settings` keeps 100 days, and `importedBill` gives it the shape of `readBill`.
   A day of a new file replaces the same day. The bill from the API, once it arrives, always wins over the file.
-- The bill table shows the last whole day, the last 7 days, this month and the previous month (`billDates`). `billModels` adds the newer and
-  cheaper model of the same family, with an estimated saving at list price.
+- The bill table shows the last whole day, the last 7 days, this month and the previous month (`billDates`). Under it, `Savings` (`savingOptions`)
+  lists one cheaper model per project and model, with an estimated saving; ticking one only recalculates the month, it changes no model.
 - While Anthropic sends nothing, the month's sums can also be copied by hand ("הזנת הסכום מהחיוב", stored in `ai_settings` as `manual_bill`,
   for that month only). `monthSpend` picks what the top of every view shows: the bill, else the copied sum, else "לא ידוע". The budget and
   the alerts do not use the copied sum.

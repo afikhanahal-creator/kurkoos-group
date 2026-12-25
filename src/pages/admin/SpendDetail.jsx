@@ -87,8 +87,8 @@ export default function SpendDetail({ load, from, to, chosen, sum, months, jobs,
 
     <h4>איזו פעולה הוציאה אותו, ומתי היא רצה</h4>
     {got.ops === null ? <p className="aic-muted">רשימת הפעולות לא נטענה. הסכומים למעלה מלאים.</p> : groups.map((g) => (
-      <div key={g.p} className="aic-spent__group">
-        <div className="aic-spent__name"><b><bdi>{g.p}</bdi></b><b><Money v={g.total} /></b></div>
+      <details key={`${g.p}:${groups.length}`} className="aic-spent__group" open={groups.length === 1}>
+        <summary className="aic-spent__name"><span className="aic-sum__chev" aria-hidden="true" /><b><bdi>{g.p}</bdi></b><small>{g.ops.length === 0 ? 'לא ידוע איזו פעולה' : g.ops.length === 1 ? 'פעולה אחת ידועה' : `${g.ops.length} פעולות ידועות`}</small><b><Money v={g.total} /></b></summary>
         <ul className="aic-det__ops">
           {g.ops.map((o) => (
             <li key={o.j.id}>
@@ -98,7 +98,7 @@ export default function SpendDetail({ load, from, to, chosen, sum, months, jobs,
           ))}
           {g.rest >= 0.01 && <li className="aic-muted"><span>{g.ops.length ? 'השאר: לא ידוע איזו פעולה' : 'לא ידוע איזו פעולה. הפרויקט לא דיווח לנו בתאריכים האלה'}</span><b><Money v={g.rest} /></b></li>}
         </ul>
-      </div>
+      </details>
     ))}
     {from < MEASURED_FROM && <p className="aic-muted aic-det__tip">רוב הפעולות מדווחות לנו רק מ-{+MEASURED_FROM.slice(8)}.{+MEASURED_FROM.slice(5, 7)}. על הימים שלפני כן Anthropic יודעים את המודל והטוקנים, ולא את הפעולה.</p>}
     <Hours hours={spendHours(months, from, to, chosen)} />

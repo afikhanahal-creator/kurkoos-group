@@ -632,20 +632,6 @@ export function importedBill(imp, now = Date.now()) {
 }
 /* the newer model of the same family, when it is also cheaper */
 const NEWER = { 'claude-haiku-4-5': 'claude-haiku-5-5', 'claude-sonnet-4-6': 'claude-sonnet-5-5', 'claude-opus-5': 'claude-opus-5-5', 'claude-opus-4-8': 'claude-opus-5-5', 'claude-opus-4-7': 'claude-opus-5-5', 'claude-opus-4-6': 'claude-opus-5-5', 'claude-fable-5-1': 'claude-fable-5-2', 'claude-fable-5': 'claude-fable-5-2' }
-/** the bill's rows → money per model in one span, dearest first, with what the newer model of the family would save (an estimate from the list prices) */
-export function billModels(rows, p) {
-  const m = {}
-  for (const r of rows) for (const [model, v] of Object.entries(r.use[p] || {})) {
-    if (!(v.usd > 0)) continue
-    const x = m[model] || (m[model] = { model, usd: 0, projects: {} })
-    x.usd += v.usd; x.projects[r.project] = num(x.projects[r.project]) + v.usd
-  }
-  return Object.values(m).map((x) => {
-    const now = tokenPrice(x.model), to = now && NEWER[now.key], next = to && tokenPrice(to)
-    const save = next ? x.usd * (1 - Math.max(next.in / now.in, next.out / now.out)) : 0
-    return { ...x, usd: round4(x.usd), projects: Object.entries(x.projects).sort((a, b) => b[1] - a[1]).map(([k]) => k), to: save > 0 ? to : null, save: save > 0 ? round4(save) : null }
-  }).sort((a, b) => b.usd - a.usd)
-}
 const KEY_PROJECT = [[/solaya/i, 'סולאיה'], [/afik|אפיק/i, 'אפיק הנחל'], [/article|yazamut/i, 'מאמרים'], [/מנוע התוכן/, 'אתר קורקוס ומנוע התוכן'], [/^claude_code/i, 'Claude Code']]
 export const keyProject = (name) => (name ? KEY_PROJECT.find(([re]) => re.test(name))?.[1] || name : 'לא משויך למפתח')
 const addModels = (into, models) => {
@@ -774,13 +760,30 @@ const LIGHTER = { fable: 'claude-opus-5-5', opus: 'claude-sonnet-5-5', sonnet: '
 /** a model and the tokens it used → the cheaper models for the same tokens: [{ to, kind: 'newer' | 'lighter', save }]. Estimates from the list prices */
 export function cheaperModels(model, v) {
   const now = tokenPrice(model), base = now && costOf(model, v).usd
-  if (!(base > 0) || !(v.usd > 0)) return []
+  if (!now || !(v.usd > 0)) return []
   const family = /^claude-([a-z]+)/.exec(now.key)?.[1]
   return [['newer', NEWER[now.key]], ['lighter', LIGHTER[family]]].flatMap(([kind, to]) => {
-    const next = to && costOf(to, v).usd
-    const save = next == null || !to ? 0 : v.usd * (1 - next / base)
+    const price = to && tokenPrice(to)
+    // a cost file has no tokens: then the price list alone, by whichever of in / out saves less
+    const part = !price ? 1 : base > 0 ? costOf(to, v).usd / base : Math.max(price.in / now.in, price.out / now.out)
+    const save = v.usd * (1 - part)
     return save >= 0.005 && save / v.usd >= 0.05 ? [{ to, kind, save: round4(save) }] : []
   })
+}
+/** where money can be saved, one line per project and model, each with ONE proposal, so any set of them may be added up:
+    the newer version of the same kind when there is one, else the lighter kind. Small ones (under min dollars) are left out.
+    → { total, options: [{ id, project, model, usd, to, kind, save }], best: [{ model, usd }] nothing cheaper is known for them } */
+export function savingOptions(rows, p, min = 0.1) {
+  const options = [], best = {}
+  let total = 0
+  for (const r of rows) for (const [model, v] of Object.entries(r.use?.[p] || {})) {
+    if (!(v.usd > 0)) continue
+    total += v.usd
+    const next = cheaperModels(model, v)[0]
+    if (!next) { best[model] = (best[model] || 0) + v.usd; continue }
+    if (next.save >= min) options.push({ id: `${r.project}|${model}`, project: r.project, model, usd: v.usd, ...next })
+  }
+  return { total, options: options.sort((a, b) => b.save - a.save), best: Object.entries(best).map(([model, usd]) => ({ model, usd })).sort((a, b) => b.usd - a.usd) }
 }
 /** the hours of the day the money of a span went to: 24 sums */
 export function spendHours(months, from, to, chosen = []) {

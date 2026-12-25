@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { supabase } from '../../lib/supabase.js'
 import { toast } from '../../lib/toast.js'
 import { REGISTRY, SYSTEMS } from '../../lib/aiControl/registry.js'
-import { cronHuman, cronNext, cadenceHuman, cleanCadence, projectChange, runsPerMonth, fmtUsd, fmtInt, DAY_NAMES, PRICE_AS_OF, projectUsage, billRows, MEASURED_FROM, modelAdvice, modelLabel, monthForecast, monthSpend, inBillProject, billModels, parseCostFile } from '../../lib/aiControl/logic.js'
+import { cronHuman, cronNext, cadenceHuman, cleanCadence, projectChange, runsPerMonth, fmtUsd, fmtInt, DAY_NAMES, PRICE_AS_OF, projectUsage, billRows, MEASURED_FROM, modelAdvice, modelLabel, monthForecast, monthSpend, inBillProject, savingOptions, parseCostFile } from '../../lib/aiControl/logic.js'
 import SpendCalendar from './SpendCalendar.jsx'
 import './AiControlTab.css'
 
@@ -361,25 +361,51 @@ function BillDetail({ r, items, byId, onManage }) {
 }
 
 /* which model the money goes to, and what the newer model of the same family would save. Sums are the bill's, savings are estimates */
-function BillModels({ rows }) {
-  const list = billModels(rows, 'month')
-  const all = list.reduce((a, m) => a + m.usd, 0), save = list.reduce((a, m) => a + (m.save || 0), 0)
-  if (!(all > 0)) return null
-  const haiku = list.some((m) => m.to === 'claude-haiku-5-5')
+/* what if: tick a switch and the month's bill answers. The same kind in its newer version is ticked, a lighter kind is the owner's choice */
+const SWITCH_GROUPS = [
+  { kind: 'newer', title: 'אותו סוג מודל, בגרסה חדשה וזולה', hint: 'הצעד הפשוט. בודקים כמה תשובות ועוברים.' },
+  { kind: 'lighter', title: 'מודל קל יותר', hint: 'חוסך הרבה, אבל המודל חלש יותר. מנסים קודם על חלק מהקריאות.' },
+]
+function Savings({ rows, today }) {
+  const early = +today.slice(8) <= 5 && rows.some((r) => r.prev > 0)   // a month of a few days says little
+  const { total, options, best } = savingOptions(rows, early ? 'prev' : 'month')
+  const [flip, setFlip] = useState({})
+  if (!(total > 0)) return null
+  const on = (o) => (o.kind === 'newer') !== !!flip[o.id]
+  const picked = options.filter(on), save = picked.reduce((a, o) => a + o.save, 0), top = Math.max(0, ...options.map((o) => o.usd))
+  const usd = (v) => <bdi dir="ltr">{money(v)}</bdi>
   return (
-    <section className="aic-card aic-bill" aria-labelledby="aic-models-h">
-      <div className="aic-card__head">
-        <div><h2 id="aic-models-h">על איזה מודל הולך הכסף, ואיפה אפשר לחסוך</h2><p className="aic-muted aic-sum__lead">ההוצאה החודש לפי מודל, מהיקר לזול.</p></div>
-        {save > 0 && <span className="aic-models__sum">חיסכון אפשרי: בערך <b><bdi dir="ltr">{money(save)}</bdi></b> <span className="aic-muted">על ההוצאה עד כה (הערכה)</span></span>}
-      </div>
-      <ul className="aic-models">{list.map((m) => (
-        <li key={m.model}>
-          <div><b>{MODEL_NAME(m.model)}</b><small>{m.projects.map((p, i) => <span key={p}>{i > 0 && ', '}<bdi>{p}</bdi></span>)}</small></div>
-          <div className="aic-is-paid"><b><bdi dir="ltr">{money(m.usd)}</bdi></b><span className="aic-bill__share"><i><i style={{ inlineSize: `${(m.usd / all) * 100}%` }} /></i><small>{m.usd / all < 0.01 ? 'פחות מ-1%' : `${Math.round((m.usd / all) * 100)}%`}</small></span></div>
-          <div>{m.to ? <><span>לעבור ל-{MODEL_NAME(m.to)}</span><small className="aic-models__save">חיסכון של כ-<bdi dir="ltr">{money(m.save)}</bdi> ({Math.round((m.save / m.usd) * 100)}%)</small></> : <span className="aic-muted">אין גרסה חדשה וזולה יותר מאותו סוג</span>}</div>
-        </li>
-      ))}</ul>
-      {save > 0 && <p className="aic-bill__foot">מחושב לפי המחירון, באותה כמות טוקנים.{haiku && <> ב-<bdi dir="ltr">Haiku 5.5</bdi> בקשות של יותר מ-100 אלף טוקנים יקרות יותר, ולכן שם החיסכון קטן יותר.</>} כדאי לבדוק את איכות התשובות לפני מעבר.</p>}
+    <section className="aic-card aic-bill aic-switch" aria-labelledby="aic-switch-h">
+      <h2 id="aic-switch-h">איפה אפשר לחסוך במעבר למודל אחר</h2>
+      <p className="aic-muted aic-sum__lead">מסמנים מעבר ורואים כמה {early ? 'החודש הקודם' : 'החודש'} היה עולה איתו. הסימון הוא רק חישוב, ולא משנה שום מודל.</p>
+      {options.length > 0 ? <>
+        <div className="aic-switch__sum" aria-live="polite">
+          <div><span>{early ? 'החודש הקודם' : 'החודש עד היום'}</span><b>{usd(total)}</b></div>
+          <div><span>עם המעברים שסימנתם</span><b>{usd(total - save)}</b></div>
+          <div className="aic-switch__saved"><span>חיסכון (הערכה)</span><b>{usd(save)}</b><small>{Math.round((save / total) * 100)}% מההוצאה</small></div>
+        </div>
+        {SWITCH_GROUPS.map((g) => {
+          const list = options.filter((o) => o.kind === g.kind)
+          return list.length > 0 && (
+            <div key={g.kind} className="aic-switch__group">
+              <h3>{g.title}</h3><p className="aic-muted">{g.hint}</p>
+              <ul>{list.map((o) => (
+                <li key={o.id}>
+                  <label className={on(o) ? 'is-on' : ''}>
+                    <input type="checkbox" checked={on(o)} onChange={() => setFlip((f) => ({ ...f, [o.id]: !f[o.id] }))} />
+                    <span className="aic-switch__what"><b><bdi>{o.project}</bdi></b><span>מ-{MODEL_NAME(o.model)} ל-{MODEL_NAME(o.to)}</span></span>
+                    <span className="aic-switch__bar" aria-hidden="true"><i style={{ inlineSize: `${(o.usd / top) * 100}%` }}><i style={{ inlineSize: `${(1 - o.save / o.usd) * 100}%` }} /></i></span>
+                    <span className="aic-switch__was">עכשיו {usd(o.usd)}, אחרי {usd(o.usd - o.save)}</span>
+                    <span className="aic-switch__save">חיסכון {usd(o.save)}</span>
+                  </label>
+                </li>
+              ))}</ul>
+            </div>
+          )
+        })}
+        <p className="aic-switch__key" aria-hidden="true"><i /> מה שיישאר לשלם <i className="is-saved" /> מה שייחסך</p>
+      </> : <p>לא מצאתי מעבר שחוסך יותר מ-{usd(0.1)}.</p>}
+      <p className="aic-bill__foot">{best.length > 0 && <>אין לי הצעה זולה יותר ל-{best.map((m, i) => <span key={m.model}>{i > 0 && ', '}{MODEL_NAME(m.model)} ({usd(m.usd)})</span>)}. </>}החישוב לפי המחירון ובאותה כמות טוקנים.{options.some((o) => o.to === 'claude-haiku-5-5') && <> ב-<bdi dir="ltr">Haiku 5.5</bdi> בקשות של יותר מ-100 אלף טוקנים יקרות יותר, ולכן שם החיסכון קטן יותר.</>}</p>
     </section>
   )
 }
@@ -472,12 +498,12 @@ function Bill({ billing, spend, s, range, today, byId, onManage, entering, setEn
   const late = billed && !imported && periods.some(({ id }) => total[id] == null)
   const stale = imported && billing.to < today
   const forecast = billed && total.month > 0 ? monthForecast(total.month) : null
+  const lead = billed && total.month > 0 && rows[0]?.month > 0 ? rows[0] : null
   return (
     <>
-    {live && <SpendCalendar load={(month) => api('spend', { month })} loadDetail={(from, to) => api('spend-detail', { from, to })} jobs={Object.values(byId)} onManage={onManage} today={today} refreshedAt={billing.refreshedAt} />}
     <section className="aic-card aic-bill" aria-labelledby="aic-bill-h">
       <div className="aic-card__head">
-        <div><h2 id="aic-bill-h">כסף ששילמנו על קריאות Claude API</h2><p className="aic-muted aic-sum__lead">לחיצה על פרויקט מראה על מה הלכו הטוקנים שלו.</p></div>
+        <div><h2 id="aic-bill-h">כמה שילמנו על Claude API</h2><p className="aic-muted aic-sum__lead">{lead ? <><b><bdi>{lead.project}</bdi></b> הוא {Math.round((lead.month / total.month) * 100)}% מההוצאה החודש. </> : null}לחיצה על פרויקט מראה על מה הלך הכסף שלו.</p></div>
         {billed && !imported ? billing.refreshedAt && <span className="aic-muted">לפי Anthropic, נכון ל-{fmtTime(billing.refreshedAt)}</span>
           : !entering && <button type="button" className={`aic-btn ${imported && !stale ? '' : 'aic-btn--primary'}`} onClick={() => setEntering(true)}>{imported ? 'העלאת קובץ מעודכן' : 'העלאת קובץ העלויות'}</button>}
       </div>
@@ -498,7 +524,8 @@ function Bill({ billing, spend, s, range, today, byId, onManage, entering, setEn
       {daily && <DayBars days={daily} today={today} />}
       <p className="aic-bill__foot">{forecast > 0 && <>בקצב הזה, עד סוף החודש: בערך <b><bdi dir="ltr">{money(forecast)}</bdi></b> (הערכה). </>}{spend && 'לא כולל את המנוי של Claude, את OpenAI ואת Gemini, שמחויבים בנפרד.'}</p>
     </section>
-    {billed && <BillModels rows={rows} />}
+    {billed && <Savings rows={rows} today={today} />}
+    {live && <SpendCalendar load={(month) => api('spend', { month })} loadDetail={(from, to) => api('spend-detail', { from, to })} jobs={Object.values(byId)} onManage={onManage} today={today} refreshedAt={billing.refreshedAt} />}
     </>
   )
 }

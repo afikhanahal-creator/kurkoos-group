@@ -356,7 +356,7 @@ button.aic-answer:active { transform: scale(0.98); }
 .aic-bill__foot:empty { display: none; }
 .aic-bill__foot b { color: var(--adm-ink); }
 /* the month's money, on every view */
-.aic-spend { display: grid; justify-items: start; gap: 0.1rem; margin-inline: auto; padding: 0.75rem 1.4rem; border: 1px solid var(--adm-border); border-radius: var(--adm-radius); background: var(--adm-surface); }
+.aic-spend { display: grid; justify-items: start; gap: 0.1rem; margin-inline-start: auto; }
 .aic-spend > span { font-family: var(--font-heading); font-weight: 700; font-size: 0.95rem; }
 .aic-spend strong { font-family: var(--font-heading); font-weight: 800; font-size: 2.2rem; line-height: 1.15; letter-spacing: -0.02em; color: var(--adm-ink); }
 .aic-spend .aic-spend__none { font-size: 1.5rem; letter-spacing: 0; color: var(--adm-muted); }
@@ -381,8 +381,13 @@ button.aic-answer:active { transform: scale(0.98); }
 .aic-det__ops small { display: inline; font-size: 1em; }
 .aic-spent { margin-block-start: 1.6rem; padding-block-start: 1.4rem; border-block-start: 1px solid var(--adm-border); }
 .aic-spent > h3 { margin: 0 0 0.4rem; font-family: var(--font-heading); font-weight: 700; font-size: 1.15rem; color: var(--adm-ink); }
-.aic-spent__group + .aic-spent__group { margin-block-start: 1.1rem; }
-.aic-spent__name { display: flex; justify-content: space-between; gap: 1rem; padding-block: 0.4rem; border-block-end: 1px solid var(--adm-border-strong); }
+.aic-spent__name { display: flex; align-items: center; gap: 0.6rem; padding-block: 0.7rem; border-block-end: 1px solid var(--adm-border); cursor: pointer; list-style: none; }
+.aic-spent__name::-webkit-details-marker { display: none; }
+.aic-spent__name > b:last-child { margin-inline-start: auto; }
+.aic-spent__name small { color: var(--adm-muted); font-size: 0.9rem; }
+.aic-spent__name:focus-visible { outline: 2px solid var(--aic-accent); outline-offset: 2px; border-radius: 4px; }
+.aic-spent__group[open] > .aic-spent__name .aic-sum__chev { transform: rotate(135deg); }
+.aic-spent__group > ul { padding-inline-start: 1.3rem; }
 .aic-det__ops .aic-spent__when { display: block; color: var(--adm-muted); font-size: 0.92em; }
 .aic-spent__to { display: grid; gap: 0.2rem; }
 .aic-hours { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 2px; direction: ltr; max-inline-size: 40rem; margin-block-end: 1.6rem; border-block-end: 1px solid var(--adm-border-strong); }
@@ -407,12 +412,6 @@ small .aic-unit, .aic-det__ops .aic-unit { font-size: 1em; font-weight: inherit;
 .aic-manual .aic-file__bad { margin-block: 0.9rem 0; color: var(--adm-ink); font-weight: 600; overflow-wrap: anywhere; }
 .aic-file__hand { margin-block-start: 1.1rem; }
 .aic-file__hand > summary { cursor: pointer; color: var(--adm-muted); }
-.aic-models { list-style: none; margin: 0; padding: 0; }
-.aic-models li { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1.2fr); gap: 0.4rem 1.5rem; padding-block: 0.8rem; border-block-end: 1px solid var(--adm-border); }
-.aic-models li:last-child { border-block-end: 0; }
-.aic-models small { display: block; color: var(--adm-muted); font-size: 0.86rem; line-height: 1.5; }
-.aic-models .aic-models__save { color: var(--aic-ok, var(--adm-ink)); font-weight: 700; }
-.aic-models__sum b { font-size: 1.2rem; }
 .aic-more > summary { cursor: pointer; }
 .aic-more > summary h2 { display: inline; }
 .aic-more > summary:focus-visible { outline: none; box-shadow: var(--adm-ring); border-radius: 4px; }
@@ -459,8 +458,6 @@ small .aic-unit, .aic-det__ops .aic-unit { font-size: 1em; font-weight: inherit;
   .aic-bill { padding: 1.1rem 1rem; }
   .aic-spend { inline-size: 100%; margin-inline: 0; }
   .aic-det__cols { grid-template-columns: 1fr; }
-  .aic-models li { grid-template-columns: 1fr 1fr; }
-  .aic-models li > :last-child { grid-column: 1 / -1; }
   .aic-bill__table .aic-bill__detail > td { padding-inline: 0.7rem; }
   .aic-det__list li { grid-template-columns: minmax(0, 9rem) minmax(0, 1fr) 4.6rem; }
   .aic-bill__table thead td { inline-size: 34%; }
@@ -574,3 +571,39 @@ small .aic-unit, .aic-det__ops .aic-unit { font-size: 1em; font-weight: inherit;
 }
 .aic-cal__dates :is(label, input) { box-sizing: border-box; min-inline-size: 0; }
 .aic-cal__dates input { inline-size: 100%; }
+
+/* where to save: every switch is a line to tick, and the month's bill answers above them */
+.aic-switch .aic-sum__lead { margin-block-end: 1.2rem; }
+.aic-switch__sum { display: flex; flex-wrap: wrap; gap: 1rem 3rem; }
+.aic-switch__sum > div { display: grid; align-content: start; }
+.aic-switch__sum span { font-weight: 700; font-size: 0.95rem; }
+.aic-switch__sum b { font-family: var(--font-heading); font-weight: 800; font-size: 2rem; line-height: 1.2; letter-spacing: -0.02em; }
+.aic-switch__sum small { color: var(--adm-muted); font-size: 0.9rem; }
+.aic-switch__saved b { color: var(--aic-save); }
+.aic-switch__group { margin-block-start: 1.7rem; }
+.aic-switch__group h3 { margin: 0; font-family: var(--font-heading); font-weight: 700; font-size: 1rem; }
+.aic-switch__group p { margin: 0.1rem 0 0.5rem; font-size: 0.92rem; }
+.aic-switch ul { list-style: none; margin: 0; padding: 0; }
+.aic-switch li + li { border-block-start: 1px solid var(--adm-border); }
+.aic-switch label { display: grid; grid-template-columns: 1.25rem minmax(12rem, 1.2fr) minmax(6rem, 1fr) 10.5rem 8rem; align-items: center; gap: 0.3rem 1.1rem; padding-block: 0.8rem; cursor: pointer; }
+.aic-switch input { inline-size: 1.2rem; block-size: 1.2rem; margin: 0; accent-color: var(--aic-save); cursor: pointer; }
+.aic-switch input:focus-visible { outline: 2px solid var(--aic-accent); outline-offset: 3px; }
+.aic-switch__what { display: grid; line-height: 1.5; }
+.aic-switch__what > span, .aic-switch__was { color: var(--adm-muted); font-size: 0.95rem; }
+.aic-switch__bar > i { display: block; block-size: 10px; min-inline-size: 4px; border-radius: 5px; overflow: hidden; background: color-mix(in oklab, var(--aic-save) 38%, var(--adm-surface)); }
+.aic-switch__bar > i > i { display: block; block-size: 100%; min-inline-size: 2px; background: var(--aic-c-paid); box-shadow: 0 0 0 2px var(--adm-surface); }
+.aic-switch__save { color: var(--adm-muted); font-weight: 700; text-align: end; white-space: nowrap; }
+.aic-switch label.is-on .aic-switch__save { color: var(--aic-save); }
+.aic-switch__key { display: flex; align-items: center; flex-wrap: wrap; gap: 0.4rem; margin: 0.9rem 0 0; color: var(--adm-muted); font-size: 0.9rem; }
+.aic-switch__key i { inline-size: 14px; block-size: 10px; border-radius: 3px; background: var(--aic-c-paid); }
+.aic-switch__key .is-saved { margin-inline-start: 0.9rem; background: color-mix(in oklab, var(--aic-save) 38%, var(--adm-surface)); }
+@media (max-width: 1000px) {
+  .aic-switch label { grid-template-columns: 1.25rem minmax(0, 1fr) auto; }
+  .aic-switch__bar { grid-column: 2 / -1; grid-row: 2; }
+  .aic-switch__was { grid-column: 2 / -1; grid-row: 3; }
+  .aic-switch__save { grid-column: 3; grid-row: 1; }
+}
+/* the month is the column people come for */
+.aic-bill__table[data-cols='4'] :is(thead th, .aic-bill__total td):nth-child(4) { color: var(--aic-c-paid); }
+.aic-conn { padding: 1.4rem 1.5rem; }
+.adm[data-theme="dark"] .aic-switch input { color-scheme: dark; }

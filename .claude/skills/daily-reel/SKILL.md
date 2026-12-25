@@ -76,6 +76,11 @@ shot, in the order of the narration) and send each with `create-video` (add `mod
   the hood of his car. Use the binder in one shot a reel at most; when it shows, he holds it square to the camera and still, so the logo sits on it.
 - **Describe the same background in every shot of every part** (what stands behind him, left and right, the light, the ground). In the first reel the
   white villas showed in 3 of 14 shots only, because the other shots did not name them.
+- **A building-site story happens on the real site: Henrietta Szold street, west Hod HaSharon** (owner, 2026-12-25). Two real photos as `scene`
+  references: the house skeleton MAHesnaoKcg (pale grey concrete and blocks, orange soil, one tall conifer at the right) and the street side
+  MAHesvAIsbY (white corrugated fence, cypresses, a white house with a red tiled roof). The house in the back is the company's own project: it is always
+  solid and in good order, and what goes wrong in the joke goes wrong on a prop. Name the street on screen in the first shot with the `place` graphic
+  (`{"type": "place", "text": "רחוב הנרייטה סאלד", "sub": "הוד השרון", "y": 300}`), never with a sign drawn by Canva.
 - **The second character is Moti** (owner, 2026-12-24), whenever the story needs another man (a plasterer, a contractor, a doubter): never an
   anonymous worker. Three references: his Pixar frame MAHemSggcw4 (`presenter_2`), his real photo MAHdPjHRjy8 (`detail`), and the height
   picture of the two together MAHemfnJi1Y (`scene`). Always write: balding, high bare forehead, no hair between the forehead and the black

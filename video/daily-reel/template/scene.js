@@ -69,6 +69,13 @@ function graphics(t) {
       C.translate(W / 2, cy); C.scale(k, k); C.textAlign = 'center'; rr(-w / 2, -s * .85, w, s * 1.7, 28); C.fillStyle = 'rgba(7,41,58,.92)'; C.fill();
       C.fillStyle = '#fff'; C.fillText(g.text, 0, s * .32);
       C.font = '700 44px Almoni'; const lw = C.measureText('מוסר ההשכל').width + 52; rr(-lw / 2, -s * .85 - 52, lw, 68, 20); C.fillStyle = RED; C.fill(); C.fillStyle = '#fff'; C.fillText('מוסר ההשכל', 0, -s * .85 - 4);
+    } else if (g.type === 'place') {   // where the story happens: a street-name plate, the street over the city
+      const s = fit(g.text, 700, 82, 780), tw = C.measureText(g.text).width, s2 = 54; C.font = `400 ${s2}px Almoni`;
+      const w = Math.max(tw, C.measureText(g.sub || '').width) + 120, h = s * 1.02 + (g.sub ? 74 : 0) + 58;
+      C.translate(W / 2, y + h / 2); C.scale(k, k); C.textAlign = 'center';
+      rr(-w / 2, -h / 2, w, h, 22); C.fillStyle = '#0f4c81'; C.fill(); rr(-w / 2 + 10, -h / 2 + 10, w - 20, h - 20, 14); C.strokeStyle = '#fff'; C.lineWidth = 5; C.stroke();
+      C.fillStyle = '#fff'; C.font = `700 ${s}px Almoni`; C.fillText(g.text, 0, -h / 2 + 26 + s * .8);
+      if (g.sub) { C.font = `400 ${s2}px Almoni`; C.fillText(g.sub, 0, h / 2 - 38); }
     } else {
       const big = g.type === 'number', s = fit(g.text, 700, big ? 168 : 84, 760), tw = C.measureText(g.text).width;
       const s2 = g.sub ? fit(g.sub, 400, 52, 760) : 0, w2 = g.sub ? C.measureText(g.sub).width : 0;

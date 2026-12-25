@@ -8,6 +8,7 @@
    "graphics": [{"type": "number", "word": 14, "until": 18, "text": "30 יום", "sub": "לדווח"},
                 {"type": "steps", "word": 30, "until": 44, "items": [[30, "היתר"], [34, "ביטוח"]]},
                 {"type": "wrong" or "right", "word": 50, "until": 54, "text": "אחרי החתימה"},
+                {"type": "place", "word": 0, "until": 6, "text": "רחוב ...", "sub": "הוד השרון", "y": 300},
                 {"type": "moral", "word": 70, "until": 78, "text": "בודקים לפני שחותמים"}],
    "key": [3, 14], "end_word": 80, "end": {"lines": ["...", "..."], "note": ""}, "cover": {"shot": 0, "at": 0.8, "lines": ["...", "..."], "sub": ""}}
 word / until / key / end_word are 0-based word numbers of the narration (--plan prints them with their times; --clips prints

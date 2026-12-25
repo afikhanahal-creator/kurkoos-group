@@ -82,6 +82,13 @@ site needs one line: `insert into public.site_staff (user_id, email) select id, 
 A finance admin is not a website admin by that alone (owner, 2026-11-29): a finance member who is not on the list gets
 `/admin/finance` only (`is_finance_only()`, checked in `Admin.jsx` and in `api/[fn].js`).
 
+## Admin tab "דירוגים בגוגל"
+
+Live Search Console data through Google's official API (`server/search-console.js`, rules and the money searches in
+`src/lib/searchConsole/core.js`, tests in `scripts/search-console-tests.mjs`). It signs in with the finance system's Google client and its return
+address: a state that starts with `gsc.` is ours. Never revoke that permission at Google: it would also disconnect the Gmail and
+Drive of the finance system. Disconnecting deletes only our encrypted copy in `social_config`.
+
 ## Admin tab "סרטונים לסושיאל"
 
 Every Kurkoos video (never a private one) with its cover, Drive link, caption and exact publish time per network: `src/pages/admin/SocialVideosTab.jsx`,

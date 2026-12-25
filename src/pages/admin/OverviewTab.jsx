@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { listLeads, listSubscribers } from '../../lib/cms.js'
+import OpsPanel from './OpsPanel.jsx'
 import { fetchDashboard, fetchRealtime, rows, totalsOf } from '../../lib/analyticsApi.js'
 
 /* ============================================================
@@ -337,6 +338,8 @@ export default function OverviewTab({ onNavigate }) {
           ))}
         </section>
       )}
+
+      <OpsPanel onNavigate={onNavigate} />
 
       {/* ===== גרף + זמן אמת ===== */}
       <div className="ovw__grid">

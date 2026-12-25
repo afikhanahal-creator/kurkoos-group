@@ -1,0 +1,108 @@
+// The search rankings screen: the rules (src/lib/searchConsole/core.js), who may read, and the setup states.
+// Run: node scripts/search-console-tests.mjs
+import assert from 'node:assert/strict'
+import { generateKeyPairSync } from 'node:crypto'
+import { build, competing, compare, movers, pagesByQuery, pathOf, pickSite, rangeOf } from '../src/lib/searchConsole/core.js'
+let n = 0; const t = async (name, f) => { await f(); n++; console.log('ok', name) }
+const row = (keys, impressions, position, clicks = 0) => ({ keys: [].concat(keys), impressions, position, clicks, ctr: clicks / impressions })
+const S = 'https://www.kurkoos-group.co.il'
+
+await t('S1 the periods touch, have equal length and end three days ago', () => {
+  assert.deepEqual(rangeOf(28, Date.parse('2027-01-02T10:00:00Z')), { start: '2026-12-03', end: '2026-12-30', prevStart: '2026-11-05', prevEnd: '2026-12-02' })
+})
+await t('S2 only a property of this site that the account may open', () => {
+  assert.equal(pickSite([{ siteUrl: 'https://other.co.il/', permissionLevel: 'siteOwner' }]), null)
+  assert.equal(pickSite([{ siteUrl: S + '/', permissionLevel: 'siteUnverifiedUser' }]), null)
+  assert.equal(pickSite([{ siteUrl: S + '/', permissionLevel: 'siteRestrictedUser' }]), S + '/')
+  assert.equal(pickSite(undefined), null)
+})
+await t('S3 a search that was not there before has no previous value, not zero', () => {
+  const [a, b] = compare([row('חדש', 5, 9), row('ישן', 50, 12)], [row('ישן', 40, 20)])
+  assert.equal(a.key, 'ישן'); assert.equal(a.prev.position, 20); assert.equal(b.prev, null)
+})
+await t('S4 a lower position is an improvement; small searches are ignored', () => {
+  const m = movers(compare([row('עלה', 50, 8), row('ירד', 50, 30), row('קטן', 3, 1)], [row('עלה', 50, 20), row('ירד', 50, 12), row('קטן', 3, 40)]))
+  assert.deepEqual(m.up.map((x) => x.key), ['עלה']); assert.deepEqual(m.down.map((x) => x.key), ['ירד'])
+})
+await t('S5 two pages that share a search are reported, a minor one is not', () => {
+  const c = competing(pagesByQuery([row(['א', S + '/a'], 60, 9), row(['א', S + '/b/'], 40, 12), row(['ב', S + '/a'], 95, 9), row(['ב', S + '/b'], 5, 30)]))
+  assert.equal(c.length, 1); assert.deepEqual(c[0].pages.map((p) => p.path), ['/a', '/b'])
+})
+await t('S6 money searches: the page that ranks, a wrong page, and one that did not appear', () => {
+  const d = build({ totals: [row([], 100, 10, 5)], queries: [row('פיקוח בנייה', 53, 42), row('קבלן  וילות', 50, 17)], queryPages: [row(['פיקוח בנייה', S + '/divisions/supervision'], 53, 42), row(['קבלן וילות', S + '/divisions/execution'], 50, 17)], ai: null })
+  const get = (q) => d.money.find((m) => m.query === q)
+  assert.equal(get('פיקוח בנייה').wrongPage, false); assert.equal(get('קבלן וילות').wrongPage, true); assert.equal(get('וילות בהוד השרון').hit, null)
+  assert.equal(d.ai, null); assert.equal(d.totals.prev, null); assert.equal(d.near.length, 1)
+})
+await t('S7 page addresses', () => { assert.equal(pathOf(S + '/'), '/'); assert.equal(pathOf(S + '/a/'), '/a') })
+
+// the handler, against a pretend Google and a pretend database
+process.env.SUPABASE_URL = 'https://db.test'; process.env.SUPABASE_ANON_KEY = 'anon'; process.env.SUPABASE_SERVICE_ROLE_KEY = 'service'
+const { default: handler, signInReturn } = await import('../server/search-console.js')
+let mode, asked, saved = null, staffRow = true, scope = 'openid email https://www.googleapis.com/auth/webmasters.readonly', refreshDead = false
+const revoked = []
+globalThis.fetch = async (url, o = {}) => {
+  url = String(url); const J = (status, b) => ({ ok: status < 300, status, json: async () => b })
+  const who = String(o.headers?.Authorization || '').slice(7)
+  if (url.endsWith('/auth/v1/user')) return ['staff', 'other'].includes(who) ? J(200, { id: who }) : J(401, {})
+  if (url.endsWith('/rpc/is_site_staff')) return J(200, who === 'staff')
+  if (url.includes('/revoke')) { revoked.push(url); return J(200, {}) }
+  if (url.includes('/site_staff?')) return J(200, staffRow ? [{ user_id: 'staff' }] : [])
+  if (url.includes('/social_config')) { if (o.method === 'POST') { saved = JSON.parse(o.body); return J(201, null) } if (o.method === 'DELETE') { saved = null; return J(204, null) } return J(200, saved ? [saved] : []) }
+  if (url.includes('oauth2.googleapis.com') && new URLSearchParams(o.body).get('client_id')) {
+    const b = new URLSearchParams(o.body); asked.grant = b.get('grant_type'); asked.rt = b.get('refresh_token')
+    if (asked.grant === 'refresh_token') return refreshDead ? J(400, { error: 'invalid_grant' }) : J(200, { access_token: 'user-token', expires_in: 3600 })
+    return J(200, { access_token: 'x', refresh_token: 'rt-SECRET', scope, id_token: `a.${Buffer.from('{"email":"owner@test"}').toString('base64url')}.b` })
+  }
+  if (url.includes('oauth2.googleapis.com')) { asked.scope = Buffer.from(new URLSearchParams(o.body).get('assertion').split('.')[1], 'base64url').toString(); return J(200, { access_token: 'g' }) }
+  if (mode === 'off') return J(403, { error: { message: 'Google Search Console API has not been used in project 1 before or it is disabled.' } })
+  if (url.endsWith('/sites')) return J(200, mode === 'noaccess' ? {} : { siteEntry: [{ siteUrl: S + '/', permissionLevel: 'siteFullUser' }] })
+  if (url.endsWith('/sitemaps')) return J(200, {})
+  const b = JSON.parse(o.body); if (b.scope === 'GENERATIVE_AI') return J(400, { error: { message: 'not available' } })
+  return J(200, { rows: b.dimensions ? [] : [{ clicks: 5, impressions: 100, ctr: 0.05, position: 12 }] })
+}
+const call = async (tok, body = {}, method = 'POST') => { asked = {}; const out = {}; await handler({ method, headers: tok ? { authorization: 'Bearer ' + tok } : {}, body }, { setHeader(k, v) { (out.h = out.h || {})[k] = v }, status(c) { out.code = c; return this }, json(b) { out.body = b } }); return out }
+await t('S8 no account, and an account that is not site staff, are refused', async () => { assert.equal((await call('')).code, 401); assert.equal((await call('other')).code, 401) })
+await t('S9 nothing set up: asks to connect, and says no sign-in is possible', async () => { const r = await call('staff'); assert.equal(r.body.missing, 'connect'); assert.equal(r.body.signIn, false) })
+process.env.GA_SA_CLIENT_EMAIL = 'reader@my-proj.iam.gserviceaccount.com'
+process.env.GA_SA_PRIVATE_KEY = generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey.export({ type: 'pkcs8', format: 'pem' })
+await t('S10 the API is off: says so, with the project', async () => { mode = 'off'; const r = await call('staff'); assert.equal(r.code, 200); assert.equal(r.body.missing, 'api'); assert.equal(r.body.project, 'my-proj'); assert.match(asked.scope, /webmasters\.readonly/) })
+await t('S11 the service account was not added to the property: asks to connect, with its address', async () => { mode = 'noaccess'; const r = await call('staff'); assert.equal(r.body.missing, 'connect'); assert.match(r.body.service, /^reader@/) })
+await t('S12 a report, and an AI block Google refused does not break it', async () => { mode = 'ok'; const r = await call('staff', { days: 28 }); assert.equal(r.body.configured, true); assert.equal(r.body.totals.cur.clicks, 5); assert.equal(r.body.ai, null) })
+
+// the official Google sign-in
+process.env.GOOGLE_CLIENT_ID = '123456-abc.apps.googleusercontent.com'; process.env.GOOGLE_CLIENT_SECRET = 'cs'; process.env.SITE_URL = 'https://www.kurkoos-group.co.il'
+const start = async () => { const r = await call('staff', { type: 'connect' }); const u = new URL(r.body.url); return { u, state: u.searchParams.get('state'), cookie: r.h['Set-Cookie'].split(';')[0], set: r.h['Set-Cookie'] } }
+const ret = async (state, cookie, extra = '&code=c') => { asked = {}; const h = {}; const res = { setHeader(k, v) { h[k] = v }, end() {} }; await signInReturn({ url: `/api/finance-oauth?state=${encodeURIComponent(state)}${extra}`, headers: { cookie } }, res); return new URL(h.Location).searchParams.get('gsc') }
+await t('G1 asks for read only, the registered return address, and not for the finance permissions', async () => {
+  const { u, state, set } = await start(); const q = u.searchParams
+  assert.equal(u.origin, 'https://accounts.google.com'); assert.equal(q.get('scope'), 'https://www.googleapis.com/auth/webmasters.readonly openid email')
+  assert.equal(q.get('redirect_uri'), 'https://www.kurkoos-group.co.il/api/finance-oauth'); assert.equal(q.get('include_granted_scopes'), null); assert.match(state, /^gsc\./); assert.match(set, /HttpOnly; Secure; SameSite=Lax/)
+  assert.equal((await call('other', { type: 'connect' })).code, 401)
+})
+await t('G2 a changed state, another browser, and no cookie attach nothing', async () => {
+  const { state, cookie } = await start(); const [g, p, m] = state.split('.')
+  assert.equal(await ret(`${g}.${p}A.${m}`, cookie), 'state'); assert.equal(await ret(state, 'gsc_state=other'), 'state'); assert.equal(await ret(state, ''), 'state'); assert.equal(await ret('gsc.', cookie), 'state'); assert.equal(saved, null)
+})
+await t('G3 declined, the permission box left empty, and a person removed from staff', async () => {
+  let s = await start(); assert.equal(await ret(s.state, s.cookie, '&error=access_denied'), 'declined')
+  const full = scope; scope = 'openid email'; s = await start(); assert.equal(await ret(s.state, s.cookie), 'scope'); scope = full
+  staffRow = false; s = await start(); assert.equal(await ret(s.state, s.cookie), 'staff'); staffRow = true; assert.equal(saved, null)
+})
+await t('G4 a good sign-in is kept encrypted, and is the one that reads', async () => {
+  const s = await start(); assert.equal(await ret(s.state, s.cookie), 'ok'); assert.ok(!saved.value.includes('SECRET'))
+  mode = 'ok'; const r = await call('staff', { days: 7 }); assert.equal(r.body.configured, true); assert.equal(r.body.via, 'google'); assert.equal(r.body.account, 'owner@test'); assert.equal(asked.rt, 'rt-SECRET'); assert.ok(!JSON.stringify(r.body).includes('SECRET'))
+})
+await t('G5 signed in: the API is off (with the sign-in project), or the account does not see the site', async () => {
+  mode = 'off'; let r = await call('staff'); assert.equal(r.body.missing, 'api'); assert.equal(r.body.via, 'google'); assert.equal(r.body.project, '123456')
+  mode = 'noaccess'; r = await call('staff'); assert.equal(r.body.missing, 'property'); assert.equal(r.body.account, 'owner@test')
+})
+await t('G6 the permission ended: asks to sign in again, not an error', async () => {
+  const s = await start(); await ret(s.state, s.cookie); refreshDead = true; const r = await call('staff'); assert.equal(r.code, 200); assert.equal(r.body.missing, 'expired'); assert.equal(r.body.account, 'owner@test'); refreshDead = false
+})
+await t('G7 disconnect deletes our copy and never revokes at Google (it would disconnect the finance mailbox)', async () => { const r = await call('staff', { type: 'disconnect' }); assert.equal(r.body.ok, true); assert.equal(saved, null); assert.equal(revoked.length, 0) })
+await t('G8 the shared return address: gsc states come here, the others stay with finance', async () => {
+  const src = (await import('node:fs')).readFileSync(new URL('../api/[fn].js', import.meta.url), 'utf8'); const re = new RegExp(/if \(route === 'finance-oauth' && \/(.+?)\/\.test/.exec(src)[1])
+  const { state } = await start(); assert.ok(re.test(`/api/finance-oauth?state=${encodeURIComponent(state)}&code=1`)); assert.ok(!re.test('/api/finance-oauth?state=eyJ1Ijoi.abc&code=1'))
+})
+console.log(`${n}/20 passed`)

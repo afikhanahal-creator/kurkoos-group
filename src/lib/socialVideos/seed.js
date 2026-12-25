@@ -2,6 +2,16 @@
    אלה נתוני הפתיחה: כל עריכה באדמין נשמרת במסד וגוברת עליהם. סרטון חדש נוסף מהאדמין, או כאן יחד עם קאבר ב-public/social-videos. */
 
 export const VIDEOS = {
+  "shelad-bayit-prati-cost": {
+    "title": "שתי הצעות, בית אחד",
+    "drive": "https://drive.google.com/file/d/14GEz76CSZrtYUJiJz6xcf2cECgVY1tv0/view",
+    "cover": "/social-videos/shelad-bayit-prati-cost.webp",
+    "caption": "אותו בית, אותן תוכניות, ושני מחירים שונים לגמרי. מישהו מרמה? 🤔\n\nלא בהכרח. כל קבלן תמחר בית אחר: אחד כלל את היסודות ואת קירות המרתף, והשני כתב \"לפי תוכנית\" בלי מחיר.\n\nלפני שמשווים מחירים, בדקו שביסודות יש כמויות ומחיר לפי דוח הקרקע, שהממ\"ד כולל את הדלת והחלון, ושהגג כולל שיפועים ואיטום. ואז תנו לכל הקבלנים את אותו כתב כמויות.\n\nאל תחפשו את המחיר הנמוך. חפשו את המילה \"כולל\" ✅\n\nהכתבה המלאה 👇\nhttps://www.kurkoos-group.co.il/constructions/shelad-bayit-prati-cost\n\nקיבלתם פעם שתי הצעות שלא דיברו על אותו בית? ספרו לנו בתגובות.\n\n#קבוצתקורקוס #שלומיעושהסדר #בנייתבית #שלד #קבלן",
+    "article": "https://www.kurkoos-group.co.il/constructions/shelad-bayit-prati-cost",
+    "made": "2026-12-25",
+    "dur": 42,
+    "series": "שלומי עושה סדר"
+  },
   "breicha-bevila": {
     "title": "מה מסתתר מתחת לבריכה",
     "drive": "https://drive.google.com/file/d/1zrownr1Ja71HlSnQcifFHgBwpae9m6k4/view",

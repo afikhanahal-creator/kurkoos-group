@@ -2,6 +2,7 @@
 import { forwardInfo, forwardedMeta, parseForwardDate } from '../server/finance/forwarded.js'
 import { gate } from '../server/finance/triage.js'
 import { ownerNoticeText } from '../server/finance/ownerNotice.js'
+import { candidateQueries } from '../server/finance/providers/gmail.js'
 
 let pass = 0, fail = 0
 const ok = (c, name, got) => { if (c) { pass++; console.log('ok   ', name) } else { fail++; console.log('FAIL ', name, got === undefined ? '' : JSON.stringify(got)) } }
@@ -94,5 +95,9 @@ ok(n1.startsWith('מסמך חדש הועבר במייל מיעקב ונקלט ב
 const n2 = ownerNoticeText({ by: 'יעקב', unclear: true, subject: 'חשבונית' })
 ok(/נשלח במייל מיעקב/.test(n2) && /ממתין לבדיקה/.test(n2) && !/סכום:/.test(n2), 'notice: a document that was not fully read says so', n2)
 ok(!/undefined|null/.test(ownerNoticeText({ supplier: 'x', total: 5 })), 'notice: nothing empty is printed')
+// 12. The collection also lists mail the mailbox sent to itself (SENT + INBOX), never mail it sent to others
+const qs = candidateQueries(new Date('2026-12-25T00:00:00Z'), '', null)
+ok(qs.length === 2 && /-in:sent/.test(qs[0]) && /in:inbox in:sent/.test(qs[1]) && !/-in:sent/.test(qs[1]), 'collection: the inbox query and the sent-to-itself query', qs)
+ok(qs.every((q) => /-in:spam -in:trash/.test(q) && /after:1798156800/.test(q)), 'collection: both skip spam and trash, from the same moment', qs)
 console.log(`forward: ${pass} passed, ${fail} failed`)
 process.exit(fail ? 1 : 0)

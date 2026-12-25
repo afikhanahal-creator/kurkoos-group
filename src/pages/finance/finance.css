@@ -5685,3 +5685,8 @@ button.fin-trend2__col:focus-visible { outline: 2px solid var(--ocean); outline-
 /* "send to the accountant": the bound-PDF choice and its preview button on one row (a column on a phone) */
 .fin-send__bundle { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--wash); }
 .fin-send__bundle .fin-check { flex: 1 1 260px; }
+
+/* the WhatsApp notice switch on a registered phone (Scanners.jsx) */
+.fin-wa__notice { gap: 0.3rem; }
+.fin-wa__notice.is-on { border-color: color-mix(in srgb, var(--ok, #2f8a5f) 45%, var(--line-2)); background: color-mix(in srgb, var(--ok, #2f8a5f) 10%, var(--sheet)); color: var(--ink); }
+@media (pointer: coarse) { .fin-wa__notice { min-height: 36px; } }

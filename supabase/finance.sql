@@ -2237,3 +2237,26 @@ do $$ begin
     execute 'revoke all on function public.fin_scan_kick() from public, anon, authenticated';
   end if;
 end $$;
+
+
+-- The one-minute mail watch (owner, 2026-12-25: an email sent to a connected mailbox is in the system a minute later). pg_cron calls
+-- /api/finance?action=mail-watch every minute with the scan engine's Vault secret; the server asks Gmail for messages of the last hour it
+-- has not seen and writes nothing while there are none (server/finance/agents.js mailWatchTick).
+do $$ begin
+  if exists (select 1 from pg_namespace where nspname = 'net') and exists (select 1 from pg_namespace where nspname = 'vault') then
+    execute $f$
+      create or replace function public.fin_mail_watch_kick() returns void language plpgsql security definer set search_path = public as $k$
+      declare v_url text; v_secret text;
+      begin
+        select decrypted_secret into v_secret from vault.decrypted_secrets where name = 'finance_tick_secret';
+        select decrypted_secret into v_url from vault.decrypted_secrets where name = 'finance_tick_url';
+        if v_secret is null or v_url is null then return; end if;
+        perform net.http_get(url := v_url || '?action=mail-watch', headers := jsonb_build_object('Authorization', 'Bearer ' || v_secret), timeout_milliseconds := 65000);
+      end $k$
+    $f$;
+    execute 'revoke all on function public.fin_mail_watch_kick() from public, anon, authenticated';
+  end if;
+  if exists (select 1 from pg_namespace where nspname = 'cron') and exists (select 1 from pg_proc where proname = 'fin_mail_watch_kick') then
+    perform cron.schedule('finance-mail-watch', '* * * * *', 'select public.fin_mail_watch_kick()');
+  end if;
+end $$;

@@ -39,15 +39,24 @@ async function api(accessToken, path) {
 // What is financial is decided after listing: the sender rules and the cheap check first, a full reading only if needed.
 const BASE = '-in:spam -in:trash -in:sent -in:chats -in:drafts'
 
+/* A message someone sends from the mailbox to itself (owner, 2026-12-25: Yaakov works at the office in Afik Hanahal's Gmail and sends
+   or forwards documents to the same address) carries both SENT and INBOX, so "-in:sent" alone dropped it. The collection lists
+   the inbox's sent-to-itself mail too; mail sent to others stays out. */
+const SELF = '-in:spam -in:trash -in:chats -in:drafts in:inbox in:sent'
+export function candidateQueries(since, extra, until) {
+  const when = ` after:${Math.floor(since.getTime() / 1000)}${until ? ` before:${Math.floor(until.getTime() / 1000)}` : ''}${extra ? ` ${extra}` : ''}`
+  return [`${BASE}${when}`, `${SELF}${when}`]
+}
 export async function listCandidates(accessToken, since, extra, { until, max = 3000 } = {}) {   // every message is listed now, so a busy week is far more than the old 500
-  const q = `${BASE} after:${Math.floor(since.getTime() / 1000)}${until ? ` before:${Math.floor(until.getTime() / 1000)}` : ''}${extra ? ` ${extra}` : ''}`
-  const ids = []
-  let page = ''
-  do {
-    const list = await api(accessToken, `messages?maxResults=100&q=${encodeURIComponent(q)}${page ? `&pageToken=${page}` : ''}`)
-    for (const m of list.messages || []) ids.push(m.id)
-    page = list.nextPageToken || ''
-  } while (page && ids.length < max)
+  const ids = []; const seen = new Set()
+  for (const q of candidateQueries(since, extra, until)) {
+    let page = ''
+    do {
+      const list = await api(accessToken, `messages?maxResults=100&q=${encodeURIComponent(q)}${page ? `&pageToken=${page}` : ''}`)
+      for (const m of list.messages || []) if (!seen.has(m.id)) { seen.add(m.id); ids.push(m.id) }
+      page = list.nextPageToken || ''
+    } while (page && ids.length < max)
+  }
   return ids
 }
 

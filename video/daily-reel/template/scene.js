@@ -24,6 +24,7 @@ function logo(ctx, cx, cy, w, a = 1) { const h = w * LOGO.height / LOGO.width; c
 
 // f = [cx, cy, zoom] or kb = [from, to] (one slow push over the whole shot); logo = [cx, cy, width, from_s, to_s] in the
 // clip's own pixels and in shot time: the original logo, level, on the cover of the binder while he holds it still
+// logo_track = [[dx, dy], ...], one per frame of the shot: how far the binder has moved from the place given in logo
 async function drawShot(t, s, o = {}) {
   const n = clamp(Math.floor((t - s.t0) * FPS + 1e-6), 0, s.frames - 1);
   const img = await frame(`/job/out/plates/${s.id}/${String(n + 1).padStart(4, '0')}.jpg`);
@@ -35,7 +36,7 @@ async function drawShot(t, s, o = {}) {
   cw /= z; ch /= z;
   const x = clamp(cx * sw - cw / 2, 0, sw - cw), y = clamp(cy * sh - ch / 2, 0, sh - ch), k = W / cw;
   PL.imageSmoothingQuality = 'high'; PL.drawImage(img, x, y, cw, ch, 0, -(o.lift || 0), W, H);
-  if (s.logo) { const [lx, ly, lw, a, b] = s.logo, q = sh / s.src_h, u = t - s.t0;
+  if (s.logo) { let [lx, ly, lw, a, b] = s.logo; const q = sh / s.src_h, u = t - s.t0, d = s.logo_track?.[Math.min(n, s.logo_track.length - 1)]; if (d) { lx += d[0]; ly += d[1]; }
     const v = P(u, a, .12) * (1 - P(u, b - .12, .12)); if (v > 0) logo(PL, (lx * q - x) * k, (ly * q - y) * k, lw * q * k, .96 * v); }
   if (o.plain) return;
   let g = PL.createLinearGradient(0, 0, 0, 380); g.addColorStop(0, 'rgba(7,41,58,.5)'); g.addColorStop(1, 'rgba(7,41,58,0)');

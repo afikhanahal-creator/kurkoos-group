@@ -11,6 +11,7 @@
                 {"type": "place", "word": 0, "until": 6, "text": "רחוב ...", "sub": "הוד השרון", "y": 300},
                 {"type": "moral", "word": 70, "until": 78, "text": "בודקים לפני שחותמים"}],
    "key": [3, 14], "end_word": 80, "end": {"lines": ["...", "..."], "note": ""}, "cover": {"shot": 0, "at": 0.8, "lines": ["...", "..."], "sub": ""}}
+   (cover: "clip_at": 3.2 instead of "at" takes that second of the clip itself; "lift": 150 raises the picture by 150 px, so that what he holds clears the title)
 word / until / key / end_word are 0-based word numbers of the narration (--plan prints them with their times; --clips prints
 the cuts inside each clip and makes <job>/out/clips.jpg). A shot runs from its word to the
 next shot's word, always at the clip's own speed: a clip that is too short is an error, never stretched and never frozen. "shift": 0.15 in a shot starts it that
@@ -110,6 +111,9 @@ def main():
         if 'items' in g: g['items'] = [{'t': ws[i]['s'], 'text': x} for i, x in g['items']]
         gr.append(g)
     c = j['cover']; cs = shots[c['shot']]
+    if 'clip_at' in c:      # a cover from any moment of that shot's clip, also one the reel itself does not show
+        os.makedirs(f'{O}/plates/cover'); run('ffmpeg', '-v', 'error', '-y', '-ss', c['clip_at'], '-i', f"{J}/clips/{cs['clip']}.mp4", '-frames:v', 1, '-vf', 'scale=-2:1920:flags=lanczos,unsharp=5:5:0.4', '-q:v', 2, f'{O}/plates/cover/0001.jpg')
+        cs = {**cs, 'id': 'cover', 't0': 0}; c = {**c, 'at': 0}
     ch = chunks([w for w in ws if w['s'] < end_at - .05])
     json.dump({'series': j.get('series', 'שלומי עושה סדר'), 'fps': fps, 'duration': dur, 'end_at': end_at, 'words': ws, 'chunks': ch, 'key': j.get('key', []), 'shots': shots, 'graphics': gr, 'end': j['end'],
                'cover': {**c, 'id': cs['id'], 't': cs['t0'] + c['at']}}, open(f'{O}/film.json', 'w', encoding='utf-8'), ensure_ascii=False)

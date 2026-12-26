@@ -34,7 +34,7 @@ async function drawShot(t, s, o = {}) {
   let cw, ch; if (sw / sh > W / H) { ch = sh; cw = sh * W / H; } else { cw = sw; ch = sw * H / W; }
   cw /= z; ch /= z;
   const x = clamp(cx * sw - cw / 2, 0, sw - cw), y = clamp(cy * sh - ch / 2, 0, sh - ch), k = W / cw;
-  PL.imageSmoothingQuality = 'high'; PL.drawImage(img, x, y, cw, ch, 0, 0, W, H);
+  PL.imageSmoothingQuality = 'high'; PL.drawImage(img, x, y, cw, ch, 0, -(o.lift || 0), W, H);
   if (s.logo) { const [lx, ly, lw, a, b] = s.logo, q = sh / s.src_h, u = t - s.t0;
     const v = P(u, a, .12) * (1 - P(u, b - .12, .12)); if (v > 0) logo(PL, (lx * q - x) * k, (ly * q - y) * k, lw * q * k, .96 * v); }
   if (o.plain) return;
@@ -127,7 +127,8 @@ function endcard(t) {
 
 // ---------- cover: his face, a two-line title, everything inside the 3:4 area the profile grid shows ----------
 async function cover() {
-  const c = F.cover; await drawShot(c.t, SHOTS.find(s => s.id === c.id), { f: c.f || [.5, .5, 1], plain: true });
+  const c = F.cover; if (c.lift) { PL.fillStyle = NAVY; PL.fillRect(0, 0, W, H); }
+  await drawShot(c.t, SHOTS.find(s => s.id === c.id) || { id: c.id, t0: 0, frames: 1 }, { f: c.f || [.5, .5, 1], plain: true, lift: c.lift });
   let g = PL.createLinearGradient(0, 960, 0, H); g.addColorStop(0, 'rgba(7,41,58,0)'); g.addColorStop(.3, 'rgba(7,41,58,.88)'); g.addColorStop(1, NAVY);
   PL.fillStyle = g; PL.fillRect(0, 960, W, H - 960);
   C.save(); C.direction = 'rtl'; C.textAlign = 'center';

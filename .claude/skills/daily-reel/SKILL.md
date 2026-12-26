@@ -87,6 +87,9 @@ shot, in the order of the narration) and send each with `create-video` (add `mod
   kippa, short greying hair at the sides only, short beard, no glasses, plain white shirt, a white hard hat under his left arm, never on his head.
 - **Shlomi (1.90 m) is taller than anyone beside him** (the owner asked for it many times). Words alone gave two men of the same height; the
   height picture plus "the top of Moti's kippa is level with Shlomi's glasses" in `continuity` and in `constraints` fixed it. Both stand upright.
+- **Houses are ours and Israeli** (owner, 2026-12-26: a villa with tiles and dormers was sent back). A new house looks like the Henrietta Szold rendering: two storeys, flat roof,
+  white plaster, a brown wood-clad middle, pergolas, a small pool (reference MAHe02M4L5E, role `product`). An old building is a housing block of the 1960s-70s as in Magdiel: four storeys on short
+  pillars, faded sprayed plaster, solar water heaters, white roller shutters, closed-in balconies, laundry (reference MAHe0xvc2-k, role `product_2`). Send the reference with every part: words alone gave European houses.
 - Dials, gauges and phone screens come back with garbled digits, and a needle may move the wrong way: draw a clean dial or screen over them in the edit.
 - Counting on fingers and lettering on props come out wrong: show "three" with three objects, and ask for blank props, appliances included.
 - Every shot shows what the sentence says, with one readable action: preparation, contact, result, and a face that reacts.

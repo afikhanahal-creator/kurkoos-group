@@ -13,7 +13,8 @@
    "key": [3, 14], "end_word": 80, "end": {"lines": ["...", "..."], "note": ""}, "cover": {"shot": 0, "at": 0.8, "lines": ["...", "..."], "sub": ""}}
 word / until / key / end_word are 0-based word numbers of the narration (--plan prints them with their times; --clips prints
 the cuts inside each clip and makes <job>/out/clips.jpg). A shot runs from its word to the
-next shot's word, always at the clip's own speed: a clip that is too short is an error, never stretched and never frozen.
+next shot's word, always at the clip's own speed: a clip that is too short is an error, never stretched and never frozen. "shift": 0.15 in a shot starts it that
+many seconds after its word (or before it, with a minus), when a clip's own cut falls a little off the narration.
 Graphics sit under his face and above the captions by themselves; give "y" only after looking at the sheet.
 end_word is the first word heard over the end card (leave it out: the card comes after the last word).
 
@@ -89,8 +90,8 @@ def main():
     used, shots, cc = {}, [], {c: cuts(f'{J}/clips/{c}.mp4') for c in clips}
     shutil.rmtree(f'{O}/plates', ignore_errors=True)
     for i, s in enumerate(j['shots']):
-        t0 = 0 if i == 0 else round(at(s['word']) * fps) / fps
-        t1 = round(at(j['shots'][i + 1]['word']) * fps) / fps if i + 1 < len(j['shots']) else end_at + .15
+        t0 = 0 if i == 0 else round((at(s['word']) + s.get('shift', 0)) * fps) / fps
+        t1 = round((at(j['shots'][i + 1]['word']) + j['shots'][i + 1].get('shift', 0)) * fps) / fps if i + 1 < len(j['shots']) else end_at + .15
         p = f"{J}/clips/{s['clip']}.mp4"; need = t1 - t0; have = float(probe(p, 'format=duration')) - s['in']
         if need < .7: die(f'shot {i} lasts {need:.2f}s, too short to read')
         if have < need: die(f"shot {i} needs {need:.2f}s from {s['clip']} at {s['in']}, only {have:.2f}s are left; pick an earlier 'in' or split the shot")

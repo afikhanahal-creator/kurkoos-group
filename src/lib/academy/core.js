@@ -65,6 +65,8 @@ export function cleanPatch(p, course, may) {
   each('deal', (k, v) => (DEAL.some((d) => String(d[0]) === k) && may.modules.includes(+k) ? { ...(v?.t !== undefined ? { t: str(v.t, 3000) } : {}), ...(['go', 'stop', 'wait', ''].includes(v?.go) ? { go: v.go } : {}) } : undefined))
   each('pos', (k, v) => { const m = KEY.exec(k); return m && +m[2] < UNITS.length && ok(+m[1]) ? Math.min(100, Math.max(0, Math.round(+v) || 0)) : undefined })
   if (p?.look) out.look = cleanLook(p.look)
+  each('time', (k, v) => { const m = /^(\d{1,3})-\d{1,2}$/.exec(k); return m && ok(+m[1]) && Number.isFinite(+v) ? Math.min(360000, Math.max(0, Math.round(+v))) : undefined })
+  if (p?.remind && typeof p.remind === 'object') out.remind = { days: [...new Set((Array.isArray(p.remind.days) ? p.remind.days : []).map(Number))].filter((d) => Number.isInteger(d) && d >= 0 && d < 7).sort(), at: /^([01]\d|2[0-3]):[0-5]\d$/.test(p.remind.at) ? p.remind.at : '20:00' }
   each('marks', (k, v) => (/^(u|t|w)-\d{1,3}-\d{1,2}$/.test(k) && ok(+k.split('-')[1]) ? !!v : undefined))
   if (KEY.test(p?.last || '') && ok(+p.last.split('-')[0])) out.last = p.last
   return { patch: out, denied: [...new Set(bad)] }
@@ -78,6 +80,40 @@ export function summary(course, progress = {}, modules = null) {
   })
   const of = (f, t) => (t ? Math.round((f / t) * 100) : 0), sum = (k) => ch.reduce((a, c) => a + c[k], 0)
   return { chapters: ch, learned: of(sum('done'), ch.length * UNITS.length), understood: of(ch.filter((c) => c.score !== null && c.score >= 60).length, ch.length), applied: of(ch.filter((c) => c.tools > 0 || c.sent).length, ch.length), complete: ch.length > 0 && ch.every((c) => c.complete && c.sent), last: p.last || null }
+}
+/** Minutes of real activity (the page is open and used), kept per chapter and device, so two devices add up and never overwrite */
+export const minutesOf = (progress, n = null) => Math.round(Object.entries(progress?.time || {}).reduce((a, [k, v]) => (n === null || k.startsWith(`${n}-`) ? a + (+v || 0) : a), 0) / 60)
+/** What to do now, the most useful first. Only from what the student really did */
+export function adviceOf(course, progress, modules, due = 0) {
+  const p = progress || {}, sum = summary(course, p, modules), of = (n) => course.lessons.find((l) => l.n === n), out = []
+  if (due) out.push({ k: 'review', icon: 'reset', title: 'מרעננים את הזיכרון', text: due === 1 ? 'פריט אחד חוזר היום' : `${due} שאלות ומילים חוזרות היום`, href: '#/review' })
+  const weak = sum.chapters.find((c) => c.score !== null && c.score < 60); if (weak) out.push({ k: 'weak', icon: 'words', title: 'חוזרים על פרק אחד', text: `${of(weak.n).title}: במבחן היה קשה`, href: `#/c/${weak.n}/0` })
+  const task = sum.chapters.find((c) => c.done > 0 && !c.sent && of(c.n).home); if (task) out.push({ k: 'task', icon: 'check', title: 'משימה פתוחה', text: of(task.n).home, href: `#/c/${task.n}/3` })
+  const deal = DEAL.find(([n]) => p.units?.[`${n}-0`]?.d && modules.includes(n) && !(p.deal?.[n]?.t || '').trim()); if (deal) out.push({ k: 'deal', icon: 'folder', title: 'ממשיכים את תיק העסקה', text: `החלק הבא: ${deal[1]}`, href: '#/deal' })
+  return out.slice(0, 3)
+}
+/** Milestones: each is something that was done, never time that was spent */
+export function milestonesOf(course, progress, modules) {
+  const p = progress || {}, sum = summary(course, p, modules), full = sum.chapters.filter((c) => c.complete).length, N = sum.chapters.length, passed = sum.chapters.filter((c) => c.score !== null && c.score >= 60).length, tools = sum.chapters.reduce((a, c) => a + c.tools, 0), sent = sum.chapters.filter((c) => c.sent).length, deals = Object.values(p.deal || {}).filter((d) => (d?.t || '').trim()).length, kept = Object.values(p.mem || {}).filter((m) => m.n > 1 && m.ok).length
+  return [['קומה ראשונה', 'מסיימים פרק אחד', full, 1], ['עוברים מבחן', 'ציון 60 ומעלה', passed, 1], ['כלי ראשון ביד', 'ממלאים כלי עבודה', tools, 1], ['יצאתם לשטח', 'מגישים משימה', sent, 1], ['תיק נפתח', 'שלושה חלקים בתיק העסקה', deals, 3], ['זיכרון חזק', '20 חזרות נכונות', kept, 20], ['חצי בניין', `${Math.ceil(N / 2)} פרקים`, full, Math.ceil(N / 2)], ['ארגז מלא', '15 כלים מולאו', tools, 15], ['הבניין עומד', 'כל הפרקים', full, N]]
+    .filter(([, , , need]) => need > 0).map(([title, text, have, need]) => ({ title, text, have: Math.min(have, need), need, done: have >= need }))
+}
+/** What was written on this device and maybe did not arrive, against what the server has now (another device may have been used since).
+    A text is never lost: when both sides wrote something different, both stay */
+export function reconcile(server, patch, sameBase) {
+  if (sameBase) return patch
+  const out = {}, two = (a, b) => { const x = String(a ?? ''), y = String(b ?? ''); return !y.trim() || x.includes(y) ? undefined : !x.trim() || y.includes(x) ? y : `${x}\n\n(נכתב במכשיר אחר)\n${y}` }
+  for (const [k, v] of Object.entries(patch || {})) {
+    if (['last', 'pos', 'look', 'remind', 'sim'].includes(k)) continue
+    if (k === 'units') { out.units = v; continue }
+    if (k === 'time') { const t = Object.fromEntries(Object.entries(v).filter(([i, x]) => x > (server?.time?.[i] || 0))); if (Object.keys(t).length) out.time = t; continue }
+    for (const [i, w] of Object.entries(v || {})) {
+      const s = server?.[k]?.[i]; let r
+      if (w && typeof w === 'object' && !Array.isArray(w)) { r = {}; for (const [j, x] of Object.entries(w)) { const y = typeof x === 'string' && j !== 'go' ? two(s?.[j], x) : s?.[j] === undefined ? x : undefined; if (y !== undefined) r[j] = y } if (!Object.keys(r).length) r = undefined } else r = s === undefined ? w : undefined
+      if (r !== undefined) (out[k] ||= {})[i] = r
+    }
+  }
+  return out
 }
 export const SKILL = ['טרם נלמד', 'נלמד', 'תורגל', 'הושלם']
 /** What the student can already do. Opening a lesson gives nothing: 1 = the lesson was finished, 2 = also practised, 3 = also passed the test and handed in the task */
@@ -118,7 +154,7 @@ export const DEAL = [[1, 'המקום', 'כתובת, גוש וחלקה, ולמה 
 /** How the course works for everyone: where they stop and which questions are hard. Only what was really recorded */
 export function statsOf(course, people) {
   const rows = course.lessons.map((l) => { const p = people.filter((s) => s.modules.includes(l.n)), started = p.filter((s) => Object.keys(s.progress?.units || {}).some((k) => k.startsWith(`${l.n}-`))), sums = p.map((s) => summary(course, s.progress, [l.n]).chapters[0]), score = sums.filter((x) => x.score !== null).map((x) => x.score), hard = l.quiz.map(([q], i) => { const a = p.map((s) => s.progress?.quiz?.[l.n]?.[i]).filter(Boolean); return { q, asked: a.length, wrong: a.filter((x) => !x.first).length } }).filter((x) => x.asked >= 3 && x.wrong / x.asked >= 0.5)
-    return { n: l.n, title: l.title, given: p.length, started: started.length, finished: sums.filter((x) => x.complete).length, sent: sums.filter((x) => x.sent).length, tools: sums.filter((x) => x.tools > 0).length, score: score.length ? Math.round(score.reduce((a, b) => a + b, 0) / score.length) : null, stuck: started.length - sums.filter((x) => x.complete).length, hard } })
+    return { n: l.n, title: l.title, given: p.length, started: started.length, finished: sums.filter((x) => x.complete).length, sent: sums.filter((x) => x.sent).length, tools: sums.filter((x) => x.tools > 0).length, minutes: started.length ? Math.round(started.reduce((a, s) => a + minutesOf(s.progress, l.n), 0) / started.length) : null, stop: UNITS.map(([t], u) => [t, p.filter((s) => { const x = s.progress?.units || {}; return x[`${l.n}-${u}`]?.o && !x[`${l.n}-${u}`]?.d && !UNITS.some((_, k) => k > u && x[`${l.n}-${k}`]?.o) }).length]).filter(([, c]) => c), score: score.length ? Math.round(score.reduce((a, b) => a + b, 0) / score.length) : null, stuck: started.length - sums.filter((x) => x.complete).length, hard } })
   const mem = people.flatMap((s) => Object.values(s.progress?.mem || {})).filter((m) => m.n > 1)
   return { rows, memory: mem.length ? Math.round((mem.filter((m) => m.ok).length / mem.length) * 100) : null, reviews: mem.length }
 }

@@ -136,12 +136,15 @@ export default function Admin() {
   // null while the check is on its way: nothing of the site admin is drawn until it says who this is (an accountant used to see
   // the admin's frame for a moment before being sent to the finance system)
   const [financeOnly, setFinanceOnly] = useState(null)
+  // by the person, not by the session object: Supabase sends a new one whenever the browser tab gets the focus back or another tab
+  // renews the sign-in, and asking again blanked the admin and wiped whatever was typed on the open screen (2026-12-27)
+  const userId = session?.user?.id
   useEffect(() => {
-    if (!session || !supabase) return
+    if (!userId || !supabase) return
     setFinanceOnly(null)
     Promise.all([supabase.rpc('fin_is_external'), supabase.rpc('is_finance_only')])
       .then(([a, b]) => setFinanceOnly(a?.data === true || b?.data === true), () => setFinanceOnly(false))
-  }, [session])
+  }, [userId])
   // ?tab=<id> opens a tab directly; ?embed=1 shows only that tab (the content engine embeds the inbox this way)
   const params = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : new URLSearchParams()
   const embed = params.get('embed') === '1'

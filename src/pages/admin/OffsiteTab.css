@@ -136,7 +136,11 @@
 .rk-send__go label { flex: none; font-size: 0.88rem; color: var(--rk-mut); }
 .rk .rk-send__go select { min-height: 38px; padding: 0 0.5rem; border: 1px solid var(--rk-edge); border-radius: 8px; background-color: var(--rk-card); color: var(--rk-ink); font: inherit; font-weight: 700; }
 .rk-test summary { display: inline-flex; align-items: center; min-height: 36px; color: var(--rk-acc); font-size: 0.88rem; font-weight: 700; cursor: pointer; }
-.rk-test form { display: flex; gap: 0.6rem; margin-top: 0.4rem; }
+.rk-test form { display: flex; gap: 0.6rem; }
+.rk .rk-test p:empty { display: none; }
+.rk .rk-test p { margin-top: 0.45rem; font-size: 0.88rem; font-weight: 600; }
+.rk .rk-test p.is-good { color: var(--rk-good); }
+.rk .rk-test p.rk-bad { color: var(--rk-red); }
 .rk-test input { flex: 1; min-width: 0; }
 
 .rk-blank { display: grid; justify-items: center; gap: 0.5rem; padding: 2.6rem 1.2rem; text-align: center; }

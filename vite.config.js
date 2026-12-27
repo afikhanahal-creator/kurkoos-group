@@ -12,8 +12,8 @@ export default defineConfig({
   },
   build: {
     rollupOptions: {
-      /* four pages: the public site, and three that load none of its code: the finance system, the price quotes and the project budgets */
-      input: { main: 'index.html', finance: 'finance-app.html', quotes: 'quotes-app.html', budget: 'budget-app.html' },
+      /* five pages: the public site, and four that load none of its code: finance, price quotes, project budgets and the students' academy */
+      input: { main: 'index.html', finance: 'finance-app.html', quotes: 'quotes-app.html', budget: 'budget-app.html', academy: 'academy-app.html' },
       output: {
         /* קוד-ספליטינג מפורש:
            - ספריות-ליבה משותפות (React/Router, framer-motion, Supabase) יוצאות
@@ -47,7 +47,8 @@ export default defineConfig({
           /* רשימת הסרטונים לסושיאל משמשת רק את האדמין: בלי השורה הזו כל גולש באתר היה מוריד אותה (כ-10KB) */
           if (id.includes('/src/lib/socialVideos/')) return 'admin'
           /* מרכז הידע: האדמין ועמוד השיתוף בלבד */
-          if (id.includes('/src/lib/library/') || id.includes('/src/pages/library/')) return 'library'
+          if (id.includes('/src/lib/library/') || id.includes('/src/pages/library/') || id.includes('/src/lib/academy/')) return 'library'
+          if (id.includes('/src/pages/academy/')) return 'academy'
           if (id.includes('/src/lib/') || id.includes('/src/i18n/')) return 'shared'
           /* נתוני האתר, hooks ורכיבי UI שגם האדמין משתמש בהם. בלי השורות האלה
              Rollup שיבץ אותם בצ'אנק האדמין, וכל גולש באתר הוריד את כל קוד ה-CSS

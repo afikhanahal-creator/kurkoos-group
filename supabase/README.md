@@ -17,6 +17,7 @@ owner runs it. The order matters only on a new project, or when a site table is 
 | 9 | `quotes.sql` | Price quotes (`quote_*`) and the private `quote-files` bucket. Service role only. Needs `site_staff.sql`. |
 | 10 | `budget.sql` | Project budgets (`bud_*`) and the private `budget-docs` bucket. Site staff only. Needs `site_staff.sql`; run `site_staff.sql` and `finance.sql` again after it. |
 | 11 | `ai_control.sql` | AI control center: jobs, usage, runs, change log, settings, and the pg_cron control functions (`ai_*`). Service role only. Needs `site_staff.sql` and `finance.sql`. See `docs/ai-control/README.md`. |
+| 12 | `academy.sql` | Kurkoos Academy: students, sessions, activity record (append only), messages (`acad_*`). Service role only. After it, run `site_staff.sql` and `finance.sql` again. |
 
 ## Rules
 

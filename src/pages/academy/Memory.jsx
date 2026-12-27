@@ -1,0 +1,43 @@
+import { useEffect, useState } from 'react'
+import { DEAL } from '../../lib/academy/core.js'
+import { Icon } from '../library/ui.jsx'
+import { Section } from './Lesson.jsx'
+
+/* a few cards from earlier chapters. The server checks a question; the student marks a word */
+export function Cards({ items, cx, onEnd, endText = 'סיימנו את הסיבוב' }) {
+  const [at, setAt] = useState(0), [res, setRes] = useState(null), [flip, setFlip] = useState(false), [err, setErr] = useState(''), [busy, setBusy] = useState(false), [good, setGood] = useState(0), x = items[at]
+  if (!x) return <div className="ac-card is-in" role="status"><h3>{endText}</h3><p>{good} מתוך {items.length} ידעתם. מה שהיה קשה יחזור מחר, ומה שהיה קל יחזור בעוד זמן.</p>{onEnd && <button type="button" className="ac-btn" onClick={onEnd}>סגירה</button>}</div>
+  const go = async (p) => { setBusy(true); setErr(''); try { const r = await cx.call('review', { k: x.k, ...p }); setRes({ ...r, a: p.a }); if (r.ok) setGood(good + 1); if (x.term) { setAt(at + 1); setRes(null); setFlip(false) } } catch (e) { setErr(e.message) } finally { setBusy(false) } }
+  return <div className="ac-cardbox"><small>{at + 1} מתוך {items.length} · {x.title}</small>
+    {x.term ? <><button type="button" className={`ac-flip${flip ? ' is-back' : ''}`} onClick={() => setFlip(true)} aria-expanded={flip}><b>{x.term}</b><span>{flip ? x.means : 'מה זה אומר? חושבים, ואז לוחצים'}</span></button>{flip && <div className="ac-row"><button type="button" className="ac-btn" disabled={busy} onClick={() => go({ knew: false })}>עוד לא יושב לי</button><button type="button" className="ac-btn is-main" disabled={busy} onClick={() => go({ knew: true })}>ידעתי</button></div>}</>
+      : <fieldset className="ac-q"><legend>{x.q}</legend>{x.a.map((t, i) => <button type="button" key={t} disabled={busy || !!res} className={res ? (i === res.right ? 'is-good' : i === res.a ? 'is-bad' : '') : ''} onClick={() => go({ a: i })}>{t}</button>)}{res && <div role="status"><p className={res.ok ? 'ac-good' : 'ac-tip'}>{res.ok ? 'נכון. ' : 'עוד לא. '}{res.why}</p><div className="ac-row"><button type="button" className="ac-btn is-main" onClick={() => { setAt(at + 1); setRes(null) }}>הבא</button>{!res.ok && <a href={`#/c/${x.n}/0`}>לחזור לפרק</a>}</div></div>}</fieldset>}
+    {err && <p className="ac-err" role="alert">{err}</p>}</div>
+}
+/* before a new chapter: three questions from what was already learned. It never blocks the way */
+export function Warm({ n, cx }) {
+  const [items, setItems] = useState(null), [open, setOpen] = useState(false), seen = cx.data.progress.units?.[`${n}-0`]?.d
+  useEffect(() => { let off = false; if (!seen) cx.call('recall', { before: n }).then((r) => !off && setItems(r.items)).catch(() => {}); return () => { off = true } }, [n]) // eslint-disable-line react-hooks/exhaustive-deps
+  if (seen || !items?.length) return null
+  return <Section k="חימום קצר" t="מה זוכרים מהפרקים הקודמים?" className="is-warm">{open ? <Cards items={items} cx={cx} endText="חיממנו. עכשיו לפרק החדש" onEnd={() => setItems([])} /> : <div className="ac-row"><button type="button" className="ac-btn is-main" onClick={() => setOpen(true)}>{items.length === 1 ? 'שאלה אחת' : `${items.length} שאלות`}</button><button type="button" className="ac-text" onClick={() => setItems([])}>בפעם אחרת</button></div>}</Section>
+}
+export function Review({ cx }) {
+  const [items, setItems] = useState(null), [err, setErr] = useState('')
+  const load = () => { setItems(null); cx.call('recall').then((r) => setItems(r.items)).catch((e) => setErr(e.message)) }
+  useEffect(load, []) // eslint-disable-line react-hooks/exhaustive-deps
+  return <><h1>מרעננים את הזיכרון</h1><p className="ac-lead">שאלות ומילים שכבר למדתם. מה שקשה חוזר מהר, ומה שקל חוזר בעוד שבוע, שבועיים וחודש.</p>{err ? <p className="ac-err" role="alert">{err}</p> : !items ? <p role="status">טוען…</p> : items.length ? <Cards key={items[0].k} items={items} cx={cx} onEnd={load} /> : <div className="ac-card is-in"><h3>אין כרגע מה לרענן</h3><p>אחרי כל פרק, השאלות והמילים שלו חוזרות לכאן בזמן הנכון.</p><a className="ac-btn is-main" href="#/map">למסלול</a></div>}</>
+}
+/* explaining in your own words, and then checking against the ideas of the chapter */
+export function TeachBack({ l, cx }) {
+  const v = cx.data.progress.teach?.[l.n] || {}, has = v.has || [], miss = l.ideas.filter((_, i) => !has.includes(i)), [check, setCheck] = useState(has.length > 0), set = (p) => cx.save({ teach: { [l.n]: p } })
+  return <Section k="מסבירים בעצמכם" t="איך הייתם מסבירים את זה לחבר?"><label className="ac-field"><span>בכמה משפטים, בלי לחזור לפרק</span><textarea rows={4} maxLength={3000} value={v.t || ''} onChange={(e) => set({ t: e.target.value })} /></label>{!check ? <button type="button" className="ac-btn" disabled={(v.t || '').trim().length < 20} onClick={() => setCheck(true)}>בודקים מה נכנס</button> : <><p><b>אילו רעיונות הופיעו בהסבר שלכם?</b></p>{l.ideas.map(([h], i) => <label key={h} className="lv-check"><input type="checkbox" checked={has.includes(i)} onChange={(e) => set({ has: e.target.checked ? [...has, i] : has.filter((x) => x !== i) })} /> {h}</label>)}<p role="status" className={miss.length ? 'ac-tip' : 'ac-good'}>{miss.length ? <>מה שחסר: {miss.map(([h]) => h).join(', ')}. <a href={`#/c/${l.n}/0`}>חוזרים לזה רגע</a></> : 'כל הרעיונות בפנים. מי שיודע להסביר, הבין.'}</p></>}</Section>
+}
+const GO = [['go', 'ממשיכים'], ['wait', 'ממשיכים רק אם'], ['stop', 'עוצרים']]
+export function Deal({ cx }) {
+  const d = cx.data.progress.deal || {}, list = DEAL.filter(([n]) => cx.order.includes(n)), full = list.filter(([n]) => (d[n]?.t || '').trim()).length, title = (n) => cx.data.course.lessons.find((l) => l.n === n)?.title
+  return <><h1>תיק העסקה שלי</h1><p className="ac-lead">עסקה אחת, אמיתית או לתרגול, שגדלה עם כל פרק. {full} מתוך {list.length} חלקים מלאים.</p><div className="ac-row"><button type="button" className="ac-btn" onClick={cx.printFolder}><Icon n="down" size={18} /> הדפסת התיק</button></div><ol className="ac-deal">{list.map(([n, h, hint]) => { const v = d[n] || {}, on = (v.t || '').trim(); return <li key={n} className={on ? 'is-full' : ''}><i>{on ? <Icon n="check" size={18} /> : n}</i><div><h3>{h}</h3><label className="ac-field"><span>{hint}</span><textarea rows={on ? 4 : 2} maxLength={3000} value={v.t || ''} disabled={!cx.rights.tools} onChange={(e) => cx.save({ deal: { [n]: { t: e.target.value } } })} /></label><div className="ac-chips" role="radiogroup" aria-label={`ההחלטה בשלב ${h}`}>{GO.map(([k, t]) => <button type="button" key={k} role="radio" aria-checked={v.go === k} className={v.go === k ? `is-on is-${k}` : ''} disabled={!cx.rights.tools} onClick={() => cx.save({ deal: { [n]: { go: v.go === k ? '' : k } } })}>{t}</button>)}</div><a href={`#/c/${n}/0`}>{title(n)}</a></div></li> })}</ol><p className="ac-dim">מהמחברת לשטח: לפני עסקה אמיתית, כל שלב נבדק עם איש המקצוע שלו.</p></>
+}
+export function Helper({ cx }) {
+  const [q, setQ] = useState(''), [log, setLog] = useState([]), [busy, setBusy] = useState(false), [err, setErr] = useState('')
+  const go = async (e) => { e.preventDefault(); setBusy(true); setErr(''); try { const r = await cx.call('ask', { q }); setLog([{ q, ...r }, ...log]); setQ('') } catch (x) { setErr(x.message) } finally { setBusy(false) } }
+  return <Section k="עוזר לימודי, בינה מלאכותית" t="שואלים את חומר הקורס"><form onSubmit={go}><label className="ac-field"><span>עונה רק מהפרקים שלכם, ומראה מאיפה</span><input value={q} maxLength={500} onChange={(e) => setQ(e.target.value)} placeholder="למשל: מה ההבדל בין רווח לתזרים?" /></label><button type="submit" className="ac-btn is-main" disabled={busy || q.trim().length < 3}>{busy ? 'מחפש…' : 'שואלים'}</button></form><p className="ac-err" role="alert">{err}</p>{log.map((x, i) => <div key={i} className="ac-msg" role={i ? undefined : 'status'}><b>{x.q}</b><p style={{ whiteSpace: 'pre-line' }}>{x.answer}</p>{x.sources.map((s) => <a key={s.n} href={`#/c/${s.n}/0`}>{s.title}</a>)}</div>)}<p className="ac-dim">העוזר יכול לטעות. הוא לא שלומי, והוא לא נותן ייעוץ.</p></Section>
+}

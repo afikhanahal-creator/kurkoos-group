@@ -1,0 +1,55 @@
+# Kurkoos Academy
+
+The mentoring programme for young developers as a learning portal. This file explains how it is built. Course text is not in this repository (it is
+public): the course is a file in the private `library` bucket, uploaded as a kit (`.kurkoos`) in the knowledge center and edited in the admin.
+
+## The parts
+
+| Part | Where |
+|---|---|
+| Database | `supabase/academy.sql`: `acad_students`, `acad_sessions`, `acad_events` (append only), `acad_messages`, `acad_progress()` |
+| Server | `server/academy.js`, one route: `/api/academy` |
+| Rules shared by all | `src/lib/academy/core.js`: cleaning, permissions, progress, memory, sums |
+| Students' portal | `academy-app.html` → `src/academy-main.jsx` → `src/pages/academy/` (own bundle, no admin code, no database client) |
+| Management | `src/pages/admin/AcademyTab.jsx` |
+| Documents | the knowledge center: a document is given to a chapter (`course` + `module`) |
+| Installable app | `public/academy.webmanifest`, `public/academy-sw.js` (keeps code and fonts only) |
+
+Course → tracks → chapters → four parts (learn, in the field, practise, check) → tools, documents, test, task. A chapter keeps its number for ever:
+permissions and progress are by number.
+
+## Permissions
+
+- A student has an e-mail and a password (scrypt), chosen through a one-time link. The office never sees a password.
+- The session is a random cookie: HttpOnly, Secure, SameSite=Strict, path `/api/academy`. Only its hash is stored. 14 days without use, 60 at most.
+- Deny by default. `rightsOf()` gives view, tools, download and the open chapters; each action checks them again.
+- Staff actions (`s-*`) need the office's own sign-in (`is_site_staff`). The cookie never opens them, and the attempt is recorded.
+- Files: assigned to the course and the chapter, not internal, a signed address of 60 seconds, a limit on the rate, and a line in the record.
+- Downloads: 12 calendar months from the first grant. A sign-in, a new chapter or a finished course does not move the date.
+
+## What was threatened and what answers it
+
+| Threat | Answer | Test |
+|---|---|---|
+| Another student's data (IDOR/BOLA) | the student comes from the session row only | S6 |
+| A chapter or file that was not given | checked by number and by assignment on every call | S4, S9 |
+| Reaching the rest of the system | the cookie's path, and every other route needs a staff token | S1, S3 |
+| Password guessing | 6 tries per address and 25 per network in 15 minutes, same answer and same work every time | S12 |
+| Finding who has an account | same text, same time | S12, S14 |
+| Stolen or old link | one use, hashed, limited, code after the `#` | S13 |
+| A request from another site | origin and JSON are required, SameSite=Strict | S16 |
+| Script injection | React text only, links must be https, no html or svg files | S5, S22 |
+| Changing one's own results | tests are graded on the server, the first answer counts | S7, S8 |
+| Secrets in the record | no passwords, codes, mail or network addresses | S17 |
+
+Known limits: no second factor; a downloaded file can be copied; the portal shares the site's domain, so a script flaw elsewhere on the domain could act
+in a signed-in student's page (a separate domain would remove this). `react-router` 6 has open advisories; the portal does not use it.
+
+## Memory
+
+An answer or a word comes back after 1, 3, 7, 14, 30 and 60 days. A wrong answer goes two steps back and returns the next day. Before a new chapter: up to
+three questions from earlier ones, never blocking.
+
+## Checks
+
+`node scripts/academy-tests.mjs` runs the real server against a database in memory (`scripts/academy-fake.mjs`).

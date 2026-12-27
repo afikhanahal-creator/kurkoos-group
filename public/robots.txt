@@ -10,6 +10,7 @@ Disallow: /q/
 Disallow: /budget-app
 Disallow: /b/
 Disallow: /k/
+Disallow: /academy
 
 Sitemap: https://www.kurkoos-group.co.il/sitemap.xml
 
@@ -39,3 +40,4 @@ Disallow: /q/
 Disallow: /budget-app
 Disallow: /b/
 Disallow: /k/
+Disallow: /academy

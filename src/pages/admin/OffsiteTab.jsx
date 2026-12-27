@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { fetchSettings, setSetting } from '../../lib/cms.js'
 import { CARD, PARTNERS, PARTNER_PAGES, PLACES, REVIEW_KINDS, cardText, isReviewUrl, loadOffsite, partnerText, removeOffsite, reviewText, saveOffsite, waLink } from '../../lib/offsite.js'
 import { toast } from '../../lib/toast.js'
+import site from '../../data/site.js'
 import './AnalyticsTab.css'
 import './SearchTab.css'
 import './OffsiteTab.css'
@@ -109,7 +110,7 @@ export default function OffsiteTab() {
   const [data, setData] = useState(null)
   const [url, setUrl] = useState('')
   const [error, setError] = useState('')
-  const load = () => { setError(''); Promise.all([loadOffsite(), fetchSettings()]).then(([d, s]) => { setData(d); setUrl(String(s?.google_review_url || '')) }).catch((e) => setError(e.message)) }
+  const load = () => { setError(''); Promise.all([loadOffsite(), fetchSettings()]).then(([d, s]) => { setData(d); setUrl(String(s?.google_review_url || site.googleReviewUrl)) }).catch((e) => setError(e.message)) }
   useEffect(load, [])
   const save = async (id, v) => { try { await saveOffsite(id, v); setData((d) => ({ ...d, [id]: v })); return true } catch (e) { toast.error(e.message); return false } }
   const remove = async (id) => { try { await removeOffsite(id); setData((d) => { const n = { ...d }; delete n[id]; return n }) } catch (e) { toast.error(e.message) } }

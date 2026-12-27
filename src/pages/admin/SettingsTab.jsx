@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
+import SITE from '../../data/site.js'
 import {
   listRecipients, createRecipient, updateRecipient, deleteRecipient,
   getNotifySettings, saveNotifySettings, sendTestNotification,
@@ -65,7 +66,7 @@ export default function SettingsTab() {
           contact_email: site?.contact_email || '',
           contact_address: site?.contact_address || '',
           contact_hours: site?.contact_hours || '',
-          google_review_url: site?.google_review_url || '',
+          google_review_url: site?.google_review_url || SITE.googleReviewUrl,
         })
         setErr('')
       })

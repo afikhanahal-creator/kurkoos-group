@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import { createPortal } from 'react-dom'
 import { listLeads, updateLead, deleteLead, createLead, reorderRows, restoreLead, useSettings } from '../../lib/cms.js'
 import { reviewWaLink } from '../../lib/reviewRequest.js'
+import site from '../../data/site.js'
 import { channelLabel, channelColor } from '../../lib/attribution.js'
 import UtmLinks from './UtmLinks.jsx'
 
@@ -248,7 +249,7 @@ function Toast({ toast, onClose }) {
    ============================================================ */
 export default function LeadsTab() {
   const siteSettings = useSettings()
-  const reviewUrl = siteSettings?.google_review_url || ''
+  const reviewUrl = siteSettings?.google_review_url || site.googleReviewUrl
   const [leads,       setLeads]       = useState([])
   const [loading,     setLoading]     = useState(true)
   const [err,         setErr]         = useState('')

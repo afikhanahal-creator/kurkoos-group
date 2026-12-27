@@ -2,7 +2,7 @@
 // Run: node scripts/search-console-tests.mjs
 import assert from 'node:assert/strict'
 import { generateKeyPairSync } from 'node:crypto'
-import { build, competing, compare, movers, pagesByQuery, pathOf, pickSite, rangeOf } from '../src/lib/searchConsole/core.js'
+import { build, competing, compare, movers, pagesByQuery, pathOf, pickSite, reportText, rangeOf } from '../src/lib/searchConsole/core.js'
 let n = 0; const t = async (name, f) => { await f(); n++; console.log('ok', name) }
 const row = (keys, impressions, position, clicks = 0) => ({ keys: [].concat(keys), impressions, position, clicks, ctr: clicks / impressions })
 const S = 'https://www.kurkoos-group.co.il'
@@ -33,6 +33,10 @@ await t('S6 money searches: the page that ranks, a wrong page, and one that did 
   const get = (q) => d.money.find((m) => m.query === q)
   assert.equal(get('פיקוח בנייה').wrongPage, false); assert.equal(get('קבלן וילות').wrongPage, true); assert.equal(get('וילות בהוד השרון').hit, null)
   assert.equal(d.ai, null); assert.equal(d.totals.prev, null); assert.equal(d.near.length, 1)
+})
+await t('S6b the copied text: every part that has rows, with the page and the previous position', () => {
+  const d = { range: { start: '2026-11-27', end: '2026-12-24' }, ...build({ totals: [row([], 100, 10, 5)], queries: [row('קבלן וילות', 50, 17), row('אחר', 40, 12)], queriesPrev: [row('קבלן וילות', 40, 30)], queryPages: [row(['קבלן וילות', S + '/kablan-bniya-bayit-prati'], 50, 17), row(['אחר', S + '/a'], 40, 12)], ai: null }) }
+  const x = reportText(d); assert.match(x, /קבלן וילות \| מיקום 17\.0 .*50 חשיפות/); assert.match(x, /אמור להיות \/divisions\/execution/); assert.match(x, /קרובים לעמוד הראשון\n.*\/a/s); assert.ok(!/undefined|NaN/.test(x))
 })
 await t('S7 page addresses', () => { assert.equal(pathOf(S + '/'), '/'); assert.equal(pathOf(S + '/a/'), '/a') })
 
@@ -150,4 +154,4 @@ await t('D5 the daily agent: its scan is kept for the screen and the sitemap is 
   const l = (await call('staff', { type: 'index-last' })).body; assert.equal(l.pages[1].url, S + '/b'); assert.equal(l.site, S + '/'); saved = null; assert.deepEqual((await call('staff', { type: 'index-last' })).body, { pages: [] })
   saved = kept; globalThis.fetch = before
 })
-console.log(`${n}/26 passed`)
+console.log(`${n}/27 passed`)

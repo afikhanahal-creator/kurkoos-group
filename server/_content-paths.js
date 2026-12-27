@@ -66,7 +66,7 @@ export default [
   },
   {
     "path": "/construction-supervision/mechir-pikuach-bniya",
-    "lastmod": "2026-10-11",
+    "lastmod": "2026-12-27",
     "date": "2026-10-11",
     "images": [
       "https://filnzlnvujnlazwcxbuq.supabase.co/storage/v1/object/public/engine-media/blob/05eddce60701936cbc7bf1980515ff4b",
@@ -172,7 +172,7 @@ export default [
   },
   {
     "path": "/constructions/doch-karka-bayit-prati",
-    "lastmod": "2026-10-19",
+    "lastmod": "2026-12-27",
     "date": "2026-10-18",
     "images": [
       "https://filnzlnvujnlazwcxbuq.supabase.co/storage/v1/object/public/engine-media/blob/c274d517700a071ba028279595b44028",
@@ -306,7 +306,7 @@ export default [
   },
   {
     "path": "/constructions/patish-schmidt-bdikat-beton",
-    "lastmod": "2026-11-17",
+    "lastmod": "2026-12-27",
     "date": "2026-11-17",
     "images": [
       "https://filnzlnvujnlazwcxbuq.supabase.co/storage/v1/object/public/engine-media/blob/d6385950097888f6f5172910570a6e7e",

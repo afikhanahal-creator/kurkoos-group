@@ -121,7 +121,7 @@ await t('D2 the agent gets only its column, and a search is words, never an inst
 const get = async (auth) => { const out = {}; await handler({ method: 'GET', url: '/api/search-console?topics=1', headers: auth ? { authorization: 'Bearer ' + auth } : {} }, { setHeader() {}, status(c) { out.code = c; return this }, json(b) { out.body = b } }); return out }
 await t('D3 topics only with the agents secret; not connected is an empty list, not an error', async () => {
   assert.equal((await get('')).code, 401); process.env.AI_CONTROL_SECRET = 'x'.repeat(20); assert.equal((await get('y'.repeat(20))).code, 401)
-  mode = 'noaccess'; assert.deepEqual((await get('x'.repeat(20))).body, { configured: false, topics: [] }); mode = 'ok'; assert.equal((await get('x'.repeat(20))).body.configured, true)
+  mode = 'noaccess'; assert.deepEqual((await get('x'.repeat(20))).body, { configured: false, topics: [], reason: 'property' }); mode = 'off'; assert.equal((await get('x'.repeat(20))).body.reason, 'api'); mode = 'ok'; assert.equal((await get('x'.repeat(20))).body.configured, true)
 })
 await t('D4 every page of the sitemap is checked, group after group; one that fails does not stop the rest', async () => {
   const before = globalThis.fetch, urls = Array.from({ length: 45 }, (_, i) => `${S}/p${i}`)

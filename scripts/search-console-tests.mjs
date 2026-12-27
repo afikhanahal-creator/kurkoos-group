@@ -57,6 +57,8 @@ globalThis.fetch = async (url, o = {}) => {
   if (url.includes('oauth2.googleapis.com')) { asked.scope = Buffer.from(new URLSearchParams(o.body).get('assertion').split('.')[1], 'base64url').toString(); return J(200, { access_token: 'g' }) }
   // two projects: the service account's token is 'g', the signed-in one 'user-token'
   if (mode === 'service only') { if (who === 'user-token') return J(403, { error: { message: 'x', details: [{ reason: 'SERVICE_DISABLED', metadata: { consumer: 'projects/777777' } }] } }); if (url.endsWith('/sites')) return J(200, { siteEntry: [{ siteUrl: S + '/', permissionLevel: 'siteFullUser' }] }) }
+  if (mode === 'list lags') return who === 'user-token' || !url.endsWith(encodeURIComponent(S + '/')) && !url.includes('/query') && !url.endsWith('/sites') ? J(403, { error: { message: 'no' } }) : url.endsWith('/sites') ? J(200, {}) : url.includes('/query') ? J(200, { rows: [] }) : J(200, { siteUrl: S + '/', permissionLevel: 'siteFullUser' })
+  if (mode === 'other site') return who === 'user-token' ? J(403, { error: { message: 'no' } }) : url.endsWith('/sites') ? J(200, { siteEntry: [{ siteUrl: 'https://other.co.il/', permissionLevel: 'siteFullUser' }] }) : J(403, { error: { message: 'no' } })
   if (mode === 'service lacks user') return who === 'user-token' ? J(403, { error: { message: 'API has not been used in project 777777 before or it is disabled.' } }) : J(200, {})
   if (mode === 'off') return J(403, { error: { message: 'Google Search Console API has not been used in project 1 before or it is disabled.' } })
   if (url.endsWith('/sites')) return J(200, mode === 'noaccess' ? {} : { siteEntry: [{ siteUrl: S + '/', permissionLevel: 'siteFullUser' }] })
@@ -102,6 +104,7 @@ await t('G5 signed in: the API is off (with the sign-in project), or the account
 })
 await t('G5b the API is off in the sign-in project but on in the other: the service account reads, or only adding it is left, and Google names the project', async () => {
   const s = await start(); await ret(s.state, s.cookie); mode = 'service only'; let r = await call('staff', { days: 90 }); assert.equal(r.body.configured, true); assert.equal(r.body.via, 'service')
+  mode = 'list lags'; r = await call('staff', { days: 7 }); assert.equal(r.body.configured, true); mode = 'other site'; r = await call('staff'); assert.equal(r.body.second.others, 1)
   mode = 'service lacks user'; r = await call('staff'); assert.equal(r.body.missing, 'api'); assert.equal(r.body.project, '777777'); assert.equal(r.body.second.missing, 'property'); mode = 'noaccess'
 })
 await t('G6 the permission ended: asks to sign in again, not an error', async () => {

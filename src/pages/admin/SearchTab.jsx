@@ -122,7 +122,7 @@ function Setup({ state, returned, onRetry }) {
   const others = service && second && second.missing !== 'property' && <details className="se-other"><summary>אין לכם גישה לפרויקט הזה? יש דרך שנייה</summary>
     <p className="an-muted">חשבון השירות של Analytics יכול לקרוא את הדירוגים במקום ההתחברות. {second.missing === 'api' && <>קודם מפעילים את ה-API בפרויקט שלו: {enable(second.project)}. ואז:</>}</p>{addUser}</details>
   let body
-  if (second?.missing === 'property' && missing !== 'expired') body = <><p className="se-done"><b>ה-API פעיל ✓</b></p><p>נשאר להוסיף כתובת אחת כמשתמש ב-Search Console:</p>{addUser}</>
+  if (second?.missing === 'property' && missing !== 'expired') body = <><p className="se-done"><b>ה-API פעיל ✓</b></p><p>{second.others > 0 ? 'הכתובת נוספה לנכס אחר ב-Search Console, ולא לאתר של קורקוס. מוסיפים אותה גם לנכס הנכון:' : 'נשאר להוסיף כתובת אחת כמשתמש ב-Search Console:'}</p>{addUser}</>
   else if (via === 'google' && missing === 'api') body = <><p className="se-done"><b>מחובר בתור {who} ✓</b></p>
     <p>גוגל עונה שה-API כבוי ב<b>פרויקט מספר <bdi dir="ltr">{project}</bdi></b>. הפעלה בפרויקט אחר לא משפיעה עליו.</p>
     <ol className="se-two"><li>{enable(project)}<span>בראש המסך של גוגל צריך להופיע הפרויקט הזה. לוחצים <b>Enable</b> (או "הפעלה"). אם כתוב שאין הרשאה, עוברים שם לחשבון Google שהקים את הפרויקט.</span></li><li>{retry}<span>אחרי ההפעלה מחכים שתי דקות.</span></li></ol>{others}</>

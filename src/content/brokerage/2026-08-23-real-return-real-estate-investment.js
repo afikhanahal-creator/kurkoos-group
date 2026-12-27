@@ -96,5 +96,7 @@ export default {
 
 שוקלים דירה להשקעה? [בקבוצת קורקוס](/divisions/brokerage) נעשה איתכם את חישוב הנטו לפני שאתם חותמים, לא אחרי.
 
-**התשואה מתחילה במיקום:** [איך מזהים אזור ביקוש](/real-estate-guide/how-to-identify-high-demand-area).`
+**התשואה מתחילה במיקום:** [איך מזהים אזור ביקוש](/real-estate-guide/how-to-identify-high-demand-area).
+
+**קו תחבורה מתוכנן באזור?** [איך תחבורה משנה את שווי הקרקע](/yazamut-nadlan/transit-infrastructure-land-value).`
 }

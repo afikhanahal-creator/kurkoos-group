@@ -74,5 +74,7 @@ export default {
 
 שוקלים לקנות קרקע? [דברו איתנו](/contact) לפני שמשלמים.
 
-**מה צפוי לענף?** [יזמות נדל"ן ב-2027, בלי נבואות](/yazamut-nadlan/real-estate-development-forecast-2027).`,
+**מה צפוי לענף?** [יזמות נדל"ן ב-2027, בלי נבואות](/yazamut-nadlan/real-estate-development-forecast-2027).
+
+**קרקע מהמדינה?** [איך קוראים תוצאות של מכרז רמ"י](/yazamut-nadlan/rami-tender-land-floor-price).`,
 }

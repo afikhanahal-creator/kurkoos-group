@@ -209,7 +209,7 @@ const SITE_LINKS =
   `<nav aria-label="ניווט באתר"><h2>עמודים באתר</h2><ul>` +
   [
     ['/', 'דף הבית'],
-    ['/projects', 'הפרויקטים'],
+    ['/projects', 'פרויקטים חדשים בהוד השרון'],
     ['/villas-sharon', 'בניית וילות בהוד השרון'],
     ['/bniyat-bayit-prati', 'בניית בית פרטי בכל הארץ'],
     ['/migrashim-vekarkaot', 'מגרשים וקרקעות'],

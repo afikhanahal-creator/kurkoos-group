@@ -379,7 +379,7 @@ export default function VillasSharon() {
   const heroCover = srcOfResponsive(villas.header)
     || PROJECTS.map((p) => srcOfResponsive(villas.projects[p.slug]?.hero) || media[p.slug]?.card?.cover).find(Boolean)
     || ''
-  const heroImage = heroCover ? optimizeSrc(heroCover, 2200, 'auto:best') : undefined
+  const heroImage = heroCover ? optimizeSrc(heroCover, ...(typeof window !== 'undefined' && window.innerWidth <= 768 ? [1080, 'auto'] : [2200, 'auto:best'])) : undefined
   const phoneDigits = String(site.contact.phone).replace(/[^+\d]/g, '')
 
   const jsonLd = [

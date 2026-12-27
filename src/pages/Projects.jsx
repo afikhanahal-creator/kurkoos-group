@@ -37,8 +37,8 @@ import { PageSections } from '../lib/pageBuilder/PageRenderer.jsx'
 const LOCAL = {
   /* סקשני העובדות, אחד לכל בלוק ב-data/pageFacts.js */
   ...Object.fromEntries(PROJECTS_FACTS.map((b) => [b.id, ({ ctx }) => <FactsSection page="projects" block={b} cmsStatus={ctx?.cmsStatus} />])),
-  collage: ({ ctx: { allTitle, lead, statItems, collageItems } }) => (
-    <HeroCollage title={allTitle} subtitle={lead} stats={statItems} items={collageItems} />
+  collage: ({ ctx: { allTitle, lead, statItems, collageItems, loading } }) => (
+    <HeroCollage title={allTitle} subtitle={lead} stats={statItems} items={collageItems} loading={loading} />
   ),
   buyerFaq: () => <BuyerFaq />,
 }
@@ -54,11 +54,14 @@ export default function Projects() {
     localStats.slice(0, 3).map((s) => ({ value: `${s.value.toLocaleString('en-US')}${s.suffix}`, label: L(s.label) }))
   )
 
+  const [loading, setLoading] = useState(() => !!supabase)
+
   useEffect(() => {
     if (!supabase) return
     listProjectCards()
       .then((rows) => { if (rows) { setProjects(mapRows(rows)); setCmsStatus(statusMap(rows)) } })
       .catch(() => {})
+      .finally(() => setLoading(false))
     listCounters({ activeOnly: true })
       .then((rows) => {
         if (rows && rows.length) setStatItems(rows.slice(0, 3).map((c) => ({ value: `${c.value ?? ''}${c.suffix ?? ''}`, label: c.label_he })))
@@ -92,10 +95,10 @@ export default function Projects() {
     <>
       {/* כותרת ה-SEO מתארת גם את האזור. הכותרת על המסך נשארת "כל הפרויקטים" */}
       <Seo
-        title='פרויקטים חדשים בהוד השרון ובאזור המרכז'
+        title='פרויקטים חדשים ודירות חדשות בהוד השרון'
         description='הפרויקטים של קורקוס גרופ בהוד השרון ובאזור המרכז: בנייה למגורים, וילות ובתים פרטיים, ופרויקטים בליווי ובפיקוח הקבוצה, מקרקע ועד מסירת מפתח.'
       />
-      <PageSections def={DEF} local={LOCAL} ctx={{ allTitle, lead, statItems, collageItems, cmsStatus }} />
+      <PageSections def={DEF} local={LOCAL} ctx={{ allTitle, lead, statItems, collageItems, cmsStatus, loading }} />
     </>
   )
 }

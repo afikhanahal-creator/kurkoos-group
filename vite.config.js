@@ -52,6 +52,9 @@ export default defineConfig({
              וה-JS של האדמין לפני שראה את העמוד (כ-250KB, כ-15 שניות ברשת איטית). */
           if (/\/src\/data\/(activities|testimonials|logos|projects|divisions|executionGallery|villasPage)\.js$/.test(id)) return 'site-data'
           if (id.includes('/src/components/ui/Toaster')) return 'shared'
+          /* משותפים לכתבות, לעמוד הביצוע ולאדמין: בלי שם משלהם הם נדבקו לצ'אנק האדמין, וכל כתבה הורידה אותו (כ-280KB).
+             scripts/check-bundle.mjs מכשיל את הבנייה אם זה חוזר */
+          if (id.includes('/src/components/ui/ArticleCover') || id.includes('/src/data/executionShowcase')) return 'article-cover'
           if (id.includes('/src/pages/admin/') || id.includes('/src/components/admin/')) return 'admin'
         },
       },

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { connectSearch, disconnectSearch, fetchIndexState, fetchLastScan, fetchSearch, sendToBing } from '../../lib/adminApi.js'
+import { reportText } from '../../lib/searchConsole/core.js'
 import './AnalyticsTab.css'
 import './SearchTab.css'
 
@@ -217,6 +218,7 @@ export default function SearchTab() {
   const [st, setSt] = useState({ phase: 'loading' })
   const [find, setFind] = useState('')
   const [more, setMore] = useState(false)
+  const [copied, setCopied] = useState(false)
   // נקרא פעם אחת ומנוקה מהכתובת, כדי שרענון לא יציג הודעה ישנה
   const [returned] = useState(() => new URLSearchParams(window.location.search).get('gsc'))
   useEffect(() => { if (!returned) return; const u = new URL(window.location.href); u.searchParams.delete('gsc'); window.history.replaceState(null, '', u) }, [returned])
@@ -247,6 +249,7 @@ export default function SearchTab() {
     <div className="an" aria-busy={st.phase === 'refresh'}>
       <header className="an-top">
         <div><h3 className="an-title">דירוגים בגוגל</h3><span className="an-sub">{day(D.range.start)} עד {day(D.range.end)}, מול התקופה הקודמת. גוגל מסכם כל יום באיחור של כשלושה ימים.</span></div>
+        <button type="button" className="se-btn" onClick={() => navigator.clipboard.writeText(reportText(D)).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2500) }).catch(() => setCopied(false))}>{copied ? 'הועתק ✓' : 'העתקת הנתונים'}</button>
         <div className="an-seg" role="group" aria-label="תקופה">{DAYS.map(([d, l]) => <button key={d} type="button" aria-pressed={days === d} className={days === d ? 'is-on' : ''} onClick={() => setDays(d)}>{l}</button>)}</div>
       </header>
 

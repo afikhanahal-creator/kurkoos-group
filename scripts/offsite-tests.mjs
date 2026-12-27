@@ -6,6 +6,7 @@ import { pathToFileURL } from 'node:url'
 const src = readFileSync(new URL('../src/lib/offsite.js', import.meta.url), 'utf8').replace(/import \{ supabase \}.*\n/, 'const supabase = null\n')
 const tmp = new URL('../src/lib/_offsite.tmp.mjs', import.meta.url).pathname
 writeFileSync(tmp, src); let M; try { M = await import(pathToFileURL(tmp).href) } finally { rmSync(tmp) }
+const { site } = await import('../src/data/site.js')
 const { STATIC } = await import('../server/sitemap.js')
 let n = 0; const t = (name, f) => { f(); n++; console.log('ok', name) }
 t('O1 a phone in any form opens WhatsApp, a bad one does not', () => {
@@ -13,6 +14,7 @@ t('O1 a phone in any form opens WhatsApp, a bad one does not', () => {
   for (const p of ['', '123', 'abc', null]) assert.equal(M.waLink(p, 'x'), '')
 })
 t('O2 only a real Google review link is accepted', () => {
+  assert.ok(M.isReviewUrl(site.googleReviewUrl))
   for (const u of ['https://g.page/r/CabC-1/review', 'https://search.google.com/local/writereview?placeid=ChIJx_1']) assert.ok(M.isReviewUrl(u), u)
   for (const u of ['', 'g.page/r/x', 'https://evil.com/g.page/r/x/review', 'http://g.page/r/x', 'javascript:alert(1)']) assert.ok(!M.isReviewUrl(u), u)
 })

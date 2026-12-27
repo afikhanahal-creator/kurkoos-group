@@ -144,3 +144,21 @@ export function demand(queries, byQuery) {
   }
   return out.slice(0, 40)
 }
+
+/* The screen as plain text, to paste into a chat instead of a long screenshot (the button "העתקת הנתונים") */
+export function reportText(D) {
+  const n = (v) => Math.round(v || 0).toLocaleString('en-US'), at = (v) => Number(v).toFixed(1), c = D.totals.cur
+  const line = (q, page) => `${q.key} | מיקום ${at(q.position)}${q.prev ? ` (היה ${at(q.prev.position)})` : ''} | ${n(q.impressions)} חשיפות | ${n(q.clicks)} קליקים${page ? ` | ${page}` : ''}`
+  const pageOf = (k) => D.queries.find((x) => x.key === k)?.page
+  const parts = [
+    ['החיפושים החשובים', D.money.map((m) => (m.hit ? `${line({ ...m.hit, key: m.query }, m.page)}${m.wrongPage ? ` (אמור להיות ${m.target})` : ''}` : `${m.query} | אין חשיפות`))],
+    ['קרובים לעמוד הראשון', D.near.map((q) => line(q, pageOf(q.key)))],
+    ['רואים ולא לוחצים', D.unclicked.map((q) => line(q, pageOf(q.key)))],
+    ['ירדו', D.movers.down.map((q) => line(q))],
+    ['עמודים שמתחרים', D.competing.map((x) => `${x.query}: ${x.pages.map((p) => `${p.path} (${at(p.position)}, ${n(p.impressions)})`).join(', ')}`)],
+    ['כל החיפושים', D.queries.slice(0, 80).map((q) => line(q, q.page))],
+    ['עמודים', D.pages.slice(0, 40).map((q) => line(q))],
+  ]
+  return [`דירוגים בגוגל, ${D.range.start} עד ${D.range.end}`, `${n(c.clicks)} קליקים, ${n(c.impressions)} חשיפות, מיקום ${at(c.position)}`,
+    ...parts.filter(([, l]) => l.length).map(([t, l]) => `\n${t}\n${l.join('\n')}`)].join('\n')
+}

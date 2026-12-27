@@ -103,7 +103,7 @@ indexing of an ordinary page: a person does that from the screen. The repository
 Asks real clients for a Google review over the office's WhatsApp line (Green API): screen `src/pages/admin/ReviewsPanel.jsx`, server
 `server/reviews.js`, rules and texts `src/lib/reviews/core.js`, tests `node scripts/reviews-tests.mjs`. One message at a time (a
 conditional write on `nextAt` takes the turn, so two screens never send twice), a daily cap, sending hours, at most two messages to a
-person ever, and "הסר" stops for good. A timeout is never retried: the message may have gone out. Never add a text that asks for stars
+person ever, and an answer like "הסר" or "לא מעוניין" stops for good (the message itself does not say so, owner 2026-12-27). A timeout is never retried: the message may have gone out. Never add a text that asks for stars
 or a positive review, offers something for it, or skips unhappy clients (Google's rules). People are kept in `engine_docs`, collection
 `reviews`, for site staff. Messages go out through the Afik Hanahal system (`server/_afik-line.js` → `lib/kurkoos-bridge.js` there), so they and the
 answers show in its chats; the line is used directly only when that system refuses, never after an unclear end. `.github/workflows/review-sender.yml` keeps the queue going with the screen closed; its public log has counts only.

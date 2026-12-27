@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { adminPost } from '../../lib/adminApi.js'
 import { listLeads } from '../../lib/cms.js'
 import { toast } from '../../lib/toast.js'
-import { blocked, CAPS, cleanTweak, dayOf, daysFor, EXTRAS, HELLOS, kindLabel, KINDS, LINK, parseText, phoneOf, phoneText, render, SIGNS, TEMPLATES, templateFor, TEXT_GROUPS, textProblem, tweaked } from '../../lib/reviews/core.js'
+import { blocked, CAPS, cleanTweak, dayOf, daysFor, EXTRAS, HELLOS, kindLabel, KINDS, LINK, parseText, phoneOf, phoneText, render, SIGNS, STYLES, TEMPLATES, templateFor, TEXT_GROUPS, textProblem, tweaked } from '../../lib/reviews/core.js'
 import { readContacts } from '../../lib/reviews/readFile.js'
 import { isReviewUrl } from '../../lib/offsite.js'
 import { Field, Ic, Menu, Modal } from './offsiteUi.jsx'
@@ -49,7 +49,44 @@ function TextBox({ value, onChange, rows = 8, label }) {
   </div>
 }
 
-function AddPeople({ have, onAdded, onClose }) {
+/* בחירת נוסח בתפריטים: למי, באיזה סגנון, ואיזה נוסח. value: מזהה הנוסח, 'auto' או '' כשהטקסט נערך */
+function Picker({ value, onPick, own, kind, auto }) {
+  const at = [...own, ...TEMPLATES].find((t) => t.id === value)
+  const [who, setWho] = useState(at ? (own.includes(at) ? 'own' : at.kind) : kind)
+  const [style, setStyle] = useState('')
+  const seen = useRef(value)
+  // נוסח שנבחר במקום אחר (הספרייה, "נוסח אחר"): התפריטים מראים אותו
+  useEffect(() => { if (seen.current === value) return; seen.current = value; const t = [...own, ...TEMPLATES].find((x) => x.id === value); if (t) { setWho(own.includes(t) ? 'own' : t.kind); setStyle((s) => (s && t.style !== s ? '' : s)) } }, [value, own])
+  // לכל סוג יש הנוסחים שלו, ואחריהם הכלליים שמתאימים לכולם
+  const of = (w) => (w === 'own' ? own : [...TEMPLATES.filter((t) => t.kind === w), ...(['any', 'site', 'reminder'].includes(w) ? [] : TEMPLATES.filter((t) => t.kind === 'any'))])
+  const inGroup = of(who), list = inGroup.filter((t) => !style || t.style === style), special = list.filter((t) => who === 'own' || t.kind === who), rest = list.filter((t) => !special.includes(t))
+  const pick = (id) => { seen.current = id; onPick(id) }
+  const first = (w, k) => { const l = of(w).filter((t) => !k || t.style === k); if (l.length) pick(l[0].id) }
+  const other = () => { const l = list.filter((t) => t.id !== value); if (l.length) pick(l[Math.floor(Math.random() * l.length)].id) }
+  const options = (l) => l.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)
+  return <div className="rk-picker">
+    <Field label="למי"><select value={who} onChange={(e) => { const w = e.target.value, s = style && of(w).some((t) => t.style === style) ? style : ''; setWho(w); setStyle(s); first(w, s) }}>{TEXT_GROUPS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}{own.length > 0 && <option value="own">הנוסחים שלי</option>}</select></Field>
+    <Field label="סגנון"><select value={style} disabled={who === 'own'} onChange={(e) => { setStyle(e.target.value); first(who, e.target.value) }}><option value="">כל הסגנונות ({inGroup.length})</option>{STYLES.map(([k, l]) => { const n = inGroup.filter((t) => t.style === k).length; return n > 0 && <option key={k} value={k}>{l} ({n})</option> })}</select></Field>
+    <Field label="נוסח"><select value={list.some((t) => t.id === value) ? value : auto && value === 'auto' ? 'auto' : ''} onChange={(e) => pick(e.target.value)}>{auto && <option value="auto">אוטומטי (מומלץ)</option>}<option value="" disabled>{value ? 'בוחרים נוסח' : 'הנוסח שערכתם'}</option>{rest.length ? <>{special.length > 0 && <optgroup label="מותאם להם">{options(special)}</optgroup>}<optgroup label="מתאים לכולם">{options(rest)}</optgroup></> : options(special)}</select></Field>
+    <button type="button" className="rk-btn" onClick={other} disabled={list.length < 2}><Ic n="shuffle" size={16} /> תפתיעו אותי</button>
+  </div>
+}
+
+/* שינויים בלחיצה מעל כל נוסח: פתיחה, חתימה, משפטים מוכנים ומשפט אישי */
+function Tweaks({ tweak, onChange }) {
+  const set = (x) => onChange({ ...tweak, ...x })
+  return <>
+    <div className="rk-chips" role="group" aria-label="משפטים להוספה">{EXTRAS.map(([k, l]) => { const yes = tweak.extras.includes(k); return <button key={k} type="button" className={yes ? 'is-on' : ''} aria-pressed={yes} onClick={() => set({ extras: yes ? tweak.extras.filter((x) => x !== k) : [...tweak.extras, k] })}>{l}</button> })}</div>
+    <div className="rk-two">
+      <Field label="פתיחה"><select value={tweak.hello} onChange={(e) => set({ hello: e.target.value })}>{HELLOS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
+      <Field label="חתימה"><select value={tweak.sign} onChange={(e) => set({ sign: e.target.value })}>{SIGNS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
+    </div>
+    <Field label="משפט אישי בפתיחה"><input value={tweak.note} maxLength={240} onChange={(e) => set({ note: e.target.value })} placeholder="היה נעים לפגוש אתכם במסירה." /></Field>
+    {cleanTweak(tweak) && <button type="button" className="rk-link" onClick={() => onChange(NO_TWEAK)}>ניקוי השינויים</button>}
+  </>
+}
+
+function AddPeople({ have, onAdded, onClose, own, choice, draft, tweak, onPick, urlOf }) {
   const [way, setWay] = useState('one')
   const [f, setF] = useState({ name: '', phone: '', project: '' })
   const [kind, setKind] = useState('project')
@@ -75,22 +112,31 @@ function AddPeople({ have, onAdded, onClose }) {
     try { const won = (await listLeads() || []).filter((l) => l.status === 'won'); if (!won.length) toast.error('אין לידים בשלב "נסגר בהצלחה"'); else setFound(parseText(won.map((l) => `${String(l.name || '').replace(/[\t\n]/g, ' ')}\t${l.phone || ''}`).join('\n'))) }
     catch { toast.error('הלידים לא נטענו. מנסים שוב') } finally { setBusy(false) }
   }
-  const who = <div className="rk-field"><span id="rk-who">מי הם</span><div className="rk-chips" role="radiogroup" aria-labelledby="rk-who">{KINDS.map(([k, l]) => <button key={k} type="button" role="radio" aria-checked={kind === k} className={kind === k ? 'is-on' : ''} onClick={() => setKind(k)}>{l}</button>)}</div></div>
+  // ההודעה שהאדם הזה יקבל, לפני שמקלידים פרטים. "אוטומטי" בוחר לפי הסוג והמספר, אז התצוגה מתעדכנת גם עם הטלפון
+  const p = way === 'one' ? { name: f.name.trim() || 'דנה', phone: phone || '972500000000', project: f.project, kind } : { ...(fresh[0] || { name: 'דנה', phone: '972500000000', project: '' }), kind }
+  const message = tweaked(draft ?? templateFor(p, choice, own).text, tweak)
+  const setWho = (k) => { setKind(k); const t = TEMPLATES.find((x) => x.id === choice); if (draft === null && t && t.kind !== 'any' && t.kind !== k) onPick('auto') }
+  const group = TEXT_GROUPS.some(([k]) => k === kind) ? kind : 'any'
+  const see = <div className="rk-see"><b>{draft !== null ? 'זו ההודעה שהם יקבלו, בנוסח שערכתם' : 'זו ההודעה שהם יקבלו'}</b><Bubble text={render(message, p, urlOf(p))} />
+    <Picker key={kind} value={draft === null ? choice : ''} onPick={onPick} own={own} kind={group} auto />
+    <small>{way === 'many' && choice === 'auto' && draft === null ? 'דוגמה לאדם אחד. כל אחד מקבל נוסח משלו לפי הסוג שבחרתם.' : 'שום דבר לא נשלח בהוספה. שולחים אחר כך, מהמסך הראשי.'}</small></div>
+  const who = <div className="rk-field"><span id="rk-who">מי הם</span><div className="rk-chips" role="radiogroup" aria-labelledby="rk-who">{KINDS.map(([k, l]) => <button key={k} type="button" role="radio" aria-checked={kind === k} className={kind === k ? 'is-on' : ''} onClick={() => setWho(k)}>{l}</button>)}</div></div>
   return (
-    <Modal title="הוספת אנשים" sub="אחרי ההוספה הם כבר מסומנים לשליחה" onClose={onClose} foot={way === 'one'
+    <Modal wide title="הוספת אנשים" sub="אחרי ההוספה הם כבר מסומנים לשליחה" onClose={onClose} foot={way === 'one'
       ? <><button type="submit" form="rk-one" className="rk-btn is-main" disabled={busy || !phone || twice}>הוספה</button><button type="button" className="rk-btn" disabled={busy || !phone || twice} onClick={() => send([f], true)}>הוספה ועוד אחד</button></>
       : <><button type="button" className="rk-btn is-main" disabled={busy || !fresh.length} onClick={() => send(fresh)}>{fresh.length ? `הוספת ${fresh.length} אנשים` : 'הוספה'}</button>{found && <button type="button" className="rk-btn" onClick={() => setFound(null)}>רשימה אחרת</button>}</>}>
       <div className="rk-seg" role="group" aria-label="איך מוסיפים">{[['one', 'איש קשר אחד'], ['many', 'רשימה או קובץ']].map(([k, l]) => <button key={k} type="button" className={way === k ? 'is-on' : ''} aria-pressed={way === k} onClick={() => setWay(k)}>{l}</button>)}</div>
-      {way === 'one' ? (
+      <div className="rk-side2 rk-add"><div>{way === 'one' ? (
         <form id="rk-one" className="rk-stack" onSubmit={(e) => { e.preventDefault(); if (phone && !twice) send([f]) }}>
+          {who}
           <div className="rk-two">
             <Field label="שם"><input ref={first} autoFocus value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} autoComplete="off" /></Field>
             <Field label="טלפון נייד" hint={twice ? 'המספר הזה כבר ברשימה' : f.phone.replace(/\D/g, '').length > 9 && !phone ? 'זה לא מספר נייד תקין' : ''}><input dir="ltr" inputMode="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} autoComplete="off" placeholder="050-0000000" /></Field>
           </div>
-          {who}
           <Field label="פרויקט (לא חובה)"><input value={f.project} onChange={(e) => setF({ ...f, project: e.target.value })} placeholder="למשל: חנקין 41" /></Field>
         </form>
       ) : <div className="rk-stack">
+        {who}
         {!found && <>
           <button type="button" className={`rk-drop${over ? ' is-over' : ''}`} onClick={() => file.current?.click()} onDragOver={(e) => { e.preventDefault(); setOver(true) }} onDragLeave={() => setOver(false)} onDrop={(e) => { e.preventDefault(); setOver(false); pick(e.dataTransfer.files?.[0]) }}><Ic n="file" size={24} /><b>גוררים לכאן קובץ, או לוחצים לבחירה</b><span>Excel, ‏CSV או אנשי קשר מהטלפון (vcf)</span></button>
           <input ref={file} type="file" hidden accept=".xlsx,.xls,.csv,.txt,.tsv,.vcf" onChange={(e) => pick(e.target.files?.[0])} />
@@ -103,8 +149,7 @@ function AddPeople({ have, onAdded, onClose }) {
           {fresh.length > 0 && <ul>{fresh.slice(0, 5).map((p) => <li key={p.phone}>{p.name || 'בלי שם'} <bdi dir="ltr">{phoneText(p.phone)}</bdi></li>)}{fresh.length > 5 && <li>ועוד {fresh.length - 5}</li>}</ul>}
           {shown.bad.length > 0 && <details><summary>השורות שלא נקלטו</summary><ul>{shown.bad.slice(0, 20).map((b, i) => <li key={i}>{b}</li>)}</ul></details>}
         </div>}
-        {who}
-      </div>}
+      </div>}</div>{see}</div>
     </Modal>
   )
 }
@@ -113,8 +158,9 @@ function AddPeople({ have, onAdded, onClose }) {
 function Library({ own, choice, sample, onPick, onClose, start }) {
   const [group, setGroup] = useState(start)
   const [find, setFind] = useState('')
+  const [style, setStyle] = useState('')
   const word = find.trim(), groups = [...TEXT_GROUPS, ...(own.length ? [['own', 'הנוסחים שלי']] : [])], of = (k) => (k === 'own' ? own : TEMPLATES.filter((t) => t.kind === k))
-  const list = word ? [...own, ...TEMPLATES].filter((t) => `${t.label} ${t.text}`.includes(word)) : of(group)
+  const list = (word ? [...own, ...TEMPLATES].filter((t) => `${t.label} ${t.text}`.includes(word)) : of(group)).filter((t) => !style || t.style === style)
   const show = (t) => t.replaceAll('{שם}', sample.name?.split(' ')[0] || 'דנה').replaceAll('{פרויקט}', sample.project || 'פרויקט שלנו').replace(`\n${LINK}`, '')
   return (
     <Modal wide title="בחירת נוסח" sub={`${TEMPLATES.length + own.length} נוסחים. אפשר לשנות כל אחד אחרי הבחירה`} onClose={onClose}>
@@ -124,24 +170,37 @@ function Library({ own, choice, sample, onPick, onClose, start }) {
           <nav aria-label="למי הנוסח">{groups.map(([k, l]) => <button key={k} type="button" className={!word && group === k ? 'is-on' : ''} aria-current={!word && group === k ? 'true' : undefined} onClick={() => { setGroup(k); setFind('') }}><span>{l}</span><i>{of(k).length}</i></button>)}</nav>
         </div>
         <div className="rk-lib__main">
+          <div className="rk-chips" role="group" aria-label="סגנון">{[['', 'הכול'], ...STYLES].map(([k, l]) => <button key={k} type="button" className={style === k ? 'is-on' : ''} aria-pressed={style === k} onClick={() => setStyle(k)}>{l}</button>)}</div>
           {!word && NOTES[group] && <p className="rk-note">{NOTES[group]}</p>}
           <div className="rk-lib__grid">
-            {!word && group !== 'own' && group !== 'site' && group !== 'reminder' && <button type="button" className={`rk-text is-auto${choice === 'auto' ? ' is-on' : ''}`} aria-pressed={choice === 'auto'} onClick={() => onPick('auto')}><b>אוטומטי, מומלץ</b><span>לכל אדם נוסח שמתאים לו, ולא אותה הודעה לכולם. ככה זה גם נראה טבעי יותר.</span></button>}
+            {!word && !style && group !== 'own' && group !== 'site' && group !== 'reminder' && <button type="button" className={`rk-text is-auto${choice === 'auto' ? ' is-on' : ''}`} aria-pressed={choice === 'auto'} onClick={() => onPick('auto')}><b>אוטומטי, מומלץ</b><span>לכל אדם נוסח שמתאים לו, ולא אותה הודעה לכולם. ככה זה גם נראה טבעי יותר.</span></button>}
             {list.map((t) => <button key={t.id} type="button" className={`rk-text${choice === t.id ? ' is-on' : ''}`} aria-pressed={choice === t.id} onClick={() => onPick(t.id)}><b>{t.label}</b><span>{show(t.text)}</span></button>)}
           </div>
-          {list.length === 0 && <div className="rk-blank"><b>אין נוסח עם "{word}"</b><p>מנסים מילה אחרת, או בוחרים קבוצה מהצד.</p></div>}
+          {list.length === 0 && <div className="rk-blank"><b>{word ? `אין נוסח עם "${word}"` : 'אין כאן נוסח בסגנון הזה'}</b><p>מנסים סגנון אחר, או קבוצה אחרת מהצד.</p></div>}
         </div>
       </div>
     </Modal>
   )
 }
 
-/* הודעה לאדם אחד: משנים ושולחים, בלי לגעת בנוסח של השאר */
-function OnePerson({ p, start, url, busy, onSend, onClose }) {
-  const [text, setText] = useState(start)
+/* הודעה לאדם אחד: בוחרים נוסח בתפריטים, משנים ושולחים, בלי לגעת בנוסח של השאר */
+function OnePerson({ p, start, startTweak, own, url, busy, onSend, onSave, onClose }) {
+  const [id, setId] = useState(start.id || '')
+  const [text, setText] = useState(start.text)
+  const [mineText, setMine] = useState('')      // מה שהוקלד לפני שנבחר נוסח אחר
+  const [tweak, setTweak] = useState(startTweak)
   const [real, setReal] = useState(false)
-  return <Modal wide title={`הודעה ל${p.name || phoneText(p.phone)}`} sub="השינוי נשלח רק לאדם הזה" onClose={onClose} foot={<><button type="button" className="rk-btn is-main" disabled={busy || !real || !!textProblem(text)} onClick={() => onSend(text)}>שליחה</button><label className="rk-check"><input type="checkbox" checked={real} onChange={(e) => setReal(e.target.checked)} /> הכירו את העבודה שלנו מקרוב</label></>}>
-    <div className="rk-side2"><TextBox value={text} onChange={setText} rows={10} label="ההודעה" /><Bubble text={render(text, p, url)} /></div>
+  const final = tweaked(text, tweak), bad = textProblem(final)
+  const pick = (x) => { const t = [...own, ...TEMPLATES].find((y) => y.id === x); if (!t) return; if (!id) setMine(text); setId(x); setText(t.text) }
+  return <Modal wide title={`הודעה ל${p.name || phoneText(p.phone)}`} sub="השינוי נשלח רק לאדם הזה" onClose={onClose} foot={<><button type="button" className="rk-btn is-main" disabled={busy || !real || !!bad} onClick={() => onSend(final)}>שליחה</button><label className="rk-check"><input type="checkbox" checked={real} onChange={(e) => setReal(e.target.checked)} /> הכירו את העבודה שלנו מקרוב</label></>}>
+    <Picker value={id} onPick={pick} own={own} kind={p.count ? 'reminder' : TEXT_GROUPS.some(([k]) => k === p.kind) ? p.kind : 'any'} />
+    <div className="rk-side2">
+      <div className="rk-stack">
+        <TextBox value={text} onChange={(v) => { setText(v); setId('') }} rows={7} label="ההודעה, אפשר לערוך חופשי" />
+        {(mineText && id || !id) && <div className="rk-acts">{mineText && id && <button type="button" className="rk-link" onClick={() => { setText(mineText); setId(''); setMine('') }}>להחזיר את מה שכתבתי</button>}{!id && <button type="button" className="rk-link" disabled={busy || !!textProblem(text)} onClick={() => onSave(text)}>שמירה לנוסחים שלי</button>}</div>}
+      </div>
+      <div className="rk-stack"><Bubble text={render(final, p, url)} /><Tweaks tweak={tweak} onChange={setTweak} /></div>
+    </div>
   </Modal>
 }
 
@@ -218,10 +277,10 @@ export default function ReviewsPanel({ legacy = [], onLegacyMoved, onUrl }) {
   const own = q.templates || [], urlOf = (p) => (p.kind === 'deal' && q.afikUrl ? q.afikUrl : d.url)
   const base = choice === 'auto' ? templateFor(sample, 'auto') : [...TEMPLATES, ...own].find((t) => t.id === choice) || TEMPLATES[0]
   const text = tweaked(draft ?? base.text, tweak), bad = textProblem(text), days = daysFor(waiting + chosen.length, q.cap, today)
-  const set = (x) => setTweak((t) => ({ ...t, ...x })), pickText = (id) => { setChoice(id); setDraft(null) }
-  const other = () => { const k = choice === 'auto' ? sample.kind : base.kind, l = TEMPLATES.filter((t) => t.kind === k && t.id !== base.id); if (l.length) pickText(l[Math.floor(Math.random() * l.length)].id) }
+  const pickText = (id) => { setChoice(id); setDraft(null) }
   const go = () => act(() => api('queue', { phones: chosen.map((p) => p.phone), template: choice, text: draft || '', tweak, real }), (r) => (r.queued === 1 ? 'הבקשה בתור' : `${r.queued} בקשות בתור`)).then((ok) => { if (ok) { setPicked(new Set()); setReal(false) } })
-  const saveOwn = async () => { const label = window.prompt('שם לנוסח', 'הנוסח שלי'); if (!label) return; await act(async () => { const r = await api('settings', { saveTemplate: { label, text: draft } }); setChoice(r.queue.templates.at(-1).id); setDraft(null) }, 'הנוסח נשמר בספרייה') }
+  const keep = async (words, then) => { const label = window.prompt('שם לנוסח', 'הנוסח שלי'); if (label) await act(async () => { const r = await api('settings', { saveTemplate: { label, text: words } }); then?.(r) }, 'הנוסח נשמר ב"נוסחים שלי"') }
+  const saveOwn = () => keep(draft, (r) => { setChoice(r.queue.templates.at(-1).id); setDraft(null) })
   const one = people.find((p) => p.phone === win)
   const steps = [['ברשימה', people.length], ['קיבלו בקשה', people.filter((p) => p.asked).length], ['ענו', people.filter((p) => p.replied).length], ['כתבו ביקורת', people.filter((p) => p.wrote).length]]
   return (
@@ -277,18 +336,12 @@ export default function ReviewsPanel({ legacy = [], onLegacyMoved, onUrl }) {
         <section className="rk-card rk-pane" aria-label="ההודעה" ref={paneRef}>
           <div className="rk-pane__scroll">
             <header><div><h4>{draft !== null ? 'נוסח בעריכה' : choice === 'auto' ? 'אוטומטי' : base.label}</h4><small>{sample.demo ? 'כך תיראה ההודעה' : choice === 'auto' ? `כך זה ייראה אצל ${sample.name || 'איש הקשר'}. לכל אחד נוסח משלו` : `כך זה ייראה אצל ${sample.name || 'איש הקשר'}`}</small></div>
-              <button type="button" className="rk-icon" title="נוסח אחר" aria-label="נוסח אחר" onClick={other}><Ic n="shuffle" /></button>
-              <button type="button" className="rk-btn" onClick={() => setWin('library')}><Ic n="book" /> החלפת נוסח</button></header>
+              <button type="button" className="rk-btn" onClick={() => setWin('library')}><Ic n="book" /> כל הנוסחים</button></header>
+            <Picker value={draft === null ? choice : ''} onPick={pickText} own={own} kind={TEXT_GROUPS.some(([k]) => k === sample.kind) ? sample.kind : 'any'} auto />
             {draft === null ? <><Bubble text={render(text, sample, urlOf(sample))} /><button type="button" className="rk-link" onClick={() => setDraft(base.text)}><Ic n="pen" size={15} /> עריכת הטקסט</button></>
               : <><TextBox value={draft} onChange={setDraft} label="הנוסח שלכם" /><div className="rk-acts"><button type="button" className="rk-btn is-small" disabled={!!textProblem(draft) || busy} onClick={saveOwn}>שמירה בספרייה</button><button type="button" className="rk-link" onClick={() => setDraft(null)}>ביטול העריכה</button></div><Bubble text={render(text, sample, urlOf(sample))} /></>}
             {draft === null && choice.startsWith('own-') && <button type="button" className="rk-link is-bad" onClick={() => window.confirm('למחוק את הנוסח?') && act(() => api('settings', { removeTemplate: choice }), 'הנוסח נמחק').then((ok) => ok && pickText('auto'))}>מחיקת הנוסח</button>}
-            <div className="rk-chips" role="group" aria-label="משפטים להוספה">{EXTRAS.map(([k, l]) => { const yes = tweak.extras.includes(k); return <button key={k} type="button" className={yes ? 'is-on' : ''} aria-pressed={yes} onClick={() => set({ extras: yes ? tweak.extras.filter((x) => x !== k) : [...tweak.extras, k] })}>{l}</button> })}</div>
-            <div className="rk-two">
-              <Field label="פתיחה"><select value={tweak.hello} onChange={(e) => set({ hello: e.target.value })}>{HELLOS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
-              <Field label="חתימה"><select value={tweak.sign} onChange={(e) => set({ sign: e.target.value })}>{SIGNS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
-            </div>
-            <Field label="משפט אישי בפתיחה"><input value={tweak.note} maxLength={240} onChange={(e) => set({ note: e.target.value })} placeholder="היה נעים לפגוש אתכם במסירה." /></Field>
-            {cleanTweak(tweak) && <button type="button" className="rk-link" onClick={() => setTweak(NO_TWEAK)}>ניקוי השינויים</button>}
+            <Tweaks tweak={tweak} onChange={setTweak} />
             {bad && draft === null && <p className="rk-bad" role="alert">{bad}</p>}
             {chosen.length > 0 && <details className="rk-test"><summary>לשלוח קודם בדיקה אליי</summary><TestSend text={text} kind={sample.kind} bad={!!bad} /></details>}
           </div>
@@ -303,14 +356,14 @@ export default function ReviewsPanel({ legacy = [], onLegacyMoved, onUrl }) {
         </section>
       </div>
 
-      {win === 'add' && <AddPeople have={have} onClose={() => setWin('')} onAdded={(phones) => { setFilter('all'); setFind(''); load().then(() => setPicked((s) => new Set([...s, ...phones]))) }} />}
+      {win === 'add' && <AddPeople have={have} own={own} choice={choice} draft={draft} tweak={tweak} onPick={pickText} urlOf={urlOf} onClose={() => setWin('')} onAdded={(phones) => { setFilter('all'); setFind(''); load().then(() => setPicked((s) => new Set([...s, ...phones]))) }} />}
       {win === 'library' && <Library own={own} choice={choice} sample={sample} start={choice === 'auto' ? (KINDS.some(([k]) => k === sample.kind) && sample.kind !== 'other' ? sample.kind : 'any') : choice.startsWith('own-') ? 'own' : base.kind} onClose={() => setWin('')} onPick={(id) => { pickText(id); setWin('') }} />}
       {win === 'settings' && <Modal title="הגדרות הביקורות" onClose={() => setWin('')}><div className="rk-stack">
         <LinkForm key={d.url} label="קישור הביקורות של קבוצת קורקוס" hint="בפרופיל העסק בגוגל: קריאת ביקורות, ואז קבלת ביקורות נוספות" url={d.url} onSave={(u) => act(() => onUrl(u), 'הקישור נשמר')} />
         <LinkForm key={`a${q.afikUrl || ''}`} label="קישור נפרד לאפיק הנחל (לא חובה)" hint="מי שקנה או מכר דרכו יקבל את הקישור הזה" url={q.afikUrl} canClear onSave={(u) => act(() => api('settings', { afikUrl: u }), u ? 'הקישור נשמר' : 'הקישור הוסר')} />
-        <div className="rk-rules"><b>הכללים שהמערכת שומרת</b><ul><li>הודעה אחת בכל פעם. ראשון עד חמישי 9:30 עד 20:00, שישי עד 13:00.</li><li>לכל היותר בקשה ותזכורת אחת לאדם. מי שעונה "הסר" לא מקבל שוב.</li><li>גוגל אוסר לתת תמורה, לבקש כוכבים או לפנות רק ללקוחות מרוצים. ביקורות כאלה נמחקות.</li></ul></div>
+        <div className="rk-rules"><b>הכללים שהמערכת שומרת</b><ul><li>הודעה אחת בכל פעם. ראשון עד חמישי 9:30 עד 20:00, שישי עד 13:00.</li><li>לכל היותר בקשה ותזכורת אחת לאדם. מי שעונה "הסר" או "לא מעוניין" לא מקבל שוב.</li><li>גוגל אוסר לתת תמורה, לבקש כוכבים או לפנות רק ללקוחות מרוצים. ביקורות כאלה נמחקות.</li></ul></div>
       </div></Modal>}
-      {one && !blocked(one) && <OnePerson key={one.phone} p={one} start={tweaked(draft ?? templateFor(one, choice, own).text, tweak)} url={urlOf(one)} busy={busy} onClose={() => setWin('')} onSend={(t) => act(() => api('queue', { phones: [one.phone], text: t, real: true }), 'ההודעה בתור').then((ok) => ok && setWin(''))} />}
+      {one && !blocked(one) && <OnePerson key={one.phone} p={one} own={own} onSave={(t) => keep(t)} startTweak={tweak} start={draft !== null ? { text: draft } : templateFor(one, choice, own)} url={urlOf(one)} busy={busy} onClose={() => setWin('')} onSend={(t) => act(() => api('queue', { phones: [one.phone], text: t, real: true }), 'ההודעה בתור').then((ok) => ok && setWin(''))} />}
     </div>
   )
 }

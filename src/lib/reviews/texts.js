@@ -1,6 +1,8 @@
 /* הנוסחים של בקשות הביקורת, לפי מי שמקבל. כל נוסח עומד בכללים של textProblem ב-core.js (נבדק ב-scripts/reviews-tests.mjs).
    GOOGLE: הסוגים שמבקשים ביקורת בגוגל. site: המלצה לאתר, שעונים עליה כאן בוואטסאפ, בלי קישור.
    קולגות, חברים ומי שמכיר את שלומי: רק על סמך עבודה אמיתית יחד. ביקורת של מי שלא היה לו קשר לעבודה אסורה בגוגל. */
+import { LIGHT, STYLE_OF } from './light.js'
+
 const US = 'תודה, קבוצת קורקוס', SH = 'תודה, שלומי קורקוס', AF = 'תודה, אפיק הנחל מקבוצת קורקוס'
 const g = (sign, ...rows) => rows.map(([id, label, text, end = '']) => [id, label, `${text}\n{קישור}\n${end ? `${end}\n` : ''}${sign}`])
 const w = (sign, ...rows) => rows.map(([id, label, text]) => [id, label, `${text}\n${sign}`])
@@ -174,4 +176,4 @@ const GROUPS = {
 /* תזכורת למי שהתבקש לתת המלצה לאתר ולא ביקורת בגוגל */
 const SITE_REMINDER = { id: 'site-remind', kind: 'site-reminder', label: 'תזכורת להמלצה לאתר', text: `היי {שם}, רק מזכירים: נשמח לכמה מילים שלכם לאתר. אפשר להשיב כאן בוואטסאפ, ואם לא מתאים, הכול בסדר.\n${SH}` }
 
-export const TEMPLATES = [...Object.entries(GROUPS).flatMap(([kind, rows]) => rows.map(([id, label, text]) => ({ id, kind, label, text }))), SITE_REMINDER]
+export const TEMPLATES = [...Object.entries(GROUPS).flatMap(([kind, rows]) => rows.map(([id, label, text]) => ({ id, kind, style: STYLE_OF[id] || 'classic', label, text }))), ...LIGHT, SITE_REMINDER]

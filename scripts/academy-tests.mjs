@@ -81,5 +81,12 @@ await t('S30 study days, active time, milestones and advice: checked, and only f
   const me = (await as(d.cookie, { type: 'me' })).body.me; assert.match(me.key, /^[0-9a-f]{16}$/); assert.ok(!JSON.stringify(me).includes(d.id))
 })
 await t('S31 without a connection: the worker keeps code only, and the device copy ends', () => { const sw = readFileSync(new URL('../public/academy-sw.js', import.meta.url), 'utf8'), OK = new RegExp(/OK = \/(.+)\/$/m.exec(sw)[1]); for (const u of ['/api/academy', '/storage/v1/object/sign/library/x', '/assets/x.js/../../api', '/academy']) assert.ok(!OK.test(u), u); assert.ok(OK.test('/assets/academy-Ab_1.js') && OK.test('/fonts/ui/rubik-hebrew.woff2')); const o = readFileSync(new URL('../src/pages/academy/offline.js', import.meta.url), 'utf8'); assert.match(o, /DAYS = 7/); assert.match(o, /view_until/) })
+await t('S33 games: only from what the chapter has, the result is bounded, and a closed chapter gives nothing', () => {
+  const rows = (n, w) => Array.from({ length: n }, (_, i) => Array.from({ length: w }, (_, j) => `ט${i}${j}`)), c = C.cleanCourse({ lessons: [L(1, { terms: rows(5, 2), traps: rows(2, 3), field: { steps: rows(4, 2) } }), L(2, { terms: rows(3, 2) })] }), may = { modules: [1], tools: true }, l = c.lessons[0]
+  assert.deepEqual(['words', 'steps', 'traps', 'none'].map((k) => C.gameItems(l, k).length), [5, 4, 0, 0])
+  assert.deepEqual(C.cleanPatch({ play: { '1-words': { r: 99, of: 500, x: '<b>' }, '1-steps': { r: -3 }, '1-traps': { r: 1 }, '1-evil': { r: 1 }, '1-words2': { r: 1 } } }, c, may).patch, { play: { '1-words': { r: 5, of: 5 }, '1-steps': { r: 0, of: 4 } } })
+  assert.deepEqual(C.cleanPatch({ play: { '2-words': { r: 1 } } }, c, may), { patch: {}, denied: [2] })
+  for (let n = 2; n < 13; n++) for (let s = 0; s < 30; s++) { const m = C.mixed(n, s); assert.equal(new Set(m).size, n); assert.ok(m.some((v, i) => v !== i)); assert.deepEqual(m, C.mixed(n, s)) }
+})
 await t('S32 films: known names only, exactly the five lines, every name has a film, and no course words in the code', () => { const l = C.cleanLesson({ title: 'x', scene: { k: 'gates', labels: ['a'], film: 'evil"', lines: ['1', '2'] }, spots: ['team', '<b>', 7] }, 1); assert.equal(l.scene.film, ''); assert.deepEqual(l.spots, ['team', '', '']); const src = readFileSync(new URL('../src/pages/academy/film/films.jsx', import.meta.url), 'utf8'); for (const f of C.FILMS) { assert.ok(new RegExp(`^  ${f}: \\(b`, 'm').test(src), f); assert.equal(C.cleanLesson({ scene: { k: 'gates', labels: ['a'], film: f, lines: ['1', '2', '3', '4', '5'] } }, 1).scene.lines.length, 5) } assert.ok(!/[\u05d0-\u05ea]/.test(src)) })
-console.log(`${n}/32 passed`)
+console.log(`${n}/33 passed`)

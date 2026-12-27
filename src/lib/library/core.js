@@ -24,6 +24,8 @@ export const timeText = (iso) => (iso ? new Intl.DateTimeFormat('he-IL', { ...IL
 export const TOKEN = /^[A-Za-z0-9_-]{32}$/
 export const shareLive = (s, now = Date.now()) => !!s?.token && (!s.until || Date.parse(s.until) > now)
 
+/** The course kit, also when a phone added an ending of its own (kit.kurkoos.json, kit.kurkoos.txt) */
+export const isKit = (name) => /\.kurkoos(\.(json|txt|bin))?$/i.test(String(name || '').trim())
 /** One file with several documents and a course in it (.kurkoos) → [{ name, title, folder, internal, bytes }] */
 const str = (v, n) => String(v ?? '').slice(0, n)
 export function unpack(text) {

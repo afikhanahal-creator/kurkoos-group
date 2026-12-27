@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { adminPost } from '../../lib/adminApi.js'
-import { ACCEPT, CATS, dateText, extOf, folderLabel, FOLDERS, MAX_FILE, MAX_INLINE, sizeText, timeText, titleFrom, TRASH_DAYS, typeOf, unpack } from '../../lib/library/core.js'
+import { ACCEPT, CATS, dateText, extOf, folderLabel, FOLDERS, isKit, MAX_FILE, MAX_INLINE, sizeText, timeText, titleFrom, TRASH_DAYS, typeOf, unpack } from '../../lib/library/core.js'
 import { thumbFor } from '../../lib/library/readers.js'
 import { toast } from '../../lib/toast.js'
 import { Btn, Icon } from '../library/ui.jsx'
@@ -55,7 +55,7 @@ export default function LibraryTab({ onNavigate }) {
   const add = async (files) => {
     const jobs = []
     for (const f of files) {
-      if (extOf(f.name) === 'kurkoos') { try { let made = null; for (const p of unpack(await f.text())) jobs.push(p.course ? { label: p.title, run: async () => (made = (await api('upload', { name: p.name, title: p.title, folder: p.folder, internal: true, course: p.course })).item) } : { label: p.title || p.name, run: () => send({ name: p.name, title: p.title, folder: p.folder, internal: p.internal, cat: p.cat, desc: p.desc, ...(made && p.module !== null ? { course: made.id, module: p.module } : {}) }, new File([Uint8Array.from(atob(p.data), (c) => c.charCodeAt(0))], p.name)) }) } catch (e) { toast.error(e.message) } continue }
+      if (isKit(f.name)) { try { let made = null; for (const p of unpack(await f.text())) jobs.push(p.course ? { label: p.title, run: async () => (made = (await api('upload', { name: p.name, title: p.title, folder: p.folder, internal: true, course: p.course })).item) } : { label: p.title || p.name, run: () => send({ name: p.name, title: p.title, folder: p.folder, internal: p.internal, cat: p.cat, desc: p.desc, ...(made && p.module !== null ? { course: made.id, module: p.module } : {}) }, new File([Uint8Array.from(atob(p.data), (c) => c.charCodeAt(0))], p.name)) }) } catch (e) { toast.error(e.message) } continue }
       const bad = !typeOf(f.name) || extOf(f.name) === 'course' ? 'סוג הקובץ לא נתמך' : f.size > MAX_FILE ? 'גדול מדי, עד 25MB' : ''
       jobs.push(bad ? { label: f.name, bad } : { label: titleFrom(f.name), run: () => send({ name: f.name, title: titleFrom(f.name), folder: folder === 'all' || folder === 'trash' ? 'other' : folder }, f) })
     }
@@ -74,7 +74,7 @@ export default function LibraryTab({ onNavigate }) {
   const rows = (folder === 'trash' ? bin : live).filter((i) => (['all', 'trash'].includes(folder) || i.folder === folder) && (!word || `${i.title} ${i.name}`.includes(word))).sort((a, b) => (sort === 'name' ? a.title.localeCompare(b.title, 'he') : sort === 'size' ? b.size - a.size : b.uploaded.localeCompare(a.uploaded)))
   if (error && !items) return <div className="rk"><div className="rk-card rk-blank"><b>מרכז הידע לא נטען</b><p>{error}</p><button type="button" className="rk-btn" onClick={load}>ניסיון נוסף</button></div></div>
   if (!items) return <div className="rk"><div className="rk-card rk-ghost" role="status" aria-label="טוען">{[1, 2, 3].map((i) => <i key={i} />)}</div></div>
-  const pick = <><button type="button" className="rk-btn is-main" onClick={() => input.current.click()}><Ic n="plus" /> העלאת מסמכים</button><input ref={input} type="file" multiple hidden accept={ACCEPT} onChange={(e) => { add([...e.target.files]); e.target.value = '' }} /></>
+  const pick = <><button type="button" className="rk-btn is-main" onClick={() => input.current.click()}><Ic n="plus" /> העלאת מסמכים</button><input ref={input} type="file" multiple hidden accept={window.matchMedia('(pointer: coarse)').matches ? undefined : ACCEPT /* an iPhone greys out a file whose ending it does not know. The type is checked after the choice anyway */} onChange={(e) => { add([...e.target.files]); e.target.value = '' }} /></>
   return (
     <div className={`rk ly${over ? ' is-over' : ''}`} onDragEnter={(e) => { if (e.dataTransfer.types.includes('Files')) { drag.current++; setOver(true) } }} onDragLeave={() => { drag.current = Math.max(0, drag.current - 1); if (!drag.current) setOver(false) }} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); drag.current = 0; setOver(false); add([...e.dataTransfer.files]) }}>
       {course && folder !== 'trash' && <section className="ly-hero"><div><p>Kurkoos Academy</p><h3>{course.title}</h3><span>{course.lessons} פרקים. עודכן ב-{dateText(course.updated || course.uploaded)}</span><div className="rk-acts"><button type="button" className="rk-btn ly-white" onClick={() => onNavigate?.('academy')}>לניהול האקדמיה</button></div></div></section>}

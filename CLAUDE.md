@@ -52,6 +52,12 @@ When you add a route to `src/App.jsx`:
 
 `scripts/check-pages.mjs` runs as part of `npm run build`, and it fails when a route is neither covered nor excluded.
 
+## No prices on the site
+
+The owner does not publish prices (2026-12-27): no sum, range or price per square metre for building, supervision or a property, in pages,
+articles or posts, not even as an estimate. Explain what the price is made of. Sums fixed by law (tax brackets) are fine.
+`scripts/check-links.mjs` fails on a building price in an article, and the five article agents get the rule in their prompt.
+
 ## Finance system (/admin/finance)
 
 KURKOOS FINANCE AI, the internal invoice system: `docs/finance/README.md`. Rules: approval, export and the audit trail are enforced in

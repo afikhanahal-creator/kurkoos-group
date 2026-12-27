@@ -109,6 +109,15 @@ async function serviceAccount() {
   const email = (process.env.GA_SA_CLIENT_EMAIL || '').trim()
   return email && process.env.GA_SA_PRIVATE_KEY ? { via: 'service', email, token: await googleToken(SCOPE) } : null
 }
+/* The list can lag behind a user who was just added: ask for the property itself, in both shapes it can have */
+async function directSite(token) {
+  for (const siteUrl of [`sc-domain:${SITE_HOST}`, `https://www.${SITE_HOST}/`]) {
+    const e = await google(token, `/webmasters/v3/sites/${encodeURIComponent(siteUrl)}`).catch(() => null)
+    const site = e && pickSite([{ siteUrl, ...e }])
+    if (site) return site
+  }
+  return null
+}
 async function reader() {
   const states = {}
   for (const [via, open] of [['google', signedIn], ['service', serviceAccount]]) {
@@ -116,9 +125,11 @@ async function reader() {
     try {
       r = await open()
       if (!r) continue
-      const site = pickSite((await google(r.token, '/webmasters/v3/sites')).siteEntry)
+      const list = (await google(r.token, '/webmasters/v3/sites')).siteEntry || []
+      const site = pickSite(list) || await directSite(r.token)
       if (site) return { ...r, site, states }
-      states[via] = { missing: 'property', email: r.email }
+      // others: this account sees properties, but not this site (added to the wrong one)
+      states[via] = { missing: 'property', email: r.email, others: list.length }
     } catch (e) {
       states[via] = { missing: e.off ? 'api' : e.expired ? 'expired' : 'error', email: r?.email || e.email || null, project: e.project || null, status: e.status || null }
     }
@@ -215,7 +226,7 @@ export default async function handler(req, res) {
     try {
       const { site, token, states } = await reader()
       // what each way in is missing, in codes only: the check's log is public
-      if (!site) { res.status(200).json({ configured: false, topics: [], reason: ['google', 'service'].map((v) => `${v}_${states[v]?.missing || 'none'}`).join(' ') }); return }
+      if (!site) { res.status(200).json({ configured: false, topics: [], reason: ['google', 'service'].map((v) => `${v}_${states[v]?.missing || 'none'}${states[v]?.others ? `_sees_${states[v].others}_other` : ''}`).join(' ') }); return }
       const d = await keep(`d:${site}:28:${rangeOf(28).end}`, 3600e3, () => dashboard(token, site, 28))
       res.status(200).json({ configured: true, topics: d.topics })
     } catch (e) { res.status(200).json({ configured: false, topics: [], reason: 'error', google: e.status || null }) }
@@ -250,7 +261,7 @@ export default async function handler(req, res) {
         missing: g ? g.missing : 'connect', via: g ? 'google' : null, account: g?.email || null,
         project: g?.project || (canSignIn() ? /^(\d+)-/.exec(process.env.GOOGLE_CLIENT_ID)?.[1] : null) || null,
         // the second way: 'property' = its API is on, and only adding its address in Search Console is left
-        second: sa ? { missing: sa.missing, project: sa.project || /@([a-z0-9-]+)\.iam\./.exec(service)?.[1] || null } : null,
+        second: sa ? { missing: sa.missing, others: sa.others || 0, project: sa.project || /@([a-z0-9-]+)\.iam\./.exec(service)?.[1] || null } : null,
       }); return
     }
     if (body.type === 'index') { res.status(200).json({ configured: true, ...await indexState(token, site, Math.max(0, Math.floor(+body.from) || 0)) }); return }

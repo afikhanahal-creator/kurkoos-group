@@ -22,6 +22,7 @@ import SocialVideosTab from './SocialVideosTab.jsx'
 import ContentTab from './ContentTab.jsx'
 import AnalyticsTab from './AnalyticsTab.jsx'
 import SearchTab from './SearchTab.jsx'
+import OffsiteTab from './OffsiteTab.jsx'
 import PagesTab from './PagesTab.jsx'
 import DmTab from './DmTab.jsx'
 import AiControlTab from './AiControlTab.jsx'
@@ -112,6 +113,7 @@ const TABS = [
   { id: 'newsletter', label: 'ניוזלטר', sub: 'מאגר הנרשמים + חיבור ESP/וובהוק לאוטומציות', icon: 'newsletter', group: 'לקוחות' },
   { id: 'analytics', label: 'תנועה וסטטיסטיקות', sub: 'חיבור Google Analytics — כמה נכנסים לאתר ומה הם רואים', icon: 'counters', group: 'לקוחות' },
   { id: 'seo', label: 'דירוגים בגוגל', sub: 'באיזה מקום האתר מופיע בכל חיפוש, מה עלה, מה ירד ומה קרוב לעמוד הראשון', icon: 'counters', group: 'שיווק' },
+  { id: 'offsite', label: 'ביקורות וקישורים', sub: 'בקשת ביקורות מלקוחות, קישורים משותפים ורישום באינדקסים, עם הודעות מוכנות', icon: 'testimonials', group: 'שיווק' },
   { id: 'social', label: 'מנוע התוכן לרשתות', sub: 'תזמון, עיצוב ופרסום לפייסבוק ואינסטגרם · נפתח במסך מלא', icon: 'engine', group: 'שיווק', ext: true },
   { id: 'videos', label: 'סרטונים לסושיאל', sub: 'כל הסרטונים של קבוצת קורקוס: צפייה בדרייב, הכיתוב, ומתי כל סרטון פורסם בכל רשת', icon: 'video', group: 'שיווק' },
   { id: 'engine', label: 'תוכן האתר ותחרות', sub: 'סוכני הכתיבה, הנושאים הבאים, פוסטים מוכנים מהכתבות, והמתחרים', icon: 'counters', group: 'שיווק' },
@@ -299,6 +301,7 @@ export default function Admin() {
           {tab === 'newsletter' && <NewsletterTab />}
           {tab === 'analytics' && <AnalyticsTab />}
           {tab === 'seo' && <SearchTab />}
+          {tab === 'offsite' && <OffsiteTab />}
           {tab === 'social' && <SocialEngineTab />}
           {tab === 'videos' && <SocialVideosTab />}
           {tab === 'engine' && <ContentEngineTab onNavigate={setTab} />}

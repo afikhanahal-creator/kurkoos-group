@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { call } from './api.js'
 import { readLook } from '../../lib/look.js'
+import { keepMe, readMe, wipe } from './offline.js'
 import Portal from './Portal.jsx'
 import { useLook } from './useLook.js'
 import '../../styles/ui-fonts.css'
@@ -14,7 +15,7 @@ if (taken) window.history.replaceState(null, '', window.location.pathname)
 function Skin(p) { const [, skin] = useLook(before, none); return <div {...skin} {...p} /> }
 export default function Gate() {
   const [data, setData] = useState(undefined), [mode, setMode] = useState(taken ? 'set' : 'in'), [f, setF] = useState({ email: '', password: '', again: '' }), [msg, setMsg] = useState(''), [busy, setBusy] = useState(false), [show, setShow] = useState(false)
-  const load = () => call('me').then(setData).catch((e) => { setData(null); if (e.code !== 401) setMsg(e.message) })
+  const load = () => call('me').then((d) => { setData(d); keepMe(d) }).catch(async (e) => { const kept = e.code === 0 || e.code >= 500 ? await readMe() : null; if (e.code === 401) wipe(); if (kept) { setData(kept); return } setData(null); if (e.code !== 401) setMsg(e.message) })
   useEffect(() => { if (taken) setData(null); else load() }, [])
   useEffect(() => { document.title = data ? 'Kurkoos Academy' : 'כניסה | Kurkoos Academy' }, [data])
   if (data === undefined) return <Skin className="ac ac-gate" role="status" aria-label="טוען"><span className="ac-load" /></Skin>

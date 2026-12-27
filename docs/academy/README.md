@@ -62,6 +62,19 @@ different setting, in the tab "פונטים וטיפוגרפיה". Colours in `a
 The link to send is `/academy`; its cover is `public/academy-icons/cover.jpg` (after a new picture, raise `?v=` in `academy-app.html` and `src/lib/academy/invite.js`).
 The page is kept out of search by the `X-Robots-Tag` header, not by robots.txt, because a preview robot must be able to read it.
 
+## On a phone (up to 820px)
+
+- `Lesson.jsx` makes one list of parts (`partsOf`). A computer shows them on one page (`Wide`); a phone shows one card at a time (`Cards`), and an idea or a
+  question has a card of its own. A new kind of content goes into `partsOf`, never into one of the two. The card is in the address (`#/c/<n>/<part>/<card>`)
+  and is replaced, not added, so "back" leaves the chapter.
+- Five places at the bottom; the middle one is always the next step. Tools, deal file, documents and glossary share one place, achievements and settings another.
+- Saving (`Portal.jsx`): every change is written first to this device (`acad-queue`) and leaves it only after the server answered. Places and time are sent
+  together with other changes, so reading does not create a request per card. A device that comes back goes through `reconcile()`: no text is lost or run over.
+- Without a connection (`offline.js`): the chapters that were opened, for 7 days, in IndexedDB of this browser. Never in a shared cache, never a document or
+  a test answer. Erased on signing out, when the account is closed, and when another student signs in. On by default on a touch device only.
+- The worker (`academy-sw.js`) keeps code, fonts and the empty page. After a change in what it keeps, raise `NAME`.
+- Reminders are written to the phone's calendar. There are no push messages: they need keys, a table of subscriptions and a sender.
+
 ## Checks
 
 `node scripts/academy-tests.mjs` runs the real server against a database in memory (`scripts/academy-fake.mjs`).

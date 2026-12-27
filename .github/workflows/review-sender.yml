@@ -1,0 +1,25 @@
+name: שליחת בקשות ביקורת
+
+# כל חצי שעה בשעות השליחה: ממשיך את התור של "ביקורות וקישורים" גם כשהמסך סגור. תור ריק: יוצא מיד. בלי מודל ובלי עלות.
+on:
+  schedule:
+    - cron: '7,37 6-17 * * 0-5'
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: review-sender
+  cancel-in-progress: false
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 28
+    steps:
+      - uses: actions/checkout@v4
+      - name: ההודעות הבאות בתור
+        env:
+          AI_CONTROL_SECRET: ${{ secrets.AI_CONTROL_SECRET }}
+        run: node scripts/review-sender.mjs

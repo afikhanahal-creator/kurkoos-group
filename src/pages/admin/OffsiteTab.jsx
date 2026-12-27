@@ -1,15 +1,16 @@
 import { useEffect, useState } from 'react'
 import { fetchSettings, setSetting } from '../../lib/cms.js'
-import { CARD, PARTNERS, PARTNER_PAGES, PLACES, REVIEW_KINDS, cardText, isReviewUrl, loadOffsite, partnerText, removeOffsite, reviewText, saveOffsite, waLink } from '../../lib/offsite.js'
+import { CARD, PARTNERS, PARTNER_PAGES, PLACES, cardText, isReviewUrl, loadOffsite, partnerText, removeOffsite, saveOffsite, waLink } from '../../lib/offsite.js'
 import { toast } from '../../lib/toast.js'
 import site from '../../data/site.js'
+import ReviewsPanel from './ReviewsPanel.jsx'
 import './AnalyticsTab.css'
 import './SearchTab.css'
 import './OffsiteTab.css'
 
 /* ============================================================
    ביקורות וקישורים: שלוש רשימות עבודה (לקוחות, אינדקסים, שותפים).
-   שום הודעה לא נשלחת לבד: כל כפתור פותח וואטסאפ עם טקסט מוכן, והאדם שולח.
+   בקשות הביקורת נשלחות מהקו של המשרד (ReviewsPanel.jsx). הודעה לשותף נפתחת בוואטסאפ, והאדם שולח.
    הנוסחים והכללים: src/lib/offsite.js
    ============================================================ */
 const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(new Date())
@@ -40,32 +41,6 @@ function ReviewLink({ url, onSave }) {
       <button type="submit" className="se-btn" disabled={!v.trim() || !!bad}>שמירת הקישור</button>
     </form>
   )
-}
-
-function Reviews({ rows, url, save, remove }) {
-  const [f, setF] = useState({ name: '', phone: '', kind: 'project' })
-  const ok = f.name.trim() && waLink(f.phone, 'x')
-  const add = (e) => { e.preventDefault(); if (ok) save(`review:${uid()}`, { ...f, name: f.name.trim(), added: today() }).then((done) => done && setF({ ...f, name: '', phone: '' })) }
-  const wrote = rows.filter(([, r]) => r.wrote).length
-  return <>
-    <p className="an-footnote">מבקשים מכל לקוח אמיתי, גם ממי שהיו לו הערות. גוגל אוסר לתת תמורה על ביקורת או לבקש רק מלקוחות מרוצים, וביקורות כאלה נמחקות.</p>
-    <form className="os-form os-form--row" onSubmit={add}>
-      <label className="os-field"><span>שם הלקוח</span><input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
-      <label className="os-field"><span>טלפון</span><input dir="ltr" inputMode="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></label>
-      <label className="os-field"><span>מה עשינו יחד</span><select value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })}>{REVIEW_KINDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
-      <button type="submit" className="se-btn" disabled={!ok}>הוספה</button>
-    </form>
-    {rows.length > 0 && <p className="an-sub">{rows.filter(([, r]) => r.asked).length} מתוך {rows.length} קיבלו בקשה, {wrote} כתבו</p>}
-    <ul className="os-list">{rows.map(([id, r]) => (
-      <li key={id}>
-        <div><b>{r.name}</b><small>{REVIEW_KINDS.find((k) => k[0] === r.kind)?.[1]}{r.asked && ` · נשלח ב-${day(r.asked)}`}</small></div>
-        <div className="os-acts">
-          {url ? <a className="se-ask" href={waLink(r.phone, reviewText(r, url))} target="_blank" rel="noopener noreferrer" onClick={() => save(id, { ...r, asked: today() })}>{r.asked ? 'שליחה שוב' : 'בקשה בוואטסאפ'} ↗</a> : <span className="an-dim">קודם מגדירים קישור</span>}
-          <label className="an-check"><input type="checkbox" checked={!!r.wrote} onChange={(e) => save(id, { ...r, wrote: e.target.checked })} /> כתבו</label>
-          <button type="button" className="os-text" aria-label={`הסרת ${r.name}`} onClick={() => window.confirm(`להסיר את ${r.name} מהרשימה?`) && remove(id)}>הסרה</button>
-        </div>
-      </li>))}</ul>
-  </>
 }
 
 function Places({ data, save }) {
@@ -120,7 +95,7 @@ export default function OffsiteTab() {
   const of = (k) => Object.entries(data).filter(([id]) => id.startsWith(`${k}:`))
   return (
     <div className="an">
-      <Card title="ביקורות בגוגל" sub="המשקל הכי גדול בחיפושים כמו &quot;וילות בהוד השרון&quot;"><ReviewLink url={url} onSave={saveUrl} /><Reviews rows={of('review').reverse()} url={url} save={save} remove={remove} /></Card>
+      <Card title="ביקורות בגוגל" sub="המשקל הכי גדול בחיפושים כמו &quot;וילות בהוד השרון&quot;"><ReviewLink url={url} onSave={saveUrl} /><p className="an-footnote">מבקשים מכל לקוח אמיתי, גם ממי שהיו לו הערות. גוגל אוסר לתת תמורה על ביקורת או לבקש רק מלקוחות מרוצים, וביקורות כאלה נמחקות.</p><ReviewsPanel legacy={of('review')} onLegacyMoved={(ids) => ids.forEach(remove)} /></Card>
       <Card title="קישורים משותפים לפרויקטים" sub="אדריכלים, מהנדסים וספקים שעבדו איתנו"><Partners data={data} rows={of('partner')} save={save} remove={remove} /></Card>
       <Card title="רישום באינדקסים" sub="אותם פרטים בדיוק בכל מקום">
         <div className="os-card"><dl>{CARD.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd><button type="button" className="os-text" aria-label={`העתקת ${k}`} onClick={() => copy(v)}>העתקה</button></div>)}</dl><button type="button" className="se-btn" onClick={() => copy(cardText())}>העתקת כל הפרטים</button></div>

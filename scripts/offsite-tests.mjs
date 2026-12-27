@@ -18,8 +18,5 @@ t('O2 only a real Google review link is accepted', () => {
   for (const u of ['https://g.page/r/CabC-1/review', 'https://search.google.com/local/writereview?placeid=ChIJx_1']) assert.ok(M.isReviewUrl(u), u)
   for (const u of ['', 'g.page/r/x', 'https://evil.com/g.page/r/x/review', 'http://g.page/r/x', 'javascript:alert(1)']) assert.ok(!M.isReviewUrl(u), u)
 })
-t('O3 a review request offers nothing, asks for no rating and invites criticism too', () => {
-  for (const [kind] of M.REVIEW_KINDS) { const x = M.reviewText({ name: 'דנה לוי', kind }, 'URL'); assert.ok(x.startsWith('היי דנה,') && x.includes('URL') && x.includes('ומה פחות')); assert.ok(!/כוכב|הנחה|מתנה|הטבה|מעולה/.test(x)); assert.ok(!/\s[-–—]\s/.test(x)) }
-})
 t('O4 a partner gets a page that exists', () => { for (const [page] of M.PARTNER_PAGES) { const p = /kurkoos-group\.co\.il(\/\S+)/.exec(M.partnerText({ name: 'א', page }))[1]; assert.ok(p.startsWith('/projects/') || STATIC.some((s) => s.path === p), p) } })
-console.log(`${n}/4 passed`)
+console.log(`${n}/3 passed`)

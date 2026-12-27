@@ -5,17 +5,6 @@ import { supabase } from './supabase.js'
 import { site } from '../data/site.js'
 
 const SITE = site.url
-export const REVIEW_KINDS = [['project', 'קנו בית בפרויקט'], ['build', 'בנינו להם'], ['watch', 'פיקחנו'], ['deal', 'קנו או מכרו דרך אפיק הנחל']]
-const OPEN = {
-  project: 'מקווים שאתם נהנים מהבית.',
-  build: 'תודה שבניתם איתנו.',
-  watch: 'תודה שסמכתם עלינו בפיקוח.',
-  deal: 'תודה שעשיתם איתנו את העסקה.',
-}
-export function reviewText({ name = '', kind = 'project' }, url) {
-  const first = String(name).trim().split(/\s+/)[0]
-  return `היי${first ? ` ${first}` : ''}, ${OPEN[kind] || OPEN.project}\nנשמח אם תכתבו בגוגל, במילים שלכם, איך הייתה העבודה איתנו: מה היה טוב ומה פחות. זה עוזר למי שמתלבט עכשיו, וגם לנו.\n${url}\nתודה, קבוצת קורקוס`
-}
 export const waLink = (phone, text) => {
   const d = String(phone || '').replace(/\D/g, '').replace(/^972/, '').replace(/^0/, '')
   return d.length >= 8 && d.length <= 9 ? `https://wa.me/972${d}?text=${encodeURIComponent(text)}` : ''

@@ -54,7 +54,8 @@ the bill is there, the budget, the alerts and the forecast use it too.
   them) and shows the total before saving, `bill_import` in `ai_settings` keeps 100 days, and `importedBill` gives it the shape of `readBill`.
   A day of a new file replaces the same day. The bill from the API, once it arrives, always wins over the file.
 - The bill table shows the last whole day, the last 7 days, this month and the previous month (`billDates`). Under it, `Savings` (`savingOptions`)
-  lists one cheaper model per project and model, with an estimated saving; ticking one only recalculates the month, it changes no model.
+  lists one cheaper model per project and model, with an estimated saving; ticking one only recalculates, it changes no model.
+  It reads the last 7 days (the saving is shown per month at that pace), so a switch already made is listed as done and not proposed again.
 - While Anthropic sends nothing, the month's sums can also be copied by hand ("הזנת הסכום מהחיוב", stored in `ai_settings` as `manual_bill`,
   for that month only). `monthSpend` picks what the top of every view shows: the bill, else the copied sum, else "לא ידוע". The budget and
   the alerts do not use the copied sum.

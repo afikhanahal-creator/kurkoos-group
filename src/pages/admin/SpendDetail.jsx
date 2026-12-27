@@ -35,7 +35,7 @@ function Hours({ hours }) {
   )
 }
 
-export default function SpendDetail({ load, from, to, chosen, sum, months, jobs, onManage, refreshedAt }) {
+export default function SpendDetail({ load, from, to, chosen, sum, months, jobs, inUse, onManage, refreshedAt }) {
   const [got, setGot] = useState(null)   // { id, ...answer }
   const [again, setAgain] = useState(0)
   const id = `${from}|${to}`, tooLong = daysBetween(from, to) > DETAIL_MAX_DAYS
@@ -76,7 +76,9 @@ export default function SpendDetail({ load, from, to, chosen, sum, months, jobs,
     return { p, total, ops, rest: total - ops.reduce((a, o) => a + o.usd, 0) }
   }).filter((g) => g.total > 0).sort((a, b) => b.total - a.total)
 
-  const tips = byModel.map(([m, v]) => ({ m, v, to: cheaperModels(m, v) })).filter((x) => x.to.length)
+  const stopped = (m, v) => !!inUse && !v.projects.some((p) => inUse[p]?.includes(modelLabel(m)))   // a switch already made
+  const tips = byModel.map(([m, v]) => ({ m, v, to: stopped(m, v) ? [] : cheaperModels(m, v) })).filter((x) => x.to.length)
+  const past = byModel.filter(([m, v]) => stopped(m, v) && cheaperModels(m, v).length)
   const fresh = allKinds > 0 && (kinds.in || 0) / allKinds >= 0.4
 
   return box(<>
@@ -112,6 +114,7 @@ export default function SpendDetail({ load, from, to, chosen, sum, months, jobs,
         </li>
       ))}</ul>
     ) : <p className="aic-muted">לא מצאתי מודל זול יותר לפי המחירון.</p>}
+    {past.length > 0 && <p className="aic-muted aic-det__tip">לא היו בשימוש ב-7 הימים האחרונים, ולכן אין להם הצעה: {past.map(([m], i) => <span key={m}>{i > 0 && ', '}<Model m={m} /></span>)}.</p>}
     {fresh && <p className="aic-det__tip">{pct(kinds.in, allKinds)} מההוצאה היא על טקסט חדש שנשלח בכל קריאה. אם אותן הוראות נשלחות שוב ושוב, שמירה שלהן במטמון (cache) תוזיל אותן.</p>}
     {tips.length > 0 && <p className="aic-muted aic-det__tip">הערכה לפי המחירון ואותה כמות טוקנים. האפשרויות לאותו מודל הן חלופות, ולא מצטברות. מודל קל יותר חלש יותר, ולכן כדאי לבדוק קודם את איכות התשובות.{tips.some((t) => t.to.some((x) => x.to === 'claude-haiku-5-5')) && <> ב-<bdi dir="ltr">Haiku 5.5</bdi> בקשות של יותר מ-100 אלף טוקנים יקרות יותר, ושם החיסכון קטן יותר.</>}</p>}
   </>)

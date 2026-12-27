@@ -20,7 +20,7 @@ function DateField({ label, value, onPick, ...rest }) {
 }
 const COMPARE_MAX = 62   // days; a longer span would load months only for one line
 
-export default function SpendCalendar({ load, loadDetail, jobs, onManage, today, refreshedAt }) {
+export default function SpendCalendar({ load, loadDetail, jobs, inUse, onManage, today, refreshedAt }) {
   const thisMonth = today.slice(0, 7), first = firstSpendMonth(today)
   const [months, setMonths] = useState({})   // { month: { days } | { failed } }
   const [span, setSpan] = useState([`${thisMonth}-01`, today])
@@ -193,7 +193,7 @@ export default function SpendCalendar({ load, loadDetail, jobs, onManage, today,
           {failed.length > 0 && !months[view]?.failed && <p className="aic-cal__tip">חלק מהחודשים לא הגיעו מ-Anthropic. <button type="button" className="aic-link" onClick={() => setMonths((all) => { const n = { ...all }; for (const m of failed) delete n[m]; return n })}>לנסות שוב</button></p>}
         </div>
       </div>
-      <SpendDetail load={loadDetail} from={from} to={to} chosen={chosen} sum={sum} months={months} jobs={jobs} onManage={onManage} refreshedAt={refreshedAt} />
+      <SpendDetail load={loadDetail} from={from} to={to} chosen={chosen} sum={sum} months={months} jobs={jobs} inUse={inUse} onManage={onManage} refreshedAt={refreshedAt} />
     </section>
   )
 }

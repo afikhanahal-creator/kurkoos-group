@@ -770,21 +770,32 @@ export function cheaperModels(model, v) {
     return save >= 0.005 && save / v.usd >= 0.05 ? [{ to, kind, save: round4(save) }] : []
   })
 }
+export const PER_MONTH = 30 / 7   // a sum of 7 days → a month at that pace
 /** where money can be saved, one line per project and model, each with ONE proposal, so any set of them may be added up:
-    the newer version of the same kind when there is one, else the lighter kind. Small ones (under min dollars) are left out.
-    → { total, options: [{ id, project, model, usd, to, kind, save }], best: [{ model, usd }] nothing cheaper is known for them } */
-export function savingOptions(rows, p, min = 0.1) {
-  const options = [], best = {}
+    the newer version of the same kind when there is one, else the lighter kind. Reads the last 7 days and not the month, so a
+    switch already made is not proposed again. Small ones (under min dollars a month) are left out.
+    → { total, options: [{ id, project, model, usd, to, kind, save }] sums of 7 days, done: [{ project, model }] spent on this month
+    but not in use lately, best: [{ model, usd }] nothing cheaper is known for them } */
+export function savingOptions(rows, min = 0.1) {
+  const options = [], best = {}, done = []
   let total = 0
-  for (const r of rows) for (const [model, v] of Object.entries(r.use?.[p] || {})) {
-    if (!(v.usd > 0)) continue
-    total += v.usd
-    const next = cheaperModels(model, v)[0]
-    if (!next) { best[model] = (best[model] || 0) + v.usd; continue }
-    if (next.save >= min) options.push({ id: `${r.project}|${model}`, project: r.project, model, usd: v.usd, ...next })
+  for (const r of rows) {
+    const spent = (p, model) => num(r.use?.[p]?.[model]?.usd) > 0
+    const now = (model) => spent('day', model) || spent('today', model)
+    for (const [model, v] of Object.entries(r.use?.last7 || {})) {
+      if (!(v.usd > 0)) continue
+      total += v.usd
+      const next = cheaperModels(model, v)[0]
+      if (!next) { best[model] = (best[model] || 0) + v.usd; continue }
+      if (!now(model) && now(next.to)) { done.push({ project: r.project, model }); continue }
+      if (next.save * PER_MONTH >= min) options.push({ id: `${r.project}|${model}`, project: r.project, model, usd: v.usd, ...next })
+    }
+    for (const [model, v] of Object.entries(r.use?.month || {})) if (v.usd >= min && !spent('last7', model) && cheaperModels(model, v).length) done.push({ project: r.project, model })
   }
-  return { total, options: options.sort((a, b) => b.save - a.save), best: Object.entries(best).map(([model, usd]) => ({ model, usd })).sort((a, b) => b.usd - a.usd) }
+  return { total, options: options.sort((a, b) => b.save - a.save), done, best: Object.entries(best).map(([model, usd]) => ({ model, usd })).sort((a, b) => b.usd - a.usd) }
 }
+/** the models each project still used in the last 7 days: { project: [labels] } */
+export const modelsInUse = (rows) => Object.fromEntries(rows.map((r) => [r.project, Object.entries(r.use?.last7 || {}).filter(([, v]) => v.usd > 0).map(([m]) => modelLabel(m))]))
 /** the hours of the day the money of a span went to: 24 sums */
 export function spendHours(months, from, to, chosen = []) {
   const out = Array(24).fill(0)

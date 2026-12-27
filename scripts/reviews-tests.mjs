@@ -7,13 +7,17 @@ import { readContacts } from '../src/lib/reviews/readFile.js'
 let n = 0; const t = async (name, f) => { await f(); n++; console.log('ok', name) }
 
 await t('R1 every ready text passes the rules it is held to, and there are texts for everyone', () => {
-  assert.ok(C.TEMPLATES.length >= 16); assert.equal(new Set(C.TEMPLATES.map((x) => x.id)).size, C.TEMPLATES.length)
-  for (const x of C.TEMPLATES) { assert.equal(C.textProblem(x.text), '', x.id); assert.ok(!/ [-–—] /.test(x.text), x.id); const r = C.render(x.text, { name: 'דנה לוי', project: 'חנקין 41' }, 'https://g.page/x'); assert.ok(r.includes('https://g.page/x') && !/[{}]/.test(r) && r.includes('"הסר"'), x.id) }
-  for (const [k] of C.KINDS) for (const e of ['00', '01', '02', '03']) assert.notEqual(C.templateFor({ phone: '97250000000' + e, kind: k }).kind, 'reminder')
+  assert.ok(C.TEMPLATES.length >= 80); assert.equal(new Set(C.TEMPLATES.map((x) => x.text)).size, C.TEMPLATES.length); assert.equal(new Set(C.TEMPLATES.map((x) => x.id)).size, C.TEMPLATES.length)
+  for (const x of C.TEMPLATES) { assert.equal(C.textProblem(x.text), '', x.id); assert.ok(!/ [-–—] /.test(x.text), x.id); const r = C.render(x.text, { name: 'דנה לוי', project: 'חנקין 41' }, 'https://g.page/x'); assert.equal(r.includes('https://g.page/x'), !x.kind.startsWith('site'), x.id); assert.ok( !/[{}]/.test(r) && r.includes('"הסר"'), x.id) }
+  for (const [k] of C.KINDS) for (const e of ['00', '01', '02', '03']) { const got = C.templateFor({ phone: '97250000000' + e, kind: k }).kind; assert.ok(got === k || (['project', 'build', 'watch', 'deal', 'land', 'other'].includes(k) && got === 'any'), `${k}: ${got}`) }
+  for (const [k] of C.TEXT_GROUPS) assert.ok(C.TEMPLATES.filter((x) => x.kind === k).length >= 4, k)
+  // people who were not clients are asked only about work done together
+  for (const x of C.TEMPLATES.filter((y) => ['partner', 'supplier', 'shlomi', 'friend', 'investor'].includes(y.kind))) assert.match(x.text, /עבד|עבוד|ביצע|פרויקט|שטח|אתר|שותפ|עסקאות|שותף|לבנות|יזם|התנהלנו|בעיה|ליווי/, x.id)
+  assert.equal(C.templateFor({ phone: '1', kind: 'partner', count: 1, sentTpl: 'site-colleague' }).id, 'site-remind')
   assert.equal(C.templateFor({ phone: '1', kind: 'build', count: 1 }, 'warm').kind, 'reminder')
   assert.ok(C.render('היי {שם}, {קישור}', { name: '' }, 'U').startsWith('היי, U')); assert.ok(C.render('היי {שם},', { name: 'משפחת לוי' }, '').startsWith('היי משפחת לוי,'))
 })
-await t('R2 a text that asks for stars, offers something or has no link is refused', () => { for (const x of ['', 'נשמח לביקורת שלכם בגוגל בבקשה', 'תנו לנו 5 כוכבים בבקשה {קישור}', 'כתבו ביקורת וקבלו הנחה {קישור}', 'נשמח לביקורת חיובית מכם {קישור}']) assert.ok(C.textProblem(x), x) })
+await t('R2 a text that asks for stars, offers something or has no link is refused', () => { for (const x of ['', 'נשמח לביקורת שלכם בגוגל בבקשה', 'תנו לנו 5 כוכבים בבקשה {קישור}', 'כתבו ביקורת וקבלו הנחה {קישור}', 'נשמח לביקורת חיובית מכם {קישור}']) assert.ok(C.textProblem(x), x); for (const x of ['אפשר להשיב כאן בוואטסאפ, ונפרסם רק באישורכם', 'איך התנהלה העבודה ומי מתנהל מולכם? {קישור}']) assert.equal(C.textProblem(x), '', x) })
 await t('R3 phones in every form', () => {
   for (const p of ['054-304-9491', '0543049491', '+972 54 304 9491', '972543049491', '543049491', '+972(0)54-3049491', '9.72543049491E11', '00972543049491', 543049491]) assert.equal(C.phoneOf(p), '972543049491', String(p))
   for (const p of ['', '03-5551234', '12345', '05430494', 'דנה', null, '2026-12-27']) assert.equal(C.phoneOf(p), '', String(p))

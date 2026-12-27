@@ -1,6 +1,6 @@
 /* בקשות ביקורת, מעל השפה של AnalyticsTab.css, SearchTab.css ו-OffsiteTab.css */
 .rv { display: grid; gap: 1rem; min-width: 0; }
-.rv-h { display: flex; align-items: center; gap: 0.55rem; margin: 0.8rem 0 0; font-size: 1.02rem; font-weight: 800; }
+.rv-h { display: flex; align-items: center; gap: 0.55rem; margin: 0.8rem 0 0; font-size: 1.02rem; font-weight: 800; color: var(--adm-ink, #0b2742); }
 .rv-h i { display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--adm-ink, #0b2742); color: var(--an-surface, #fff); font-style: normal; font-size: 0.85rem; }
 .rv-box { display: grid; gap: 0.9rem; justify-items: start; }
 .rv-box > .os-form, .rv-box > .os-field { width: 100%; }
@@ -58,3 +58,9 @@
   .rv-people > li .os-acts { grid-column: 1 / -1; }
   .rv-send { bottom: 0; margin-inline: -0.3rem; }
 }
+.rv-groups i { font-style: normal; font-weight: 400; opacity: 0.65; }
+.rv-note { margin: 0 0 0.7rem; }
+.rv .os-form--row > .se-btn { align-self: end; }
+.rv-test button { flex: none; white-space: nowrap; }
+.adm[data-theme="dark"] .rv-h { color: #e9eff5; }
+.adm[data-theme="dark"] .rv-test button[type="submit"] { background: none; color: #7cc4e4; }

@@ -1,6 +1,18 @@
 /* קובץ שנוצר אוטומטית ע"י scripts/generate-sitemap-paths.mjs — אל תערכו ידנית */
 export default [
   {
+    "path": "/constructions/kablan-bitzua-proyektim",
+    "date": "2026-12-27",
+    "title": "קבלן ביצוע פרויקטים: מה הוא באמת לוקח על עצמו, ואיפה העבודה נופלת בין הכיסאות",
+    "column": "constructions"
+  },
+  {
+    "path": "/yazamut-nadlan/developer-insolvency-buyer-guarantee",
+    "date": "2026-12-27",
+    "title": "יזם קרס באמצע הבנייה: מה באמת שומר על הכסף של הקונים",
+    "column": "yazamut"
+  },
+  {
     "path": "/construction-supervision/fikuach-al-avodot-gmar",
     "date": "2026-12-20",
     "title": "פיקוח על עבודות גמר: איפה ליקוי קטן הופך לבעיה של עשר שנים",
@@ -59,17 +71,5 @@ export default [
     "date": "2026-12-06",
     "title": "היטל השבחה: המספר שמפיל כדאיות אחרי שכבר חתמתם",
     "column": "mentorguide"
-  },
-  {
-    "path": "/real-estate-guide/apartment-handover-protocol",
-    "date": "2026-12-06",
-    "title": "מסירת דירה: מה חייב להיות בפרוטוקול כדי שלא תסתבכו אחרי המפתח",
-    "column": "brokerage"
-  },
-  {
-    "path": "/yazamut-nadlan/transit-infrastructure-land-value",
-    "date": "2026-12-06",
-    "title": "קו רכבת חדש עובר ליד הקרקע שלך: למה היזם שילם פי שניים לפני שהחפירה בכלל התחילה",
-    "column": "yazamut"
   }
 ]

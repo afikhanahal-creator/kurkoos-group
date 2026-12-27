@@ -3,40 +3,28 @@
    כללי גוגל: מבקשים מכל לקוח אמיתי, בלי תמורה, בלי לבקש דירוג ובלי לסנן לקוחות לא מרוצים.
    כללי הקו: הודעה אחת בכל פעם, רווח אקראי, מכסה יומית ושעות שליחה, כמו בשליחה המרובה של אפיק הנחל. */
 
-export const KINDS = [['project', 'קנו בית בפרויקט'], ['build', 'בנינו להם'], ['watch', 'פיקחנו'], ['deal', 'קנו או מכרו דרך אפיק הנחל'], ['other', 'אחר']]
+import { TEMPLATES } from './texts.js'
+export { TEMPLATES }
+
+/* מי מקבל. client: מי שקיבל מאיתנו שירות, ומתאימים לו גם הנוסחים הכלליים */
+export const KINDS = [['project', 'קנו בית בפרויקט'], ['build', 'בנינו להם'], ['watch', 'פיקחנו'], ['deal', 'קנו או מכרו דרך אפיק הנחל'], ['land', 'בעלי קרקע'], ['mentor', 'יזמים שליווינו'], ['investor', 'שותפים ומשקיעים'], ['partner', 'קולגות ואנשי מקצוע'], ['supplier', 'ספקים וקבלני משנה'], ['shlomi', 'מכירים את שלומי'], ['friend', 'חברים'], ['other', 'אחר']]
+const CLIENT = ['project', 'build', 'watch', 'deal', 'land', 'other']
+/** The groups of texts on the screen: everyone, by who they are, a recommendation for the site, and reminders */
+export const TEXT_GROUPS = [['any', 'לכולם'], ...KINDS.filter(([k]) => k !== 'other'), ['site', 'המלצה לאתר'], ['reminder', 'תזכורת']]
 export const kindLabel = (k) => KINDS.find((x) => x[0] === k)?.[1] || 'אחר'
 export const LINK = '{קישור}', NAME = '{שם}', PROJECT = '{פרויקט}'
+export const REPLY = 'כאן בוואטסאפ'
 export const FOOTER = 'לא מתאים? כתבו "הסר" ולא נפנה שוב.'
-const SIGN = 'תודה, קבוצת קורקוס'
-
-/* kind: למי הנוסח מתאים. any = לכולם, reminder = פנייה שנייה בלבד */
-export const TEMPLATES = [
-  ['short', 'any', 'קצר וישיר', `היי {שם}, נשמח אם תכתבו לנו ביקורת בגוגל, במילים שלכם. זה לוקח דקה:\n{קישור}\n${SIGN}`],
-  ['warm', 'any', 'חם ואישי', `היי {שם}, היה לנו נעים לעבוד איתכם.\nאם יש לכם דקה, ספרו בגוגל איך זה היה מהצד שלכם: מה היה טוב, ומה אפשר לשפר.\n{קישור}\n${SIGN}`],
-  ['help', 'any', 'עוזר למי שמתלבט', `היי {שם}, לפני שבוחרים עם מי לבנות או לקנות, קוראים ביקורות.\nכמה מילים מהניסיון שלכם יעזרו מאוד למי שמתלבט עכשיו:\n{קישור}\n${SIGN}`],
-  ['question', 'any', 'פותח בשאלה', `היי {שם}, מה הייתם מספרים עלינו לחבר?\nנשמח אם תכתבו את זה בגוגל, בדיוק כמו שהייתם אומרים לו:\n{קישור}\n${SIGN}`],
-  ['formal', 'any', 'רשמי', `שלום {שם},\nתודה שבחרתם בקבוצת קורקוס. נודה לכם אם תשתפו בגוגל את חוות דעתכם על השירות והליווי:\n{קישור}\nבברכה, קבוצת קורקוס`],
-  ['improve', 'any', 'רוצים להשתפר', `היי {שם}, אנחנו רוצים לדעת איך היינו, גם אם לא הכול היה מושלם.\nאפשר לכתוב בגוגל בכנות, ואנחנו קוראים כל מילה:\n{קישור}\n${SIGN}`],
-  ['project-home', 'project', 'אחרי הכניסה לבית', `היי {שם}, מקווים שאתם נהנים מהבית.\nנשמח אם תכתבו בגוגל איך היה התהליך, מהפגישה הראשונה ועד המפתח:\n{קישור}\n${SIGN}`],
-  ['project-choice', 'project', 'למה בחרתם בפרויקט', `היי {שם}, מה גרם לכם לבחור ב{פרויקט}, ואיך הייתה המסירה?\nכמה מילים בגוגל יעזרו למשפחה הבאה שמתלבטת:\n{קישור}\n${SIGN}`],
-  ['build-done', 'build', 'סיימנו לבנות', `היי {שם}, תודה שבניתם איתנו.\nנשמח אם תספרו בגוגל איך התנהלה הבנייה: לוח הזמנים, הסדר באתר ואיכות העבודה.\n{קישור}\n${SIGN}`],
-  ['build-advice', 'build', 'עצה למי שבונה', `היי {שם}, עברתם בנייה של בית מההתחלה ועד הסוף.\nמה הייתם אומרים למי שרק מתחיל? נשמח שתכתבו את זה בגוגל:\n{קישור}\n${SIGN}`],
-  ['watch-found', 'watch', 'מה הפיקוח נתן', `היי {שם}, תודה שסמכתם עלינו בפיקוח.\nנשמח אם תכתבו בגוגל מה הפיקוח נתן לכם בפועל, ומה היה פחות טוב:\n{קישור}\n${SIGN}`],
-  ['watch-worth', 'watch', 'האם היה שווה', `היי {שם}, הרבה בעלי בתים מתלבטים אם לקחת מפקח.\nאתם כבר יודעים. נשמח אם תכתבו בגוגל אם זה היה שווה, ולמה:\n{קישור}\n${SIGN}`],
-  ['deal-done', 'deal', 'אחרי העסקה', `היי {שם}, תודה שעשיתם איתנו את העסקה.\nנשמח אם תספרו בגוגל איך היה הליווי, מהפנייה הראשונה ועד החתימה:\n{קישור}\nתודה, אפיק הנחל מקבוצת קורקוס`],
-  ['deal-area', 'deal', 'עוזר לקונים באזור', `היי {שם}, מי שמחפש עכשיו בית באזור רוצה לדעת עם מי הוא מדבר.\nכמה מילים שלכם בגוגל על הליווי שקיבלתם יעזרו לו:\n{קישור}\nתודה, אפיק הנחל מקבוצת קורקוס`],
-  ['remind-soft', 'reminder', 'תזכורת עדינה', `היי {שם}, רק מזכירים. אם תמצאו דקה, נשמח לביקורת בגוגל:\n{קישור}\nואם לא מתאים, הכול בסדר. ${SIGN}`],
-  ['remind-short', 'reminder', 'תזכורת קצרה', `היי {שם}, הקישור לביקורת בגוגל, למקרה שההודעה הקודמת התפספסה:\n{קישור}\n${SIGN}`],
-].map(([id, kind, label, text]) => ({ id, kind, label, text }))
 
 /** What is wrong with a text someone wrote, or '' */
 export function textProblem(text) {
   const t = String(text || '')
   if (t.trim().length < 20) return 'הנוסח קצר מדי'
   if (t.length > 900) return 'הנוסח ארוך מדי. עד 900 תווים'
-  if (!t.includes(LINK)) return `חסר {קישור} בנוסח. בלעדיו אין ללקוח איפה לכתוב`
+  if (!t.includes(LINK) && !t.includes(REPLY)) return `חסר {קישור} בנוסח, או בקשה להשיב ${REPLY}. בלעדיהם אין איפה לכתוב`
   if (/כוכב|⭐|★|ביקורת (חיובית|טובה|מעולה)|דירוג (גבוה|מקסימלי)/.test(t)) return 'אסור לבקש דירוג או ביקורת חיובית. גוגל מוחק ביקורות כאלה'
-  if (/הנחה|מתנה|הטבה|שובר|זיכוי|פרס|הגרלה|בתמורה/.test(t)) return 'אסור להציע תמורה על ביקורת. גוגל מוחק ביקורות כאלה'
+  // whole words: "נפרסם" and "מתנהל" are not a prize or a gift
+  if (/(?<!\p{L})[ובלהמש]?(הנחה|מתנה|הטבה|שובר|זיכוי|פרס|הגרלה|תמורה)(?!\p{L})/u.test(t)) return 'אסור להציע תמורה על ביקורת. גוגל מוחק ביקורות כאלה'
   return ''
 }
 
@@ -97,11 +85,16 @@ export function blocked(c, now = Date.now()) {
 }
 /** The template for a person: the chosen one, or in 'auto' one that suits what was done together, varied between people */
 export function templateFor(c, choice = 'auto', own = []) {
-  if (c.count) { const r = TEMPLATES.filter((t) => t.kind === 'reminder'), chosen = r.find((t) => t.id === choice); return chosen || r[Number(String(c.phone).slice(-2)) % r.length] }
-  const all = [...TEMPLATES, ...own], one = all.find((t) => t.id === choice)
+  const pick = (list) => list[Number(String(c.phone).slice(-3)) % list.length]
+  if (c.count) {
+    if (String(c.sentTpl || '').startsWith('site-')) return TEMPLATES.find((t) => t.kind === 'site-reminder')
+    const r = TEMPLATES.filter((t) => t.kind === 'reminder')
+    return r.find((t) => t.id === choice) || pick(r)
+  }
+  const one = [...TEMPLATES, ...own].find((t) => t.id === choice)
   if (one) return one
-  const fit = TEMPLATES.filter((t) => t.kind === c.kind), any = TEMPLATES.filter((t) => t.kind === 'any'), list = fit.length ? [...fit, any[0], any[1]] : any
-  return list[Number(String(c.phone).slice(-3)) % list.length]
+  const fit = TEMPLATES.filter((t) => t.kind === c.kind), any = TEMPLATES.filter((t) => t.kind === 'any')
+  return pick(!fit.length ? any : CLIENT.includes(c.kind) ? [...fit, any[0], any[1]] : fit)
 }
 export function render(text, c, url) {
   const words = String(c.name || '').trim().split(/\s+/), first = /^(משפחת|ד"ר|דר'?|עו"ד|מר|גב'?|אדון|גברת)$/.test(words[0]) ? words.join(' ') : words[0] || ''

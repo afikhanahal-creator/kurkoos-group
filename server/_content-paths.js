@@ -223,6 +223,11 @@ export default [
     "date": "2026-09-13"
   },
   {
+    "path": "/constructions/kablan-bitzua-proyektim",
+    "lastmod": "2026-12-27",
+    "date": "2026-12-27"
+  },
+  {
     "path": "/constructions/kablan-mafteach-o-nihul-atzmi",
     "lastmod": "2026-10-19",
     "date": "2026-09-25",
@@ -576,6 +581,11 @@ export default [
     "path": "/yazamut-nadlan/deferred-demand-subsidized-lottery",
     "lastmod": "2026-09-13",
     "date": "2026-09-13"
+  },
+  {
+    "path": "/yazamut-nadlan/developer-insolvency-buyer-guarantee",
+    "lastmod": "2026-12-27",
+    "date": "2026-12-27"
   },
   {
     "path": "/yazamut-nadlan/esg-green-building-developer",

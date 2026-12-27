@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { adminPost } from '../../lib/adminApi.js'
 import { listLeads } from '../../lib/cms.js'
 import { toast } from '../../lib/toast.js'
-import { blocked, CAPS, dayOf, daysFor, kindLabel, KINDS, LINK, parseText, phoneOf, phoneText, render, TEMPLATES, templateFor, textProblem } from '../../lib/reviews/core.js'
+import { blocked, CAPS, dayOf, daysFor, kindLabel, KINDS, LINK, parseText, phoneOf, phoneText, render, TEMPLATES, templateFor, TEXT_GROUPS, textProblem } from '../../lib/reviews/core.js'
 import { readContacts } from '../../lib/reviews/readFile.js'
 import './ReviewsPanel.css'
 
@@ -49,7 +49,7 @@ function AddPeople({ have, onAdded }) {
     try { const won = (await listLeads() || []).filter((l) => l.status === 'won'); const r = parseText(won.map((l) => `${String(l.name || '').replace(/[\t\n]/g, ' ')}\t${l.phone || ''}`).join('\n')); if (!won.length) toast.error('אין לידים בשלב "נסגר בהצלחה"'); else setFound(r) }
     catch { toast.error('הלידים לא נטענו. מנסים שוב') } finally { setBusy(false) }
   }
-  const what = <label className="os-field"><span>מה עשינו יחד</span><select value={kind} onChange={(e) => setKind(e.target.value)}>{KINDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
+  const what = <label className="os-field"><span>מי הם</span><select value={kind} onChange={(e) => setKind(e.target.value)}>{KINDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
   return (
     <div className="rv-box">
       <div className="an-seg" role="group" aria-label="איך מוסיפים">{[['one', 'איש קשר אחד'], ['many', 'רשימה או קובץ']].map(([k, l]) => <button key={k} type="button" className={way === k ? 'is-on' : ''} aria-pressed={way === k} onClick={() => setWay(k)}>{l}</button>)}</div>
@@ -82,23 +82,27 @@ function AddPeople({ have, onAdded }) {
   )
 }
 
+/* כלל של גוגל: ביקורת רק ממי שהיה לו קשר אמיתי לעבודה */
+const WORKED = 'רק למי שבאמת עבד איתכם. גוגל מוחק ביקורות של מי שלא היה לו ניסיון, ושל עובדים בעסק. לכל השאר מתאימה "המלצה לאתר".'
+const NOTES = { partner: WORKED, supplier: WORKED, shlomi: WORKED, friend: WORKED, investor: WORKED, site: 'בלי גוגל: התשובה מגיעה לוואטסאפ של המשרד, ומפרסמים באתר רק אחרי אישור.', reminder: 'מי שכבר קיבל בקשה מקבל תמיד תזכורת, אחרי שבוע לפחות ופעם אחת בלבד.' }
+
 /* בחירת נוסח, עם תצוגה של ההודעה כמו שהלקוח יראה אותה */
 function Texts({ own, choice, setChoice, draft, setDraft, sample, url, onOwn }) {
   const [group, setGroup] = useState('any')
   const [test, setTest] = useState('')
   const [busy, setBusy] = useState(false)
-  const auto = choice === 'auto', chosen = auto ? templateFor(sample, 'auto') : [...TEMPLATES, ...own].find((t) => t.id === choice) || TEMPLATES[0]
+  const auto = choice === 'auto', chosen = auto ? templateFor(sample.demo && KINDS.some(([k]) => k === group) ? { ...sample, kind: group } : sample, 'auto') : [...TEMPLATES, ...own].find((t) => t.id === choice) || TEMPLATES[0]
   const text = draft ?? chosen.text, bad = draft !== null ? textProblem(draft) : ''
-  const groups = [['any', 'לכולם'], ...KINDS.filter(([k]) => k !== 'other').map(([k, l]) => [k, l]), ['reminder', 'תזכורת'], ...(own.length ? [['own', 'שלי']] : [])]
+  const groups = [...TEXT_GROUPS, ...(own.length ? [['own', 'שלי']] : [])]
   const list = group === 'own' ? own : TEMPLATES.filter((t) => t.kind === group)
   const run = async (f, ok) => { setBusy(true); try { await f(); toast.success(ok) } catch (e) { toast.error(e.message) } finally { setBusy(false) } }
   return (
     <div className="rv-texts">
       <div>
-        <button type="button" className={`rv-tpl${auto ? ' is-on' : ''}`} aria-pressed={auto} onClick={() => { setChoice('auto'); setDraft(null) }}><b>אוטומטי, מומלץ</b><small>נוסח שמתאים למה שעשיתם יחד, ולא אותה הודעה לכולם</small></button>
-        <div className="rv-groups" role="group" aria-label="סוג הנוסח">{groups.map(([k, l]) => <button key={k} type="button" className={group === k ? 'is-on' : ''} aria-pressed={group === k} onClick={() => setGroup(k)}>{l}</button>)}</div>
+        <button type="button" className={`rv-tpl${auto ? ' is-on' : ''}`} aria-pressed={auto} onClick={() => { setChoice('auto'); setDraft(null) }}><b>אוטומטי, מומלץ</b><small>נוסח לפי מי שמקבל, ולא אותה הודעה לכולם</small></button>
+        <div className="rv-groups" role="group" aria-label="סוג הנוסח">{groups.map(([k, l]) => <button key={k} type="button" className={group === k ? 'is-on' : ''} aria-pressed={group === k} onClick={() => setGroup(k)}>{l} <i>{k === 'own' ? own.length : TEMPLATES.filter((t) => t.kind === k).length}</i></button>)}</div>
+        {NOTES[group] && <p className="an-footnote rv-note">{NOTES[group]}</p>}
         <div className="rv-list">{list.map((t) => <button key={t.id} type="button" className={`rv-tpl${choice === t.id ? ' is-on' : ''}`} aria-pressed={choice === t.id} onClick={() => { setChoice(t.id); setDraft(null) }}><b>{t.label}</b><small>{t.text.split('\n').find((l) => l.length > 14 && !l.includes(LINK))?.replace('{שם}', sample.name || 'דנה') || t.text.slice(0, 70)}</small></button>)}</div>
-        {group === 'reminder' && <p className="an-footnote">מי שכבר קיבל בקשה מקבל תמיד תזכורת, אחרי שבוע לפחות ופעם אחת בלבד.</p>}
       </div>
       <div className="rv-side">
         <div className="rv-phone" aria-label="ההודעה שהלקוח יקבל"><div className="rv-bubble">{render(text, sample, url)}</div></div>
@@ -170,7 +174,7 @@ export default function ReviewsPanel({ legacy = [], onLegacyMoved }) {
   const toggle = (ph) => setPicked((s) => { const x = new Set(s); if (x.has(ph)) x.delete(ph); else x.add(ph); return x })
   const act = async (f, ok) => { setBusy(true); try { const r = await f(); if (ok) toast.success(typeof ok === 'function' ? ok(r) : ok); await load(); return true } catch (e) { toast.error(e.message); return false } finally { setBusy(false) } }
   const go = () => act(() => api('queue', { phones: chosen.map((p) => p.phone), template: choice, text: draft || '', real }), (r) => `${r.queued} בקשות נכנסו לתור`).then((ok) => { if (ok) { setPicked(new Set()); setReal(false) } })
-  const sample = chosen.find((p) => !p.asked) || chosen[0] || can.find((p) => !p.asked) || { name: 'דנה', phone: '972500000001', kind: 'project', project: '' }
+  const sample = chosen.find((p) => !p.asked) || chosen[0] || can.find((p) => !p.asked) || { demo: true, name: 'דנה', phone: '972500000001', kind: 'project', project: '' }
   const bad = draft !== null && textProblem(draft), days = daysFor(waiting + chosen.length, q.cap, today)
   const numbers = [['ברשימה', people.length], ['קיבלו בקשה', people.filter((p) => p.asked).length], ['ענו', people.filter((p) => p.replied).length], ['כתבו ביקורת', people.filter((p) => p.wrote).length]]
   return (
@@ -184,14 +188,14 @@ export default function ReviewsPanel({ legacy = [], onLegacyMoved }) {
         <div className="os-acts"><button type="button" className="rv-soft" disabled={busy} onClick={() => act(() => api('settings', { paused: !q.paused }))}>{q.paused ? 'המשך' : 'השהיה'}</button>{waiting > 0 && <button type="button" className="os-text" disabled={busy} onClick={() => window.confirm(`להוציא את ${waiting} הבקשות מהתור?`) && act(() => api('cancel'), 'התור בוטל')}>ביטול התור</button>}</div>
       </section>}
 
-      <h5 className="rv-h"><i>1</i> מוסיפים לקוחות</h5>
+      <h5 className="rv-h"><i>1</i> מוסיפים אנשים</h5>
       <AddPeople have={have} onAdded={load} />
 
       <h5 className="rv-h"><i>2</i> בוחרים נוסח</h5>
       <Texts own={q.templates || []} choice={choice} setChoice={setChoice} draft={draft} setDraft={setDraft} sample={sample} url={d.url} onOwn={(x) => setD((v) => ({ ...v, queue: x }))} />
 
       <h5 className="rv-h"><i>3</i> מסמנים ושולחים</h5>
-      {people.length === 0 ? <p className="an-empty">הרשימה ריקה. מוסיפים למעלה לקוח אחד או רשימה.</p> : <>
+      {people.length === 0 ? <p className="an-empty">הרשימה ריקה. מוסיפים למעלה איש קשר אחד או רשימה.</p> : <>
         <div className="rv-tools">
           <div className="rv-groups" role="group" aria-label="סינון">{FILTERS.map(([k, l, f]) => { const c = people.filter(f).length; return (k === 'all' || c > 0) && <button key={k} type="button" className={filter === k ? 'is-on' : ''} aria-pressed={filter === k} onClick={() => setFilter(k)}>{l} {c}</button> })}</div>
           <input className="an-search" value={find} onChange={(e) => setFind(e.target.value)} placeholder="שם או טלפון" aria-label="חיפוש ברשימה" />
@@ -217,9 +221,9 @@ export default function ReviewsPanel({ legacy = [], onLegacyMoved }) {
       </>}
 
       {chosen.length > 0 && <div className="rv-send">
-        <label className="an-check"><input type="checkbox" checked={real} onChange={(e) => setReal(e.target.checked)} /> אלה לקוחות אמיתיים שלנו, כולל מי שהיו לו הערות</label>
+        <label className="an-check"><input type="checkbox" checked={real} onChange={(e) => setReal(e.target.checked)} /> כל אלה הכירו את העבודה שלנו מקרוב, כולל מי שהיו לו הערות</label>
         <label className="rv-cap">עד <select value={q.cap} onChange={(e) => act(() => api('settings', { cap: +e.target.value }))} aria-label="כמה הודעות ביום">{CAPS.map((c) => <option key={c} value={c}>{c}</option>)}</select> ביום</label>
-        <button type="button" className="se-btn" disabled={busy || !real || !!bad || !d.ready} onClick={go}>שליחה ל-{chosen.length} {chosen.length === 1 ? 'לקוח' : 'לקוחות'}</button>
+        <button type="button" className="se-btn" disabled={busy || !real || !!bad || !d.ready} onClick={go}>שליחה ל-{chosen.length} {chosen.length === 1 ? 'איש קשר' : 'אנשים'}</button>
         <span className="an-sub">{days <= 1 ? 'יישלח היום, או ביום השליחה הקרוב' : `כ-${days} ימי שליחה`}. ראשון עד חמישי 9:30 עד 20:00, שישי עד 13:00. הודעה אחת בכל פעם, גם כשהמסך סגור.</span>
       </div>}
     </div>

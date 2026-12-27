@@ -123,7 +123,7 @@ const ACTIONS = {
   },
   async remove({ phone }) { if (phone === Q) throw new Error('לא נמצא'); await db(at(phone), { method: 'DELETE', headers: { Prefer: 'return=minimal' } }); return {} },
   async queue({ phones, template = 'auto', text = '', real }) {
-    if (real !== true) throw new Error('צריך לאשר שאלה לקוחות אמיתיים')
+    if (real !== true) throw new Error('צריך לאשר שכולם הכירו את העבודה שלנו מקרוב')
     if (!whatsAppReady()) throw new Error('קו הוואטסאפ לא מחובר לאתר')
     if (text) { const bad = textProblem(text); if (bad) throw new Error(bad) }
     const want = new Set((Array.isArray(phones) ? phones : []).map(String)), ok = (await rowsAll()).filter((r) => r.id !== Q && want.has(r.id) && !blocked(r.data))

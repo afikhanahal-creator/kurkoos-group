@@ -93,6 +93,11 @@ export default [
     "date": "2026-10-18"
   },
   {
+    "path": "/construction-supervision/pikuach-al-tikun-likuyey-bniya",
+    "lastmod": "2026-12-27",
+    "date": "2026-12-27"
+  },
+  {
     "path": "/construction-supervision/pikuach-elyon-o-tzamud",
     "lastmod": "2026-11-17",
     "date": "2026-11-17"
@@ -398,6 +403,11 @@ export default [
     "date": "2026-12-06"
   },
   {
+    "path": "/madrich-yazamim/hitnagdut-lebakasha-leheiter",
+    "lastmod": "2026-12-27",
+    "date": "2026-12-27"
+  },
+  {
     "path": "/madrich-yazamim/iskat-kombinatsia",
     "lastmod": "2026-10-04",
     "date": "2026-10-04"
@@ -531,6 +541,11 @@ export default [
     "path": "/real-estate-guide/price-negotiation-real-estate",
     "lastmod": "2026-11-22",
     "date": "2026-11-22"
+  },
+  {
+    "path": "/real-estate-guide/real-estate-lawyer-transaction",
+    "lastmod": "2026-12-27",
+    "date": "2026-12-27"
   },
   {
     "path": "/real-estate-guide/real-return-real-estate-investment",

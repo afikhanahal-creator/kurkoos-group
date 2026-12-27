@@ -138,3 +138,25 @@ export function avoidLine() {
   const t = process.env.AVOID_TOPICS
   return t ? `\nהנושא הזה נחסם כי הוא כפילות של כתבה קיימת, אל תכתוב עליו ולא על שום נושא קרוב: ${t}\n` : ''
 }
+
+/* ---------- קישורים פנימיים ----------
+   ב-27.12.2026 שני סוכנים המציאו עשר כתובות של כתבות שלא קיימות, והקישורים הובילו ל-404. עכשיו הם מקבלים את הכתובות האמיתיות,
+   ולפני השמירה קישור לכתובת שלא קיימת עובר לכתבה המתאימה, או נשאר טקסט רגיל. */
+const ROUTE = { yazamut: '/yazamut-nadlan', constructions: '/constructions', supervision: '/construction-supervision', brokerage: '/real-estate-guide', mentorguide: '/madrich-yazamim' }
+const liveArticles = (root) => allArticles(root).filter((a) => ROUTE[a.column] && !retired(root, a.slug)).map((a) => ({ ...a, path: `${ROUTE[a.column]}/${a.slug}` }))
+/** For the prompt: the addresses an article may link to */
+export function linksLine(root) {
+  return `קישורים פנימיים: מותר לקשר רק לכתובות שברשימה הזו, בדיוק כמו שהן כתובות. אסור להמציא כתובת.\n${liveArticles(root).map((a) => `${a.path} (${a.title})`).join('\n')}\n`
+}
+export async function safeLinks(root, body) {
+  const { STATIC } = await import('../server/sitemap.js')
+  const list = liveArticles(root), ok = new Set([...STATIC.map((p) => p.path), ...list.map((a) => a.path)])
+  return String(body).replace(/\[([^\]]+)\]\((\/[^)\s]*)\)/g, (all, text, to) => {
+    const path = to.split(/[#?]/)[0].replace(/(.)\/$/, '$1')
+    if (ok.has(path) || path.startsWith('/projects/')) return all
+    const words = tokens(text), best = list.map((a) => { const t = new Set(tokens(a.title)); return [words.filter((w) => t.has(w)).length / Math.max(words.length, 1), a.path] }).sort((x, y) => y[0] - x[0])[0]
+    const found = words.length > 1 && best && best[0] >= 0.75 ? best[1] : null
+    console.warn(`קישור לכתובת שלא קיימת: ${path} -> ${found || 'טקסט רגיל'}`)
+    return found ? `[${text}](${found})` : text
+  })
+}

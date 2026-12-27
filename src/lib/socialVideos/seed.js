@@ -2,6 +2,16 @@
    אלה נתוני הפתיחה: כל עריכה באדמין נשמרת במסד וגוברת עליהם. סרטון חדש נוסף מהאדמין, או כאן יחד עם קאבר ב-public/social-videos. */
 
 export const VIDEOS = {
+  "sell-before-buy": {
+    "title": "מצאתם את בית החלומות",
+    "drive": "https://drive.google.com/file/d/1gv3aNA8sgXgx3L7QgAM9DTm2MbF11xli/view",
+    "cover": "/social-videos/sell-before-buy.webp",
+    "caption": "רגע לפני שחותמים על בית החלומות 🏡 מי קונה את הדירה הישנה?\n\nמשפחה אחת חתמה תוך שבועיים, לפני שפרסמה את הדירה שלה. אחרי 4 חודשים בלי קונה, ההנחה שנתנה הייתה גדולה מההנחה שקיבלה.\n\nלפני שמחליפים דירה:\n✅ ברוב המקרים מוכרים קודם, ומבקשים מהקונה מסירה דחויה\n✅ את התשלום הגדול על הבית החדש קובעים אחרי שהכסף מהקונה נכנס\n✅ קונים קודם? מפרסמים את הדירה הישנה לפני החתימה\n\nלפני שחותמים, עושים סדר 🔑\n\nהכתבה המלאה 👇\nhttps://www.kurkoos-group.co.il/real-estate-guide/sell-before-buy\n\nמה עשיתם קודם, מכרתם או קניתם? ספרו לנו בתגובות.\n\n#קבוצתקורקוס #שלומיעושהסדר #משפרידיור #מכירתדירה #קנייתבית #הודהשרון",
+    "article": "https://www.kurkoos-group.co.il/real-estate-guide/sell-before-buy",
+    "made": "2026-12-26",
+    "dur": 42,
+    "series": "שלומי עושה סדר"
+  },
   "shelad-bayit-prati-cost": {
     "title": "שתי הצעות, בית אחד",
     "drive": "https://drive.google.com/file/d/14GEz76CSZrtYUJiJz6xcf2cECgVY1tv0/view",

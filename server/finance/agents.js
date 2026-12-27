@@ -5,7 +5,7 @@ import { escHtml as esc } from '../../src/pages/finance/format.js'
 import { env, TIME_BUDGET_MS } from './env.js'
 import { financeFrom, resendPost } from './http.js'
 import { rpc, sb, one, patch, insert, agentRun, audit } from './db.js'
-import { syncMailbox, processStored, MAX_ATTEMPTS, sweepEmailDuplicates } from './pipeline.js'
+import { syncMailbox, processStored, MAX_ATTEMPTS, sweepEmailDuplicates, accessTokenFor, PROVIDERS } from './pipeline.js'
 
 export function newRuns(trigger) {
   const make = async () => ({
@@ -136,6 +136,46 @@ export async function quickCollectTick({ started = Date.now(), force = false } =
   if (!done || (Array.isArray(done) && !done.length)) await insert('fin_settings', { key: 'quick_collect_at', ...at }).catch(() => {})
   const r = await syncAll({ trigger: 'quick', started, recentOnly: true })
   return { mailboxes: r.length, imported: r.reduce((a, x) => a + (x.imported || 0), 0) }
+}
+
+/* The one-minute mail watch (owner, 2026-12-25: "an email Yaakov sends to Afik Hanahal's mailbox is in the system after a minute,
+   not more"). Every minute it asks each connected Gmail box only "anything from the last hour I have not seen?": two list calls to
+   Google and one small read of fin_mail_seen, and nothing is written while the answer is no. A new message starts the regular
+   collection of that mailbox at once (the same reading, rules and duplicate checks as the 15-minute pass). A message that keeps
+   failing is not retried every minute: the ids that started a collection are kept for 15 minutes (fin_settings.mail_watch). */
+export const MAIL_WATCH_WINDOW_MIN = 60
+export function watchDecision(ids, seen, recent = {}, now = Date.now()) {
+  const fresh = ids.filter((id) => !seen.has(id))
+  const due = fresh.filter((id) => !(recent[id] && now - recent[id] < 15 * 60_000))
+  return { fresh, due, run: due.length > 0 }
+}
+export async function mailWatchTick({ started = Date.now() } = {}) {
+  if (process.env.FINANCE_MAIL_WATCH === '0') return null
+  const boxes = (await sb('fin_mailboxes?status=eq.active&last_sync_at=not.is.null&or=(backfill_pending.is.null,backfill_pending.is.false)&select=id,email,provider,query,status,last_sync_at,last_scan_at,backfill_pending,sync_from,backfill_until,days_back,business_id,connected_by').catch(() => [])) || []
+  const out = []
+  for (const mb of boxes) {
+    const prov = PROVIDERS[mb.provider]
+    if (!prov?.listCandidates) continue
+    try {
+      const token = await accessTokenFor(mb)
+      const ids = await prov.listCandidates(token, new Date(Date.now() - MAIL_WATCH_WINDOW_MIN * 60_000), mb.query, { max: 200 })
+      if (!ids.length) { out.push({ mailbox: mb.email, new: 0 }); continue }
+      const seen = new Set(((await sb(`fin_mail_seen?mailbox_id=eq.${mb.id}&select=message_id&message_id=in.(${ids.map((x) => `"${x}"`).join(',')})`)) || []).map((r) => r.message_id))
+      const row = await one('fin_settings?key=eq.mail_watch&select=value').catch(() => null)
+      const recent = row?.value?.[mb.id] || {}
+      const d = watchDecision(ids, seen, recent)
+      if (!d.run) { out.push({ mailbox: mb.email, new: d.fresh.length, waiting: d.fresh.length }); continue }
+      const keep = Object.fromEntries(Object.entries(recent).filter(([, at]) => Date.now() - at < 15 * 60_000))
+      for (const id of d.due) keep[id] = Date.now()
+      const value = { ...(row?.value || {}), [mb.id]: keep }
+      const at = { value, updated_at: new Date().toISOString() }
+      const done = await patch('fin_settings?key=eq.mail_watch', at).catch(() => null)
+      if (!done || (Array.isArray(done) && !done.length)) await insert('fin_settings', { key: 'mail_watch', ...at }).catch(() => {})
+      const r = await syncAll({ mailboxId: mb.id, trigger: 'watch', started, recentOnly: true })
+      out.push({ mailbox: mb.email, new: d.due.length, imported: r.reduce((a, x) => a + (x.imported || 0), 0) })
+    } catch (e) { out.push({ mailbox: mb.email, error: String(e.message || e).slice(0, 160) }) }
+  }
+  return out
 }
 
 export async function duplicateSweepTick({ force = false } = {}) {

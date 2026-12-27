@@ -1,0 +1,22 @@
+// Every internal link in an article leads to a page that exists, directly (not through a redirect), and no published
+// article sits on an address that vercel.json redirects away (2026-12-27: one did, and nobody could open it).
+import { readFileSync, readdirSync } from 'node:fs'
+const root = new URL('..', import.meta.url).pathname
+const { STATIC } = await import('../server/sitemap.js')
+const moved = new Map(JSON.parse(readFileSync(root + 'vercel.json', 'utf8')).redirects.map((r) => [r.source, r.destination]))
+const ROUTE = { yazamut: '/yazamut-nadlan', constructions: '/constructions', supervision: '/construction-supervision', brokerage: '/real-estate-guide', mentorguide: '/madrich-yazamim' }
+const pages = new Set(STATIC.map((p) => p.path)), files = [], bad = []
+for (const [dir, route] of Object.entries(ROUTE)) for (const f of readdirSync(`${root}src/content/${dir}`).filter((x) => x.endsWith('.js'))) {
+  const src = readFileSync(`${root}src/content/${dir}/${f}`, 'utf8')
+  if (/["']?published["']?\s*:\s*false/.test(src)) continue
+  const path = `${route}/${/["']?slug["']?\s*:\s*["']([^"']+)/.exec(src)?.[1]}`
+  pages.add(path); files.push([`${dir}/${f}`, src])
+  if (moved.has(path)) bad.push(`${dir}/${f}: published at ${path}, which redirects to ${moved.get(path)}`)
+}
+for (const [f, src] of files) for (const m of src.matchAll(/\]\((\/[^)\s#?]*)/g)) {
+  const to = m[1].replace(/(.)\/$/, '$1')
+  if (moved.has(to)) bad.push(`${f}: links to ${to}, now ${moved.get(to)}`)
+  else if (!pages.has(to) && !to.startsWith('/projects/')) bad.push(`${f}: links to ${to}, no such page`)
+}
+if (bad.length) { console.error(bad.join('\n')); process.exit(1) }
+console.log(`${files.length} articles, all internal links are direct`)

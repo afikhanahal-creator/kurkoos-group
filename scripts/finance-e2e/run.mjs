@@ -1327,7 +1327,9 @@ const accShot = await shot('25-accountant-portal', acc)
 await acc.goto(`${APP}/documents`); await acc.waitForTimeout(1200)
 const accRows = await acc.locator('tbody tr').count()
 const accDocsShot = await shot('26-accountant-documents', acc)
-await acc.goto('http://127.0.0.1:5180/admin'); await acc.waitForTimeout(2000)
+await acc.goto('http://127.0.0.1:5180/admin')
+// the site admin is a heavy page: on a cold dev server it takes more than 2 s to draw anything, so wait for its text (up to 20 s)
+await acc.waitForFunction(() => document.body.innerText.trim().length > 20 && !/טוען…/.test(document.body.innerText), null, { timeout: 20_000 }).catch(() => {})
 const accAdminText = await acc.locator('body').innerText()
 const siteApi = async (t) => (await fetch('http://127.0.0.1:5180/api/claude', { method: 'POST', headers: { Authorization: `Bearer ${t}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ input: 'x' }) })).status
 const accClaude = await siteApi(accToken); const adminClaude = await siteApi(adminToken)
@@ -4077,6 +4079,29 @@ await page.getByRole('button', { name: 'מצב בהיר' }).click()
   await wctx.close()
   record('WIDE', 'חלון המסמך לא רחב מהטלפון, בכל מצב', 'בכל סטטוס של מסמך, במסך של 360px: שום חלק של החלון לא גולש הצידה, ושם הספק לא נחתך באמצע',
     `מסמכים: ${ids.length}; גולשים: ${wide.join(', ') || 'אין'}; שם חתוך: ${nameCut || 'אין'}`, ids.length >= 3 && !wide.length && !nameCut, [wideShot])
+}
+
+// who gets the WhatsApp notice of a document an owner sent by email (owner, 2026-12-25: "make sure Shlomi gets them exactly like
+// Yaakov"): the "מספרי WhatsApp" screen shows it next to every number, and an admin turns it on or off there
+{
+  const tk = await login('admin@kurkoos.test', 'Passw0rd!x')
+  const actives = sql("select string_agg(id::text, ',' order by created_at) from fin_whatsapp_senders where active").split(',').filter(Boolean)
+  const first = (await api(tk, { action: 'mail-notice' })).data
+  const set1 = (await api(tk, { action: 'mail-notice-set', senders: [actives[0], '00000000-0000-0000-0000-000000000000'] })).data
+  const empSet = await api(await login('worker@kurkoos.test', 'W0rker!xx'), { action: 'mail-notice-set', senders: [] })   // fresh tokens: the run is long
+  const fmSet = await api(await login('fm-exec@kurkoos.test', 'FmExec!xx1'), { action: 'mail-notice-set', senders: [] })
+  const stored = sql("select value::text from fin_settings where key='owner_mail_notice'")
+  await page.goto(`${APP}/scanners`); await page.waitForSelector('.fin-wa__notice'); await page.waitForTimeout(500)
+  const onRows = await page.locator('.fin-wa__notice[aria-pressed="true"]').count()
+  const offBtn = page.locator('.fin-wa__notice[aria-pressed="false"]:not([disabled])').first()
+  const canTurnOn = await offBtn.count()
+  if (canTurnOn) { await offBtn.click(); await page.waitForTimeout(1200) }
+  const after = (await api(tk, { action: 'mail-notice' })).data
+  const noticeShot = await shot('145-wa-notice', page)
+  sql("delete from fin_settings where key='owner_mail_notice'")
+  record('WANOTICE', 'מי מקבל הודעה על מסמך חדש מהמייל: בחירה ליד כל מספר', 'לפני בחירה: המספרים של המנהלים; מנהל קובע רשימה (מזהה לא קיים נזרק); עובד ומנהל כספים לא יכולים לשנות; במסך ליד כל מספר מצב ההודעה, ולחיצה מוסיפה מספר',
+    `התחלה: ${first.explicit}/${first.senders?.length}; נשמר: ${JSON.stringify(set1)}; במסד: ${stored}; עובד: ${empSet.status}; מנהל כספים: ${fmSet.status}; במסך: ${onRows} מקבלים, הוספה: ${canTurnOn ? after.senders?.length : 'אין מספר נוסף'}`,
+    first.explicit === false && set1.explicit === true && set1.senders?.length === 1 && set1.senders[0] === actives[0] && !/00000000/.test(stored) && empSet.status === 403 && fmSet.status === 403 && onRows === 1 && (!canTurnOn || (after.senders?.length === 2 && after.senders.includes(actives[0]))), [noticeShot])
 }
 
 record('UI', 'אין שגיאות JavaScript בדפדפן', '0 שגיאות', consoleErrors.length ? consoleErrors.slice(0, 5).join(' || ') : '0', consoleErrors.length === 0)

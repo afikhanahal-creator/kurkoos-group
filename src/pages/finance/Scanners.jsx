@@ -24,6 +24,8 @@ export default function Scanners() {
   const list = useAsync(() => api.loadWhatsappSenders(), [])
   const inbox = useAsync(() => (can('operate') ? api.loadWhatsappInbox(200) : []), [list.data])
   const status = useAsync(() => api.callServer('status').catch(() => null), [])
+  // who gets the WhatsApp notice when a document an owner sent by email comes in (server/finance/ownerNotice.js)
+  const notice = useAsync(() => (can('operate') ? api.callServer('mail-notice').catch(() => null) : null), [list.data])
   const [add, setAdd] = useState(null)
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
@@ -97,6 +99,17 @@ export default function Scanners() {
   }
   const toggle = async (s) => { await api.saveRow('fin_whatsapp_senders', { id: s.id, active: !s.active }); setMsg(s.active ? `${pretty(s.phone)} הושהה: הודעות ממנו לא ייקלטו עד שתפעילו שוב.` : `${pretty(s.phone)} פעיל שוב.`); list.reload() }
   const remove = async (s) => { if ((await askConfirm({ text: `להסיר את ${pretty(s.phone)}? המסמכים שנשלחו ממנו נשארים.`, ok: 'הסרה', danger: true }))) { await api.deleteRow('fin_whatsapp_senders', s.id); list.reload() } }
+  const noticeOn = (s) => !!notice.data?.senders?.includes(s.id)
+  const setNotice = async (s) => {
+    if (busy || !notice.data) return
+    const on = noticeOn(s)
+    const next = on ? notice.data.senders.filter((id) => id !== s.id) : [...notice.data.senders, s.id]
+    setBusy(true)
+    try {
+      await api.callServer('mail-notice-set', { senders: next }); notice.reload()
+      setMsg(on ? `${s.label || pretty(s.phone)} לא יקבל יותר הודעה על מסמך חדש מהמייל.` : `${s.label || pretty(s.phone)} יקבל הודעה מהמספר של המשרד על כל מסמך חדש שנשלח במייל.`)
+    } catch (e) { setMsg(e.message) } finally { setBusy(false) }
+  }
   const copy = async () => { try { await navigator.clipboard.writeText(`+${office}`); setCopied(true); setTimeout(() => setCopied(false), 1800) } catch { /* the number stays visible to copy by hand */ } }
 
   return (
@@ -182,6 +195,7 @@ export default function Scanners() {
                   <span dir="ltr" className="fin-wa__phone-num">{pretty(s.phone)}</span>
                   <span className="fin-wa__phone-meta">
                     {s.business_id && <span className="fin-chipbtn is-static">{nameOf(businesses, s.business_id)}</span>}
+                    {notice.data && <button type="button" className={`fin-chipbtn fin-wa__notice ${noticeOn(s) ? 'is-on' : ''}`} aria-pressed={noticeOn(s)} disabled={!can('manage') || busy || !s.active} onClick={() => setNotice(s)} title={can('manage') ? 'הודעה מהמספר של המשרד על כל מסמך חדש שנשלח או הועבר במייל' : 'רק מנהל יכול לשנות'}><Icon name="whatsapp" size={13} /> {noticeOn(s) ? 'מקבל הודעה על מסמך חדש' : 'בלי הודעה על מסמך חדש'}</button>}
                     {s.last_received_at ? <>מסמך אחרון {ago(s.last_received_at)} · {s.docs_count === 1 ? 'מסמך אחד' : `${s.docs_count} מסמכים`}</> : 'עוד לא נשלחו מסמכים'}
                   </span>
                 </div>

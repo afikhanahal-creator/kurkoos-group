@@ -475,6 +475,8 @@ export function messageProcessor({ mb, runs, stats, started, gateCtx, tally }) {
     const msg = await prov.getMessage(token, id)
     // a forwarded email is read as the original supplier's, with its own subject and date (forwarded.js)
     const fwd = forwardInfo(msg)
+    // whoever is trusted for this mailbox: the owners, and the mailbox itself (mail it sent to itself was put there on purpose)
+    const own = new Set([...(gateCtx?.trusted || []), addrOf(mb?.email)].filter(Boolean))
     const meta = forwardedMeta({ email_message_id: id, email_subject: (msg.subject || '').slice(0, 300), email_from: (msg.from || '').slice(0, 300), email_date: msg.date, mailbox_id: mb.id, source: mb.provider }, fwd)
     if (fwd) tally('forwarded')
     // a logo or a signature image (under 15 KB) is not a document; a ZIP opens into its files further down
@@ -497,7 +499,7 @@ export function messageProcessor({ mb, runs, stats, started, gateCtx, tally }) {
         runs.collector.stat.details.not_financial = [...(runs.collector.stat.details.not_financial || []), `${meta.email_subject} · ${name}`].slice(-20)
         await insert('fin_skipped', { source: mb.provider, mailbox_id: mb.id, email_subject: meta.email_subject, email_from: meta.email_from, file_name: String(name).slice(0, 200), file_hash: hash, document_class: cls, confidence: conf, reason }, 'return=minimal').catch(() => {})
       }
-      const g = gate({ name: String(name).split(' › ').pop(), subject: meta.email_subject, from: meta.email_from }, fwd ? { ...gateCtx, forwardedBy: fwd.byAddr } : gateCtx)   // a file inside a ZIP is judged by its own name
+      const g = gate({ name: String(name).split(' › ').pop(), subject: meta.email_subject, from: meta.email_from }, { ...gateCtx, trusted: own, ...(fwd ? { forwardedBy: fwd.byAddr } : {}) })   // a file inside a ZIP is judged by its own name
       if (g.verdict === 'noise') { await skipAs(g.cls, 1, `דולג בלי קריאה: ${g.reason}`, 'skipped_by_rule'); return }
       // the automatic reading's spending cap (budget.js): the file is kept and read the next night, nothing is paid now
       const cap = await overBudget().catch(() => ({ over: false }))
@@ -567,7 +569,7 @@ export function messageProcessor({ mb, runs, stats, started, gateCtx, tally }) {
         const row = await insert('fin_documents', { ...base, ...fields }); stats.imported++; got++; seen.accepted++
         if (row) { await settlePlaceholder(row).catch(() => {}); await flushHits(row.id, pendingHits); if (fields.supplier_id) await patch(`fin_suppliers?id=eq.${fields.supplier_id}&suggested_from=is.null&status=eq.pending`, { suggested_from: row.id }).catch(() => {}) }
         // a document an owner sent or forwarded: the team hears of it on WhatsApp from the office line (ownerNotice.js)
-        const owner = fwd && gateCtx.trusted?.has(fwd.byAddr) ? fwd.byAddr : (gateCtx.trusted?.has(addrOf(msg.from)) ? addrOf(msg.from) : '')
+        const owner = fwd && own.has(fwd.byAddr) ? fwd.byAddr : (own.has(addrOf(msg.from)) ? addrOf(msg.from) : '')
         if (row && owner) { tally('owner_notice'); const { notifyOwnerMailDocument } = await import('./ownerNotice.js'); await notifyOwnerMailDocument({ ...base, ...fields, ...row }, { byAddr: owner, forwarded: !!fwd }).catch(() => {}) }
       } catch (e) {
         // the document was not stored: a supplier suggested only by it goes too

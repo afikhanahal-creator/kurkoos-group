@@ -8,7 +8,9 @@ export const SITE_HOST = 'kurkoos-group.co.il'
 export const MONEY = [
   ['וילות בהוד השרון', '/villas-sharon'],
   ['בניית וילה בהוד השרון', '/villas-sharon'],
-  ['וילה למכירה בהוד השרון', '/villas-sharon'],
+  ['וילות למכירה בהוד השרון', '/vilot-lemchira-sharon'],
+  ['וילות למכירה בשרון', '/vilot-lemchira-sharon'],
+  ['בניית וילות בהוד השרון', '/villas-sharon'],
   ['בניית וילה בשרון', '/bniyat-vila-sharon'],
   ['בניית בית בהוד השרון', '/bniyat-bayit-prati/hod-hasharon'],
   ['בניית בית פרטי', '/bniyat-bayit-prati'],

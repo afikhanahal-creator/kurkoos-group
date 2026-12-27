@@ -40,6 +40,7 @@ export const SITE_MAP_GROUPS = [
       ['/kablan-bniya-bayit-prati', 'קבלן בנייה לבית פרטי'],
       ['/bniyat-vila-sharon', 'בניית וילה בשרון'],
       ['/villas-sharon', 'בניית וילות ובתים פרטיים בהוד השרון'],
+      ['/vilot-lemchira-sharon', 'וילות למכירה בשרון'],
       ['/migrashim-vekarkaot', 'מגרשים וקרקעות'],
       ['/hod-hasharon/bniya-vepikuach', 'חברת בנייה ופיקוח בהוד השרון'],
       ['/real-estate-sharon', 'נדל"ן בהוד השרון ובאזור המרכז'],

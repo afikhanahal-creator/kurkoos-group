@@ -759,7 +759,7 @@ export function spendOps(rows) {
 const LIGHTER = { fable: 'claude-opus-5-5', opus: 'claude-sonnet-5-5', sonnet: 'claude-haiku-5-5' }
 /** what is left of the API credits. Anthropic has no report of the balance, so a balance read once (`c`) is the start, and every dollar
     of the bill since then is taken off it. spends: [{ at: ms, usd }] by the hour, oldest first, from a week back or from the balance, whichever is earlier; null = unknown.
-    c: { at, usd: bought credits, plan: null | { left, monthly, day } } — the plan's monthly credits are spent first and start anew on that day of the month.
+    c: { at, usd: bought credits, plan: null | { left, monthly, day } } — the plan's monthly credits are spent first and start anew on that day of the month (unknown day: not renewed here, the next reading shows it).
     → { left, bought, plan, perDay, endsAt: ISO | null (not within a year at this pace) }. An estimate: the bill comes a little late */
 export function creditsState(c, spends, now = Date.now()) {
   if (!c || !Number.isFinite(c.usd)) return null
@@ -768,7 +768,7 @@ export function creditsState(c, spends, now = Date.now()) {
   let bought = c.usd, plan = num(c.plan?.left)
   const take = (usd) => { const p = Math.min(Math.max(plan, 0), usd); plan -= p; bought -= usd - p }
   const renewal = (month) => { const [y, m] = month.split('-').map(Number), last = new Date(Date.UTC(y, m, 0)).getUTCDate(); return `${month}-${String(Math.min(c.plan.day, last)).padStart(2, '0')}` }
-  const renews = (a, b) => !!c.plan && a !== b && (() => { const r = renewal(b.slice(0, 7)), q = renewal(a.slice(0, 7)); return (r > a && r <= b) || (q > a && q <= b) })()
+  const renews = (a, b) => c.plan?.day > 0 && a !== b && (() => { const r = renewal(b.slice(0, 7)), q = renewal(a.slice(0, 7)); return (r > a && r <= b) || (q > a && q <= b) })()
   let date = israelParts(start).date
   const on = (t) => { const d = israelParts(t).date; if (d > date) { if (renews(date, d)) plan = num(c.plan.monthly); date = d } }
   for (const s of spends) {

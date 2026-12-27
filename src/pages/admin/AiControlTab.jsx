@@ -93,7 +93,8 @@ function MonthSpend({ data, onEnter }) {
 
 /* what is left of the API credits, and when they run out at this week's pace */
 const BILLING_PAGE = 'https://platform.claude.com/settings/billing'
-function Credits({ credits: c, onEdit }) {
+function Credits({ credits: c, saved, onEdit }) {
+  const auto = saved?.auto && Date.now() - Date.parse(saved.at) < 3 * 86400_000   // read by itself lately: nothing to type
   const known = c && c.left != null, gone = known && c.left <= 0
   const days = known && c.endsAt ? Math.max(0, Math.floor((Date.parse(c.endsAt) - Date.now()) / 86400_000)) : null
   const tone = gone || (days != null && days < 3) ? 'is-bad' : days != null && days < 10 ? 'is-warn' : ''
@@ -102,7 +103,8 @@ function Credits({ credits: c, onEdit }) {
       <span>קרדיטים שנשארו</span>
       {known ? <strong><bdi dir="ltr">{gone ? '$0' : money(c.left)}</bdi></strong> : <strong className="aic-spend__none">לא ידוע</strong>}
       {known && <b className="aic-credits__end">{gone ? 'נגמרו, או שנטענו מאז' : days == null ? 'לא צפויים להיגמר בקצב הזה' : <>ייגמרו בערך ב-{dm(israelDay(c.endsAt))}{days < 1 ? ', תוך יממה' : days === 1 ? ', בעוד יום' : `, בעוד ${days} ימים`}</>}</b>}
-      <small>{known ? <>הערכה{c.perDay > 0 && <>, לפי <bdi dir="ltr">{money(c.perDay)}</bdi> ליום</>} · </> : c ? 'החיוב לא הגיע, ולכן אי אפשר לחשב · ' : ''}<button type="button" className="aic-link" onClick={onEdit}>{c ? 'עדכון יתרה' : 'הזנת היתרה'}</button></small>
+      <small>{known ? <>הערכה{c.perDay > 0 && <>, לפי <bdi dir="ltr">{money(c.perDay)}</bdi> ליום</>}</> : c ? 'החיוב לא הגיע, ולכן אי אפשר לחשב' : ''}{auto ? '' : <>{c ? ' · ' : ''}<button type="button" className="aic-link" onClick={onEdit}>{c ? 'עדכון יתרה' : 'הזנת היתרה'}</button></>}</small>
+      {auto && <small>היתרה נקראה מ-Anthropic, {fmtTime(saved.at)}</small>}
     </div>
   )
 }
@@ -183,7 +185,7 @@ export default function AiControlTab() {
         </div>
         {data?.installed && <div className="aic-head__sums">
           <MonthSpend data={data} onEnter={() => { setView('sum'); setEntering(true) }} />
-          <Credits credits={data.credits} onEdit={() => setCredits(true)} />
+          <Credits credits={data.credits} saved={data.settings?.credits} onEdit={() => setCredits(true)} />
         </div>}
       </header>
       {credits && data?.installed && <CreditsForm saved={data.settings?.credits} now={data.credits} onClose={() => setCredits(false)} onSaved={() => load(true)} />}

@@ -5,7 +5,7 @@ import { creditsState, connections, spendOps, spendHours, cheaperModels, spendBe
 import { readBill, readSpendMonth, readSpendDetail, spendSince, billPeriods, israelMidnight } from '../server/_ai-billing.js'
 import { REGISTRY, REGISTRY_BY_ID, RETIRED, CONNECTED, jobForRequest } from '../src/lib/aiControl/registry.js'
 import { decide, usageRow, withJob, currentJob } from '../server/_ai-usage.js'
-import { cadenceToCron, seedRows, controlOf } from '../server/ai-control.js'
+import { cadenceToCron, seedRows, controlOf, creditsReading } from '../server/ai-control.js'
 import { jobOf, folderOf, readConversation } from './ai-usage-collector.mjs'
 
 let n = 0
@@ -506,6 +506,12 @@ await t('credits: a balance read once, less the bill since; the plan credits go 
   assert.equal(p(5, 100).endsAt.slice(0, 10), '2027-01-02')   // gone three days before it renews
   near(p(22, 100).left, 109); near(p(5, 100, 50).left, 58)                                              // renewed today / only the plan was spent
   assert.ok(p(5, 2).endsAt > a.endsAt)
+  // a reading of the page: replaces the balance, keeps the renewal day, and refuses what is not a number
+  const old = { plan: { left: 5, monthly: 100, day: 9 } }
+  assert.deepEqual(creditsReading({ usd: 3.8, plan_left: 71.5 }, old, now), { at: iso(now), usd: 3.8, plan: { left: 71.5, monthly: 100, day: 9 }, auto: true })
+  assert.equal(creditsReading({ usd: 0 }, old, now).plan, null)
+  for (const bad of [{}, { usd: null }, { usd: '3.80' }, { usd: -1 }, { usd: NaN }, { usd: 3, plan_left: 'x' }]) assert.equal(creditsReading(bad, old, now), null)
+  near(creditsState({ at: iso(at), usd: 10, plan: { left: 1, monthly: null, day: null } }, spends, now).left, 9)   // no known day: no renewal is made up
   // hours of all projects, oldest first; a missing month is no answer
   const month = async (m) => ({ status: 'ok', hours: m === '2026-12' ? { '2026-12-01': { x: { 1: 0.5 }, y: { 1: 0.25, 0: 1 } } } : { '2026-11-30': { x: { 23: 2 } } } })
   assert.deepEqual(await spendSince(Date.UTC(2026, 10, 20), now, month), [{ at: Date.UTC(2026, 10, 30, 21), usd: 2 }, { at: Date.UTC(2026, 10, 30, 22), usd: 1 }, { at: Date.UTC(2026, 10, 30, 23), usd: 0.75 }])

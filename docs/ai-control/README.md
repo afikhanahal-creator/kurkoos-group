@@ -31,7 +31,9 @@ least) marks counts that include the imported finance history, which kept the co
 Anthropic has no report of the credit balance, only the Billing page. The owner copies it once (`ai_settings.credits`), and
 `creditsState` takes every hour of the bill since then off it. The plan's monthly API credits, if they were claimed, are spent
 first and start anew on their day of the month. The end date is the balance divided by the last 7 days' daily average: an estimate.
-Buying credits is not seen by us, so the balance is entered again after a purchase. If the bill did not arrive, the screen says "לא ידוע".
+The balance is kept true by a scheduled task of the Claude app on the office computer: it opens the Billing page, reads it and runs
+`node scripts/ai-control/send-balance.mjs 3.80` (`--plan 71.50` for what is left of the plan's credits), which replaces the balance,
+so purchases show up too. If no reading came for 3 days, the screen offers to type it in. If the bill did not arrive, the screen says "לא ידוע".
 
 ## The real bill
 

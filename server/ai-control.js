@@ -358,6 +358,21 @@ async function desired() {
   return { jobs: Array.isArray(rows) ? rows : [] }
 }
 
+/** the balance as Anthropic's Billing page shows it, sent by scripts/ai-control/send-balance.mjs. Replaces the one before it */
+export function creditsReading(b, old, now = Date.now()) {
+  const n = (v) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 && v < 1e5 ? Math.round(v * 100) / 100 : null)
+  const usd = n(b.usd), left = b.plan_left == null ? null : n(b.plan_left)
+  if (usd == null || (b.plan_left != null && left == null)) return null   // an unreadable page must not become a balance
+  return { at: new Date(now).toISOString(), usd, plan: left == null ? null : { left, monthly: old?.plan?.monthly ?? null, day: old?.plan?.day ?? null }, auto: true }
+}
+async function takeBalance(b) {
+  const old = await rest('ai_settings?key=eq.credits&select=value')
+  const value = creditsReading(b, old?.[0]?.value)
+  if (!value) throw Object.assign(new Error('bad balance'), { status: 400 })
+  await rest('ai_settings?on_conflict=key', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ key: 'credits', value, updated_at: value.at, updated_by: 'balance-reader' }) })
+  return { ok: true, usd: value.usd, plan_left: value.plan?.left ?? null }
+}
+
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store')
   const url = new URL(req.url, 'http://x')
@@ -365,7 +380,7 @@ export default async function handler(req, res) {
   const action = url.searchParams.get('action') || b.action
   try {
     // machine routes
-    if (action === 'gate' || action === 'ingest' || action === 'desired') {
+    if (action === 'gate' || action === 'ingest' || action === 'desired' || action === 'balance') {
       if (!secretOk(req)) { res.status(401).json({ error: 'unauthorized' }); return }
       if (action === 'gate') {
         const job = url.searchParams.get('job') || b.job
@@ -374,7 +389,7 @@ export default async function handler(req, res) {
       }
       if (action === 'desired') { res.status(200).json(await desired()); return }
       if (req.method !== 'POST') { res.status(405).json({ error: 'Method not allowed' }); return }
-      res.status(200).json(await ingest(b)); return
+      res.status(200).json(action === 'balance' ? await takeBalance(b) : await ingest(b)); return
     }
     if (req.method !== 'POST') { res.status(405).json({ error: 'Method not allowed' }); return }
     const user = await adminUser(req)

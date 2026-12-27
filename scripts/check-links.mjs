@@ -18,6 +18,12 @@ for (const [f, src] of files) for (const m of src.matchAll(/\]\((\/[^)\s#?]*)/g)
   if (moved.has(to)) bad.push(`${f}: links to ${to}, now ${moved.get(to)}`)
   else if (!pages.has(to) && !to.startsWith('/projects/')) bad.push(`${f}: links to ${to}, no such page`)
 }
+// No prices of building work (owner, 2026-12-27), whoever wrote the article: a sum in shekels, or a price per square metre
+for (const [f, src] of files) {
+  const text = src.replace(/\\"/g, '"'), sum = /[0-9][0-9,.]*(?: אלף| מיליון)? ?(?:ש"ח|₪|שקל)/
+  const hit = (/^(constructions|supervision)\//.test(f) && sum.exec(text)) || /[0-9][0-9,.]* ?(?:ש"ח|₪|שקל(?:ים)?) (?:למ"ר|למטר)/.exec(text)
+  if (hit) bad.push(`${f}: a building price ("${hit[0]}"). The site does not publish prices`)
+}
 if (bad.length) { console.error(bad.join('\n')); process.exit(1) }
 console.log(`${files.length} articles, all internal links are direct`)
 // An article no other article links to: on 2026-12-27 all seven pages Google read and left out were such. A note, not a failure

@@ -1,4 +1,4 @@
-// Google Search Console for the admin tab "דירוגים בגוגל" (src/pages/admin/SearchTab.jsx). Read only, site staff only.
+// Google Search Console for the admin tab "דירוגים בגוגל" (src/pages/admin/SearchTab.jsx). Reads only, for site staff; the daily agent also submits the sitemap.
 // Official Search Console API, two ways in:
 //   1. "Sign in with Google" from the screen: GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET, the client the finance system
 //      already uses, with its registered return address /api/finance-oauth (api/[fn].js sends a state that starts with
@@ -204,6 +204,28 @@ async function indexState(token, site, from) {
   const all = await sitePages()
   return { site, pages: await inspect(token, site, all.slice(from, from + GROUP)), total: all.length, next: from + GROUP < all.length ? from + GROUP : null }
 }
+/* The daily index agent (scripts/index-agent.mjs, .github/workflows/index-agent.yml): its scan is kept for the screen, and the
+   sitemap is handed to Google again. Google has no API that asks for one ordinary page, so that click stays with a person.
+   Submitting a sitemap is the only thing here that writes to Google, through the service account */
+const LAST = 'seo_index_last'
+async function agentSave(pages) {
+  const keep = pages.slice(0, 1000).map((p) => ({ path: String(p.path || '').slice(0, 300), verdict: p.verdict || null, state: String(p.state || '').slice(0, 160) || null, crawled: p.crawled || null, error: p.error ? String(p.error).slice(0, 160) : undefined }))
+  const { site } = await reader()
+  await db('social_config?on_conflict=key', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ key: LAST, value: JSON.stringify({ at: new Date().toISOString(), site, pages: keep }), updated_at: new Date().toISOString() }) })
+  let sitemap = 'skipped'
+  if (site && process.env.GA_SA_PRIVATE_KEY) {
+    const token = await googleToken('https://www.googleapis.com/auth/webmasters')
+    const r = await fetch(`${API}/webmasters/v3/sites/${encodeURIComponent(site)}/sitemaps/${encodeURIComponent(`https://www.${SITE_HOST}/sitemap.xml`)}`, { method: 'PUT', headers: { Authorization: `Bearer ${token}` } })
+    sitemap = r.ok ? 'submitted' : `HTTP ${r.status}`
+  }
+  return { saved: keep.length, sitemap }
+}
+async function lastScan() {
+  const row = (await db(`social_config?key=eq.${LAST}&select=value`))[0]
+  if (!row) return { pages: [] }
+  const v = JSON.parse(row.value)
+  return { ...v, pages: v.pages.map((p) => ({ ...p, url: `https://www.${SITE_HOST}${p.path}` })) }
+}
 function inspect(token, site, urls) {
   return Promise.all(urls.map(async (url) => {
     const hit = checked.get(url)
@@ -219,16 +241,22 @@ function inspect(token, site, urls) {
   }))
 }
 
+const isAgent = (req) => {
+  const want = String(process.env.AI_CONTROL_SECRET || ''), given = String(req.headers.authorization || '').replace(/^Bearer /, '')
+  return want.length >= 16 && same(given, want)
+}
+
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store')
   // the weekly article agents (scripts/search-demand.mjs): the searches worth an article, nothing else
   if (req.method === 'GET' && new URL(req.url, 'http://x').searchParams.get('topics')) {
-    const want = String(process.env.AI_CONTROL_SECRET || ''), given = String(req.headers.authorization || '').replace(/^Bearer /, '')
-    if (want.length < 16 || !same(given, want)) { res.status(401).json({ error: 'unauthorized' }); return }
+    if (!isAgent(req)) { res.status(401).json({ error: 'unauthorized' }); return }
     try {
       const { site, token, states } = await reader()
       // what each way in is missing, in codes only: the check's log is public
       if (!site) { res.status(200).json({ configured: false, topics: [], reason: ['google', 'service'].map((v) => `${v}_${states[v]?.missing || 'none'}${states[v]?.others ? `_sees_${states[v].others}_other` : ''}`).join(' ') }); return }
+      const ask = new URL(req.url, 'http://x').searchParams
+      if (ask.get('topics') === 'scan') { res.status(200).json({ configured: true, ...await indexState(token, site, Math.max(0, Math.floor(+ask.get('from')) || 0)) }); return }
       const d = await keep(`d:${site}:28:${rangeOf(28).end}`, 3600e3, () => dashboard(token, site, 28))
       // ?topics=index: are the pages of the money searches in Google's index. Public addresses only, no searches
       const pages = new URL(req.url, 'http://x').searchParams.get('topics') === 'index' && await inspect(token, site, [...new Set(MONEY.map((m) => `https://www.${SITE_HOST}${m[1]}`))])
@@ -237,11 +265,20 @@ export default async function handler(req, res) {
     return
   }
   if (req.method !== 'POST') { res.status(405).json({ error: 'Method not allowed' }); return }
-  const user = await adminUser(req)
-  if (!user) { res.status(401).json({ error: 'unauthorized' }); return }
   let body = req.body
   if (typeof body === 'string') { try { body = JSON.parse(body) } catch { body = {} } }
   body = body || {}
+  if (body.type === 'agent-save') {
+    if (!isAgent(req)) { res.status(401).json({ error: 'unauthorized' }); return }
+    try { res.status(200).json(await agentSave(Array.isArray(body.pages) ? body.pages : [])) } catch (e) { res.status(502).json({ error: String(e.message || e).slice(0, 200) }) }
+    return
+  }
+  const user = await adminUser(req)
+  if (!user) { res.status(401).json({ error: 'unauthorized' }); return }
+  if (body.type === 'index-last') {
+    try { res.status(200).json(await lastScan()) } catch (e) { res.status(502).json({ error: String(e.message || e).slice(0, 200) }) }
+    return
+  }
   if (body.type === 'bing') {
     try { const urls = await sitePages(); res.status(200).json({ sent: urls.length, status: await submit(urls) }) } catch (e) { res.status(502).json({ error: String(e.message || e).slice(0, 200) }) }
     return

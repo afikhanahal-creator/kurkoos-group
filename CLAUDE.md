@@ -88,6 +88,9 @@ Live Search Console data through Google's official API (`server/search-console.j
 `src/lib/searchConsole/core.js`, tests in `scripts/search-console-tests.mjs`). It signs in with the finance system's Google client and its return
 address: a state that starts with `gsc.` is ours. Never revoke that permission at Google: it would also disconnect the Gmail and
 Drive of the finance system. Disconnecting deletes only our encrypted copy in `social_config`.
+The index agent (`scripts/index-agent.mjs`, daily through `.github/workflows/index-agent.yml`) asks Google about every sitemap address, keeps
+the answer for that screen (`social_config`, `seo_index_last`) and submits the sitemap with the service account. Google has no API that requests
+indexing of an ordinary page: a person does that from the screen. The repository is public, so its logs print public addresses only.
 
 ## Admin tab "סרטונים לסושיאל"
 

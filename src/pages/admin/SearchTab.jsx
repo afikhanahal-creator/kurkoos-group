@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { connectSearch, disconnectSearch, fetchIndexState, fetchSearch, sendToBing } from '../../lib/adminApi.js'
+import { connectSearch, disconnectSearch, fetchIndexState, fetchLastScan, fetchSearch, sendToBing } from '../../lib/adminApi.js'
 import './AnalyticsTab.css'
 import './SearchTab.css'
 
@@ -159,7 +159,12 @@ function IndexState() {
   const [all, setAll] = useState(false)
   const [copied, setCopied] = useState(false)
   const alive = useRef(true)
-  useEffect(() => { alive.current = true; return () => { alive.current = false } }, [])
+  useEffect(() => {
+    alive.current = true
+    // הסריקה האחרונה של הסוכן היומי. בלעדיה נשאר הכפתור
+    fetchLastScan().then((d) => { if (alive.current && d.pages?.length) setS((x) => (x.phase === 'idle' ? { phase: 'ready', pages: d.pages, total: d.pages.length, site: d.site, at: d.at } : x)) }).catch(() => {})
+    return () => { alive.current = false }
+  }, [])
   const run = async () => {
     setS({ phase: 'loading', pages: [], total: 0 })
     try {
@@ -178,8 +183,8 @@ function IndexState() {
   const inspect = (p) => `https://search.google.com/search-console/inspect?resource_id=${encodeURIComponent(s.site || '')}&id=${encodeURIComponent(p.url)}`
   const copy = () => navigator.clipboard?.writeText(missing.map((p) => p.url).join('\n')).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000) }).catch(() => {})
   return (
-    <Section title="האם כל עמודי האתר באינדקס" sub="בדיקה ישירה מול גוגל, עמוד אחר עמוד">
-      {s.phase !== 'ready' && <button type="button" className="se-btn" disabled={s.phase === 'loading'} onClick={run}>{s.phase === 'loading' ? 'בודק מול גוגל…' : 'בדיקת כל העמודים'}</button>}
+    <Section title="האם כל עמודי האתר באינדקס" sub={s.at ? `הסוכן בדק ב-${new Intl.DateTimeFormat('he-IL', { timeZone: 'Asia/Jerusalem', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(s.at))}, ובודק שוב כל יום` : 'בדיקה ישירה מול גוגל, עמוד אחר עמוד'}>
+      {(s.phase !== 'ready' || s.at) && <button type="button" className="se-btn" disabled={s.phase === 'loading'} onClick={run}>{s.phase === 'loading' ? 'בודק מול גוגל…' : s.at ? 'בדיקה עכשיו' : 'בדיקת כל העמודים'}</button>}
       {s.phase === 'loading' && s.total > 0 && <p role="status"><progress max={s.total} value={s.pages.length} /> נבדקו {s.pages.length} מתוך {s.total}</p>}
       {s.phase === 'error' && <p className="an-error" role="alert">הבדיקה נעצרה: {s.message}</p>}
       {s.pages.length > 0 && <div className="se-ai"><span><i>באינדקס</i><b>{inside}</b></span><span><i>עוד לא באינדקס</i><b>{missing.length}</b></span>{failed.length > 0 && <span><i>לא נבדקו</i><b>{failed.length}</b></span>}</div>}

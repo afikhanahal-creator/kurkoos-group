@@ -1,0 +1,12 @@
+import { FONTS, SIZES, THEMES } from '../../lib/look.js'
+import '../../styles/ui-fonts.css'
+import './look.css'
+/* The chooser. Every choice is applied at once, so the screen itself is the preview */
+const Pick = ({ label, list, value, on, big }) => <div className="lk-row"><b id={`lk-${label}`}>{label}</b><div className="lk-seg" role="radiogroup" aria-labelledby={`lk-${label}`}>{list.map(([k, t, n]) => <button type="button" key={String(k)} role="radio" aria-checked={value === k} className={value === k ? 'is-on' : ''} onClick={() => on(k)}>{big && <span aria-hidden="true" style={{ fontSize: `${n}em` }}>א</span>}{t}</button>)}</div></div>
+export default function Look({ look, onChange, onReset, themes = true, more = true, first, sample = 'בונים קומה אחרי קומה, 24 מ"ר' }) {
+  const set = (p) => onChange({ ...look, ...p }), fonts = first ? [first, ...FONTS] : FONTS
+  return <div className="lk"><div className="lk-row"><b id="lk-f">פונט</b><div className="lk-fonts" role="radiogroup" aria-labelledby="lk-f">{fonts.map((f) => <button type="button" key={f.name} role="radio" aria-checked={look.font === f.id} className={look.font === f.id ? 'is-on' : ''} onClick={() => set({ font: f.id })}><span style={{ fontFamily: f.stack, fontSize: `${1.32 * f.scale}rem` }}>{sample}</span><small>{f.name} · {f.note}</small></button>)}</div></div>
+    <Pick label="גודל הטקסט" list={SIZES} value={look.size} on={(size) => set({ size })} big />
+    {more && <Pick label="ריווח בין השורות" list={[['normal', 'רגיל'], ['wide', 'מרווח']]} value={look.space} on={(space) => set({ space })} />}{themes && <Pick label="צבעים" list={THEMES} value={look.theme} on={(theme) => set({ theme })} />}{more && <Pick label="אנימציות" list={[[false, 'מלאות'], [true, 'מופחתות']]} value={look.calm} on={(calm) => set({ calm })} />}
+    {onReset && <button type="button" className="lk-reset" onClick={onReset}>חזרה לברירת המחדל</button>}</div>
+}

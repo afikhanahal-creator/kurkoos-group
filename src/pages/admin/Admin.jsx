@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { supabase, hasSupabase } from '../../lib/supabase.js'
 import { useAuth } from '../../lib/useAuth.js'
 import { loadSaveFile } from '../../lib/saveFile.js'
@@ -25,6 +25,9 @@ import SearchTab from './SearchTab.jsx'
 import OffsiteTab from './OffsiteTab.jsx'
 import LibraryTab from './LibraryTab.jsx'
 import AcademyTab from './AcademyTab.jsx'
+import Look from '../library/Look.jsx'
+import { Modal } from './offsiteUi.jsx'
+import { cleanLook, fontOf, keepLook, readLook, scalePage } from '../../lib/look.js'
 import PagesTab from './PagesTab.jsx'
 import DmTab from './DmTab.jsx'
 import AiControlTab from './AiControlTab.jsx'
@@ -159,6 +162,12 @@ export default function Admin() {
     return 'light'
   })
   useEffect(() => { try { localStorage.setItem(THEME_KEY, theme) } catch { /* noop */ } }, [theme])
+  /* "התצוגה שלי": every person of the office chooses for themselves. Kept with the account, so it follows them to every computer */
+  const [look, setLook] = useState(() => readLook('admin')), [looks, setLooks] = useState(false), saved = session?.user?.user_metadata?.ui_look
+  useEffect(() => { if (saved) { const n = cleanLook(saved); setLook(n); keepLook('admin', n) } }, [userId]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => scalePage({ size: look.size, font: look.font || 'almoni' }), [look.size, look.font])
+  const lookTimer = useRef(0), putLook = (v) => { const n = cleanLook(v); setLook(n); keepLook('admin', n); clearTimeout(lookTimer.current); lookTimer.current = setTimeout(() => supabase.auth.updateUser({ data: { ui_look: n } }).catch(() => {}), 1200) }
+  const lookStyle = look.font ? { '--font-heading': fontOf(look.font).stack, '--font-body': fontOf(look.font).stack, '--font-display': fontOf(look.font).stack, '--ac-font': fontOf(look.font).stack, fontFamily: fontOf(look.font).stack } : undefined
 
   /* מגירת הניווט במובייל: Escape סוגר, המיקוד נכנס למגירה וחוזר לכפתור ההמבורגר */
   useEffect(() => {
@@ -205,7 +214,7 @@ export default function Admin() {
   const initials = (email[0] || 'A').toUpperCase()
 
   if (embed) return (
-    <div className="adm adm--embed" dir="rtl" data-theme={theme}>
+    <div className="adm adm--embed" dir="rtl" data-theme={theme} style={lookStyle}>
       <main className="adm__content" aria-label={active.label}>
         <h1 className="dm-sr">{active.label}</h1>
         {tab === 'dm' ? <DmTab /> : tab === 'leads' ? <LeadsTab /> : <OverviewTab onNavigate={setTab} />}
@@ -215,7 +224,7 @@ export default function Admin() {
   )
 
   return (
-    <div className={`adm${navOpen ? ' adm--nav-open' : ''}`} dir="rtl" data-theme={theme}>
+    <div className={`adm${navOpen ? ' adm--nav-open' : ''}`} dir="rtl" data-theme={theme} style={lookStyle}>
       {navOpen && <button type="button" className="adm__nav-backdrop" aria-label="סגירת התפריט" onClick={() => setNavOpen(false)} />}
       <aside className="adm__sidebar" id="adm-sidebar" {...(navOpen ? { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'תפריט הניהול' } : {})}>
         <div className="adm__logo">
@@ -279,6 +288,7 @@ export default function Admin() {
           </div>
           <div className="adm__topbar-actions">
             <QuickSearch tabs={TABS} onPick={(t) => { if (t.href) { window.location.assign(t.href); return } if (t.ext) openEngine(); setTab(t.id) }} />
+            <button type="button" className="adm__theme-toggle" onClick={() => setLooks(true)} aria-label="התצוגה שלי: פונט וגודל טקסט" title="התצוגה שלי: פונט וגודל טקסט"><b aria-hidden="true">אא</b></button>
             <button
               type="button"
               className="adm__theme-toggle"
@@ -319,6 +329,7 @@ export default function Admin() {
           {tab === 'settings' && <SettingsTab />}
         </main>
       </div>
+      {looks && <div className="rk"><Modal title="התצוגה שלי" sub="רק אצלכם, ובכל מחשב שתתחברו ממנו. פונטים של האתר הציבורי משנים בטאב פונטים וטיפוגרפיה" onClose={() => setLooks(false)}><Look look={{ size: 'm', ...look }} onChange={putLook} onReset={() => putLook({})} themes={false} more={false} first={{ id: undefined, name: 'ברירת המחדל', note: 'Heebo ו-Almoni', stack: 'var(--site-body)', scale: 1 }} /></Modal></div>}
       <Toaster />
     </div>
   )

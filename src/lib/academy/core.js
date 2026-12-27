@@ -1,5 +1,6 @@
 /* Kurkoos Academy: rules shared by the server, the portal and the admin. No course text here: the repository is public.
    Tests: scripts/academy-tests.mjs · how it is built: docs/academy/README.md */
+import { cleanLook } from '../look.js'
 export const UNITS = [['לומדים', 12], ['איך זה עובד בשטח', 12], ['מתרגלים', 14], ['מסכמים ובודקים', 7]]
 export const LIVE = ['journey', 'comps', 'zero', 'nego', 'find', 'loan', 'order', 'cash', 'layers', 'cut', 'plan']
 const SCENES = ['gates', 'fall', 'zone', 'chain', 'stack', 'road', 'wave', 'build', 'bite', 'loop']
@@ -63,6 +64,7 @@ export function cleanPatch(p, course, may) {
   each('teach', (k, v) => { const l = /^\d{1,3}$/.test(k) && ok(+k); return l && v && typeof v === 'object' ? { ...(v.t !== undefined ? { t: str(v.t, 3000) } : {}), ...(Array.isArray(v.has) ? { has: [...new Set(v.has.map(Number))].filter((i) => i >= 0 && i < l.ideas.length) } : {}) } : undefined })
   each('deal', (k, v) => (DEAL.some((d) => String(d[0]) === k) && may.modules.includes(+k) ? { ...(v?.t !== undefined ? { t: str(v.t, 3000) } : {}), ...(['go', 'stop', 'wait', ''].includes(v?.go) ? { go: v.go } : {}) } : undefined))
   each('pos', (k, v) => { const m = KEY.exec(k); return m && +m[2] < UNITS.length && ok(+m[1]) ? Math.min(100, Math.max(0, Math.round(+v) || 0)) : undefined })
+  if (p?.look) out.look = cleanLook(p.look)
   each('marks', (k, v) => (/^(u|t|w)-\d{1,3}-\d{1,2}$/.test(k) && ok(+k.split('-')[1]) ? !!v : undefined))
   if (KEY.test(p?.last || '') && ok(+p.last.split('-')[0])) out.last = p.last
   return { patch: out, denied: [...new Set(bad)] }

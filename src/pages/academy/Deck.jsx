@@ -6,7 +6,7 @@ import Scene from './Scene.jsx'
 
 /* Teaching mode: one idea on a screen, for a television, a projector or a shared screen. Arrows move, F fills the screen.
    The mentor's own notes are never on this screen: they open in a separate window that is not shared */
-export default function Deck({ l, by, onClose, teacher, onNext }) {
+export default function Deck({ l, by, onClose, teacher, onNext, skin }) {
   const root = useRef(null), [at, setAt] = useState(0), [dir, setDir] = useState(1), [full, toggle, canFull] = useFull(root), win = useRef(null), [notes, setNotes] = useState(false)
   const S = useMemo(() => [['title'], l.aims.length && ['aims'], l.case.q && ['case'], l.scene.k && ['scene'], ...l.ideas.map((_, i) => ['idea', i]), l.ex && ['ex'], l.field.steps.length && ['field'], l.study.title && ['study'], l.traps.length && ['traps'], l.live && ['live'], l.do && ['do'], l.ask.length && ['ask'], ['take']].filter(Boolean), [l])
   const [k, i] = S[at], go = (d) => { const n = at + d; if (n >= 0 && n < S.length) { setDir(d); setAt(n) } }
@@ -25,7 +25,7 @@ export default function Deck({ l, by, onClose, teacher, onNext }) {
     do: () => <><h2>מתרגלים יחד</h2><p className="body">{l.do}</p><Clock minutes={10} /></>, ask: () => <><h2>מדברים על זה</h2><ul className="ac-asks">{l.ask.map((q) => <li key={q}>{q}</li>)}</ul></>,
     take: () => <><p className="ac-kick">לוקחים הביתה</p><h1 className="huge">{l.take}</h1><p className="body"><b>המשימה:</b> {l.home}</p></>,
   }
-  return <div className="ac ac-deck" ref={root} dir="rtl" role="dialog" aria-modal="true" aria-label={`מצב הדרכה: ${l.title}`}>
+  return <div className="ac ac-deck" {...skin} ref={root} dir="rtl" role="dialog" aria-modal="true" aria-label={`מצב הדרכה: ${l.title}`}>
     <div className={`ac-stage is-${k}`}><div className="ac-slide" key={at} data-dir={dir} aria-live="polite">{body[k]()}</div></div>
     <div className="ac-deckbar"><img src="/kurkoos-logo-h-white.svg" alt="קבוצת קורקוס" /><progress max={S.length} value={at + 1} aria-label={`מסך ${at + 1} מתוך ${S.length}`} /><small>© {new Date().getFullYear()} {by ? `${by}, ` : ''}קבוצת קורקוס. כל הזכויות שמורות</small>{teacher && <Btn icon="list" text="הערות מנחה" on={notes} onClick={() => { const w = window.open('', 'acad-notes', 'width=520,height=640'); win.current = w; setNotes(!!w); if (!w) window.alert('הדפדפן חסם את החלון. מאשרים חלונות קופצים לאתר ומנסים שוב.') }} />}{canFull && <Btn icon={full ? 'unfull' : 'full'} label="מסך מלא (F)" onClick={toggle} />}<Btn icon="prev" label="הקודם" onClick={() => go(-1)} disabled={!at} />{at === S.length - 1 && onNext ? <Btn icon="next" text="לפרק הבא" onClick={onNext} /> : <Btn icon="next" label="הבא" onClick={() => go(1)} disabled={at === S.length - 1} />}<Btn icon="close" label="סגירה (Esc)" onClick={onClose} /></div>
   </div>

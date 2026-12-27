@@ -22,7 +22,7 @@ const ROLES = [
    נשמר אוטומטית (debounce) ומוחל מיד על האתר + בתצוגה החיה.
    ============================================================ */
 const WEIGHT_NAMES = { 300: 'דק', 400: 'רגיל', 500: 'בינוני', 600: 'חצי מודגש', 700: 'מודגש', 800: 'עבה', 900: 'שחור' }
-const famVar = (fam) => (fam === 'body' ? 'var(--font-body)' : 'var(--font-heading)')
+const famVar = (fam) => (fam === 'body' ? 'var(--site-body)' : 'var(--site-heading)')
 const famName = (fam) => (fam === 'body' ? 'Almoni' : 'Heebo')
 /* המשקל שהדפדפן באמת מציג, לפי קבצי הפונט שמותקנים */
 const shownWeight = (fam, w) => (FONT_FILES[famName(fam)] || {}).weights?.[w] ?? w

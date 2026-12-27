@@ -1,24 +1,261 @@
-/* ביקורות וקישורים, מעל השפה של AnalyticsTab.css */
-.os-form { display: grid; gap: 0.8rem; justify-items: start; }
-.os-form--row { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); align-items: end; justify-items: stretch; }
-.os-field { display: grid; gap: 0.3rem; width: 100%; font-size: 0.85rem; font-weight: 700; color: var(--an-muted); }
-.os-field input, .os-field select { min-height: 42px; width: 100%; box-sizing: border-box; padding: 0.45rem 0.7rem; border: 1px solid var(--adm-border-strong, #c9d2dc); border-radius: 9px; background: var(--an-surface); color: var(--adm-ink, #16202e); font: inherit; font-size: 1rem; }
-.os-field input:focus-visible, .os-field select:focus-visible, .os-text:focus-visible { outline: 2px solid var(--an-accent); outline-offset: 2px; }
-.os-list { list-style: none; margin: 0; padding: 0; }
-.os-list > li { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem 1.2rem; flex-wrap: wrap; padding: 0.75rem 0; border-bottom: 1px solid var(--an-line); }
-.os-list > li:last-child { border-bottom: 0; }
-.os-list > li > div:first-child { flex: 1 1 260px; min-width: 0; }
-.os-list small { display: block; margin-top: 0.15rem; font-size: 0.83rem; line-height: 1.5; color: var(--an-muted); }
-.os-list a:not(.se-ask), .os-link a, .os-text { color: var(--an-accent); }
-.os-list .is-live b { color: var(--an-good); }
-.os-acts { display: flex; align-items: center; gap: 0.8rem; flex-wrap: wrap; }
-.os-acts.an-seg { display: inline-flex; gap: 0; flex-wrap: nowrap; }
-button.se-ask { background: none; font-family: inherit; cursor: pointer; }
-.os-text { padding: 0.4rem 0.2rem; border: 0; background: none; font: inherit; font-size: 0.84rem; font-weight: 700; text-decoration: underline; cursor: pointer; }
-.os-link { margin: 0; display: flex; align-items: center; gap: 0.8rem; }
-.os-card { display: grid; gap: 0.8rem; justify-items: start; padding: 0.9rem 1rem; border: 1px solid var(--an-line); border-radius: 11px; background: var(--adm-surface-2, #f7f9fc); }
-.os-card dl { margin: 0; width: 100%; }
-.os-card dl > div { display: grid; grid-template-columns: 90px 1fr auto; gap: 0.7rem; align-items: baseline; padding: 0.2rem 0; font-size: 0.9rem; }
-.os-card dt { color: var(--an-muted); }
-.os-card dd { margin: 0; overflow-wrap: anywhere; }
-.adm[data-theme="dark"] :is(.os-list a:not(.se-ask), .os-link a, .os-text) { color: #7cc4e4; }
+/* ביקורות וקישורים. הכול תחת .rk. תנועה: משוב לחיצה 140ms, תפריט 150ms, חלון 220ms. סינון וסימון ברשימה בלי תנועה, כי עושים אותם עשרות פעמים */
+.rk { --rk-out: cubic-bezier(0.23, 1, 0.32, 1); --rk-ink: var(--adm-ink, #16202e); --rk-soft: #eef2f7; --rk-line: var(--adm-border, #e3e8ef); --rk-edge: var(--adm-border-strong, #cfd8e3); --rk-card: var(--adm-surface, #fff); --rk-mut: var(--adm-muted, #5b6878); --rk-acc: #105572; --rk-main: #0a2540; --rk-pick: #eaf3f7; --rk-good: #17703f; --rk-warn: #8a5a00; --rk-red: #a90b0c; display: grid; gap: 1rem; color: var(--rk-ink); }
+.adm[data-theme="dark"] .rk { --rk-soft: #223142; --rk-acc: #7cc4e4; --rk-main: #1c6a8c; --rk-pick: #1b3444; --rk-good: #6fcf97; --rk-warn: #e8b95a; --rk-red: #ff9a94; }
+.rk :is(h3, h4, p, ul, ol, dl, dd) { margin: 0; padding: 0; }
+.rk :is(h3, h4) { color: inherit; }
+.rk ul, .rk ol { list-style: none; }
+.rk button, .rk a { -webkit-tap-highlight-color: transparent; }
+.rk button { font-family: inherit; }
+.rk svg { flex: none; }
+.rk-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.rk-card { background: var(--rk-card); border: 1px solid var(--rk-line); border-radius: 16px; min-width: 0; }
+
+/* כפתורים */
+.rk .rk-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem; width: auto; min-height: 42px; margin: 0; padding: 0 1rem; border: 1px solid var(--rk-edge); border-radius: 10px; background: var(--rk-card); color: var(--rk-ink); font-size: 0.92rem; font-weight: 700; line-height: 1.2; text-decoration: none; white-space: nowrap; box-shadow: none; cursor: pointer; transition: transform 140ms var(--rk-out), background-color 140ms ease, border-color 140ms ease; }
+.rk .rk-btn.is-main { background: var(--rk-main); border-color: var(--rk-main); color: #fff; }
+.rk .rk-btn.is-small { min-height: 36px; padding: 0 0.8rem; font-size: 0.85rem; }
+.rk .rk-btn.is-big { min-height: 48px; flex: 1; font-size: 1rem; }
+.rk .rk-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.rk .rk-icon { display: grid; place-items: center; flex: none; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--rk-mut); cursor: pointer; transition: transform 140ms var(--rk-out), background-color 140ms ease, color 140ms ease; }
+.rk .rk-link { display: inline-flex; align-items: center; gap: 0.35rem; justify-self: start; min-height: 36px; padding: 0 0.2rem; border: 0; background: none; color: var(--rk-acc); font-size: 0.88rem; font-weight: 700; cursor: pointer; }
+.rk .rk-link.is-bad { color: var(--rk-red); }
+.rk :is(.rk-btn, .rk-icon, .rk-text, .rk-chips button, .rk-put button, .rk-drop):active:not(:disabled) { transform: scale(0.97); }
+.rk .rk-text:active { transform: scale(0.99); }
+.rk :is(button, a, summary, input, select, textarea):focus-visible { outline: 2px solid var(--rk-acc); outline-offset: 2px; box-shadow: none; }
+@media (hover: hover) and (pointer: fine) {
+  .rk .rk-btn:hover:not(:disabled) { background: var(--rk-soft); }
+  .rk .rk-btn.is-main:hover:not(:disabled) { background: color-mix(in srgb, var(--rk-main) 88%, #fff); }
+  .rk .rk-icon:hover { background: var(--rk-soft); color: var(--rk-ink); }
+  .rk .rk-link:hover, .rk .rk-live[href]:hover { text-decoration: underline; text-underline-offset: 3px; }
+}
+
+/* שדות */
+.rk-field { display: grid; gap: 0.35rem; align-content: start; min-width: 0; font-size: 0.88rem; }
+.rk-field > span { font-weight: 700; color: var(--rk-ink); }
+.rk-field > small { color: var(--rk-mut); font-size: 0.82rem; }
+.rk :is(.rk-field, .rk-test, .rk-search) :is(input, select, textarea) { width: 100%; box-sizing: border-box; min-height: 42px; margin: 0; padding: 0.5rem 0.8rem; border: 1px solid var(--rk-edge); border-radius: 10px; background-color: var(--rk-card); color: var(--rk-ink); font: inherit; font-size: 0.95rem; font-weight: 500; }
+.rk.rk :is(.rk-field, .rk-send__go) select { appearance: none; padding-inline-end: 2rem; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%237b8898' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: left 0.65rem center; }
+.rk .rk-field textarea { line-height: 1.6; resize: vertical; }
+.rk input::placeholder, .rk textarea::placeholder { color: var(--rk-mut); opacity: 0.85; font-weight: 400; }
+.rk input[dir="ltr"] { text-align: left; }
+.rk [aria-invalid="true"] { border-color: var(--rk-red) !important; }
+.rk input[type="checkbox"] { flex: none; width: 18px; height: 18px; margin: 0; accent-color: #105572; cursor: pointer; }
+.rk input[type="checkbox"]:disabled { cursor: not-allowed; opacity: 0.4; }
+.rk-search { position: relative; display: block; flex: 1; min-width: 0; color: var(--rk-mut); }
+.rk-search svg { position: absolute; inset-inline-start: 0.75rem; top: 12px; pointer-events: none; }
+.rk .rk-search input { padding-inline-start: 2.4rem; background-color: var(--rk-soft); border-color: transparent; }
+.rk-stack { display: grid; gap: 1rem; min-width: 0; }
+.rk-two { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; }
+.rk-check { display: flex; align-items: flex-start; gap: 0.6rem; font-size: 0.9rem; line-height: 1.45; cursor: pointer; }
+.rk-bad { color: var(--rk-red); font-size: 0.88rem; font-weight: 600; }
+.rk-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.rk .rk-chips button { min-height: 36px; padding: 0 0.85rem; border: 1px solid var(--rk-edge); border-radius: 99px; background: none; color: var(--rk-ink); font-size: 0.86rem; font-weight: 600; cursor: pointer; transition: transform 140ms var(--rk-out); }
+.rk .rk-chips button.is-on { background: var(--rk-pick); border-color: var(--rk-acc); color: var(--rk-acc); }
+.rk-put { display: flex; align-items: center; flex-wrap: wrap; gap: 0.4rem; font-size: 0.84rem; color: var(--rk-mut); }
+.rk .rk-put button { min-height: 34px; padding: 0 0.7rem; border: 0; border-radius: 8px; background: var(--rk-pick); color: var(--rk-acc); font-weight: 700; cursor: pointer; transition: transform 140ms var(--rk-out); }
+.rk-seg { display: inline-flex; justify-self: start; gap: 2px; padding: 3px; border-radius: 11px; background: var(--rk-soft); }
+.rk .rk-seg button { min-height: 36px; padding: 0 1rem; border: 0; border-radius: 8px; background: none; color: var(--rk-mut); font-size: 0.88rem; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.rk .rk-seg button.is-on { background: var(--rk-card); color: var(--rk-ink); box-shadow: 0 1px 3px rgba(10, 37, 64, 0.16); }
+.rk .rk-seg.is-small button { min-height: 34px; padding: 0 0.75rem; font-size: 0.83rem; }
+
+/* ניווט בין שלושת המסכים */
+.rk-nav { display: flex; gap: 1.6rem; border-bottom: 1px solid var(--rk-line); overflow-x: auto; scrollbar-width: none; }
+.rk .rk-nav button { display: flex; align-items: center; gap: 0.5rem; min-height: 46px; padding: 0 0.1rem; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--rk-mut); font-size: 1rem; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.rk .rk-nav button.is-on { color: var(--rk-ink); border-bottom-color: var(--rk-red); }
+.rk .rk-nav button:focus-visible { outline-offset: -3px; }
+.rk-nav i { font-style: normal; font-size: 0.8rem; font-weight: 600; color: var(--rk-mut); font-variant-numeric: tabular-nums; }
+
+/* פס המצב והתור */
+.rk-reviews { display: grid; gap: 1rem; }
+.rk-strip { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.8rem 1.5rem; }
+.rk-strip dl { display: flex; flex-wrap: wrap; gap: 0.4rem 1.8rem; }
+.rk-strip dl div { display: flex; align-items: baseline; gap: 0.45rem; }
+.rk-strip dd { font-size: 1.45rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.rk-strip dt { font-size: 0.9rem; color: var(--rk-mut); }
+.rk-strip__end { display: flex; align-items: center; flex-wrap: wrap; gap: 0.6rem 1.1rem; }
+.rk .rk-live { display: inline-flex; align-items: center; gap: 0.45rem; color: var(--rk-mut); font-size: 0.88rem; font-weight: 600; text-decoration: none; }
+.rk-live i { width: 8px; height: 8px; border-radius: 50%; background: #1f9d55; }
+.rk .rk-live.is-off { color: var(--rk-red); }
+.rk-live.is-off i { background: var(--rk-red); }
+.rk-queue { display: flex; align-items: center; flex-wrap: wrap; gap: 0.8rem 1.6rem; padding: 0.8rem 1.1rem; border-radius: 14px; background: var(--rk-pick); }
+.rk-queue.is-held { background: color-mix(in srgb, #e0a100 14%, var(--rk-card)); }
+.rk-queue > div:first-child { display: grid; gap: 0.1rem; }
+.rk-queue > div:first-child span { font-size: 0.88rem; color: var(--rk-mut); }
+.rk-meter { position: relative; flex: 1; min-width: 150px; max-width: 420px; padding-bottom: 14px; }
+.rk-meter::before, .rk-meter > span { content: ''; position: absolute; inset: 0 0 auto; height: 6px; border-radius: 99px; background: color-mix(in srgb, var(--rk-acc) 18%, transparent); }
+.rk-meter > span { background: var(--rk-acc); transform-origin: right center; transition: transform 240ms var(--rk-out); }
+.rk-meter small { display: block; padding-top: 11px; font-size: 0.8rem; color: var(--rk-mut); font-variant-numeric: tabular-nums; }
+.rk-meter.is-wide { flex: 0 1 260px; }
+.rk-acts { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem 0.9rem; margin-inline-start: auto; }
+.rk-pane .rk-acts { margin: 0; }
+
+/* שולחן העבודה: אנשים מימין, הודעה משמאל */
+.rk-work { display: grid; grid-template-columns: minmax(0, 1fr) clamp(360px, 38%, 500px); gap: 1rem; align-items: start; }
+.rk-list { position: relative; container: rk-list / inline-size; }
+/* רשימה צרה: "כתבו ביקורת" נשאר בתפריט של השורה, והשם מקבל את המקום */
+@container rk-list (min-width: 400px) and (max-width: 620px) { .rk .rk-list .rk-wrote { display: none; } .rk-state { max-width: 9.5em; } }
+.rk-list__top { display: flex; gap: 0.7rem; padding: 1rem 1rem 0.7rem; }
+.rk-tabs { display: flex; flex-wrap: wrap; gap: 0.2rem; padding: 0 0.8rem 0.6rem; }
+.rk .rk-tabs button { display: flex; align-items: center; gap: 0.4rem; min-height: 36px; padding: 0 0.7rem; border: 0; border-radius: 9px; background: none; color: var(--rk-mut); font-size: 0.88rem; font-weight: 700; cursor: pointer; }
+.rk .rk-tabs button.is-on { background: var(--rk-soft); color: var(--rk-ink); }
+.rk-tabs i { font-style: normal; font-weight: 600; opacity: 0.75; font-variant-numeric: tabular-nums; }
+.rk-all { display: flex; align-items: center; gap: 0.85rem; min-height: 42px; padding: 0 1rem; border-block: 1px solid var(--rk-line); color: var(--rk-mut); font-size: 0.86rem; font-weight: 600; cursor: pointer; }
+.rk-list li { display: flex; align-items: center; gap: 0.8rem; min-height: 64px; padding-inline: 1rem 0.6rem; border-bottom: 1px solid var(--rk-line); }
+.rk-list li:last-child { border-bottom: 0; border-radius: 0 0 16px 16px; }
+.rk-list li.is-on { background: var(--rk-pick); }
+.rk-list li > label { display: flex; align-items: center; gap: 0.85rem; flex: 1; min-width: 0; align-self: stretch; cursor: pointer; }
+.rk-face { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 50%; background: var(--rk-soft); color: var(--rk-mut); font-size: 0.82rem; font-weight: 800; }
+.rk-list li.is-on .rk-face { background: var(--rk-card); color: var(--rk-acc); }
+.rk-who { display: grid; gap: 0.1rem; min-width: 0; }
+.rk-who b { font-size: 0.98rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rk-who small { color: var(--rk-mut); font-size: 0.83rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rk-state { flex: none; font-size: 0.84rem; font-weight: 600; color: var(--rk-mut); }
+.rk-state.is-good { color: var(--rk-good); }
+.rk-state:is(.is-wait, .is-warn) { color: var(--rk-warn); }
+.rk-state.is-sent { color: var(--rk-acc); }
+.rk-row { display: flex; align-items: center; justify-content: flex-end; gap: 0.1rem; flex: none; }
+.rk-more { margin: 0.6rem 1rem; }
+.rk-jump { display: none !important; }
+@media (hover: hover) and (pointer: fine) { .rk-list li:not(.is-on):hover { background: color-mix(in srgb, var(--rk-soft) 55%, transparent); } }
+
+.rk-pane { position: sticky; top: 88px; display: flex; flex-direction: column; max-height: max(430px, calc(100vh - 262px)); scroll-margin-top: 80px; }
+/* כפתור השליחה תמיד על המסך, גם לפני גלילה וגם כשפס התור מוצג */
+.rk-queue ~ .rk-work .rk-pane { max-height: max(430px, calc(100vh - 350px)); }
+.rk-pane__scroll { display: grid; gap: 0.9rem; padding: 1rem; overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
+.rk-pane header { display: flex; align-items: center; gap: 0.4rem; }
+.rk-pane header > div { flex: 1; min-width: 0; }
+.rk-pane h4 { font-size: 1.05rem; font-weight: 800; }
+.rk-pane header small { display: block; font-size: 0.84rem; color: var(--rk-mut); }
+.rk-chat { padding: 1rem; border-radius: 14px; background: #e7dfd6; }
+.rk-bubble { max-width: 94%; width: fit-content; padding: 0.65rem 0.85rem; border-radius: 12px; border-start-start-radius: 3px; background: #dcf8c6; color: #111b21; font-size: 0.94rem; line-height: 1.55; white-space: pre-line; overflow-wrap: anywhere; box-shadow: 0 1px 1px rgba(0, 0, 0, 0.1); }
+.adm[data-theme="dark"] .rk-chat { background: #0b141a; }
+.adm[data-theme="dark"] .rk-bubble { background: #005c4b; color: #e9edef; }
+.rk-send { display: grid; gap: 0.7rem; padding: 0.9rem 1rem 1rem; border-top: 1px solid var(--rk-line); background: var(--rk-card); border-radius: 0 0 16px 16px; }
+.rk-send p, .rk-send small { color: var(--rk-mut); font-size: 0.86rem; }
+.rk-send__go { display: flex; align-items: center; gap: 0.9rem; }
+.rk-send__go label { flex: none; font-size: 0.88rem; color: var(--rk-mut); }
+.rk .rk-send__go select { min-height: 38px; padding: 0 0.5rem; border: 1px solid var(--rk-edge); border-radius: 8px; background-color: var(--rk-card); color: var(--rk-ink); font: inherit; font-weight: 700; }
+.rk-test summary { display: inline-flex; align-items: center; min-height: 36px; color: var(--rk-acc); font-size: 0.88rem; font-weight: 700; cursor: pointer; }
+.rk-test form { display: flex; gap: 0.6rem; margin-top: 0.4rem; }
+.rk-test input { flex: 1; min-width: 0; }
+
+.rk-blank { display: grid; justify-items: center; gap: 0.5rem; padding: 2.6rem 1.2rem; text-align: center; }
+.rk-blank p { max-width: 38ch; color: var(--rk-mut); font-size: 0.92rem; line-height: 1.55; }
+.rk-blank .rk-btn { margin-top: 0.5rem; }
+.rk-blank__ic { display: grid; place-items: center; width: 54px; height: 54px; border-radius: 16px; background: var(--rk-pick); color: var(--rk-acc); }
+.rk-ghost { display: grid; gap: 0.9rem; align-content: start; padding: 1.2rem; }
+.rk-ghost i { height: 44px; border-radius: 10px; background: var(--rk-soft); }
+
+/* תפריט: נפתח מהכפתור שלו */
+.rk-menu { position: relative; }
+.rk-menu__pop { position: absolute; z-index: 15; inset-inline-end: 0; top: calc(100% + 4px); display: grid; min-width: 180px; padding: 5px; border: 1px solid var(--rk-line); border-radius: 12px; background: var(--rk-card); box-shadow: 0 12px 32px -8px rgba(10, 37, 64, 0.28); transform-origin: top left; transition: opacity 150ms var(--rk-out), transform 150ms var(--rk-out); }
+@starting-style { .rk-menu__pop { opacity: 0; transform: scale(0.96); } }
+.rk .rk-menu__pop button { min-height: 40px; padding: 0 0.8rem; border: 0; border-radius: 8px; background: none; color: var(--rk-ink); font-size: 0.9rem; font-weight: 600; text-align: start; white-space: nowrap; cursor: pointer; }
+.rk .rk-menu__pop button.is-bad { color: var(--rk-red); }
+.rk .rk-menu__pop button:focus-visible { outline-offset: -2px; }
+@media (hover: hover) and (pointer: fine) { .rk .rk-menu__pop button:hover { background: var(--rk-soft); } }
+
+/* חלון */
+.rk-modal { width: min(580px, calc(100vw - 32px)); max-width: none; max-height: min(840px, calc(100dvh - 48px)); margin: auto; padding: 0; border: 0; border-radius: 18px; background: var(--rk-card); color: var(--rk-ink); box-shadow: 0 30px 80px -20px rgba(4, 16, 30, 0.5); overflow: hidden; transition: opacity 220ms var(--rk-out), transform 220ms var(--rk-out); }
+.rk-modal.is-wide { width: min(1080px, calc(100vw - 32px)); }
+.rk-modal::backdrop { background: rgba(6, 18, 32, 0.5); transition: opacity 220ms ease; }
+@starting-style { .rk-modal[open] { opacity: 0; transform: scale(0.97); } .rk-modal[open]::backdrop { opacity: 0; } }
+.rk-modal__box { display: flex; flex-direction: column; max-height: inherit; }
+.rk-modal header { display: flex; align-items: flex-start; gap: 1rem; padding: 1.1rem 1.2rem 0.8rem; }
+.rk-modal header > div { flex: 1; }
+.rk-modal h3 { font-size: 1.2rem; font-weight: 800; }
+.rk-modal header p { margin-top: 0.15rem; color: var(--rk-mut); font-size: 0.9rem; }
+.rk-modal__body { display: grid; gap: 1rem; padding: 0.3rem 1.2rem 1.3rem; overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
+.rk-modal footer { display: flex; align-items: center; flex-wrap: wrap; gap: 0.7rem 1rem; padding: 0.9rem 1.2rem; border-top: 1px solid var(--rk-line); }
+.rk .rk-drop { display: grid; justify-items: center; gap: 0.35rem; padding: 1.6rem 1rem; border: 1.5px dashed var(--rk-edge); border-radius: 14px; background: var(--rk-soft); color: var(--rk-ink); font-size: 0.95rem; cursor: pointer; transition: transform 140ms var(--rk-out), border-color 140ms ease; }
+.rk-drop span { color: var(--rk-mut); font-size: 0.85rem; }
+.rk .rk-drop.is-over { border-color: var(--rk-acc); background: var(--rk-pick); }
+.rk-found { display: grid; gap: 0.4rem; padding: 0.9rem 1rem; border-radius: 12px; background: var(--rk-soft); font-size: 0.9rem; }
+.rk-found > span, .rk-found li { color: var(--rk-mut); }
+.rk-found summary { cursor: pointer; font-weight: 600; }
+.rk-side2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; align-items: start; }
+.rk-linkform { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.rk-linkform .rk-field { flex: 1 1 100%; }
+.rk-rules { display: grid; gap: 0.5rem; padding-top: 1rem; border-top: 1px solid var(--rk-line); font-size: 0.9rem; }
+.rk .rk-rules ul { display: grid; gap: 0.35rem; padding-inline-start: 1.1rem; list-style: disc; color: var(--rk-mut); line-height: 1.55; }
+
+/* ספרייה */
+.rk-lib { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 1.2rem; align-items: start; min-height: min(560px, 60vh); }
+.rk-lib__side { position: sticky; top: 0; display: grid; gap: 0.7rem; }
+.rk-lib nav { display: grid; gap: 1px; }
+.rk .rk-lib nav button { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; min-height: 36px; padding: 0 0.75rem; border: 0; border-radius: 9px; background: none; color: var(--rk-ink); font-size: 0.89rem; font-weight: 600; text-align: start; white-space: nowrap; cursor: pointer; }
+.rk .rk-lib nav button.is-on { background: var(--rk-pick); color: var(--rk-acc); font-weight: 800; }
+.rk-lib nav i { font-style: normal; font-size: 0.8rem; color: var(--rk-mut); font-variant-numeric: tabular-nums; }
+.rk-lib__main { display: grid; gap: 0.8rem; align-content: start; }
+.rk-note { padding: 0.7rem 0.9rem; border-radius: 10px; background: var(--rk-soft); color: var(--rk-mut); font-size: 0.87rem; line-height: 1.5; }
+.rk-lib__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 0.7rem; }
+.rk .rk-text { display: grid; gap: 0.35rem; align-content: start; padding: 0.85rem 1rem; border: 1px solid var(--rk-line); border-radius: 12px; background: var(--rk-card); color: var(--rk-ink); font-size: 0.89rem; text-align: start; cursor: pointer; transition: transform 140ms var(--rk-out), border-color 140ms ease; }
+.rk-text b { font-size: 0.95rem; }
+.rk-text span { color: var(--rk-mut); font-weight: 400; line-height: 1.55; white-space: pre-line; }
+.rk .rk-text.is-auto { background: var(--rk-soft); }
+.rk .rk-text.is-on { border-color: var(--rk-acc); box-shadow: inset 0 0 0 1px var(--rk-acc); }
+@media (hover: hover) and (pointer: fine) { .rk .rk-text:hover { border-color: var(--rk-acc); } .rk .rk-lib nav button:not(.is-on):hover { background: var(--rk-soft); } }
+
+/* שותפים ואינדקסים */
+.rk-head { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 0.8rem 1.5rem; padding: 1.1rem 1.2rem; }
+.rk-head h4 { font-size: 1.1rem; font-weight: 800; }
+.rk-head p { margin-top: 0.2rem; color: var(--rk-mut); font-size: 0.9rem; line-height: 1.5; max-width: 70ch; }
+.rk-partners li { display: grid; grid-template-columns: minmax(0, 1fr) 190px 230px; align-items: center; gap: 1rem; min-height: 68px; padding-inline: 1.2rem 0.8rem; border-top: 1px solid var(--rk-line); }
+.rk-partners .rk-row { gap: 0.4rem; }
+.rk-places { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 1rem; align-items: start; }
+.rk-dirs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 0.8rem; padding: 0 1.2rem 1.2rem !important; }
+.rk-dirs li { display: flex; flex-direction: column; align-items: flex-start; gap: 0.3rem; padding: 1rem; border: 1px solid var(--rk-line); border-radius: 13px; }
+.rk-dirs li.is-live { background: color-mix(in srgb, #1f9d55 8%, var(--rk-card)); border-color: color-mix(in srgb, #1f9d55 38%, var(--rk-line)); }
+.rk-dirs a { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 28px; color: var(--rk-ink); font-size: 1.02rem; text-decoration: none; }
+.rk-dirs a svg { color: var(--rk-mut); }
+.rk-dirs p { font-size: 0.89rem; line-height: 1.5; }
+.rk-dirs .rk-todo { color: var(--rk-mut); }
+.rk-dirs .rk-seg { margin-top: auto; }
+.rk-dirs .rk-todo { margin-bottom: 0.7rem; }
+.rk-bizcard { position: sticky; top: 88px; }
+.rk-bizcard > .rk-btn { width: calc(100% - 2.4rem) !important; margin: 0.8rem 1.2rem 1.2rem !important; }
+.rk .rk-line { display: grid; grid-template-columns: 1fr 20px; align-items: center; gap: 0 0.8rem; width: 100%; padding: 0.6rem 1.2rem; border: 0; border-top: 1px solid var(--rk-line); border-radius: 0; background: none; color: var(--rk-ink); font-size: 0.93rem; text-align: start; cursor: pointer; }
+.rk-line small { grid-column: 1; color: var(--rk-mut); font-size: 0.8rem; }
+.rk-line > span:not(.rk-swap, .rk-sr) { grid-column: 1; line-height: 1.45; overflow-wrap: anywhere; }
+.rk-line .rk-swap { grid-column: 2; grid-row: 1 / 3; color: var(--rk-mut); }
+.rk .rk-line:focus-visible { outline-offset: -2px; }
+@media (hover: hover) and (pointer: fine) { .rk .rk-line:hover { background: var(--rk-soft); } .rk-dirs a:hover b { text-decoration: underline; text-underline-offset: 3px; } }
+/* העתקה: האייקון מתחלף לוי באותו מקום */
+.rk-swap { display: grid; }
+.rk-swap > span { grid-area: 1 / 1; display: grid; transition: opacity 160ms ease, transform 160ms var(--rk-out), filter 160ms ease; }
+.rk-swap > span:last-child, .is-done > .rk-swap > span:first-child { opacity: 0; transform: scale(0.8); filter: blur(2px); }
+.is-done > .rk-swap > span:last-child { opacity: 1; transform: none; filter: none; color: var(--rk-good); }
+.rk-btn.is-main.is-done > .rk-swap > span:last-child { color: inherit; }
+
+@media (max-width: 1180px) {
+  .rk-work, .rk-places { grid-template-columns: minmax(0, 1fr); }
+  .rk-pane, .rk-queue ~ .rk-work .rk-pane, .rk-bizcard { position: static; max-height: none; }
+  .rk-pane__scroll { overflow: visible; }
+  .rk .rk-jump { display: flex !important; position: sticky; bottom: 14px; z-index: 5; width: calc(100% - 2rem); min-height: 48px; margin: 0.8rem 1rem 1rem; box-shadow: 0 10px 26px -8px rgba(4, 16, 30, 0.5); }
+}
+@media (max-width: 700px) {
+  .rk-nav { gap: 1.2rem; }
+  .rk .rk-nav button { font-size: 0.93rem; }
+  .rk-strip dl { width: 100%; justify-content: space-between; gap: 0.4rem; }
+  .rk-strip dl div { flex-direction: column; align-items: flex-start; gap: 0; }
+  .rk-strip dt { font-size: 0.8rem; }
+  .rk-strip__end { width: 100%; justify-content: space-between; }
+  .rk-list__top { flex-wrap: wrap; }
+  .rk-list__top > * { flex: 1 1 100%; }
+  .rk-list li { flex-wrap: wrap; gap: 0 0.6rem; padding-block: 0.7rem; }
+  .rk-list li > label { flex: 1 1 100%; }
+  .rk-list li > .rk-state { flex: 1; }
+  .rk-partners li { grid-template-columns: minmax(0, 1fr) auto; gap: 0.2rem 0.6rem; padding-block: 0.8rem; }
+  .rk-partners .rk-row { grid-column: 2; grid-row: 1 / 3; }
+  .rk-side2, .rk-lib { grid-template-columns: minmax(0, 1fr); }
+  .rk-lib__side { position: static; }
+  .rk-lib nav { display: flex; gap: 0.4rem; overflow-x: auto; scrollbar-width: none; margin-inline: -1.2rem; padding-inline: 1.2rem; }
+  .rk .rk-lib nav button { flex: none; background: var(--rk-soft); }
+  .rk :is(.rk-field, .rk-test, .rk-search) :is(input, select, textarea) { font-size: 16px; }
+  .rk-modal, .rk-modal.is-wide { width: 100vw; max-height: 92dvh; margin: auto 0 0; border-radius: 18px 18px 0 0; }
+  @starting-style { .rk-modal[open] { opacity: 1; transform: translateY(100%); } }
+  .rk-modal { transition: transform 320ms cubic-bezier(0.32, 0.72, 0, 1); }
+  .rk-modal footer .rk-btn { flex: 1; min-height: 46px; }
+}
+/* כפתור submit באתר הציבורי מתהפך ללבן בלחיצה (global.css). כאן נשאר כמו שאר הכפתורים */
+.rk form button.rk-btn[type="submit"]:active, .rk button.rk-btn[type="submit"]:active { background: var(--rk-card) !important; border-color: var(--rk-edge) !important; color: var(--rk-ink) !important; }

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Btn, Icon, useFull, useKeys } from '../library/ui.jsx'
 import { Case, Clock, Study } from './Lesson.jsx'
 import Live, { liveTitle } from './Live.jsx'
+import Spot from './film/Spot.jsx'
 import Scene from './Scene.jsx'
 
 /* Teaching mode: one idea on a screen, for a television, a projector or a shared screen. Arrows move, F fills the screen.
@@ -18,8 +19,8 @@ export default function Deck({ l, by, onClose, teacher, onNext, skin }) {
   const body = {
     title: () => <><p className="ac-kick">{l.n ? `פרק ${l.n}` : 'פתיחה'}</p><h1 className="huge">{l.title}</h1><p className="sub">{l.sub}</p></>,
     aims: () => <><h2>בסוף המפגש תדעו</h2><ul className="ac-take">{l.aims.map((a, n) => <li key={a} className="rise" style={{ '--d': n }}><Icon n="check" size={30} /> {a}</li>)}</ul></>,
-    case: () => <><p className="ac-kick">מה אתם הייתם עושים?</p><Case c={l.case} /></>, scene: () => <Scene scene={l.scene} />,
-    idea: () => <><p className="ac-kick">{i + 1} מתוך {l.ideas.length}</p><h2>{l.ideas[i][0]}</h2><p className="body">{l.ideas[i][1]}</p></>, ex: () => <><p className="ac-kick">דוגמה להמחשה</p><p className="body">{l.ex}</p></>,
+    case: () => <><p className="ac-kick">מה אתם הייתם עושים?</p><Case c={l.case} /></>, scene: () => <Scene scene={l.scene} label={l.title} />,
+    idea: () => <><p className="ac-kick">{i + 1} מתוך {l.ideas.length}</p><Spot k={l.spots?.[i]} /><h2>{l.ideas[i][0]}</h2><p className="body">{l.ideas[i][1]}</p></>, ex: () => <><p className="ac-kick">דוגמה להמחשה</p><p className="body">{l.ex}</p></>,
     field: () => <><h2>{l.field.title}</h2><ol className="ac-path">{l.field.steps.map(([h, t], n) => <li key={h} className="rise" style={{ '--d': n }}><b>{h}</b><p>{t}</p></li>)}</ol></>, study: () => <Study s={l.study} />,
     traps: () => <><h2>טעויות נפוצות</h2><ul className="ac-traps">{l.traps.map(([a, , c]) => <li key={a}><h4>{a}</h4><p className="ac-good">{c}</p></li>)}</ul></>, live: () => <><h2>{liveTitle(l.live)}</h2><Live kind={l.live} data={l.data} /></>,
     do: () => <><h2>מתרגלים יחד</h2><p className="body">{l.do}</p><Clock minutes={10} /></>, ask: () => <><h2>מדברים על זה</h2><ul className="ac-asks">{l.ask.map((q) => <li key={q}>{q}</li>)}</ul></>,

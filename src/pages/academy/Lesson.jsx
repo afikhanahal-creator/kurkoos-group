@@ -2,6 +2,7 @@ import { Fragment, useEffect, useRef, useState } from 'react'
 import { lessonText, minutesOf, UNITS } from '../../lib/academy/core.js'
 import { Icon } from '../library/ui.jsx'
 import Live, { liveTitle } from './Live.jsx'
+import Spot from './film/Spot.jsx'
 import Scene from './Scene.jsx'
 import { TeachBack, Warm } from './Memory.jsx'
 import { buzz } from './App.jsx'
@@ -60,13 +61,13 @@ function useTime(n, cx) {
 /* the parts of a chapter, one list for every screen. A phone shows them one at a time, and there an idea and a question get a card of their own */
 function partsOf({ l, u, cx, phone, tool, setTool }) {
   const p = cx.data.progress, by = cx.data.course.by || 'שלומי', files = cx.data.files.filter((f) => f.module === l.n || f.module === -1), quizDone = l.quiz.length > 0 && l.quiz.every((_, i) => p.quiz?.[l.n]?.[i]), done = !!p.units?.[`${l.n}-${u}`]?.d, ask = (q, a) => cx.quiz(l.n, q, a)
-  const idea = ([h, t], i) => <li key={h} className="rise"><i>{i + 1}</i><div><h4>{h}</h4><p>{t}</p></div></li>
+  const idea = ([h, t], i) => <li key={h} className="rise"><i>{i + 1}</i><div><Spot k={l.spots?.[i]} /><h4>{h}</h4><p>{t}</p></div></li>
   return [
     ...(u === 0 ? [
       ['open', <><Warm key={l.n} n={l.n} cx={cx} /><Mentor l={l} by={by} /></>],
       l.case.q && ['case', <Section k="רגע לפני" t="מה אתם הייתם עושים?"><Case c={l.case} picked={p.case?.[l.n]} onPick={(i) => cx.save({ case: { [l.n]: i } })} /></Section>],
-      ['scene', <Section k="התמונה הגדולה"><Scene scene={l.scene} /></Section>],
-      ...(phone ? l.ideas.map((x, i) => [`idea${i}`, <Section k={`רעיון ${i + 1} מתוך ${l.ideas.length}`} className="is-idea"><h3>{x[0]}</h3><p>{x[1]}</p></Section>]) : [['ideas', <Section k="מה צריך לדעת" t={`${l.ideas.length} רעיונות, וזהו`}><ol className="ac-ideas">{l.ideas.map(idea)}</ol></Section>]]),
+      ['scene', <Section k={l.scene.film ? 'הסיפור של הפרק' : 'התמונה הגדולה'}><Scene scene={l.scene} label={l.title} /></Section>],
+      ...(phone ? l.ideas.map((x, i) => [`idea${i}`, <Section k={`רעיון ${i + 1} מתוך ${l.ideas.length}`} className="is-idea"><Spot k={l.spots?.[i]} /><h3>{x[0]}</h3><p>{x[1]}</p></Section>]) : [['ideas', <Section k="מה צריך לדעת" t={`${l.ideas.length} רעיונות, וזהו`}><ol className="ac-ideas">{l.ideas.map(idea)}</ol></Section>]]),
       l.ex && ['ex', <Section className="is-ex" k="דוגמה להמחשה"><p>{l.ex}</p></Section>],
       l.terms.length > 0 && ['terms', <Section k="מילים של אנשי מקצוע"><dl className="ac-terms">{l.terms.map(([t, d]) => <div key={t}><dt>{t}</dt><dd>{d}</dd></div>)}</dl></Section>],
       l.deep.length > 0 && ['deep', <Section k="למי שרוצה יותר" t="להעמקה"><p className="ac-dim">מתוך המדריך המקצועי המלא. המספרים לדוגמה, והחוקים נבדקו ב{cx.data.course.about.updated || 'מועד העדכון'}. לפני שימוש בודקים מה נכון היום.</p>{l.deep.map(([h, b]) => <details key={h} className="ac-deep"><summary>{h}</summary><div>{b.map((x, i) => <Rich key={i} b={x} />)}</div></details>)}</Section>],

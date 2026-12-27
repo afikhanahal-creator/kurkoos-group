@@ -46,6 +46,8 @@ export default defineConfig({
           if (/\/src\/lib\/(supabase|useAuth)\.js$/.test(id)) return 'vendor-supabase'
           /* רשימת הסרטונים לסושיאל משמשת רק את האדמין: בלי השורה הזו כל גולש באתר היה מוריד אותה (כ-10KB) */
           if (id.includes('/src/lib/socialVideos/')) return 'admin'
+          /* מרכז הידע: האדמין ועמוד השיתוף בלבד */
+          if (id.includes('/src/lib/library/') || id.includes('/src/pages/library/')) return 'library'
           if (id.includes('/src/lib/') || id.includes('/src/i18n/')) return 'shared'
           /* נתוני האתר, hooks ורכיבי UI שגם האדמין משתמש בהם. בלי השורות האלה
              Rollup שיבץ אותם בצ'אנק האדמין, וכל גולש באתר הוריד את כל קוד ה-CSS

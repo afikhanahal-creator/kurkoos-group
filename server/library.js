@@ -1,0 +1,142 @@
+// "מרכז הידע" (/admin?tab=library): the office's documents and courses. The rows are in engine_docs, collection `library`; the files in a
+// PRIVATE bucket of the same name that no browser policy opens, so every read is a short signed address given here after a check.
+//   POST { type: 'list' | 'upload' | 'start' | 'done' | 'url' | 'course' | 'patch' | 'mine' | 'share' | 'unshare' | 'trash' | 'restore' | 'remove' }   site staff
+//   POST { type: 'open', token }   anyone who holds a live share link (/k/<token>): the title and the file only, and a course without the teacher's parts
+import crypto from 'node:crypto'
+import { adminUser } from './_auth.js'
+import { cleanCourse, cleanTitle, extOf, FOLDERS, forStudent, MAX_FILE, MAX_INLINE, MAX_ITEMS, shareLive, TOKEN, TRASH_DAYS, titleFrom, typeOf } from '../src/lib/library/core.js'
+
+const COL = 'library', BUCKET = 'library', UUID = /^[0-9a-f-]{36}$/
+const base = () => String(process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '').replace(/\/$/, '')
+const head = () => ({ apikey: process.env.SUPABASE_SERVICE_ROLE_KEY || '', Authorization: `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY || ''}` })
+const fail = (m, code = 400) => Object.assign(new Error(m), { code })
+async function db(path, init = {}) {
+  const r = await fetch(`${base()}/rest/v1/${path}`, { ...init, headers: { ...head(), 'Content-Type': 'application/json', ...init.headers } })
+  if (!r.ok) throw fail('השמירה נכשלה. מנסים שוב', 502)
+  return r.status === 204 ? null : r.json().catch(() => null)
+}
+const store = (path, init = {}) => fetch(`${base()}/storage/v1/${path}`, { ...init, headers: { ...head(), ...init.headers } })
+const json = (body, method = 'POST') => ({ method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+const at = (id) => { if (!UUID.test(String(id))) throw fail('המסמך לא נמצא', 404); return `engine_docs?collection=eq.${COL}&id=eq.${id}` }
+const one = async (id) => { const d = (await db(`${at(id)}&select=data`))?.[0]?.data; if (!d) throw fail('המסמך לא נמצא', 404); return d }
+const save = async (id, data) => { const out = await db(at(id), { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ data }) }); if (!out?.length) throw fail('המסמך לא נמצא', 404); return view(id, data) }
+const change = async (id, patch) => save(id, { ...(await one(id)), ...patch })
+const view = (id, { path, ...d }) => ({ id, ...d, share: shareLive(d.share) ? d.share : null })
+const folderOf = (f) => (FOLDERS.some((x) => x[0] === f) ? f : 'other')
+const thumbOf = (t) => (typeof t === 'string' && t.length < 60_000 && /^data:image\/(webp|jpeg);base64,[A-Za-z0-9+/=]+$/.test(t) ? t : '')
+
+/* The bucket is made once, private, by the first upload. A bucket that is there but public is refused: these are internal papers */
+let ready = false
+async function bucket() {
+  if (ready) return
+  const have = await store(`bucket/${BUCKET}`)
+  if (have.ok) { if ((await have.json()).public !== false) throw fail('תיקיית האחסון ציבורית. צריך להפוך אותה לפרטית לפני העלאה', 502) }
+  else {
+    const made = await store('bucket', json({ id: BUCKET, name: BUCKET, public: false, file_size_limit: MAX_FILE }))
+    if (!made.ok && made.status !== 409) throw fail('לא הצלחנו להכין את האחסון', 502)
+  }
+  ready = true
+}
+/* The free plan: no upload past 75% of the storage (CLAUDE.md) */
+async function room(size) {
+  const u = await db('rpc/storage_usage', { method: 'POST', body: '{}' }).catch(() => null)
+  if (u?.quota_bytes && u.storage_bytes + size > u.quota_bytes * 0.75) throw fail('האחסון החינמי כמעט מלא. מוחקים קבצים ישנים לפני שמעלים עוד')
+}
+async function fresh(b, size, user) {
+  const type = typeOf(b.name)
+  if (!type) throw fail('סוג הקובץ לא נתמך')
+  if (!(size > 0)) throw fail('הקובץ ריק')
+  if (size > MAX_FILE) throw fail('הקובץ גדול מדי. עד 25MB')
+  if (((await db(`engine_docs?collection=eq.${COL}&select=id&limit=${MAX_ITEMS + 1}`)) || []).length >= MAX_ITEMS) throw fail(`יש כבר ${MAX_ITEMS} מסמכים. מוחקים ישנים ומנסים שוב`)
+  await Promise.all([bucket(), room(size)])
+  const id = crypto.randomUUID()
+  return { id, data: { title: cleanTitle(b.title) || titleFrom(b.name), name: cleanTitle(b.name, 160), ext: extOf(b.name), kind: type.kind, size, folder: folderOf(b.folder), internal: !!b.internal, thumb: thumbOf(b.thumb), pages: Number(b.pages) > 0 ? Math.min(+b.pages | 0, 9999) : null, path: `${id}.${extOf(b.name)}`, uploaded: new Date().toISOString(), by: String(user.email || '').split('@')[0].slice(0, 60) } }
+}
+const insert = async ({ id, data }) => { await db('engine_docs', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ collection: COL, id, data }) }); return view(id, data) }
+const dropFile = (path) => store(`object/${BUCKET}`, json({ prefixes: [path] }, 'DELETE'))
+async function signed(d, download) {
+  const r = await store(`object/sign/${BUCKET}/${d.path}`, json({ expiresIn: 600 })), u = r.ok ? (await r.json()).signedURL : ''
+  if (!u) throw fail('הקובץ לא נמצא באחסון', 502)
+  return `${base()}/storage/v1${u}${download ? `&download=${encodeURIComponent(`${d.title}.${d.ext}`)}` : ''}`
+}
+async function courseOf(d) { const r = await store(`object/${BUCKET}/${d.path}`), c = r.ok ? cleanCourse(await r.json().catch(() => null)) : null; if (!c) throw fail('הקורס לא נטען', 502); return c }
+/* a file whose content is not what its name says is refused */
+const MAGIC = { pdf: '%PDF', docx: 'PK', xlsx: 'PK', pptx: 'PK', png: '\x89PNG', jpg: '\xff\xd8', jpeg: '\xff\xd8', webp: 'RIFF' }
+
+const ACTIONS = {
+  async list() {
+    const rows = (await db(`engine_docs?collection=eq.${COL}&select=id,data&limit=${MAX_ITEMS + 1}`)) || [], old = rows.filter((r) => r.data.trashed && Date.now() - Date.parse(r.data.trashed) > TRASH_DAYS * 86400e3)
+    for (const r of old.slice(0, 10)) await ACTIONS.remove({ id: r.id }).catch(() => {})
+    return { items: rows.filter((r) => !old.includes(r)).map((r) => view(r.id, r.data)) }
+  },
+  async upload(b, user) {
+    const isCourse = extOf(b.name) === 'course', course = isCourse ? cleanCourse(b.course) : null
+    if (isCourse && !course) throw fail('הקורס ריק')
+    const bytes = isCourse ? Buffer.from(JSON.stringify(course)) : Buffer.from(String(b.data || ''), 'base64')
+    if (bytes.length > MAX_INLINE) throw fail('הקובץ גדול מדי לדרך הזו')
+    const m = MAGIC[extOf(b.name)]
+    if (m && bytes.subarray(0, m.length).toString('latin1') !== m) throw fail('תוכן הקובץ לא מתאים לסיומת שלו')
+    const row = await fresh(b, bytes.length, user)
+    if (course) Object.assign(row.data, { lessons: course.lessons.length, sub: course.sub, mine: {} })
+    const up = await store(`object/${BUCKET}/${row.data.path}`, { method: 'POST', body: bytes, headers: { 'Content-Type': typeOf(b.name).mime, 'cache-control': 'max-age=31536000' } })
+    if (!up.ok) throw fail('ההעלאה נכשלה. מנסים שוב', 502)
+    try { return { item: await insert(row) } } catch (e) { await dropFile(row.data.path).catch(() => {}); throw e }
+  },
+  /* larger files go from the browser straight to the bucket, to one address that is good for one file */
+  async start(b, user) {
+    const row = await fresh(b, Number(b.size), user), r = await store(`object/upload/sign/${BUCKET}/${row.data.path}`, json({}))
+    if (!r.ok) throw fail('ההעלאה נכשלה. מנסים שוב', 502)
+    await insert({ id: row.id, data: { ...row.data, pending: true } })
+    return { id: row.id, put: `${base()}/storage/v1${(await r.json()).url}`, mime: typeOf(b.name).mime }
+  },
+  async done({ id }) {
+    const d = await one(id), r = await store(`object/info/${BUCKET}/${d.path}`)
+    if (!r.ok) { await ACTIONS.remove({ id }); throw fail('הקובץ לא הגיע. מנסים שוב') }
+    const { pending, ...rest } = d
+    return { item: await save(id, { ...rest, size: Number((await r.json()).size) || d.size }) }
+  },
+  async url({ id, download }) { return { url: await signed(await one(id), !!download) } },
+  async course({ id }) { const d = await one(id); return { course: await courseOf(d), mine: d.mine || {} } },
+  async patch({ id, title, folder, internal }) { const p = {}; if (title !== undefined) { p.title = cleanTitle(title); if (!p.title) throw fail('צריך שם למסמך') } if (folder !== undefined) p.folder = folderOf(folder); if (internal !== undefined) p.internal = !!internal; return { item: await change(id, p) } },
+  /* what the teacher wrote in a lesson: stories, notes, and that it was taught */
+  async mine({ id, n, story, note, done }) {
+    const d = await one(id), k = Number(n)
+    if (d.kind !== 'course' || !(k >= 1 && k <= (d.lessons || 0))) throw fail('השיעור לא נמצא')
+    const cur = d.mine?.[k] || {}, next = { ...cur, ...(Array.isArray(story) ? { story: story.slice(0, 6).map((s) => String(s ?? '').slice(0, 4000)) } : {}), ...(note !== undefined ? { note: String(note ?? '').slice(0, 4000) } : {}), ...(done !== undefined ? { done: done ? new Date().toISOString() : null } : {}) }
+    return { item: await save(id, { ...d, mine: { ...d.mine, [k]: next } }) }
+  },
+  async share({ id, days }) { const n = [7, 30, 90].includes(+days) ? +days : 0; return { item: await change(id, { share: { token: crypto.randomBytes(24).toString('base64url'), until: n ? new Date(Date.now() + n * 86400e3).toISOString() : null, at: new Date().toISOString(), views: 0 } }) } },
+  async unshare({ id }) { return { item: await change(id, { share: null }) } },
+  async trash({ id }) { return { item: await change(id, { trashed: new Date().toISOString(), share: null }) } },
+  async restore({ id }) { return { item: await change(id, { trashed: null }) } },
+  async remove({ id }) {
+    const d = await one(id), r = await dropFile(d.path)
+    if (!r.ok && r.status !== 404) throw fail('המחיקה נכשלה. מנסים שוב', 502)
+    await db(at(id), { method: 'DELETE', headers: { Prefer: 'return=minimal' } }); return {}
+  },
+}
+async function openShared({ token, download }) {
+  const gone = fail('הקישור לא פעיל יותר. אפשר לבקש קישור חדש ממי ששלח אותו', 404)
+  if (!TOKEN.test(String(token))) throw gone
+  const row = (await db(`engine_docs?collection=eq.${COL}&data->share->>token=eq.${token}&select=id,data&limit=1`))?.[0], d = row?.data
+  if (!d || d.trashed || d.pending || !shareLive(d.share)) throw gone
+  const out = { title: d.title, kind: d.kind, ext: d.ext, size: d.size, uploaded: d.uploaded, until: d.share.until }
+  if (d.kind === 'course') out.course = forStudent(await courseOf(d))
+  else { out.url = await signed(d, false); out.download = await signed(d, true) }
+  if (!download) await db(at(row.id), { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ data: { ...d, share: { ...d.share, views: (d.share.views || 0) + 1, last: new Date().toISOString() } } }) }).catch(() => {})
+  return out
+}
+export default async function handler(req, res) {
+  res.setHeader('Cache-Control', 'no-store')
+  if (req.method !== 'POST') { res.status(405).json({ error: 'Method not allowed' }); return }
+  let b = req.body
+  if (typeof b === 'string') { try { b = JSON.parse(b) } catch { b = {} } }
+  b = b || {}
+  try {
+    if (b.type === 'open') { res.status(200).json(await openShared(b)); return }
+    const user = await adminUser(req)
+    if (!user) { res.status(401).json({ error: 'unauthorized' }); return }
+    if (!Object.hasOwn(ACTIONS, b.type)) { res.status(400).json({ error: 'פעולה לא מוכרת' }); return }
+    res.status(200).json(await ACTIONS[b.type](b, user))
+  } catch (e) { res.status(e.code || 502).json({ error: e.code ? e.message : 'משהו השתבש. מנסים שוב' }) }
+}

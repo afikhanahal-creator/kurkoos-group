@@ -52,6 +52,7 @@ const MentorGuideArticle = lazy(() => import('./pages/MentorGuideArticle.jsx'))
 const NotFound = lazy(() => import('./pages/NotFound.jsx'))
 const StyleGuide = lazy(() => import('./pages/StyleGuide.jsx'))
 const Admin = lazy(() => import('./pages/admin/Admin.jsx'))
+const SharedDoc = lazy(() => import('./pages/library/Shared.jsx'))
 const FinanceApp = lazy(() => import('./pages/finance/FinanceApp.jsx'))
 
 // גלילה לראש העמוד במעבר בין דפים; גלילה לעוגן (#) אם קיים.
@@ -157,6 +158,9 @@ export default function App() {
       </>
     )
   }
+
+  // מסמך ששותף בקישור ממרכז הידע: על כל המסך, בלי ה-Header והאנליטיקס
+  if (location.pathname.startsWith('/k/')) return <><FontLoader /><Suspense fallback={null}><SharedDoc /></Suspense></>
 
   // אזור האדמין — עמוד מלא נפרד, ללא ה-Header/Footer של האתר הציבורי
   if (location.pathname.startsWith('/admin')) {

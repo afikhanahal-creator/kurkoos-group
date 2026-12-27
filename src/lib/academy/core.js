@@ -3,6 +3,8 @@
 import { cleanLook } from '../look.js'
 export const UNITS = [['לומדים', 12], ['איך זה עובד בשטח', 12], ['מתרגלים', 14], ['מסכמים ובודקים', 7]]
 export const LIVE = ['journey', 'comps', 'zero', 'nego', 'find', 'loan', 'order', 'cash', 'layers', 'cut', 'plan']
+/* the illustrated films (src/pages/academy/film/films.jsx). The words under each picture are in the course file */
+export const FILMS = ['glance', 'twoplots', 'zero', 'table', 'brother', 'partners', 'permit', 'wedding', 'wall', 'honest', 'tworoads', 'answer']
 const SCENES = ['gates', 'fall', 'zone', 'chain', 'stack', 'road', 'wave', 'build', 'bite', 'loop']
 const str = (v, n) => String(v ?? '').slice(0, n), arr = (v, n) => (Array.isArray(v) ? v : []).slice(0, n), list = (v, n, m) => arr(v, n).map((x) => str(x, m)), rows = (v, n, w, m) => arr(v, n).map((r) => list(r, w, m))
 const link = (u) => (/^https:\/\/[^\s"'<>]+$/.test(String(u)) ? String(u).slice(0, 400) : '')
@@ -10,7 +12,7 @@ const block = (b) => { const k = str(b?.[0], 8), v = b?.[1]; return ['p', 'tip',
 export function cleanLesson(l, n) {
   return {
     n, title: str(l?.title, 120), sub: str(l?.sub, 200), goal: str(l?.goal, 500), level: str(l?.level, 30), aims: list(l?.aims, 6, 240), open: str(l?.open, 1200), ideas: rows(l?.ideas, 8, 2, 1600), ex: str(l?.ex, 1500),
-    scene: { k: SCENES.includes(l?.scene?.k) ? l.scene.k : '', labels: list(l?.scene?.labels, 9, 60), nums: arr(l?.scene?.nums, 12).map((x) => +x || 0) }, terms: rows(l?.terms, 12, 2, 500),
+    scene: { k: SCENES.includes(l?.scene?.k) ? l.scene.k : '', labels: list(l?.scene?.labels, 9, 60), nums: arr(l?.scene?.nums, 12).map((x) => +x || 0), film: FILMS.includes(l?.scene?.film) ? l.scene.film : '', lines: list(l?.scene?.lines, 5, 240) }, spots: arr(l?.spots, 8).map((x) => (/^[a-z]{2,12}$/.test(x) ? x : '')), terms: rows(l?.terms, 12, 2, 500),
     deep: arr(l?.deep, 20).map((d) => [str(d?.[0], 160), arr(d?.[1], 30).map(block).filter(Boolean)]), qa: rows(l?.qa, 12, 2, 1200),
     field: { title: str(l?.field?.title, 160), steps: rows(l?.field?.steps, 10, 2, 600), say: str(l?.field?.say, 300) },
     case: { q: str(l?.case?.q, 700), opts: arr(l?.case?.opts, 5).map((o) => [str(o?.[0], 300), str(o?.[1], 700), o?.[2] ? 1 : 0]) },

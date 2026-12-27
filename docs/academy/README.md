@@ -62,6 +62,12 @@ different setting, in the tab "פונטים וטיפוגרפיה". Colours in `a
 The link to send is `/academy`; its cover is `public/academy-icons/cover.jpg` (after a new picture, raise `?v=` in `academy-app.html` and `src/lib/academy/invite.js`).
 The page is kept out of search by the `X-Robots-Tag` header, not by robots.txt, because a preview robot must be able to read it.
 
+## Films and pictures
+
+`src/pages/academy/film/`: `kit.jsx` is the cast and the props, `films.jsx` one film of five beats per chapter, `Film.jsx` the player, `Spot.jsx` a small picture for
+one idea. A film is a list of poses: `b` is the beat and `k(b, ...)` picks the value, and the parts move between poses by CSS transitions, so it can be stopped
+or turned back. The words are in the course file (`scene.film`, `scene.lines`, `spots`), never in the code. No sound. With "less motion" nothing plays by itself.
+
 ## On a phone (up to 820px)
 
 - `Lesson.jsx` makes one list of parts (`partsOf`). A computer shows them on one page (`Wide`); a phone shows one card at a time (`Cards`), and an idea or a

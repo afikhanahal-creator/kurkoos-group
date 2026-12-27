@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Icon } from '../library/ui.jsx'
+import Film from './film/Film.jsx'
 /* One diagram for each chapter, drawn step by step in the order the idea is explained. The words come from the course file */
 const T = ({ x, y, d, big, dim, children, w }) => <text x={x} y={y} className={`in${big ? ' big' : ''}${dim ? ' dim' : ''}${w ? ' w' : ''}`} style={{ '--d': d }}>{children}</text>
 const House = ({ x, y, s = 1, d, c = 'red' }) => <g className="in" style={{ '--d': d }}><path className={`f-${c}`} d={`M${x - 34 * s} ${y}v${-34 * s}l${34 * s} ${-28 * s} ${34 * s} ${28 * s}v${34 * s}z`} /><path className="f-white" d={`M${x - 8 * s} ${y}v${-20 * s}h${16 * s}v${20 * s}z`} /></g>
@@ -15,14 +16,16 @@ const D = {
   bite: ({ l, n }) => { const W = 540, p = (n[1] / n[0]) * W, c = (n[2] / n[0]) * W; return <><rect className="wide f-navy" style={{ '--d': 0 }} x="50" y="60" width={W} height="46" rx="4" /><T x="370" y="90" d={1} w>{l[0]}</T><rect className="wide f-teal" style={{ '--d': 2 }} x="50" y="60" width={p} height="46" rx="4" /><path className="ray in" style={{ '--d': 3 }} d={`M50 110L50 180M${50 + p} 110L${50 + W} 180`} /><rect className="wide f-teal" style={{ '--d': 4 }} x="50" y="180" width={W} height="60" rx="4" /><T x="430" y="217" d={5} w>{l[1]}</T><rect className="wide f-red" style={{ '--d': 7 }} x="50" y="180" width={(c / p) * W} height="60" rx="4" /><T x={50 + ((c / p) * W) / 2} y="217" d={8} w>{l[2]}</T></> },
   loop: ({ l }) => { const P = [[320, 48], [492, 145], [320, 242], [148, 145]]; return <><ellipse className="draw thick" pathLength="1" cx="320" cy="145" rx="172" ry="97" />{l.slice(0, 4).map((t, i) => <g key={t} className="in" style={{ '--d': i * 3 }}><circle className={i === 3 ? 'f-red' : 'f-navy'} cx={P[i][0]} cy={P[i][1]} r="24" /><text x={P[i][0]} y={P[i][1] + 7} className="num">{i + 1}</text><text className="big" x={P[i][0] + (i === 1 ? 88 : i === 3 ? -84 : 0)} y={P[i][1] + (i === 0 ? 46 : i === 2 ? -36 : 6)}>{t}</text></g>)}</> },
 }
-export default function Scene({ scene }) {
+export default function Scene({ scene, label = '' }) { return scene?.film && scene.lines?.length === 5 ? <Film film={scene.film} lines={scene.lines} nums={scene.nums} label={label} /> : <Drawing scene={scene} /> }
+/* a chapter without a film: the diagram */
+function Drawing({ scene }) {
   const [again, setAgain] = useState(0), F = D[scene?.k]; if (!F || !scene.labels.length) return null
   return <figure className="ac-scene"><svg key={again} viewBox="0 0 640 285" role="img" aria-label={`תרשים: ${scene.labels.join(', ')}`}><F l={scene.labels} n={scene.nums} /></svg><button type="button" className="ac-again" onClick={() => setAgain(again + 1)}><Icon n="reset" size={16} /> שוב</button></figure>
 }
 /* The student's building: every chapter is a floor. It rises as chapters are finished */
-export function Tower({ chapters, total, label }) {
+export function Tower({ chapters, total, label, land = -1 }) {
   const N = Math.max(total, 1), h = Math.min(26, 250 / N), base = 292, W = 150
   return <svg className="ac-tower" viewBox="0 0 330 330" role="img" aria-label={label}><path className="ground" d="M10 292H320" /><path className="plan" d={`M90 ${base}V${base - N * h - 6}h${W}V${base}M90 ${base - N * h - 6}l75-22 75 22`} />
-    {Array.from({ length: N }, (_, i) => { const c = chapters[i], y = base - (i + 1) * h, p = c ? c.pct : 0; return <g key={i} className={`floor${c?.complete ? ' full' : p ? ' part' : ''}`} style={{ '--d': i }}><rect className="slab" x="90" y={y} width={W} height={h - 2.5} />{p > 0 && <rect className="fill" x="90" y={y} width={(W * Math.max(p, 12)) / 100} height={h - 2.5} />}{c?.complete && [0, 1, 2, 3].map((k) => <rect key={k} className="win" x={104 + k * 34} y={y + h * 0.25} width="18" height={h * 0.42} />)}</g> })}
-    <g className="crane"><path d="M282 292V26M270 292l12-18 12 18M282 40H118M282 40h34M282 26l-60 14M282 26l34 14" /><path className="hook" d="M150 40v26m-6 0h12v8h-12z" /></g></svg>
+    {Array.from({ length: N }, (_, i) => { const c = chapters[i], y = base - (i + 1) * h, p = c ? c.pct : 0; return <g key={i} className={`floor${c?.complete ? ' full' : p ? ' part' : ''}${i === land ? ' land' : ''}`} style={{ '--d': i }}><rect className="slab" x="90" y={y} width={W} height={h - 2.5} />{p > 0 && <rect className="fill" x="90" y={y} width={(W * Math.max(p, 12)) / 100} height={h - 2.5} />}{c?.complete && [0, 1, 2, 3].map((k) => <rect key={k} className="win" x={104 + k * 34} y={y + h * 0.25} width="18" height={h * 0.42} />)}</g> })}
+    {land >= 0 && <g className="hoist" style={{ '--to': `${base - (land + 1) * h - 74}px` }}><path d="M165 40V-260" /><path d="M165 40L104 74M165 40L226 74" /></g>}<g className="crane"><path d="M282 292V26M270 292l12-18 12 18M282 40H118M282 40h34M282 26l-60 14M282 26l34 14" />{land < 0 && <path className="hook" d="M150 40v26m-6 0h12v8h-12z" />}</g></svg>
 }

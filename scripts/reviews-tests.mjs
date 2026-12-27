@@ -7,12 +7,13 @@ import { readContacts } from '../src/lib/reviews/readFile.js'
 let n = 0; const t = async (name, f) => { await f(); n++; console.log('ok', name) }
 
 await t('R1 every ready text passes the rules it is held to, and there are texts for everyone', () => {
-  assert.ok(C.TEMPLATES.length >= 150); assert.equal(new Set(C.TEMPLATES.map((x) => x.text)).size, C.TEMPLATES.length); assert.equal(new Set(C.TEMPLATES.map((x) => x.id)).size, C.TEMPLATES.length)
-  for (const x of C.TEMPLATES) { assert.equal(C.textProblem(x.text), '', x.id); assert.ok(!/ [-–—] /.test(x.text), x.id); const r = C.render(x.text, { name: 'דנה לוי', project: 'חנקין 41' }, 'https://g.page/x'); assert.equal(r.includes('https://g.page/x'), !x.kind.startsWith('site'), x.id); assert.ok( !/[{}]/.test(r) && r.includes('"הסר"'), x.id) }
+  assert.ok(C.TEMPLATES.length >= 220); assert.equal(new Set(C.TEMPLATES.map((x) => x.text)).size, C.TEMPLATES.length); assert.equal(new Set(C.TEMPLATES.map((x) => x.id)).size, C.TEMPLATES.length)
+  for (const x of C.TEMPLATES) { assert.equal(C.textProblem(x.text), '', x.id); assert.ok(!/ [-–—] /.test(x.text), x.id); const r = C.render(x.text, { name: 'דנה לוי', project: 'חנקין 41' }, 'https://g.page/x'); assert.equal(r.includes('https://g.page/x'), !x.kind.startsWith('site'), x.id); assert.ok( !/[{}]/.test(r) && !r.includes('הסר'), x.id) }
   for (const [k] of C.KINDS) for (const e of ['00', '01', '02', '03']) { const got = C.templateFor({ phone: '97250000000' + e, kind: k }).kind; assert.ok(got === k || (['project', 'build', 'watch', 'deal', 'land', 'other'].includes(k) && got === 'any'), `${k}: ${got}`) }
   for (const [k] of C.TEXT_GROUPS) assert.ok(C.TEMPLATES.filter((x) => x.kind === k).length >= 4, k)
   // people who were not clients are asked only about work done together
   for (const x of C.TEMPLATES.filter((y) => ['partner', 'supplier', 'shlomi', 'friend', 'investor'].includes(y.kind))) assert.match(x.text, /עבד|עובד|עבוד|ביצע|פרויקט|שטח|אתר|שותפ|עסקאות|שותף|לבנות|יזם|התנהלנו|בעיה|ליווי/, x.id)
+  for (const [k] of C.STYLES) assert.ok(C.TEMPLATES.filter((x) => x.style === k).length >= 6, k); assert.ok(C.TEMPLATES.every((x) => x.kind === 'site-reminder' || C.STYLES.some(([k]) => k === x.style)))
   assert.equal(C.templateFor({ phone: '1', kind: 'partner', count: 1, sentTpl: 'site-colleague' }).id, 'site-remind')
   assert.equal(C.templateFor({ phone: '1', kind: 'build', count: 1 }, 'warm').kind, 'reminder')
   assert.ok(C.render('היי {שם}, {קישור}', { name: '' }, 'U').startsWith('היי, U')); assert.ok(C.render('היי {שם},', { name: 'משפחת לוי' }, '').startsWith('היי משפחת לוי,'))
@@ -108,7 +109,7 @@ await t('R14 sending needs the confirmation and a proper text; cancel and pause 
 await t('R15 through the Afik Hanahal line: one message, never again the other way; it says who answered', async () => {
   process.env.FINANCE_WHATSAPP_WEBHOOK_TOKEN = 'shared-SECRET'; const before = globalThis.fetch; let afik = [], answer = { ok: true }, status = 200, replies = {}
   globalThis.fetch = async (u, o = {}) => { u = String(u); if (!u.startsWith('https://www.afikhanahal.co.il/')) return before(u, o); const b = JSON.parse(o.body); assert.equal(o.headers.Authorization, 'Bearer shared-SECRET'); assert.ok(!u.includes('SECRET')); const J = (x) => ({ ok: status < 300, status, json: async () => x }); if (b.check) return J({ ok: true }); if (u.endsWith('kurkoos-replies')) return J({ ok: true, replies }); afik.push(b); if (answer === 'slow') throw Object.assign(new Error('x'), { name: 'TimeoutError' }); return J(answer) }
-  await reset(1); await tick(NOON); assert.equal(afik.length, 1); assert.equal(sent.length, 0); assert.ok(afik[0].text.includes('"הסר"') && afik[0].text.includes('קורקוס')); const [p] = [...store.keys()].filter((k) => store.get(k).status === 'sent')
+  await reset(1); await tick(NOON); assert.equal(afik.length, 1); assert.equal(sent.length, 0); assert.ok(!afik[0].text.includes('הסר') && afik[0].text.includes('קורקוס')); const [p] = [...store.keys()].filter((k) => store.get(k).status === 'sent')
   replies = { [p]: { at: '2026-12-27T12:00:00Z', out: true } }; await call('staff', { type: 'add', people: [{ name: 'ב', phone: '0529998877' }] }); await call('staff', { type: 'queue', phones: ['972529998877'], real: true, tweak: { sign: 'afik' } }); await tick(NOON + 2 * 3600e3); assert.equal(store.get(p).optout, true); assert.match(afik.at(-1).text, /תודה, אפיק הנחל/)
   await reset(1); answer = 'slow'; await tick(NOON); assert.equal(sent.length, 0); assert.equal([...store.values()].filter((d) => d.status === 'unclear').length, 1)
   await reset(1); answer = { ok: false, optout: true }; await tick(NOON); assert.equal([...store.values()].filter((d) => d.optout).length, 1); assert.equal(sent.length, 0)

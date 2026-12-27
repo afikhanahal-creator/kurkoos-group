@@ -65,6 +65,14 @@
 .rk .rk-nav button:focus-visible { outline-offset: -3px; }
 .rk-nav i { font-style: normal; font-size: 0.8rem; font-weight: 600; color: var(--rk-mut); font-variant-numeric: tabular-nums; }
 
+.rk-picker { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; align-items: end; gap: 0.7rem; }
+.rk :is(.rk-pane, .rk-see) .rk-picker { grid-template-columns: 1fr 1fr; }
+.rk-see { display: grid; gap: 0.8rem; min-width: 0; }
+.rk-see > b { font-size: 0.95rem; }
+.rk-see > small { color: var(--rk-mut); font-size: 0.84rem; }
+.rk .rk-field select { text-overflow: ellipsis; }
+@media (max-width: 700px) { .rk-picker { grid-template-columns: 1fr 1fr; } .rk-add > .rk-see { order: -1; } }
+
 /* פס המצב והתור */
 .rk-reviews { display: grid; gap: 1rem; }
 .rk-strip { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.8rem 1.5rem; }

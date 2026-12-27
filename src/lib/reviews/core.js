@@ -4,6 +4,7 @@
    כללי הקו: הודעה אחת בכל פעם, רווח אקראי, מכסה יומית ושעות שליחה, כמו בשליחה המרובה של אפיק הנחל. */
 
 import { TEMPLATES } from './texts.js'
+export { STYLES } from './light.js'
 export { TEMPLATES }
 
 /* מי מקבל. client: מי שקיבל מאיתנו שירות, ומתאימים לו גם הנוסחים הכלליים */
@@ -14,7 +15,6 @@ export const TEXT_GROUPS = [['any', 'לכולם'], ...KINDS.filter(([k]) => k !=
 export const kindLabel = (k) => KINDS.find((x) => x[0] === k)?.[1] || 'אחר'
 export const LINK = '{קישור}', NAME = '{שם}', PROJECT = '{פרויקט}'
 export const REPLY = 'כאן בוואטסאפ'
-export const FOOTER = 'לא מתאים? כתבו "הסר" ולא נפנה שוב.'
 
 /** What is wrong with a text someone wrote, or '' */
 export function textProblem(text) {
@@ -123,10 +123,10 @@ export function tweaked(text, tweak) {
 }
 export function render(text, c, url) {
   const words = String(c.name || '').trim().split(/\s+/), first = /^(משפחת|ד"ר|דר'?|עו"ד|מר|גב'?|אדון|גברת)$/.test(words[0]) ? words.join(' ') : words[0] || ''
-  return `${String(text).replaceAll(NAME, first).replaceAll(PROJECT, String(c.project || '').trim() || 'פרויקט שלנו').replaceAll(LINK, url).replace(/(היי|שלום) +,/g, '$1,')}\n\n${FOOTER}`
+  return `${String(text).replaceAll(NAME, first).replaceAll(PROJECT, String(c.project || '').trim() || 'פרויקט שלנו').replaceAll(LINK, url).replace(/(היי|שלום) +,/g, '$1,')}`
 }
-/** Did they ask to stop */
-export const wantsOut = (text) => /(^|\s)(הסר|להסיר|תסירו|הסירו|stop|unsubscribe)(\s|[.!,]|$)|(אל|לא) (תשלחו|לשלוח|תפנו)/i.test(String(text || ''))
+/** Did they ask to stop, in any words: the message no longer tells them to write "הסר" (owner, 2026-12-27) */
+export const wantsOut = (text) => /(^|\s)(הסר|להסיר|תסירו|הסירו|stop|unsubscribe)(\s|[.!,]|$)|(אל|לא) (תשלחו|לשלוח|תפנו|מעוניי?נ|מעוניין)|תורידו אותי|תפסיקו/i.test(String(text || ''))
 
 /* ---------- מתי שולחים ---------- */
 export const CAPS = [5, 10, 20, 30], DEFAULT_CAP = 10, GAP_SEC = 90

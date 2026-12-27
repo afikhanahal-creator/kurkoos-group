@@ -9,6 +9,7 @@
 import crypto from 'node:crypto'
 import { promisify } from 'node:util'
 import { adminUser, bearer } from './_auth.js'
+import { cleanLook } from '../src/lib/look.js'
 import { withJob, trackFetch } from './_ai-usage.js'
 import { cleanCourse, cleanLesson, cleanPatch, dueItems, EMAIL, forStudent, GAPS, outlineOf, passwordProblem, remember, rightsOf, statsOf, summary, yearLater } from '../src/lib/academy/core.js'
 
@@ -80,7 +81,7 @@ async function mail(to, name, url) {
   const key = process.env.RESEND_API_KEY, from = process.env.NOTIFY_FROM
   if (!key || !from) return false
   const h = (x) => x.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
-  const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ from, to, subject: 'בחירת סיסמה ל-Kurkoos Academy', html: `<div dir="rtl" style="font-family:Arial,sans-serif;font-size:16px;line-height:1.6;color:#07293a"><p>שלום ${h(name)},</p><p>לחצו כדי לבחור סיסמה חדשה. הקישור פעיל לשעה, לשימוש אחד.</p><p><a href="${h(url)}" style="background:#105572;color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none">בחירת סיסמה</a></p><p>לא ביקשתם? אפשר להתעלם מההודעה.</p><p>קבוצת קורקוס</p></div>` }) }).catch(() => null)
+  const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ from, to, subject: 'בחירת סיסמה ל-Kurkoos Academy', html: `<div dir="rtl" style="font-family:Arial,sans-serif;font-size:16px;line-height:1.6;color:#07293a;max-width:600px"><img src="https://www.kurkoos-group.co.il/academy-icons/cover.jpg?v=1" width="600" alt="Kurkoos Academy" style="width:100%;height:auto;border-radius:10px"><p>שלום ${h(name)},</p><p>לחצו כדי לבחור סיסמה חדשה. הקישור פעיל לשעה, לשימוש אחד.</p><p><a href="${h(url)}" style="background:#105572;color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none">בחירת סיסמה</a></p><p>לא ביקשתם? אפשר להתעלם מההודעה.</p><p>קבוצת קורקוס</p></div>` }) }).catch(() => null)
   return !!r?.ok
 }
 
@@ -119,7 +120,7 @@ const STUDENT = {
     const { s, may } = cx, me = { name: s.name, email: s.email, course: null, rights: { view: may.view, tools: may.tools, download: may.download, view_until: s.view_until, tools_until: s.tools_until, download_from: s.download_access_start_at, download_until: s.download_access_expires_at } }
     if (!may.view) return { me }
     const c = await courseOf(s.course_id), open = c.lessons.filter((l) => may.modules.includes(l.n)), msgs = (await db(`acad_messages?student_id=eq.${s.id}&select=id,kind,module,body,reply,created_at,replied_at&order=created_at.desc&limit=150`)) || []
-    return { me, course: { title: c.title, name: c.name, sub: c.sub, by: c.by, about: c.about, tracks: c.tracks, lessons: open.map(outlineOf), closed: c.lessons.filter((l) => !may.modules.includes(l.n)).map((l) => ({ n: l.n, title: l.title })) }, progress: mine(s), files: (await docs()).filter((x) => given(x.data, s, may)).map(fileView), messages: msgs, meets: meetsOf(await rowOf(s.course_id), may), due: dueItems(c, s.progress, may.modules), ai: aiOf(await rowOf(s.course_id)).on }
+    return { me, course: { title: c.title, name: c.name, sub: c.sub, by: c.by, about: c.about, tracks: c.tracks, lessons: open.map(outlineOf), closed: c.lessons.filter((l) => !may.modules.includes(l.n)).map((l) => ({ n: l.n, title: l.title })) }, progress: mine(s), files: (await docs()).filter((x) => given(x.data, s, may)).map(fileView), messages: msgs, meets: meetsOf(await rowOf(s.course_id), may), due: dueItems(c, s.progress, may.modules), ai: aiOf(await rowOf(s.course_id)).on, look: cleanLook((await rowOf(s.course_id)).look) }
   },
   async chapter({ n }, cx) {
     if (!cx.may.modules.includes(n)) throw await denied(cx, 'chapter', n)
@@ -246,6 +247,8 @@ const STAFF = {
   async 's-meets'({ id, meets }, cx) { const d = await rowOf(id), c = await courseOf(id); if (!Array.isArray(meets)) return { meets: d.meets || [] }; const next = meets.slice(0, 60).map((m) => ({ title: line(m.title, 120), at: when(m.at), place: line(m.place, 160), note: line(m.note, 600), link: /^https:\/\/[^\s"'<>]+$/.test(String(m.link)) ? String(m.link).slice(0, 400) : '', module: numbers([m.module], c)[0] ?? -1, ok: !!m.ok })).filter((m) => m.title && m.at); await db(`engine_docs?collection=eq.library&id=eq.${id}`, patch({ data: { ...d, meets: next } })); await log(cx, 'content', { resource: 'עדכון מפגשים' }); return { meets: next } },
   async 's-stats'({ id }) { const c = await courseOf(id), people = await db(`acad_students?course_id=eq.${id}&select=modules,progress&limit=1000`), asks = (await db(`acad_events?type=eq.ask&course_id=eq.${id}&${since(30 * 1440)}&select=id&limit=2000`)) || []; return { ...statsOf(c, people), people: people.length, asks: asks.length, ai: { ...(await rowOf(id)).ai, key: !!process.env.ANTHROPIC_API_KEY } } },
   async 's-ai'({ id, on, day }, cx) { const d = await rowOf(id); await db(`engine_docs?collection=eq.library&id=eq.${id}`, patch({ data: { ...d, ai: { on: !!on, day: Math.min(Math.max(+day || 15, 1), 50) } } })); await log(cx, 'content', { resource: on ? 'העוזר הופעל' : 'העוזר כובה' }); return {} },
+  /* how the academy looks to someone who has not chosen yet */
+  async 's-look'({ id, look }, cx) { const d = await rowOf(id); if (look === undefined) return { look: cleanLook(d.look) }; const next = cleanLook(look); await db(`engine_docs?collection=eq.library&id=eq.${id}`, patch({ data: { ...d, look: next } })); await log(cx, 'content', { resource: 'עדכון ברירת המחדל של התצוגה' }); return { look: next } },
   async 's-course'({ id }) { return { course: await courseOf(id) } },
   /* a changed chapter is a new file; the last three versions stay, so a mistake can be undone */
   async 's-chapter'({ id, lesson, remove }, cx) {

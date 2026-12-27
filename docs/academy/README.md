@@ -50,6 +50,18 @@ in a signed-in student's page (a separate domain would remove this). `react-rout
 An answer or a word comes back after 1, 3, 7, 14, 30 and 60 days. A wrong answer goes two steps back and returns the next day. Before a new chapter: up to
 three questions from earlier ones, never blocking.
 
+## Look ("התצוגה שלי")
+
+`src/lib/look.js` holds the fonts (Almoni, Rubik, Heebo, Arial), sizes and themes; `src/pages/library/Look.jsx` is the chooser, used three times: by a student
+(kept in `progress.look`), by the manager as the default of the academy (`look` on the course row, action `s-look`), and by each person of the office for the
+admin (kept in their account, `user_metadata.ui_look`). Each font has a scale, so changing it keeps the visual size. The fonts of the public site are a
+different setting, in the tab "פונטים וטיפוגרפיה". Colours in `academy.css` are by role (`--head`, `--card`, `--warn`), so never write a plain colour there.
+
+## Link and cover
+
+The link to send is `/academy`; its cover is `public/academy-icons/cover.jpg` (after a new picture, raise `?v=` in `academy-app.html` and `src/lib/academy/invite.js`).
+The page is kept out of search by the `X-Robots-Tag` header, not by robots.txt, because a preview robot must be able to read it.
+
 ## Checks
 
 `node scripts/academy-tests.mjs` runs the real server against a database in memory (`scripts/academy-fake.mjs`).

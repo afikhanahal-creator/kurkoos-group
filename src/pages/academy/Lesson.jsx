@@ -47,17 +47,18 @@ export function WhatsApp({ l, cx }) {
 }
 
 export default function Lesson({ l, u, cx }) {
-  const p = cx.data.progress, key = `${l.n}-${u}`, done = !!p.units?.[key]?.d, quizDone = l.quiz.length > 0 && l.quiz.every((_, i) => p.quiz?.[l.n]?.[i]), files = cx.data.files.filter((f) => f.module === l.n || f.module === -1), top = useRef(null), tools = l.tools.map((t, i) => ({ t, i })), [tool, setTool] = useState(0), at = cx.order.indexOf(l.n), nextCh = cx.order[at + 1]
+  const p = cx.data.progress, key = `${l.n}-${u}`, done = !!p.units?.[key]?.d, quizDone = l.quiz.length > 0 && l.quiz.every((_, i) => p.quiz?.[l.n]?.[i]), files = cx.data.files.filter((f) => f.module === l.n || f.module === -1), top = useRef(null), bar = useRef(null), tools = l.tools.map((t, i) => ({ t, i })), [tool, setTool] = useState(0), at = cx.order.indexOf(l.n), nextCh = cx.order[at + 1]
   /* back to the exact place: how far down this part was read is kept when they leave it */
   useEffect(() => {
     cx.open(l.n, u); top.current?.focus({ preventScroll: true }); const box = top.current?.closest('dialog') || document.scrollingElement, was = p.pos?.[key], len = () => box.scrollHeight - box.clientHeight; let pct = was || 0
     if (was > 6 && !done) requestAnimationFrame(() => box.scrollTo(0, (was / 100) * len()))
-    const on = () => { if (len() > 0) pct = Math.round((box.scrollTop / len()) * 100) }, keep = () => { if (Math.abs(pct - (was || 0)) > 3) cx.save({ pos: { [key]: pct } }) }, hide = () => document.visibilityState === 'hidden' && keep(), from = box === document.scrollingElement ? window : box
+    const on = () => { if (len() > 0) { pct = Math.round((box.scrollTop / len()) * 100); if (bar.current) bar.current.style.transform = `scaleX(${pct / 100})` } }, keep = () => { if (Math.abs(pct - (was || 0)) > 3) cx.save({ pos: { [key]: pct } }) }, hide = () => document.visibilityState === 'hidden' && keep(), from = box === document.scrollingElement ? window : box
     from.addEventListener('scroll', on, { passive: true }); document.addEventListener('visibilitychange', hide, true); return () => { from.removeEventListener('scroll', on); document.removeEventListener('visibilitychange', hide, true); keep() }
   }, [l.n, u]) // eslint-disable-line react-hooks/exhaustive-deps
   const finish = () => { if (!done) cx.save({ units: { [key]: { d: 1 } } }); if (u < 3) cx.go(`c/${l.n}/${u + 1}`); else if (nextCh !== undefined) cx.go(`c/${nextCh}/0`); else cx.go('me') }
   const star = !!p.marks?.[`u-${key}`]
   return <article className="ac-lesson" key={key}>
+    <div className="ac-read" ref={bar} style={{ transform: 'scaleX(0)' }} aria-hidden="true" />
     <header className={`ac-hero is-u${u}`} ref={top} tabIndex={-1}><p>{l.n === 0 ? 'פרק פתיחה' : l.n === 11 ? 'סיום' : `פרק ${l.n}`} · {UNITS[u][0]} · {UNITS[u][1]} דקות</p><h1>{l.title}</h1><span>{l.sub}</span><div className="ac-hero__acts"><button type="button" className="ac-ic" aria-pressed={star} aria-label={star ? 'הסרת הסימנייה' : 'שמירה לסימניות'} onClick={() => cx.save({ marks: { [`u-${key}`]: !star } })}><Icon n={star ? 'marked' : 'mark'} /></button><button type="button" className="ac-ic" aria-label="מצב הדרכה על כל המסך" title="מצב הדרכה" onClick={() => cx.present(l.n)}><Icon n="screen" /></button></div></header>
     <nav className="ac-units" aria-label="חלקי הפרק">{UNITS.map(([t], i) => <a key={t} href={`#/c/${l.n}/${i}`} className={i === u ? 'is-on' : ''} aria-current={i === u ? 'step' : undefined}><i>{p.units?.[`${l.n}-${i}`]?.d ? <Icon n="check" size={15} /> : i + 1}</i><span>{t}</span></a>)}</nav>
     {u === 0 && <>

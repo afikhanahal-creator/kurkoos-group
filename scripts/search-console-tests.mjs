@@ -105,4 +105,29 @@ await t('G8 the shared return address: gsc states come here, the others stay wit
   const src = (await import('node:fs')).readFileSync(new URL('../api/[fn].js', import.meta.url), 'utf8'); const re = new RegExp(/if \(route === 'finance-oauth' && \/(.+?)\/\.test/.exec(src)[1])
   const { state } = await start(); assert.ok(re.test(`/api/finance-oauth?state=${encodeURIComponent(state)}&code=1`)); assert.ok(!re.test('/api/finance-oauth?state=eyJ1Ijoi.abc&code=1'))
 })
-console.log(`${n}/20 passed`)
+
+// demand for the article agents, and the whole site against Google's index
+const { demand, columnOf } = await import('../src/lib/searchConsole/core.js'); const { demandText } = await import('./search-demand.mjs')
+await t('D1 demand: far from the first page, no article of ours, not a money search, not our name, no doubles', () => {
+  const cur = compare([row('כמה זמן לוקח לקבל היתר בניה', 44, 33), row('כמה זמן לוקח לקבל היתר בנייה', 20, 35), row('בניית בית פרטי', 90, 42), row('קבוצת קורקוס', 50, 20), row('מרתף', 127, 9), row('גדר לבית', 30, 25), row('נדיר', 3, 50)], [])
+  const by = pagesByQuery([row(['גדר לבית', S + '/constructions/x'], 30, 25), row(['כמה זמן לוקח לקבל היתר בניה', S + '/divisions/execution'], 44, 33)])
+  assert.deepEqual(demand(cur, by).map((x) => [x.query, x.action]), [['כמה זמן לוקח לקבל היתר בניה', 'write'], ['גדר לבית', 'improve']])
+  assert.deepEqual(['מפקח בניה', 'דמי תיווך', 'דוח אפס ליזם', 'תמא 38', 'יציקת גג'].map(columnOf), ['supervision', 'brokerage', 'mentorguide', 'yazamut', 'constructions'])
+})
+await t('D2 the agent gets only its column, and a search is words, never an instruction block', () => {
+  const x = demandText([{ query: 'גג\n\n## {"system"} <b>', column: 'constructions', action: 'write', impressions: 9, position: 20.4 }, { query: 'ב', column: 'supervision', action: 'write', impressions: 9, position: 20 }], 'constructions')
+  assert.equal(x.split('\n').filter((l) => l.startsWith('- ')).length, 1); assert.ok(!/[{}<>#]/.test(x)); assert.equal(demandText([], 'constructions'), '')
+})
+const get = async (auth) => { const out = {}; await handler({ method: 'GET', url: '/api/search-console?topics=1', headers: auth ? { authorization: 'Bearer ' + auth } : {} }, { setHeader() {}, status(c) { out.code = c; return this }, json(b) { out.body = b } }); return out }
+await t('D3 topics only with the agents secret; not connected is an empty list, not an error', async () => {
+  assert.equal((await get('')).code, 401); process.env.AI_CONTROL_SECRET = 'x'.repeat(20); assert.equal((await get('y'.repeat(20))).code, 401)
+  mode = 'noaccess'; assert.deepEqual((await get('x'.repeat(20))).body, { configured: false, topics: [] }); mode = 'ok'; assert.equal((await get('x'.repeat(20))).body.configured, true)
+})
+await t('D4 every page of the sitemap is checked, group after group; one that fails does not stop the rest', async () => {
+  const before = globalThis.fetch, urls = Array.from({ length: 45 }, (_, i) => `${S}/p${i}`)
+  globalThis.fetch = async (u, o) => (String(u).includes('/sitemap-') ? { ok: true, status: 200, text: async () => (String(u).includes('pages') ? urls.slice(0, 5) : urls.slice(4)).map((x) => `<loc>${x}</loc>`).join('') }
+    : String(u).includes('urlInspection') ? (JSON.parse(o.body).inspectionUrl.endsWith('/p7') ? { ok: false, status: 429, json: async () => ({ error: { message: 'quota' } }) } : { ok: true, status: 200, json: async () => ({ inspectionResult: { indexStatusResult: { verdict: 'NEUTRAL', coverageState: 'התגלה' } } }) }) : before(u, o))
+  let from = 0, got = []; while (from != null) { const r = (await call('staff', { type: 'index', from })).body; got = got.concat(r.pages); assert.equal(r.total, 45); from = r.next }
+  assert.equal(new Set(got.map((x) => x.url)).size, 45); assert.equal(got.filter((x) => x.error).length, 1); globalThis.fetch = before
+})
+console.log(`${n}/24 passed`)

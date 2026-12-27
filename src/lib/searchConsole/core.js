@@ -107,7 +107,7 @@ export function build(raw) {
     totals: { cur: one(raw.totals?.[0]), prev: raw.totalsPrev?.[0] ? one(raw.totalsPrev[0]) : null },
     series: series(raw.days), seriesPrev: series(raw.daysPrev),
     firstPage: { cur: queries.filter((x) => x.position <= 10).length, prev: (raw.queriesPrev || []).filter((r) => r.position <= 10).length, all: queries.length },
-    money: moneyRows(queries, byQuery),
+    money: moneyRows(queries, byQuery), topics: demand(queries, byQuery),
     near: nearFirstPage(queries), unclicked: seenNotClicked(queries), movers: movers(queries), competing: competing(byQuery),
     queries: queries.slice(0, 200).map((x) => ({ ...x, page: byQuery.get(norm(x.key))?.[0]?.path || null })),
     pages: pages.slice(0, 100),
@@ -116,4 +116,29 @@ export function build(raw) {
     ai: raw.ai ? { cur: one(raw.ai[0]), prev: raw.aiPrev?.[0] ? one(raw.aiPrev[0]) : null, pages: (raw.aiPages || []).map((r) => ({ key: pathOf(r.keys[0]), ...one(r) })).slice(0, 15) } : null,
     sitemaps: (raw.sitemaps || []).map((s) => ({ path: s.path, read: s.lastDownloaded || null, pending: !!s.isPending, errors: +s.errors || 0, warnings: +s.warnings || 0 })),
   }
+}
+
+/* Demand for the article agents and the admin: searches where the site shows but far from the first page, and which column
+   they belong to. 'write' = no article of ours answers it (another kind of page shows); 'improve' = an article does, too low */
+const ARTICLE = /^\/(yazamut-nadlan|constructions|construction-supervision|real-estate-guide|madrich-yazamim)\/[^/]+$/
+const BRAND = /קורקוס|kurkoos|kurkus|ראיתה|שכינתא|אפיק הנחל/i
+export const COLUMN_HE = { constructions: 'ביצוע ובנייה', supervision: 'פיקוח בנייה', brokerage: 'רוכש ומוכר', yazamut: 'יזמות נדל"ן', mentorguide: 'יזמים צעירים' }
+export function columnOf(query) {
+  const q = norm(query)
+  if (/פיקוח|מפקח|ליקוי|(^| )בדק( |$)|פרוטוקול/.test(q)) return 'supervision'
+  if (/יזם|יזמ|דוח אפס|היטל השבחה|קומבינציה/.test(q)) return 'mentorguide'
+  if (/תיווך|מתווך|למכירה|למכור|מכירת|לקנות|קניית|רכיש|שכירות|שוכר|דירה|דירות/.test(q)) return 'brokerage'
+  if (/תמ"?א|פינוי|התחדשות|רמ"?י( |$)|מכרז|ריבית|מחירי/.test(q)) return 'yazamut'
+  return 'constructions'
+}
+export function demand(queries, byQuery) {
+  const money = new Set(MONEY.map((m) => norm(m[0]))), seen = new Set(), out = []
+  for (const x of queries) {   // most impressions first
+    const q = norm(x.key), same = q.replace(/["'״׳]/g, '').replace(/בנייה/g, 'בניה').split(' ').sort().join(' ')
+    if (x.impressions < 8 || x.position <= 15 || money.has(q) || BRAND.test(q) || seen.has(same)) continue
+    seen.add(same)
+    const page = byQuery.get(q)?.[0]?.path || null
+    out.push({ query: x.key, impressions: x.impressions, position: x.position, page, column: columnOf(q), action: page && ARTICLE.test(page) ? 'improve' : 'write' })
+  }
+  return out.slice(0, 40)
 }

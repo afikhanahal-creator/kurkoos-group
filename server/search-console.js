@@ -6,11 +6,12 @@
 //      (RLS on, no policies: the service role only).
 //   2. The service account that reads Analytics, when it was added as a user of the property.
 // Google keeps 16 months, so no report is saved in Supabase. Answers are kept in memory for an hour.
-//   POST { type: 'dashboard', days: 7 | 28 | 90 }   { type: 'index' }   { type: 'connect' }   { type: 'disconnect' }
+//   POST { type: 'dashboard', days: 7 | 28 | 90 }   { type: 'index', from }   { type: 'bing' }   { type: 'connect' }   { type: 'disconnect' }
 import crypto from 'node:crypto'
 import { adminUser } from './_auth.js'
 import { googleToken } from './analytics.js'
-import { build, MONEY, pickSite, rangeOf, SITE_HOST } from '../src/lib/searchConsole/core.js'
+import { submit } from './indexnow.js'
+import { build, pickSite, rangeOf, SITE_HOST } from '../src/lib/searchConsole/core.js'
 
 const API = 'https://searchconsole.googleapis.com'
 const SCOPE = 'https://www.googleapis.com/auth/webmasters.readonly'
@@ -34,7 +35,7 @@ function unlock(text) {
   return Buffer.concat([d.update(b.subarray(28)), d.final()]).toString('utf8')
 }
 const mac = (p) => crypto.createHmac('sha256', derived('gsc-state')).update(p).digest('base64url')
-const same = (a, b) => a.length === b.length && crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b))
+const same = (a, b) => { const x = Buffer.from(a), y = Buffer.from(b); return x.length === y.length && crypto.timingSafeEqual(x, y) }
 
 async function db(path, init = {}) {
   const url = String(process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '').replace(/\/$/, '')
@@ -152,25 +153,60 @@ async function dashboard(token, site, days) {
   return { site, range: R, days, ...build(Object.fromEntries(keys.map((k, i) => [k, vals[i]]))) }
 }
 
-async function indexState(token, site) {
-  const paths = ['/', ...new Set(MONEY.map((m) => m[1])), '/migrashim-vekarkaot', '/divisions/execution']
-  return Promise.all(paths.map(async (path) => {
-    try {
-      const d = await google(token, '/v1/urlInspection/index:inspect', { inspectionUrl: `https://www.${SITE_HOST}${path}`, siteUrl: site, languageCode: 'he' })
-      const x = d.inspectionResult?.indexStatusResult || {}
-      return { path, verdict: x.verdict || null, state: x.coverageState || null, crawled: x.lastCrawlTime || null, canonical: x.googleCanonical || null }
-    } catch (e) { return { path, error: String(e.message || e).slice(0, 160) } }
+/* Every address in the live sitemap: the fixed pages, the projects from the CMS and the articles */
+const sitePages = () => keep('pages', 3600e3, async () => {
+  const xml = await Promise.all(['pages', 'articles'].map(async (m) => {
+    const r = await fetch(`https://www.${SITE_HOST}/sitemap-${m}.xml`, { signal: AbortSignal.timeout(15_000) })
+    if (!r.ok) throw new Error(`sitemap-${m}: HTTP ${r.status}`)
+    return r.text()
   }))
+  return [...new Set(xml.flatMap((x) => [...x.matchAll(/<loc>([^<]+)<\/loc>/g)].map((l) => l[1])))]
+})
+
+/* Is each page in Google's index: a group at a time, so the screen shows progress and no call runs long. Google allows 2,000
+   checks a day; an answer is kept for six hours */
+const GROUP = 20, checked = new Map()
+async function indexState(token, site, from) {
+  const all = await sitePages(), group = all.slice(from, from + GROUP)
+  const pages = await Promise.all(group.map(async (url) => {
+    const hit = checked.get(url)
+    if (hit && Date.now() - hit.t < 6 * 3600e3) return hit.v
+    const path = new URL(url).pathname
+    try {
+      const d = await google(token, '/v1/urlInspection/index:inspect', { inspectionUrl: url, siteUrl: site, languageCode: 'he' })
+      const x = d.inspectionResult?.indexStatusResult || {}
+      const v = { path, url, verdict: x.verdict || null, state: x.coverageState || null, crawled: x.lastCrawlTime || null, canonical: x.googleCanonical || null }
+      checked.set(url, { t: Date.now(), v })
+      return v
+    } catch (e) { return { path, url, error: String(e.message || e).slice(0, 160) } }
+  }))
+  return { site, pages, total: all.length, next: from + GROUP < all.length ? from + GROUP : null }
 }
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store')
+  // the weekly article agents (scripts/search-demand.mjs): the searches worth an article, nothing else
+  if (req.method === 'GET' && new URL(req.url, 'http://x').searchParams.get('topics')) {
+    const want = String(process.env.AI_CONTROL_SECRET || ''), given = String(req.headers.authorization || '').replace(/^Bearer /, '')
+    if (want.length < 16 || !same(given, want)) { res.status(401).json({ error: 'unauthorized' }); return }
+    try {
+      const r = await reader(), site = r && pickSite((await google(r.token, '/webmasters/v3/sites')).siteEntry)
+      if (!site) { res.status(200).json({ configured: false, topics: [] }); return }
+      const d = await keep(`d:${site}:28:${rangeOf(28).end}`, 3600e3, () => dashboard(r.token, site, 28))
+      res.status(200).json({ configured: true, topics: d.topics })
+    } catch { res.status(200).json({ configured: false, topics: [] }) }
+    return
+  }
   if (req.method !== 'POST') { res.status(405).json({ error: 'Method not allowed' }); return }
   const user = await adminUser(req)
   if (!user) { res.status(401).json({ error: 'unauthorized' }); return }
   let body = req.body
   if (typeof body === 'string') { try { body = JSON.parse(body) } catch { body = {} } }
   body = body || {}
+  if (body.type === 'bing') {
+    try { const urls = await sitePages(); res.status(200).json({ sent: urls.length, status: await submit(urls) }) } catch (e) { res.status(502).json({ error: String(e.message || e).slice(0, 200) }) }
+    return
+  }
   if (body.type === 'connect') {
     if (!canSignIn()) { res.status(503).json({ error: 'חסרים GOOGLE_CLIENT_ID ו-GOOGLE_CLIENT_SECRET ב-Vercel' }); return }
     startSignIn(req, res, user); return
@@ -193,7 +229,7 @@ export default async function handler(req, res) {
     if (!r) { setup('connect'); return }
     const site = pickSite((await google(r.token, '/webmasters/v3/sites')).siteEntry)
     if (!site) { setup(r.via === 'google' ? 'property' : 'connect', r); return }
-    if (body.type === 'index') { res.status(200).json({ configured: true, pages: await keep(`i:${site}`, 6 * 3600e3, () => indexState(r.token, site)) }); return }
+    if (body.type === 'index') { res.status(200).json({ configured: true, ...await indexState(r.token, site, Math.max(0, Math.floor(+body.from) || 0)) }); return }
     const days = [7, 28, 90].includes(+body.days) ? +body.days : 28
     res.status(200).json({ configured: true, via: r.via, account: r.email, ...await keep(`d:${site}:${days}:${rangeOf(days).end}`, 3600e3, () => dashboard(r.token, site, days)) })
   } catch (e) {

@@ -65,6 +65,15 @@ export function allArticles(root) {
   return out
 }
 
+/* כתובות שאוחדו לכתבה אחרת (vercel.json). כתבה חדשה עליהן לא נגישה: הדפדפן מופנה הלאה. ב-22.11.2026 הסוכן כתב מחדש
+   על כתובת שאוחדה חמישה ימים קודם, כי הכתבה הישנה כבר לא "מפורסמת" ולכן לא הייתה ברשימה. */
+export function retired(root, slug) {
+  try {
+    const r = JSON.parse(readFileSync(join(root, 'vercel.json'), 'utf8')).redirects.find((x) => slug && x.source.split('/').pop() === slug)
+    return r ? { slug: r.destination.split('/').pop(), title: '', why: 'הכתובת הזו כבר אוחדה לכתבה אחרת' } : null
+  } catch { return null }
+}
+
 /* בדיקה מילולית בלבד, בלי מודל. מוחזרת הכתבה הקיימת או null. */
 export function lexicalDuplicate(candidate, articles) {
   const kw = tokens(candidate.focusKeyword).join(' ')
@@ -111,7 +120,7 @@ export async function intentDuplicate(client, model, candidate, articles) {
    אחת עם הנושא החסום, ויוצא. אם אין: חוזר והמחולל שומר את הכתבה. */
 export async function guardOrRetry({ client, model, root, candidate, scriptPath }) {
   const articles = allArticles(root)
-  const dup = lexicalDuplicate(candidate, articles) || (await intentDuplicate(client, model, candidate, articles))
+  const dup = retired(root, candidate.slug) || lexicalDuplicate(candidate, articles) || (await intentDuplicate(client, model, candidate, articles))
   if (!dup) return
   const blocked = `${candidate.title} (כפילות של /${dup.slug}${dup.title ? `, "${dup.title}"` : ''}: ${dup.why})`
   console.warn('נחסמה כתבה כפולה:', blocked)

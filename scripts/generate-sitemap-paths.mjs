@@ -19,6 +19,9 @@ const COLUMN_ROUTE = {
   mentorguide: '/madrich-yazamim',
 }
 
+/* כתובת ש-vercel.json מפנה הלאה לא נכנסת למפה: הכתבה שעליה לא נגישה, וגוגל היה מקבל הפניה במקום עמוד */
+const moved = new Set(JSON.parse(readFileSync(join(root, 'vercel.json'), 'utf8')).redirects.map((r) => r.source))
+
 const out = []
 for (const [dir, route] of Object.entries(COLUMN_ROUTE)) {
   const full = join(root, 'src', 'content', dir)
@@ -42,6 +45,7 @@ for (const [dir, route] of Object.entries(COLUMN_ROUTE)) {
     const imagesBlock = /["']?images["']?\s*:\s*\[([\s\S]*?)\]/.exec(src)?.[1] || ''
     const bodyImgs = [...imagesBlock.matchAll(/["']?url["']?\s*:\s*["'](https?:\/\/[^"']+)["']/g)].map((m) => m[1])
     const images = [...new Set([cover, ...bodyImgs].filter(Boolean))]
+    if (slug && published && moved.has(`${route}/${slug}`)) { console.warn(`! ${dir}/${f}: הכתובת מפנה לעמוד אחר, הכתבה לא במפה`); continue }
     if (slug && published) out.push({ path: `${route}/${slug}`, lastmod, date: date || null, file: `${dir}/${f}`, title, column: dir, images })
   }
 }

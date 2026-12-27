@@ -196,8 +196,8 @@
 }
 .adm__page-title { font-size: 1.4rem; color: var(--adm-ink); font-weight: 800; }
 .adm__page-sub { color: var(--adm-muted); font-size: 0.85rem; margin-top: 0.15rem; }
-/* אזור התוכן — רחב יותר ומיושר להתחלת השורה (ימין ב-RTL), לא ממורכז */
-.adm__content { padding: clamp(1.2rem, 3vw, 2.4rem); max-width: 1560px; width: 100%; margin-inline: 0 auto; }
+/* אזור התוכן: כל רוחב המסך (הבעלים, 27.12.2026). מסך חדש לא קובע לעצמו max-width; טקסט רץ מוגבל ב-ch, כרטיסים וטבלאות לא */
+.adm__content { padding: clamp(1.2rem, 2vw, 2rem); width: 100%; }
 
 /* ============================================================
    PROJECTS TAB
@@ -1077,12 +1077,14 @@
 /* העמודות מתחלקות ברוחב הזמין (בין 236 ל-320 פיקסלים), כך שחמשת השלבים
    הפעילים נכנסים במסך רחב בלי גלילה, ובמסך צר יש גלילה אופקית כרגיל */
 .adm-stage {
-  flex: 1 1 236px; min-width: 236px; max-width: 320px;
+  flex: 2.2 1 236px; min-width: 236px;
   display: flex; flex-direction: column;
   background: color-mix(in srgb, var(--adm-surface-2) 72%, var(--adm-bg));
   border: 1px solid transparent;
   border-radius: 16px; transition: border-color .2s, box-shadow .2s, background .2s;
 }
+/* שלב ריק תופס פחות, והמקום עובר לשלבים שיש בהם לידים */
+.adm-stage:has(.adm-stage__empty) { flex: 1 1 170px; min-width: 170px; }
 .adm-stage--over { border-color: #0EA5E9; box-shadow: 0 0 0 3px rgba(14,165,233,0.15); background: rgba(14,165,233,0.05); }
 /* כותרת עמודה שקטה: נקודת צבע + שם + מונה נייטרלי. בלי פסי צבע ורקעים */
 .adm-stage__head {
@@ -1101,7 +1103,7 @@
   font-variant-numeric: tabular-nums; flex-shrink: 0;
 }
 .adm-stage__list {
-  flex: 1; display: flex; flex-direction: column; gap: 0.55rem;
+  flex: 1; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 236px), 1fr)); align-content: start; align-items: start; gap: 0.55rem;
   min-height: 110px; padding: 0.35rem 0.6rem 0.65rem; transition: background .15s;
   border-radius: 0 0 16px 16px;
 }
@@ -1549,7 +1551,10 @@
 /* ============================================================
    SETTINGS — התראות מייל על לידים
    ============================================================ */
-.adm-set { display: flex; flex-direction: column; gap: 1rem; max-width: 760px; }
+/* כרטיסי ההגדרות בשתי עמודות ויותר במסך רחב, ובעמודה אחת בצר */
+.adm-set { columns: 540px; column-gap: 1rem; }
+.adm-set > * { break-inside: avoid; margin-block-end: 1rem; }
+.adm-set > .adm-set__bar { column-span: all; }
 .adm-set__bar { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; flex-wrap: wrap; }
 .adm-set__sub { font-size: 0.88rem; color: var(--adm-muted); }
 .adm-set__status { font-family: var(--font-heading); font-weight: 700; font-size: 0.8rem; }
@@ -2821,7 +2826,7 @@
 
 /* ---------- סקירה כללית: מאחורי הקלעים (OpsPanel.jsx) ---------- */
 .ops__sub { font-size: 0.78rem; color: var(--adm-muted); }
-.ops__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(205px, 1fr)); gap: 0.7rem; }
+.ops__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(205px, 1fr)); gap: 0.7rem; }
 .ops__item {
   --ops-tone: var(--adm-ink); display: flex; flex-direction: column; gap: 0.22rem; min-height: 92px; padding: 0.75rem 0.9rem; text-align: start; font: inherit; cursor: pointer;
   background: var(--adm-surface-2, #f7f9fc); border: 1px solid var(--adm-border); border-radius: 11px; color: var(--adm-ink);

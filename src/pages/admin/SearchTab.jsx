@@ -272,8 +272,11 @@ export default function SearchTab() {
 
       <Section title="לאורך זמן"><Chart series={D.series} prev={D.seriesPrev} /></Section>
 
+      {/* במסך רחב שתי הטבלאות זו לצד זו, בצר זו מתחת לזו */}
+      <div className="se-pair">
       {D.near.length > 0 && <Section title="קרובים לעמוד הראשון" sub="מיקום 10 עד 20: כאן שיפור קטן מביא הכי הרבה קליקים"><Queries rows={D.near.map((q) => ({ ...q, page: D.queries.find((x) => x.key === q.key)?.page }))} /></Section>}
       {D.unclicked.length > 0 && <Section title="רואים ולא לוחצים" sub="בעמוד הראשון עם מעט קליקים: כותרת לשיפור, או תשובת AI מעל התוצאות"><Queries rows={D.unclicked} page={false} /></Section>}
+      </div>
 
       {(D.movers.up.length > 0 || D.movers.down.length > 0) && <div className="an-cols">
         {[['עלו הכי הרבה', D.movers.up], ['ירדו הכי הרבה', D.movers.down]].map(([t, l]) => <Section key={t} title={t}>
@@ -290,6 +293,7 @@ export default function SearchTab() {
         {D.competing.map((x) => <div key={x.query} className="se-comp"><b>{x.query}</b>{x.pages.map((g) => <span key={g.path}><PageLink path={g.path} /> <span className="an-dim">מיקום {pos(g.position)}, {num(g.impressions)} חשיפות</span></span>)}</div>)}
       </Section>}
 
+      <div className="se-pair">
       <Section title="כל החיפושים" sub={`${num(D.firstPage.all)} חיפושים בתקופה${D.firstPage.all > D.queries.length ? `, מוצגים ${D.queries.length} המובילים` : ''}`}>
         <input className="an-search" value={find} onChange={(e) => setFind(e.target.value)} placeholder="חיפוש ברשימה" aria-label="חיפוש ברשימת החיפושים" />
         {list.length ? <Queries rows={more || find ? list : list.slice(0, 20)} /> : <p className="an-empty">אין חיפוש כזה בתקופה</p>}
@@ -300,6 +304,8 @@ export default function SearchTab() {
         <thead><tr><th>עמוד</th><th className="is-num">מיקום</th><th className="is-num">שינוי</th><th className="is-num">חשיפות</th><th className="is-num">קליקים</th><th className="is-num">אחוז הקלקה</th></tr></thead>
         <tbody>{D.pages.slice(0, 25).map((g) => <tr key={g.key}><td><PageLink path={g.key} /></td><td className="is-num"><Rank v={g.position} /></td><td className="is-num">{g.prev && <Change cur={g.position} prev={g.prev.position} position />}</td><td className="is-num">{num(g.impressions)}</td><td className="is-num">{num(g.clicks)}</td><td className="is-num">{pct(g.ctr)}</td></tr>)}</tbody>
       </table></div></Section>
+
+      </div>
 
       <IndexState />
       <Bing />

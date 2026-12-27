@@ -20,3 +20,7 @@ for (const [f, src] of files) for (const m of src.matchAll(/\]\((\/[^)\s#?]*)/g)
 }
 if (bad.length) { console.error(bad.join('\n')); process.exit(1) }
 console.log(`${files.length} articles, all internal links are direct`)
+// An article no other article links to: on 2026-12-27 all seven pages Google read and left out were such. A note, not a failure
+const linked = new Set(files.flatMap(([, src]) => [...src.matchAll(/\]\((\/[^)\s#?]*)/g)].map((m) => m[1].replace(/(.)\/$/, '$1'))))
+const alone = [...pages].filter((p) => Object.values(ROUTE).some((r) => p.startsWith(r + '/')) && !linked.has(p))
+if (alone.length) console.log(`${alone.length} articles that no article links to:\n  ${alone.join('\n  ')}`)

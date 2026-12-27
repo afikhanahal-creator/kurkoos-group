@@ -301,7 +301,7 @@ export default function Admin() {
           {tab === 'seo' && <SearchTab />}
           {tab === 'social' && <SocialEngineTab />}
           {tab === 'videos' && <SocialVideosTab />}
-          {tab === 'engine' && <ContentEngineTab />}
+          {tab === 'engine' && <ContentEngineTab onNavigate={setTab} />}
           {tab === 'fonts' && <FontsTab />}
           {tab === 'ai' && <AiControlTab />}
           {tab === 'settings' && <SettingsTab />}

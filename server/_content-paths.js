@@ -314,11 +314,6 @@ export default [
     ]
   },
   {
-    "path": "/constructions/service-after-handover",
-    "lastmod": "2026-11-22",
-    "date": "2026-11-22"
-  },
-  {
     "path": "/constructions/shelad-bayit-prati-cost",
     "lastmod": "2026-12-13",
     "date": "2026-12-13"

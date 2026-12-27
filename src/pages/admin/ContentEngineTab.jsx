@@ -13,6 +13,8 @@ import calYazamut from '../../../yazamut_nadlan/content-calendar.md?raw'
 import calMentor from '../../../mentor_guide/content-calendar.md?raw'
 import { toast } from '../../lib/toast.js'
 import ArticlesHub from './ArticlesHub.jsx'
+import { fetchSearch } from '../../lib/adminApi.js'
+import { COLUMN_HE } from '../../lib/searchConsole/core.js'
 import './ContentEngineTab.css'
 
 /* ============================================================
@@ -35,6 +37,7 @@ const COLUMNS = [
 const TABS = [
   { id: 'articles', label: 'כל הכתבות' },
   { id: 'agents', label: 'סוכני הכתיבה' },
+  { id: 'demand', label: 'מה מחפשים בגוגל' },
   { id: 'social', label: 'פוסטים לרשתות' },
   { id: 'competitors', label: 'מתחרים' },
 ]
@@ -99,7 +102,28 @@ async function copy(text) {
   catch { toast.error('ההעתקה נחסמה בדפדפן. סמנו את הטקסט והעתיקו ידנית.') }
 }
 
-export default function ContentEngineTab() {
+/* חיפושים אמיתיים מ-Search Console: מה כדאי לכתוב ומה לשפר. אותה רשימה מגיעה לסוכני הכתיבה לפני כל כתבה
+   (scripts/search-demand.mjs), והכללים ב-src/lib/searchConsole/core.js */
+function Demand({ onNavigate }) {
+  const [d, setD] = useState(null)
+  useEffect(() => { let on = true; fetchSearch(28).then((x) => on && setD(x)).catch((e) => on && setD({ error: e.message })); return () => { on = false } }, [])
+  if (!d) return <p className="ce__muted" role="status">טוען חיפושים מגוגל…</p>
+  if (d.error) return <p className="ce__note" role="alert">הנתונים מגוגל לא נטענו: {d.error}</p>
+  if (!d.configured) return <div className="ce__note"><p>כאן יופיעו החיפושים שבהם האתר מופיע ועוד אין לו כתבה טובה, וסוכני הכתיבה יבחרו מהם נושאים. צריך לחבר פעם אחת את Google Search Console.</p><button type="button" className="ce__btn" onClick={() => onNavigate?.('seo')}>לחיבור גוגל</button></div>
+  const list = (action) => (d.topics || []).filter((t) => t.action === action)
+  const table = (rows, last) => <div className="ce__table-wrap"><table className="ce__table"><thead><tr><th>חיפוש</th><th>חשיפות</th><th>מיקום</th><th>{last}</th></tr></thead>
+    <tbody>{rows.map((t) => <tr key={t.query}><td><b>{t.query}</b></td><td>{Math.round(t.impressions).toLocaleString('he-IL')}</td><td>{t.position.toFixed(1)}</td><td>{t.action === 'write' ? COLUMN_HE[t.column] : <a href={t.page} target="_blank" rel="noopener noreferrer"><bdi dir="ltr">{t.page}</bdi></a>}</td></tr>)}</tbody></table></div>
+  const write = list('write'), improve = list('improve')
+  return <>
+    <h4 className="ce__h4">כדאי לכתוב: מחפשים, ואין לנו כתבה</h4>
+    {write.length ? table(write, 'הסוכן שיקבל') : <p className="ce__muted">אין כרגע חיפוש כזה.</p>}
+    <h4 className="ce__h4">כדאי לשפר: יש כתבה, אבל היא רחוקה מהעמוד הראשון</h4>
+    {improve.length ? table(improve, 'הכתבה') : <p className="ce__muted">אין כרגע כתבה כזו.</p>}
+    <p className="ce__muted">28 הימים האחרונים. הסוכנים מקבלים את הרשימה הראשונה לפני כל כתבה, ובודקים שהנושא עוד לא כוסה.</p>
+  </>
+}
+
+export default function ContentEngineTab({ onNavigate }) {
   const [tab, setTab] = useState('articles')
   const [data, setData] = useState(null) // { [colId]: articles[] }
 
@@ -181,6 +205,8 @@ export default function ContentEngineTab() {
           })}
         </div>
       )}
+
+      {tab === 'demand' && <Demand onNavigate={onNavigate} />}
 
       {tab === 'social' && (
         <div className="ce__social">

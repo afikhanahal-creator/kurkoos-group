@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { connectSearch, disconnectSearch, fetchIndexState, fetchSearch } from '../../lib/adminApi.js'
+import { connectSearch, disconnectSearch, fetchIndexState, fetchSearch, sendToBing } from '../../lib/adminApi.js'
 import './AnalyticsTab.css'
 import './SearchTab.css'
 
@@ -145,16 +145,57 @@ function Account({ via, account, onChange }) {
     {error && <span className="an-error" role="alert">{error}</span>}</div>
 }
 
-const VERDICT = { PASS: ['באינדקס', 'is-good'], NEUTRAL: ['לא באינדקס', 'is-bad'], FAIL: ['בעיה', 'is-bad'], PARTIAL: ['חלקי', 'is-bad'] }
+/* כל עמודי האתר מול האינדקס של גוגל. גוגל לא מאפשר לבקש אינדוקס דרך ה-API לעמודים רגילים, ולכן ליד כל עמוד חסר יש קישור
+   ישר למסך שבו מבקשים, עם הכתובת מוכנה */
 function IndexState() {
-  const [s, setS] = useState({ phase: 'idle' })
-  const run = () => { setS({ phase: 'loading' }); fetchIndexState().then((d) => setS({ phase: 'ready', pages: d.pages || [] })).catch((e) => setS({ phase: 'error', message: e.message })) }
+  const [s, setS] = useState({ phase: 'idle', pages: [], total: 0 })
+  const [all, setAll] = useState(false)
+  const [copied, setCopied] = useState(false)
+  const alive = useRef(true)
+  useEffect(() => { alive.current = true; return () => { alive.current = false } }, [])
+  const run = async () => {
+    setS({ phase: 'loading', pages: [], total: 0 })
+    try {
+      let from = 0, pages = []
+      while (from != null) {
+        const d = await fetchIndexState(from)
+        if (!alive.current) return
+        pages = pages.concat(d.pages || []); from = d.next ?? null
+        setS({ phase: from == null ? 'ready' : 'loading', pages, total: d.total || pages.length, site: d.site })
+      }
+    } catch (e) { if (alive.current) setS((x) => ({ ...x, phase: 'error', message: e.message })) }
+  }
+  const inside = s.pages.filter((p) => p.verdict === 'PASS').length
+  const failed = s.pages.filter((p) => p.error)
+  const missing = s.pages.filter((p) => !p.error && p.verdict !== 'PASS')
+  const inspect = (p) => `https://search.google.com/search-console/inspect?resource_id=${encodeURIComponent(s.site || '')}&id=${encodeURIComponent(p.url)}`
+  const copy = () => navigator.clipboard?.writeText(missing.map((p) => p.url).join('\n')).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000) }).catch(() => {})
   return (
-    <Section title="האם עמודי הליבה באינדקס" sub="בדיקה ישירה מול גוגל">
-      {s.phase !== 'ready' && <button type="button" className="se-btn" disabled={s.phase === 'loading'} onClick={run}>{s.phase === 'loading' ? 'בודק מול גוגל…' : 'בדיקה עכשיו'}</button>}
-      {s.phase === 'error' && <p className="an-error" role="alert">הבדיקה נכשלה: {s.message}</p>}
-      {s.phase === 'ready' && <div className="se-scroll"><table className="an-table"><thead><tr><th>עמוד</th><th>מצב</th><th>מה גוגל אומר</th><th className="is-num">סריקה אחרונה</th></tr></thead>
-        <tbody>{s.pages.map((p) => { const [t, c] = VERDICT[p.verdict] || ['לא ידוע', '']; return <tr key={p.path}><td><PageLink path={p.path} /></td><td><b className={`an-delta ${c}`}>{t}</b></td><td>{p.error || p.state || '—'}</td><td className="is-num">{day(p.crawled)}</td></tr> })}</tbody></table></div>}
+    <Section title="האם כל עמודי האתר באינדקס" sub="בדיקה ישירה מול גוגל, עמוד אחר עמוד">
+      {s.phase !== 'ready' && <button type="button" className="se-btn" disabled={s.phase === 'loading'} onClick={run}>{s.phase === 'loading' ? 'בודק מול גוגל…' : 'בדיקת כל העמודים'}</button>}
+      {s.phase === 'loading' && s.total > 0 && <p role="status"><progress max={s.total} value={s.pages.length} /> נבדקו {s.pages.length} מתוך {s.total}</p>}
+      {s.phase === 'error' && <p className="an-error" role="alert">הבדיקה נעצרה: {s.message}</p>}
+      {s.pages.length > 0 && <div className="se-ai"><span><i>באינדקס</i><b>{inside}</b></span><span><i>עוד לא באינדקס</i><b>{missing.length}</b></span>{failed.length > 0 && <span><i>לא נבדקו</i><b>{failed.length}</b></span>}</div>}
+      {s.phase === 'ready' && missing.length === 0 && failed.length === 0 && <p className="se-ok">כל עמודי האתר באינדקס של גוגל ✓</p>}
+      {missing.length > 0 && <>
+        <p className="an-footnote">לוחצים "בקשה", ובמסך של גוגל לוחצים "בקשה להוספה לאינדקס". גוגל מאפשר בערך 10 בקשות ביום.</p>
+        <div className="se-scroll"><table className="an-table"><thead><tr><th>עמוד</th><th>מה גוגל אומר</th><th className="is-num">סריקה אחרונה</th><th>פעולה</th></tr></thead>
+          <tbody>{(all ? missing : missing.slice(0, 10)).map((p) => <tr key={p.path}><td><PageLink path={p.path} /></td><td>{p.state || 'לא ידוע'}</td><td className="is-num">{day(p.crawled)}</td><td><a className="se-ask" href={inspect(p)} target="_blank" rel="noopener noreferrer">בקשה ↗</a></td></tr>)}</tbody></table></div>
+        <div className="se-acts">{!all && missing.length > 10 && <button type="button" className="se-btn" onClick={() => setAll(true)}>להציג את כל {missing.length}</button>}<button type="button" className="se-btn" onClick={copy}>{copied ? 'הועתק ✓' : 'העתקת הרשימה'}</button></div>
+      </>}
+    </Section>
+  )
+}
+
+/* Bing, ודרכו החיפוש של ChatGPT ומנועים נוספים: כאן כן אפשר לשלוח הכול בלחיצה. נשלח גם לבד, כל יום */
+export function Bing() {
+  const [s, setS] = useState({ phase: 'idle' })
+  const go = () => { setS({ phase: 'loading' }); sendToBing().then((d) => setS([200, 202].includes(d.status) ? { phase: 'ok', sent: d.sent } : { phase: 'error', message: `Bing ענה ${d.status}` })).catch((e) => setS({ phase: 'error', message: e.message })) }
+  return (
+    <Section title="שליחה ל-Bing ולחיפוש של ChatGPT" sub="עמודים חדשים נשלחים לבד כל יום, וכל האתר כל יום שני">
+      {s.phase === 'ok' ? <p className="se-ok" role="status">{s.sent} עמודים נשלחו והתקבלו ✓</p>
+        : <button type="button" className="se-btn" disabled={s.phase === 'loading'} onClick={go}>{s.phase === 'loading' ? 'שולח…' : 'שליחת כל העמודים עכשיו'}</button>}
+      {s.phase === 'error' && <p className="an-error" role="alert">השליחה נכשלה: {s.message}</p>}
     </Section>
   )
 }
@@ -179,7 +220,7 @@ export default function SearchTab() {
   const list = useMemo(() => (D?.queries || []).filter((q) => q.key.includes(find.trim().toLowerCase())), [D, find])
 
   if (st.phase === 'loading') return <div className="an"><div className="an-skeleton" role="status">טוען דירוגים מגוגל…</div></div>
-  if (st.phase === 'setup') return <div className="an"><Setup state={st} returned={returned} onRetry={load} /></div>
+  if (st.phase === 'setup') return <div className="an"><Setup state={st} returned={returned} onRetry={load} /><Bing /></div>
   if (st.phase === 'error') return <div className="an"><section className="an-setup"><h3>הדירוגים לא נטענו</h3><p className="an-error" role="alert">{st.message}</p><button type="button" className="se-btn" onClick={load}>ניסיון נוסף</button></section></div>
 
   const c = D.totals.cur, p = D.totals.prev
@@ -246,6 +287,7 @@ export default function SearchTab() {
       </table></div></Section>
 
       <IndexState />
+      <Bing />
       <div className="an-cols">
         <Section title="מכשירים">{D.devices.map((d) => <div key={d.key} className="an-row"><span>{DEVICE[d.key] || d.key}</span><span>{num(d.clicks)} קליקים, מיקום {pos(d.position)}</span></div>)}</Section>
         <Section title="מפות אתר">{D.sitemaps.length ? D.sitemaps.map((s) => <div key={s.path} className="an-row"><bdi dir="ltr" className="se-page">{s.path.replace(/^https?:\/\/[^/]+/, '')}</bdi><span className={s.errors ? 'an-delta is-bad' : ''}>{s.errors ? `${s.errors} שגיאות` : `נקראה ${day(s.read)}`}</span></div>) : <p className="an-empty">אין מידע</p>}</Section>

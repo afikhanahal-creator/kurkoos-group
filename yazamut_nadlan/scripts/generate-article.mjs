@@ -9,6 +9,7 @@
 // ============================================================
 import Anthropic from '@anthropic-ai/sdk'
 import { guardOrRetry, avoidLine } from '../../scripts/article-guard.mjs'
+import { demandLine } from '../../scripts/search-demand.mjs'
 import { readFileSync, writeFileSync, readdirSync, existsSync, mkdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
@@ -36,6 +37,7 @@ const recent = covered.length ? '\n' + covered.join('\n') : 'אין עדיין'
 const today = new Date().toISOString().slice(0, 10)
 const calendar = readFileSync(join(__dir, '..', 'content-calendar.md'), 'utf8')
 
+const demand = await demandLine('yazamut')
 const client = new Anthropic() // לוקח ANTHROPIC_API_KEY מהסביבה
 /* Opus 5.5: newer and a fifth cheaper than Opus 4.8. Its thinking is always on and counts toward max_tokens, so the
    ceiling is higher; effort "low" keeps the thinking short (a weekly article does not need deep reasoning). */
@@ -50,6 +52,7 @@ const msg = await client.messages.create({
       `כתוב את כתבת יום ראשון הקרוב. התאריך: ${today}.\n` +
       `הכתבות שכבר קיימות בטור הזה: ${recent}\nאסור לכתוב כתבה על נושא או מילת מפתח שכבר מופיעים ברשימה, גם לא בזווית אחרת או בכותרת דומה. שתי כתבות על אותה מילת מפתח מתחרות זו בזו בגוגל ומחלישות את שתיהן. בחר נושא שעוד לא כוסה.\n` +
       `לוח הנושאים לבחירה:\n${calendar}\n` +
+      demand +
       avoidLine() +
       `אין כלים זמינים בריצה זו — כתוב מתוך הידע שלך, אל תנסה לחפש.\n` +
       `התחל את התשובה מיד בשורת "---" (ה-frontmatter), בלי שום טקסט לפני, בלי code fences, ובלי טקסט אחרי.`,

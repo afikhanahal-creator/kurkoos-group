@@ -27,6 +27,17 @@ export function pickUrls(now = new Date(), all = false) {
   return [...new Set(paths)].map((p) => SITE + p)
 }
 
+/** Sends addresses to Bing and the engines that share its index. Returns the answer's status (200 or 202 = accepted) */
+export async function submit(urlList) {
+  const r = await fetch('https://api.indexnow.org/indexnow', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json; charset=utf-8' },
+    body: JSON.stringify({ host: HOST, key: KEY, keyLocation: `${SITE}/${KEY}.txt`, urlList }),
+    signal: AbortSignal.timeout(20_000),
+  })
+  return r.status
+}
+
 export default async function handler(req, res) {
   const secret = process.env.CRON_SECRET
   if (secret && req.headers?.authorization !== `Bearer ${secret}`) {
@@ -41,12 +52,7 @@ export default async function handler(req, res) {
   const all = weekday === 'Mon' || req.query?.all === '1'
   const urlList = pickUrls(now, all)
   try {
-    const r = await fetch('https://api.indexnow.org/indexnow', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json; charset=utf-8' },
-      body: JSON.stringify({ host: HOST, key: KEY, keyLocation: `${SITE}/${KEY}.txt`, urlList }),
-    })
-    res.status(200).json({ submitted: urlList.length, full: all, status: r.status })
+    res.status(200).json({ submitted: urlList.length, full: all, status: await submit(urlList) })
   } catch (e) {
     res.status(200).json({ submitted: 0, error: String(e?.message || e) })
   }

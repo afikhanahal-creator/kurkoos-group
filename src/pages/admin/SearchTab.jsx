@@ -113,7 +113,8 @@ function Setup({ state, returned, onRetry }) {
   const retry = <button type="button" className="se-btn" onClick={onRetry}>סיימתי, לבדוק חיבור</button>
   const who = account && <bdi dir="ltr">{account}</bdi>
   let body
-  if (via === 'google' && missing === 'api') body = <><p className="se-done"><b>מחובר בתור {who} ✓</b></p><p>נשאר דבר אחד, פעם אחת בלבד: {enable}. לפעמים לוקח לגוגל כמה דקות.</p>{retry}</>
+  if (via === 'google' && missing === 'api') body = <><p className="se-done"><b>מחובר בתור {who} ✓</b></p><p>נשאר צעד אחד, פעם אחת בלבד:</p>
+    <ol className="se-two"><li><a className="se-google" href={api} target="_blank" rel="noopener noreferrer">הפעלת Search Console API בגוגל ↗</a><span>במסך שייפתח לוחצים על הכפתור הכחול <b>Enable</b> (או "הפעלה"). אם גוגל שואל, בוחרים את אותו חשבון.</span></li><li>{retry}<span>אם עדיין לא נטען, מחכים שתי דקות ולוחצים שוב.</span></li></ol></>
   else if (via === 'google' && missing === 'property') body = <><p>החשבון {who} מחובר, אבל אין לו גישה לאתר ב-Search Console. התחברו עם החשבון שבו רואים שם את האתר.</p><ConnectButton label="התחברות עם חשבון אחר" /></>
   else if (missing === 'expired') body = <><p>ההרשאה של {who || 'החשבון'} פגה או בוטלה. מתחברים שוב, והנתונים חוזרים.</p><ConnectButton label="התחברות מחדש" /></>
   else if (signIn) body = <><p className="an-muted">מתחברים פעם אחת עם חשבון Google שרואה את האתר ב-Search Console. האתר מקבל הרשאת קריאה בלבד, דרך ה-API הרשמי של גוגל.</p><ConnectButton />

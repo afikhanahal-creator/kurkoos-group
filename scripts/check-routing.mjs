@@ -24,6 +24,8 @@ if (!spa) fail('חסר ה-rewrite הכללי של ה-SPA — source: "/((?!api/|
 if (spa.source !== SPA_SOURCES[0]) fail('ה-rewrite הכללי של ה-SPA תופס גם את /assets: קובץ קוד ישן יקבל את עמוד ה-HTML במקום 404, ומסך יתקע אחרי פריסה. השתמשו ב-"/((?!api/|assets/).*)".')
 
 /* 2. כש-cleanUrls פעיל, יעד שמסתיים ב-.html אינו נגיש ב-Vercel → 404 בכל האתר */
+// Vercel refuses the whole deployment for the {group} syntax of a newer path matcher (2026-12-27)
+for (const r of [...(v.headers || []), ...(v.rewrites || []), ...(v.redirects || [])]) if (/[{}]/.test(r.source)) fail(`כתובת עם סוגריים מסולסלים לא נתמכת ב-Vercel: ${r.source}`)
 if (v.cleanUrls && (v.rewrites || []).some((r) => r.destination?.endsWith('.html'))) {
   fail('cleanUrls פעיל אבל יש rewrite שמצביע על קובץ ‎.html — תחת cleanUrls היעד חייב להיות "/" (זו בדיוק התקלה שהפילה את האדמין).')
 }

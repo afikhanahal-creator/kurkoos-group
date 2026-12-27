@@ -210,6 +210,7 @@ export default function App() {
               <Route path="/bniyat-bayit-prati/:city" element={<HouseLanding />} />
               {/* מגרשים וקרקעות: קנייה, בדיקה, בנייה ומכירה. אותו רכיב, התוכן ב-data/houseLanding.js */}
               <Route path="/migrashim-vekarkaot" element={<HouseLanding />} />
+              <Route path="/vilot-lemchira-sharon" element={<HouseLanding />} />
               {/* עמוד התשובה: חברת בנייה ופיקוח בהוד השרון. התוכן ב-data/hodHasharonAnswer.js */}
               <Route path="/hod-hasharon/bniya-vepikuach" element={<HodHasharonAnswer />} />
               <Route path="/real-estate-calculators" element={<Calculators />} />

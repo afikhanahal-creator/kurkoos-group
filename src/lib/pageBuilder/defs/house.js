@@ -7,11 +7,12 @@ const LANDING_LABELS = {
   '/bniyat-vila-sharon': 'בניית וילה בשרון',
   '/bniyat-bayit-prati': 'בניית בית פרטי בכל הארץ',
   '/migrashim-vekarkaot': 'מגרשים וקרקעות',
+  '/vilot-lemchira-sharon': 'וילות למכירה בשרון',
 }
 
 export default {
   route: '/kablan-bniya-bayit-prati',
-  routes: [{ route: '/bniyat-vila-sharon' }, { route: '/bniyat-bayit-prati' }, { route: '/bniyat-bayit-prati/:city' }, { route: '/migrashim-vekarkaot' }],
+  routes: [{ route: '/bniyat-vila-sharon' }, { route: '/bniyat-bayit-prati' }, { route: '/bniyat-bayit-prati/:city' }, { route: '/migrashim-vekarkaot' }, { route: '/vilot-lemchira-sharon' }],
   group: 'land',
   label: 'קבלן לבית פרטי',
   pages: HOUSE_PAGES.map((p) => (p.city ? [p.path, p.city, 'city'] : [p.path, LANDING_LABELS[p.path] || p.navLabel, 'land'])),

@@ -1,0 +1,19 @@
+name: בדיקת החיבור ל-Search Console
+
+# ידני בלבד: אותה בקשה שסוכני הכתיבה שולחים לפני כל כתבה (scripts/search-demand.mjs), בלי מודל ובלי כתבה.
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - name: האם גוגל מחזיר נתונים
+        env:
+          AI_CONTROL_SECRET: ${{ secrets.AI_CONTROL_SECRET }}
+        run: node scripts/search-demand.mjs

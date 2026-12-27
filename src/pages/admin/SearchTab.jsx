@@ -104,33 +104,39 @@ function ConnectButton({ label = 'התחברות עם Google' }) {
     {s.busy ? 'עוברים לגוגל…' : label}</button>{s.error && <p className="an-error" role="alert">{s.error}</p>}</>
 }
 
+const apiUrl = (project) => `https://console.cloud.google.com/apis/library/searchconsole.googleapis.com${project ? `?project=${project}` : ''}`
+
 function Setup({ state, returned, onRetry }) {
   const [copied, setCopied] = useState(false)
-  const { missing, signIn, service, project, account, via } = state
-  const api = `https://console.cloud.google.com/apis/library/searchconsole.googleapis.com${project ? `?project=${project}` : ''}`
+  const { missing, signIn, service, project, account, via, second } = state
   const copy = () => navigator.clipboard?.writeText(service).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000) }).catch(() => {})
-  const enable = <>פותחים את <a href={api} target="_blank" rel="noopener noreferrer">Search Console API בענן של גוגל</a> ולוחצים Enable</>
   const retry = <button type="button" className="se-btn" onClick={onRetry}>סיימתי, לבדוק חיבור</button>
   const who = account && <bdi dir="ltr">{account}</bdi>
+  // חשבון השירות: ה-API שלו כבר פעיל, וחסרה רק הוספה כמשתמש. את זה בעל הנכס תמיד יכול לעשות
+  const addUser = <ol className="se-two">
+    <li><span className="an-inline"><input dir="ltr" readOnly value={service} aria-label="כתובת חשבון השירות" onFocus={(e) => e.target.select()} /><button type="button" onClick={copy}>{copied ? 'הועתק ✓' : 'העתקה'}</button></span><span>מעתיקים את הכתובת הזו.</span></li>
+    <li><a className="se-google" href="https://search.google.com/search-console/users" target="_blank" rel="noopener noreferrer">משתמשים והרשאות ב-Search Console ↗</a><span>בוחרים את האתר, לוחצים "הוספת משתמש", מדביקים, ובוחרים הרשאה "מלאה".</span></li>
+    <li>{retry}</li>
+  </ol>
+  const enable = (p) => <><a className="se-google" href={apiUrl(p)} target="_blank" rel="noopener noreferrer">הפעלת ה-API בפרויקט <bdi dir="ltr">{p || ''}</bdi> ↗</a></>
+  const others = service && second && second.missing !== 'property' && <details className="se-other"><summary>אין לכם גישה לפרויקט הזה? יש דרך שנייה</summary>
+    <p className="an-muted">חשבון השירות של Analytics יכול לקרוא את הדירוגים במקום ההתחברות. {second.missing === 'api' && <>קודם מפעילים את ה-API בפרויקט שלו: {enable(second.project)}. ואז:</>}</p>{addUser}</details>
   let body
-  if (via === 'google' && missing === 'api') body = <><p className="se-done"><b>מחובר בתור {who} ✓</b></p><p>נשאר צעד אחד, פעם אחת בלבד:</p>
-    <ol className="se-two"><li><a className="se-google" href={api} target="_blank" rel="noopener noreferrer">הפעלת Search Console API בגוגל ↗</a><span>במסך שייפתח לוחצים על הכפתור הכחול <b>Enable</b> (או "הפעלה"). אם גוגל שואל, בוחרים את אותו חשבון.</span></li><li>{retry}<span>אם עדיין לא נטען, מחכים שתי דקות ולוחצים שוב.</span></li></ol></>
+  if (second?.missing === 'property' && missing !== 'expired') body = <><p className="se-done"><b>ה-API פעיל ✓</b></p><p>{second.others > 0 ? 'הכתובת נוספה לנכס אחר ב-Search Console, ולא לאתר של קורקוס. מוסיפים אותה גם לנכס הנכון:' : 'נשאר להוסיף כתובת אחת כמשתמש ב-Search Console:'}</p>{addUser}</>
+  else if (via === 'google' && missing === 'api') body = <><p className="se-done"><b>מחובר בתור {who} ✓</b></p>
+    <p>גוגל עונה שה-API כבוי ב<b>פרויקט מספר <bdi dir="ltr">{project}</bdi></b>. הפעלה בפרויקט אחר לא משפיעה עליו.</p>
+    <ol className="se-two"><li>{enable(project)}<span>בראש המסך של גוגל צריך להופיע הפרויקט הזה. לוחצים <b>Enable</b> (או "הפעלה"). אם כתוב שאין הרשאה, עוברים שם לחשבון Google שהקים את הפרויקט.</span></li><li>{retry}<span>אחרי ההפעלה מחכים שתי דקות.</span></li></ol>{others}</>
   else if (via === 'google' && missing === 'property') body = <><p>החשבון {who} מחובר, אבל אין לו גישה לאתר ב-Search Console. התחברו עם החשבון שבו רואים שם את האתר.</p><ConnectButton label="התחברות עם חשבון אחר" /></>
   else if (missing === 'expired') body = <><p>ההרשאה של {who || 'החשבון'} פגה או בוטלה. מתחברים שוב, והנתונים חוזרים.</p><ConnectButton label="התחברות מחדש" /></>
+  else if (missing === 'error') body = <><p>גוגל לא ענה כמו שצריך. בדרך כלל זה עובר לבד.</p>{retry}</>
   else if (signIn) body = <><p className="an-muted">מתחברים פעם אחת עם חשבון Google שרואה את האתר ב-Search Console. האתר מקבל הרשאת קריאה בלבד, דרך ה-API הרשמי של גוגל.</p><ConnectButton />
-    <p className="an-footnote">אם גוגל מציג "האפליקציה לא אומתה", זו האפליקציה שלכם: לוחצים "מתקדם" ואז "המשך".</p></>
-  else if (!service) body = <p className="an-muted">חסרים <code>GOOGLE_CLIENT_ID</code> ו-<code>GOOGLE_CLIENT_SECRET</code> ב-Vercel.</p>
-  const byService = service && via !== 'google' && missing !== 'expired' && <ol className="an-steps">
-    <li>{enable}.</li>
-    <li>ב-<a href="https://search.google.com/search-console/users" target="_blank" rel="noopener noreferrer">משתמשים והרשאות ב-Search Console</a> בוחרים את האתר, "הוספת משתמש", ומדביקים את הכתובת הזו עם הרשאה "מלאה":
-      <span className="an-inline"><input dir="ltr" readOnly value={service} aria-label="כתובת חשבון השירות" onFocus={(e) => e.target.select()} /><button type="button" onClick={copy}>{copied ? 'הועתק ✓' : 'העתקה'}</button></span></li>
-  </ol>
+    <p className="an-footnote">אם גוגל מציג "האפליקציה לא אומתה", זו האפליקציה שלכם: לוחצים "מתקדם" ואז "המשך".</p>{others}</>
+  else body = service ? others : <p className="an-muted">חסרים <code>GOOGLE_CLIENT_ID</code> ו-<code>GOOGLE_CLIENT_SECRET</code> ב-Vercel.</p>
   return (
     <section className="an-setup">
       <h3>חיבור Google Search Console</h3>
       {RETURNED[returned] && <p className="an-error se-returned" role="alert">{RETURNED[returned]}</p>}
       {body}
-      {byService && (signIn ? <details className="se-other"><summary>גוגל חוסם את ההתחברות? יש דרך אחרת</summary>{byService}{retry}</details> : <>{byService}{retry}</>)}
     </section>
   )
 }

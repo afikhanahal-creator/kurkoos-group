@@ -22,3 +22,15 @@ export async function demandLine(column) {
     return text
   } catch (e) { console.log('ביקוש מגוגל לא נטען, בוחרים מהלוח:', e.message); return '' }
 }
+
+// node scripts/search-demand.mjs: is Search Console answering, and what do the agents get (.github/workflows/search-demand-check.yml)
+if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href) {
+  const secret = process.env.AI_CONTROL_SECRET
+  if (!secret) { console.error('AI_CONTROL_SECRET is not set'); process.exit(1) }
+  const r = await fetch('https://www.kurkoos-group.co.il/api/search-console?topics=1', { headers: { Authorization: `Bearer ${secret}` }, signal: AbortSignal.timeout(55_000) })
+  const d = await r.json().catch(() => ({}))
+  console.log(`HTTP ${r.status}, connected: ${d.configured === true}${d.reason ? ` (${String(d.reason).replace(/[^\w ]/g, '')} ${Number(d.google) || ''})` : ''}, topics: ${(d.topics || []).length}`)
+  // counts only: the repository is public, and so is this log
+  for (const a of ['write', 'improve']) console.log(`${a}: ${(d.topics || []).filter((t) => t.action === a).length}`)
+  if (!d.configured) process.exit(1)
+}

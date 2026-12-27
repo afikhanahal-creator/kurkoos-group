@@ -215,6 +215,7 @@ const SITE_LINKS =
     ['/migrashim-vekarkaot', 'מגרשים וקרקעות'],
     ['/kablan-bniya-bayit-prati', 'קבלן בנייה לבית פרטי'],
     ['/bniyat-vila-sharon', 'בניית וילה בשרון'],
+    ['/vilot-lemchira-sharon', 'וילות למכירה בשרון'],
     ['/hod-hasharon/bniya-vepikuach', 'חברת בנייה ופיקוח בהוד השרון'],
     ['/real-estate-sharon', 'נדל"ן בהוד השרון ובאזור המרכז'],
     ['/divisions/development', 'יזמות נדל"ן'],

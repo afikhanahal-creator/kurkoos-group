@@ -55,6 +55,11 @@ globalThis.fetch = async (url, o = {}) => {
     return J(200, { access_token: 'x', refresh_token: 'rt-SECRET', scope, id_token: `a.${Buffer.from('{"email":"owner@test"}').toString('base64url')}.b` })
   }
   if (url.includes('oauth2.googleapis.com')) { asked.scope = Buffer.from(new URLSearchParams(o.body).get('assertion').split('.')[1], 'base64url').toString(); return J(200, { access_token: 'g' }) }
+  // two projects: the service account's token is 'g', the signed-in one 'user-token'
+  if (mode === 'service only') { if (who === 'user-token') return J(403, { error: { message: 'x', details: [{ reason: 'SERVICE_DISABLED', metadata: { consumer: 'projects/777777' } }] } }); if (url.endsWith('/sites')) return J(200, { siteEntry: [{ siteUrl: S + '/', permissionLevel: 'siteFullUser' }] }) }
+  if (mode === 'list lags') return who === 'user-token' || !url.endsWith(encodeURIComponent(S + '/')) && !url.includes('/query') && !url.endsWith('/sites') ? J(403, { error: { message: 'no' } }) : url.endsWith('/sites') ? J(200, {}) : url.includes('/query') ? J(200, { rows: [] }) : J(200, { siteUrl: S + '/', permissionLevel: 'siteFullUser' })
+  if (mode === 'other site') return who === 'user-token' ? J(403, { error: { message: 'no' } }) : url.endsWith('/sites') ? J(200, { siteEntry: [{ siteUrl: 'https://other.co.il/', permissionLevel: 'siteFullUser' }] }) : J(403, { error: { message: 'no' } })
+  if (mode === 'service lacks user') return who === 'user-token' ? J(403, { error: { message: 'API has not been used in project 777777 before or it is disabled.' } }) : J(200, {})
   if (mode === 'off') return J(403, { error: { message: 'Google Search Console API has not been used in project 1 before or it is disabled.' } })
   if (url.endsWith('/sites')) return J(200, mode === 'noaccess' ? {} : { siteEntry: [{ siteUrl: S + '/', permissionLevel: 'siteFullUser' }] })
   if (url.endsWith('/sitemaps')) return J(200, {})
@@ -66,7 +71,7 @@ await t('S8 no account, and an account that is not site staff, are refused', asy
 await t('S9 nothing set up: asks to connect, and says no sign-in is possible', async () => { const r = await call('staff'); assert.equal(r.body.missing, 'connect'); assert.equal(r.body.signIn, false) })
 process.env.GA_SA_CLIENT_EMAIL = 'reader@my-proj.iam.gserviceaccount.com'
 process.env.GA_SA_PRIVATE_KEY = generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey.export({ type: 'pkcs8', format: 'pem' })
-await t('S10 the API is off: says so, with the project', async () => { mode = 'off'; const r = await call('staff'); assert.equal(r.code, 200); assert.equal(r.body.missing, 'api'); assert.equal(r.body.project, 'my-proj'); assert.match(asked.scope, /webmasters\.readonly/) })
+await t('S10 the API is off: says so, with the project', async () => { mode = 'off'; const r = await call('staff'); assert.equal(r.code, 200); assert.equal(r.body.missing, 'connect'); assert.equal(r.body.second.missing, 'api'); assert.equal(r.body.second.project, 'my-proj'); assert.match(asked.scope, /webmasters\.readonly/) })
 await t('S11 the service account was not added to the property: asks to connect, with its address', async () => { mode = 'noaccess'; const r = await call('staff'); assert.equal(r.body.missing, 'connect'); assert.match(r.body.service, /^reader@/) })
 await t('S12 a report, and an AI block Google refused does not break it', async () => { mode = 'ok'; const r = await call('staff', { days: 28 }); assert.equal(r.body.configured, true); assert.equal(r.body.totals.cur.clicks, 5); assert.equal(r.body.ai, null) })
 
@@ -97,6 +102,11 @@ await t('G5 signed in: the API is off (with the sign-in project), or the account
   mode = 'off'; let r = await call('staff'); assert.equal(r.body.missing, 'api'); assert.equal(r.body.via, 'google'); assert.equal(r.body.project, '123456')
   mode = 'noaccess'; r = await call('staff'); assert.equal(r.body.missing, 'property'); assert.equal(r.body.account, 'owner@test')
 })
+await t('G5b the API is off in the sign-in project but on in the other: the service account reads, or only adding it is left, and Google names the project', async () => {
+  const s = await start(); await ret(s.state, s.cookie); mode = 'service only'; let r = await call('staff', { days: 90 }); assert.equal(r.body.configured, true); assert.equal(r.body.via, 'service')
+  mode = 'list lags'; r = await call('staff', { days: 7 }); assert.equal(r.body.configured, true); mode = 'other site'; r = await call('staff'); assert.equal(r.body.second.others, 1)
+  mode = 'service lacks user'; r = await call('staff'); assert.equal(r.body.missing, 'api'); assert.equal(r.body.project, '777777'); assert.equal(r.body.second.missing, 'property'); mode = 'noaccess'
+})
 await t('G6 the permission ended: asks to sign in again, not an error', async () => {
   const s = await start(); await ret(s.state, s.cookie); refreshDead = true; const r = await call('staff'); assert.equal(r.code, 200); assert.equal(r.body.missing, 'expired'); assert.equal(r.body.account, 'owner@test'); refreshDead = false
 })
@@ -121,7 +131,7 @@ await t('D2 the agent gets only its column, and a search is words, never an inst
 const get = async (auth) => { const out = {}; await handler({ method: 'GET', url: '/api/search-console?topics=1', headers: auth ? { authorization: 'Bearer ' + auth } : {} }, { setHeader() {}, status(c) { out.code = c; return this }, json(b) { out.body = b } }); return out }
 await t('D3 topics only with the agents secret; not connected is an empty list, not an error', async () => {
   assert.equal((await get('')).code, 401); process.env.AI_CONTROL_SECRET = 'x'.repeat(20); assert.equal((await get('y'.repeat(20))).code, 401)
-  mode = 'noaccess'; assert.deepEqual((await get('x'.repeat(20))).body, { configured: false, topics: [] }); mode = 'ok'; assert.equal((await get('x'.repeat(20))).body.configured, true)
+  mode = 'noaccess'; assert.deepEqual((await get('x'.repeat(20))).body, { configured: false, topics: [], reason: 'google_none service_property' }); mode = 'off'; assert.equal((await get('x'.repeat(20))).body.reason, 'google_none service_api'); mode = 'ok'; assert.equal((await get('x'.repeat(20))).body.configured, true)
 })
 await t('D4 every page of the sitemap is checked, group after group; one that fails does not stop the rest', async () => {
   const before = globalThis.fetch, urls = Array.from({ length: 45 }, (_, i) => `${S}/p${i}`)
@@ -130,4 +140,4 @@ await t('D4 every page of the sitemap is checked, group after group; one that fa
   let from = 0, got = []; while (from != null) { const r = (await call('staff', { type: 'index', from })).body; got = got.concat(r.pages); assert.equal(r.total, 45); from = r.next }
   assert.equal(new Set(got.map((x) => x.url)).size, 45); assert.equal(got.filter((x) => x.error).length, 1); globalThis.fetch = before
 })
-console.log(`${n}/24 passed`)
+console.log(`${n}/25 passed`)

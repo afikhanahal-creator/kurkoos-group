@@ -37,6 +37,7 @@ export const STATIC = [
   { path: '/bniyat-vila-sharon', changefreq: 'monthly', priority: '0.9' },
   { path: '/bniyat-bayit-prati', changefreq: 'monthly', priority: '0.9' },
   { path: '/migrashim-vekarkaot', changefreq: 'monthly', priority: '0.9' },
+  { path: '/vilot-lemchira-sharon', changefreq: 'monthly', priority: '0.9' },
   { path: '/bniyat-bayit-prati/hod-hasharon', changefreq: 'monthly', priority: '0.8' },
   { path: '/bniyat-bayit-prati/raanana', changefreq: 'monthly', priority: '0.8' },
   { path: '/bniyat-bayit-prati/herzliya', changefreq: 'monthly', priority: '0.8' },

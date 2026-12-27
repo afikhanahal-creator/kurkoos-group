@@ -20,7 +20,7 @@ export const divisions = [
       link: { to: '/projects', label: 'כל הפרויקטים של הקבוצה' },
     },
     related: [
-      { to: '/projects', label: 'הפרויקטים בהוד השרון' },
+      { to: '/projects', label: 'פרויקטים חדשים ודירות חדשות בהוד השרון' },
       { to: '/villas-sharon', label: 'הווילות והבתים הפרטיים שאנחנו בונים' },
       { to: '/real-estate-guide/kniya-mekablan-mul-yad-shniya', label: 'קנייה מקבלן מול יד שנייה' },
       { to: '/constructions/likuei-bniya-tkufat-bedek', label: 'תקופת בדק אחרי המסירה' },
@@ -160,6 +160,13 @@ export const divisions = [
     },
     /* שאלות נפוצות, מוצגות בעמוד ומוזנות ל-Structured Data (FAQPage) */
     faqs: [
+      {
+        q: { he: 'מה בודקים לפני שבוחרים קבלן וילות?', en: 'What should you check before choosing a villa contractor?' },
+        a: {
+          he: 'בודקים שהקבלן רשום בפנקס הקבלנים בסיווג שמתאים להיקף הבית, שיש לו ניסיון עם מרתף ובריכה ולא רק עם דירות, מי מנהל את האתר ביום יום, ומי בודק את העבודה מטעמכם. מבקשים לבקר באתר פעיל ולא רק לראות תמונות. ראיתה בונה וילות על המגרש של הלקוח, ואפשר לתאם סיור בפרויקטים של הקבוצה בהוד השרון.',
+          en: 'Check the contractor register and classification, experience with basements and pools, who runs the site daily, and who inspects on your behalf. Ask to visit an active site.',
+        },
+      },
       {
         q: { he: 'מה עושה קבלן ביצוע פרויקטים?', en: 'What does an execution contractor do?' },
         a: {

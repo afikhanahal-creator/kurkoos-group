@@ -1,0 +1,21 @@
+name: סוכן האינדקס של גוגל
+
+# כל יום: אילו עמודים עוד לא באינדקס (נשמר למסך "דירוגים בגוגל"), והגשת מפת האתר לגוגל. בלי מודל ובלי עלות.
+on:
+  schedule:
+    - cron: '43 3 * * *'
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  index:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: סריקה מול גוגל
+        env:
+          AI_CONTROL_SECRET: ${{ secrets.AI_CONTROL_SECRET }}
+        run: node scripts/index-agent.mjs

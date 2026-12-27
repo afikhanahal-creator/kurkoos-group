@@ -17,11 +17,11 @@ export const MONEY = [
   ['בניית וילה', '/constructions/bniyat-vila-mah-kolel'],
   ['קבלן לבניית בית פרטי', '/kablan-bniya-bayit-prati'],
   ['קבלן בית פרטי', '/kablan-bniya-bayit-prati'],
-  ['קבלן וילות', '/kablan-bniya-bayit-prati'],
+  ['קבלן וילות', '/divisions/execution'],
   ['פיקוח בנייה', '/divisions/supervision'],
   ['חברת פיקוח בנייה', '/divisions/supervision'],
   ['פרויקטים חדשים בהוד השרון', '/projects'],
-  ['דירות חדשות בהוד השרון', '/divisions/residential'],
+  ['דירות חדשות בהוד השרון', '/projects'],
 ]
 
 export const norm = (q) => String(q || '').trim().replace(/\s+/g, ' ').toLowerCase()

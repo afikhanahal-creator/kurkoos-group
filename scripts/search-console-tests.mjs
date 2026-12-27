@@ -29,7 +29,7 @@ await t('S5 two pages that share a search are reported, a minor one is not', () 
   assert.equal(c.length, 1); assert.deepEqual(c[0].pages.map((p) => p.path), ['/a', '/b'])
 })
 await t('S6 money searches: the page that ranks, a wrong page, and one that did not appear', () => {
-  const d = build({ totals: [row([], 100, 10, 5)], queries: [row('פיקוח בנייה', 53, 42), row('קבלן  וילות', 50, 17)], queryPages: [row(['פיקוח בנייה', S + '/divisions/supervision'], 53, 42), row(['קבלן וילות', S + '/divisions/execution'], 50, 17)], ai: null })
+  const d = build({ totals: [row([], 100, 10, 5)], queries: [row('פיקוח בנייה', 53, 42), row('קבלן  וילות', 50, 17)], queryPages: [row(['פיקוח בנייה', S + '/divisions/supervision'], 53, 42), row(['קבלן וילות', S + '/kablan-bniya-bayit-prati'], 50, 17)], ai: null })
   const get = (q) => d.money.find((m) => m.query === q)
   assert.equal(get('פיקוח בנייה').wrongPage, false); assert.equal(get('קבלן וילות').wrongPage, true); assert.equal(get('וילות בהוד השרון').hit, null)
   assert.equal(d.ai, null); assert.equal(d.totals.prev, null); assert.equal(d.near.length, 1)
@@ -140,4 +140,14 @@ await t('D4 every page of the sitemap is checked, group after group; one that fa
   let from = 0, got = []; while (from != null) { const r = (await call('staff', { type: 'index', from })).body; got = got.concat(r.pages); assert.equal(r.total, 45); from = r.next }
   assert.equal(new Set(got.map((x) => x.url)).size, 45); assert.equal(got.filter((x) => x.error).length, 1); globalThis.fetch = before
 })
-console.log(`${n}/25 passed`)
+await t('D5 the daily agent: its scan is kept for the screen and the sitemap is submitted; without the secret nothing is saved', async () => {
+  const before = globalThis.fetch, kept = saved; let put = ''; globalThis.fetch = async (u, o = {}) => { if (o.method === 'PUT') { put = String(u); return { ok: true, status: 204 } } return before(u, o) }
+  const pages = [{ path: '/a', verdict: 'PASS' }, { path: '/b', verdict: 'NEUTRAL', state: 'unknown' }]
+  for (const who of ['', 'staff', 'y'.repeat(20)]) assert.equal((await call(who, { type: 'agent-save', pages })).code, 401)
+  assert.equal(put, ''); assert.equal(saved, kept)
+  saved = null; const r = await call('x'.repeat(20), { type: 'agent-save', pages }); assert.deepEqual(r.body, { saved: 2, sitemap: 'submitted' }); assert.ok(put.endsWith(encodeURIComponent(S + '/sitemap.xml'))); assert.match(asked.scope || 'webmasters', /webmasters/)
+  assert.equal((await call('other', { type: 'index-last' })).code, 401)
+  const l = (await call('staff', { type: 'index-last' })).body; assert.equal(l.pages[1].url, S + '/b'); assert.equal(l.site, S + '/'); saved = null; assert.deepEqual((await call('staff', { type: 'index-last' })).body, { pages: [] })
+  saved = kept; globalThis.fetch = before
+})
+console.log(`${n}/26 passed`)

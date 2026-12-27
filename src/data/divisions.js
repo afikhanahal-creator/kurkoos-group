@@ -30,7 +30,7 @@ export const divisions = [
     name: { he: 'פרויקטים למגורים', en: 'Residential projects' },
     menuTitle: { he: 'מגורים', en: 'Residential' },
     hero: {
-      title: { he: 'פרויקטים למגורים בהוד השרון ובאזור המרכז', en: 'Residential projects in Hod HaSharon and central Israel' },
+      title: { he: 'דירות חדשות ווילות בהוד השרון ובאזור המרכז', en: 'Residential projects in Hod HaSharon and central Israel' },
       subtitle: {
         he: 'בתים שנבנים סביב האנשים שגרים בהם, מאיכות הבנייה ועד תחושת הקהילה.',
         en: 'Homes built around the people who live in them, from build quality to a sense of community.',
@@ -53,6 +53,13 @@ export const divisions = [
     },
     /* שאלות נפוצות, מוצגות בעמוד ומוזנות ל-Structured Data (FAQPage) */
     faqs: [
+      {
+        q: { he: 'אילו דירות חדשות ווילות יש בהוד השרון?', en: 'Which new homes are there in Hod HaSharon?' },
+        a: {
+          he: 'בחנקין 41, בשכונת מגדיאל, נבנה בניין בוטיק של שש דירות, עם גינה פרטית של כ-150 מ"ר ושתי חניות נפרדות לכל דירה בחניון תת קרקעי. בהנרייטה סאלד 22-24, במערב הוד השרון, נבנות ארבע יחידות דו משפחתיות של כ-300 מ"ר בנוי. יורדי הים 3 בשכונת גרינברג, שתי וילות, נמצא בתכנון. מה פנוי היום, אומרים בשיחה.',
+          en: 'Hankin 41 is a six-apartment boutique building under construction in Magdiel; Henrietta Szold 22-24 has four semi-detached units in the west of the city; Yordei HaYam 3, two villas, is being planned.',
+        },
+      },
       {
             "q": {
                   "he": "מה חשוב לבדוק כשקונים דירה חדשה מקבלן?",
@@ -112,7 +119,7 @@ export const divisions = [
       { to: '/hod-hasharon/bniya-vepikuach', label: 'חברת בנייה ופיקוח בהוד השרון' },
       { to: '/villas-sharon', label: 'הווילות והבתים הפרטיים שאנחנו בונים בהוד השרון' },
       { to: '/kablan-bniya-bayit-prati', label: 'קבלן לבניית בית פרטי' },
-      { to: '/bniyat-vila-sharon', label: 'בניית וילה בשרון' },
+      { to: '/bniyat-vila-sharon', label: 'ביצוע ובניית וילות באזור השרון' },
       { to: '/constructions/livchor-chevrat-bniya-bayit-prati', label: 'איך בוחרים חברת בנייה לבית פרטי' },
       { to: '/constructions/kama-ole-livnot-bayit-prati', label: 'כמה עולה לבנות בית פרטי' },
       { to: '/constructions/shlavei-bniyat-bayit-prati', label: 'שלבי בניית בית פרטי' },
@@ -153,6 +160,13 @@ export const divisions = [
     },
     /* שאלות נפוצות, מוצגות בעמוד ומוזנות ל-Structured Data (FAQPage) */
     faqs: [
+      {
+        q: { he: 'מה עושה קבלן ביצוע פרויקטים?', en: 'What does an execution contractor do?' },
+        a: {
+          he: 'קבלן ביצוע לוקח אחריות על הבנייה עצמה לפי התוכניות והמפרט: עבודות עפר ויסודות, שלד, מעטפת ואיטום, חשמל ואינסטלציה, גמר ופיתוח. הוא מנהל את האתר, את קבלני המשנה, את לוח הזמנים ואת הבטיחות. בקבוצת קורקוס זו ראיתה, שבונה בתים פרטיים ווילות באזור השרון ובכל הארץ, ואפשר לצרף פיקוח של שכינתא מטעם המזמין.',
+          en: 'The execution contractor is responsible for the construction itself: earthworks, structure, envelope, systems, finishes and site management. In Kurkoos Group this is Raita.',
+        },
+      },
       {
         q: { he: 'האם ראיתה בונה בתים פרטיים גם מחוץ לשרון?', en: 'Does Raita build private houses outside the Sharon?' },
         a: {
@@ -545,6 +559,7 @@ export const divisions = [
       { to: '/real-estate-guide/bdikot-lifnei-kniyat-migrash', label: 'מה בודקים לפני שקונים מגרש לבית' },
       { to: '/real-estate-guide/yesh-li-migrash', label: 'יש לכם מגרש? לבנות, למכור או לעבוד עם יזם' },
       { to: '/real-estate-guide/iskaot-noflot', label: 'למה עסקאות נופלות ברגע האחרון' },
+      { to: '/vilot-lemchira-sharon', label: 'וילות למכירה בשרון' },
       { to: '/villas-sharon', label: 'הפרויקטים בשיווק בהוד השרון' },
     ],
     icon: 'brokerage',

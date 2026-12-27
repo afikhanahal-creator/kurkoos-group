@@ -1,3 +1,4 @@
+import { waHref } from '../../lib/contact.js'
 import { Link } from 'react-router-dom'
 import site from '../../data/site.js'
 import { track } from '../../lib/track.js'
@@ -78,7 +79,7 @@ export default function ArticleCta({ column = 'yazamut' }) {
           )}
           {wa && (
             <a
-              href={`https://wa.me/${wa}`}
+              href={waHref()}
               target="_blank"
               rel="noopener noreferrer"
               className="btn art-cta__btn art-cta__btn--wa"

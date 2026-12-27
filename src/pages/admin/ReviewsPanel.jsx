@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { adminPost } from '../../lib/adminApi.js'
 import { listLeads } from '../../lib/cms.js'
 import { toast } from '../../lib/toast.js'
-import { blocked, CAPS, dayOf, daysFor, kindLabel, KINDS, LINK, parseText, phoneOf, phoneText, render, TEMPLATES, templateFor, TEXT_GROUPS, textProblem } from '../../lib/reviews/core.js'
+import { blocked, CAPS, cleanTweak, dayOf, daysFor, EXTRAS, HELLOS, kindLabel, KINDS, LINK, parseText, phoneOf, phoneText, render, TEMPLATES, templateFor, TEXT_GROUPS, textProblem, SIGNS, tweaked } from '../../lib/reviews/core.js'
+import { isReviewUrl } from '../../lib/offsite.js'
 import { readContacts } from '../../lib/reviews/readFile.js'
 import './ReviewsPanel.css'
 
@@ -87,35 +88,81 @@ const WORKED = 'רק למי שבאמת עבד איתכם. גוגל מוחק בי
 const NOTES = { partner: WORKED, supplier: WORKED, shlomi: WORKED, friend: WORKED, investor: WORKED, site: 'בלי גוגל: התשובה מגיעה לוואטסאפ של המשרד, ומפרסמים באתר רק אחרי אישור.', reminder: 'מי שכבר קיבל בקשה מקבל תמיד תזכורת, אחרי שבוע לפחות ופעם אחת בלבד.' }
 
 /* בחירת נוסח, עם תצוגה של ההודעה כמו שהלקוח יראה אותה */
-function Texts({ own, choice, setChoice, draft, setDraft, sample, url, onOwn }) {
+const CHAT = 'https://www.afikhanahal.co.il/admin-panel'
+const NO_TWEAK = { hello: '', sign: '', extras: [], note: '' }
+/* שדה טקסט עם כפתורים שמכניסים את השדות שמתמלאים לבד, במקום שבו הסמן */
+function TextBox({ value, onChange, rows = 7, label }) {
+  const ref = useRef(null), bad = textProblem(value)
+  const put = (x) => { const e = ref.current, a = e?.selectionStart ?? value.length, b = e?.selectionEnd ?? a; onChange(value.slice(0, a) + x + value.slice(b)); requestAnimationFrame(() => { e?.focus(); e?.setSelectionRange(a + x.length, a + x.length) }) }
+  return <div className="rv-edit">
+    <label className="os-field"><span>{label}</span><textarea ref={ref} rows={rows} value={value} onChange={(e) => onChange(e.target.value)} aria-invalid={!!bad} /></label>
+    <div className="rv-put"><span>להוסיף:</span>{[['{שם}', 'שם'], ['{פרויקט}', 'פרויקט'], [LINK, 'קישור לביקורת']].map(([v, l]) => <button key={v} type="button" onClick={() => put(v)}>{l}</button>)}</div>
+    {bad && <p className="an-error" role="alert">{bad}</p>}
+  </div>
+}
+
+function Texts({ own, choice, setChoice, draft, setDraft, tweak, setTweak, sample, url, onOwn }) {
   const [group, setGroup] = useState('any')
+  const [find, setFind] = useState('')
   const [test, setTest] = useState('')
   const [busy, setBusy] = useState(false)
   const auto = choice === 'auto', chosen = auto ? templateFor(sample.demo && KINDS.some(([k]) => k === group) ? { ...sample, kind: group } : sample, 'auto') : [...TEMPLATES, ...own].find((t) => t.id === choice) || TEMPLATES[0]
-  const text = draft ?? chosen.text, bad = draft !== null ? textProblem(draft) : ''
-  const groups = [...TEXT_GROUPS, ...(own.length ? [['own', 'שלי']] : [])]
-  const list = group === 'own' ? own : TEMPLATES.filter((t) => t.kind === group)
+  const text = tweaked(draft ?? chosen.text, tweak), bad = textProblem(text)
+  const groups = [...TEXT_GROUPS, ...(own.length ? [['own', 'שלי']] : [])], word = find.trim()
+  const list = word ? [...own, ...TEMPLATES].filter((t) => `${t.label} ${t.text}`.includes(word)) : group === 'own' ? own : TEMPLATES.filter((t) => t.kind === group)
   const run = async (f, ok) => { setBusy(true); try { await f(); toast.success(ok) } catch (e) { toast.error(e.message) } finally { setBusy(false) } }
+  const set = (x) => setTweak((t) => ({ ...t, ...x })), pick = (id) => { setChoice(id); setDraft(null) }
+  const other = () => { const l = list.filter((t) => t.id !== choice); if (l.length) pick(l[Math.floor(Math.random() * l.length)].id) }
   return (
     <div className="rv-texts">
       <div>
-        <button type="button" className={`rv-tpl${auto ? ' is-on' : ''}`} aria-pressed={auto} onClick={() => { setChoice('auto'); setDraft(null) }}><b>אוטומטי, מומלץ</b><small>נוסח לפי מי שמקבל, ולא אותה הודעה לכולם</small></button>
-        <div className="rv-groups" role="group" aria-label="סוג הנוסח">{groups.map(([k, l]) => <button key={k} type="button" className={group === k ? 'is-on' : ''} aria-pressed={group === k} onClick={() => setGroup(k)}>{l} <i>{k === 'own' ? own.length : TEMPLATES.filter((t) => t.kind === k).length}</i></button>)}</div>
-        {NOTES[group] && <p className="an-footnote rv-note">{NOTES[group]}</p>}
-        <div className="rv-list">{list.map((t) => <button key={t.id} type="button" className={`rv-tpl${choice === t.id ? ' is-on' : ''}`} aria-pressed={choice === t.id} onClick={() => { setChoice(t.id); setDraft(null) }}><b>{t.label}</b><small>{t.text.split('\n').find((l) => l.length > 14 && !l.includes(LINK))?.replace('{שם}', sample.name || 'דנה') || t.text.slice(0, 70)}</small></button>)}</div>
+        <button type="button" className={`rv-tpl${auto ? ' is-on' : ''}`} aria-pressed={auto} onClick={() => pick('auto')}><b>אוטומטי, מומלץ</b><small>נוסח לפי מי שמקבל, ולא אותה הודעה לכולם</small></button>
+        <div className="rv-find"><input className="an-search" value={find} onChange={(e) => setFind(e.target.value)} placeholder={`חיפוש ב-${TEMPLATES.length + own.length} נוסחים`} aria-label="חיפוש נוסח" /><button type="button" className="rv-soft" onClick={other} disabled={list.length < 2}>נוסח אחר</button></div>
+        {!word && <div className="rv-groups" role="group" aria-label="סוג הנוסח">{groups.map(([k, l]) => <button key={k} type="button" className={group === k ? 'is-on' : ''} aria-pressed={group === k} onClick={() => setGroup(k)}>{l} <i>{k === 'own' ? own.length : TEMPLATES.filter((t) => t.kind === k).length}</i></button>)}</div>}
+        {!word && NOTES[group] && <p className="an-footnote rv-note">{NOTES[group]}</p>}
+        <div className="rv-list">{list.map((t) => <button key={t.id} type="button" className={`rv-tpl${choice === t.id ? ' is-on' : ''}`} aria-pressed={choice === t.id} onClick={() => pick(t.id)}><b>{t.label}</b><small>{t.text.split('\n').find((l) => l.length > 14 && !l.includes(LINK))?.replace('{שם}', sample.name || 'דנה').replace('{פרויקט}', sample.project || 'פרויקט שלנו') || t.text.slice(0, 70)}</small></button>)}{list.length === 0 && <p className="an-empty">אין נוסח כזה. מנסים מילה אחרת</p>}</div>
       </div>
       <div className="rv-side">
-        <div className="rv-phone" aria-label="ההודעה שהלקוח יקבל"><div className="rv-bubble">{render(text, sample, url)}</div></div>
-        {draft === null ? <button type="button" className="os-text" onClick={() => setDraft(chosen.text)}>עריכת הנוסח</button> : <>
-          <label className="os-field"><span>הנוסח שלכם. {'{שם}'}, {'{פרויקט}'} ו-{'{קישור}'} מתמלאים לבד</span><textarea rows={6} value={draft} onChange={(e) => setDraft(e.target.value)} aria-invalid={!!bad} /></label>
-          {bad && <p className="an-error" role="alert">{bad}</p>}
-          <div className="os-acts"><button type="button" className="rv-soft" disabled={!!bad || busy} onClick={() => { const label = window.prompt('שם לנוסח', 'הנוסח שלי'); if (label) run(async () => { const r = await api('settings', { saveTemplate: { label, text: draft } }); onOwn(r.queue); setChoice(r.queue.templates.at(-1).id); setDraft(null); setGroup('own') }, 'הנוסח נשמר') }}>שמירה לנוסחים שלי</button><button type="button" className="os-text" onClick={() => setDraft(null)}>ביטול העריכה</button></div>
+        <div className="rv-phone" aria-label="ההודעה שהאדם יקבל"><div className="rv-bubble">{render(text, sample, url)}</div></div>
+        <fieldset className="rv-quick"><legend>שינויים בלחיצה</legend>
+          <div className="rv-two">
+            <label className="os-field"><span>פתיחה</span><select value={tweak.hello} onChange={(e) => set({ hello: e.target.value })}>{HELLOS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
+            <label className="os-field"><span>חתימה</span><select value={tweak.sign} onChange={(e) => set({ sign: e.target.value })}>{SIGNS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
+          </div>
+          <div className="rv-groups" role="group" aria-label="משפטים להוספה">{EXTRAS.map(([k, l]) => { const on = tweak.extras.includes(k); return <button key={k} type="button" className={on ? 'is-on' : ''} aria-pressed={on} onClick={() => set({ extras: on ? tweak.extras.filter((x) => x !== k) : [...tweak.extras, k] })}>{on ? '✓' : '+'} {l}</button> })}</div>
+          <label className="os-field"><span>משפט אישי בפתיחה (לא חובה)</span><input value={tweak.note} maxLength={240} onChange={(e) => set({ note: e.target.value })} placeholder="למשל: היה נעים לפגוש אתכם במסירה." /></label>
+          {cleanTweak(tweak) && <button type="button" className="os-text" onClick={() => setTweak(NO_TWEAK)}>ניקוי השינויים</button>}
+        </fieldset>
+        {draft === null ? <button type="button" className="rv-soft" onClick={() => setDraft(chosen.text)}>עריכה חופשית של הנוסח</button> : <>
+          <TextBox value={draft} onChange={setDraft} label="הנוסח שלכם" />
+          <div className="os-acts"><button type="button" className="rv-soft" disabled={!!textProblem(draft) || busy} onClick={() => { const label = window.prompt('שם לנוסח', 'הנוסח שלי'); if (label) run(async () => { const r = await api('settings', { saveTemplate: { label, text: draft } }); onOwn(r.queue); setChoice(r.queue.templates.at(-1).id); setDraft(null); setGroup('own'); setFind('') }, 'הנוסח נשמר') }}>שמירה לנוסחים שלי</button><button type="button" className="os-text" onClick={() => setDraft(null)}>ביטול העריכה</button></div>
         </>}
         {draft === null && choice.startsWith('own-') && <button type="button" className="os-text" onClick={() => window.confirm('למחוק את הנוסח?') && run(async () => { const r = await api('settings', { removeTemplate: choice }); onOwn(r.queue); setChoice('auto'); setGroup('any') }, 'הנוסח נמחק')}>מחיקת הנוסח</button>}
-        <form className="rv-test" onSubmit={(e) => { e.preventDefault(); run(() => api('test', { to: test, text }), 'הודעת הבדיקה נשלחה') }}><label className="os-field"><span>בדיקה: לשלוח אליי</span><input dir="ltr" inputMode="tel" value={test} onChange={(e) => setTest(e.target.value)} placeholder="050-0000000" /></label><button type="submit" className="rv-soft" disabled={busy || !phoneOf(test) || !!bad}>שליחת בדיקה</button></form>
+        {bad && draft === null && <p className="an-error" role="alert">{bad}</p>}
+        <form className="rv-test" onSubmit={(e) => { e.preventDefault(); run(() => api('test', { to: test, text, kind: sample.kind }), 'הודעת הבדיקה נשלחה') }}><label className="os-field"><span>בדיקה: לשלוח אליי</span><input dir="ltr" inputMode="tel" value={test} onChange={(e) => setTest(e.target.value)} placeholder="050-0000000" /></label><button type="submit" className="rv-soft" disabled={busy || !phoneOf(test) || !!bad}>שליחת בדיקה</button></form>
       </div>
     </div>
   )
+}
+
+/* הודעה לאדם אחד: פותחים, משנים ושולחים, בלי לגעת בנוסח של השאר */
+function OnePerson({ p, start, url, busy, onSend, onClose }) {
+  const [text, setText] = useState(start)
+  const [real, setReal] = useState(false)
+  return <div className="rv-one">
+    <TextBox value={text} onChange={setText} rows={6} label={`ההודעה ל${p.name || phoneText(p.phone)}`} />
+    <div className="rv-phone"><div className="rv-bubble">{render(text, p, url)}</div></div>
+    <div className="os-acts"><label className="an-check"><input type="checkbox" checked={real} onChange={(e) => setReal(e.target.checked)} /> הכירו את העבודה שלנו מקרוב</label><button type="button" className="se-btn" disabled={busy || !real || !!textProblem(text)} onClick={() => onSend(text)}>שליחה</button><button type="button" className="os-text" onClick={onClose}>סגירה</button></div>
+  </div>
+}
+
+/* קישור ביקורות נפרד לעסק אפיק הנחל, למי שקנה או מכר דרכו */
+function AfikLink({ url, onSave }) {
+  const [v, setV] = useState(url || ''), bad = v.trim() && !isReviewUrl(v)
+  return <details className="rv-afik"><summary>{url ? 'אפיק הנחל: יש קישור ביקורות משלו ✓' : 'לאפיק הנחל יש דף עסק נפרד בגוגל?'}</summary>
+    <form className="rv-test" onSubmit={(e) => { e.preventDefault(); if (!bad) onSave(v.trim()) }}><label className="os-field"><span>קישור הביקורות של אפיק הנחל. מי שקנה או מכר דרכו יקבל אותו</span><input dir="ltr" type="url" value={v} onChange={(e) => setV(e.target.value)} placeholder="https://g.page/r/…/review" aria-invalid={!!bad} /></label><button type="submit" className="rv-soft" disabled={!!bad || v.trim() === (url || '')}>שמירה</button></form>
+    {bad && <p className="an-error" role="alert">זה לא נראה כמו קישור ביקורות של גוגל</p>}
+  </details>
 }
 
 export default function ReviewsPanel({ legacy = [], onLegacyMoved }) {
@@ -126,6 +173,8 @@ export default function ReviewsPanel({ legacy = [], onLegacyMoved }) {
   const [find, setFind] = useState('')
   const [choice, setChoice] = useState('auto')
   const [draft, setDraft] = useState(null)
+  const [tweak, setTweak] = useState(NO_TWEAK)
+  const [editing, setEditing] = useState('')
   const [real, setReal] = useState(false)
   const [busy, setBusy] = useState(false)
   const [turn, setTurn] = useState(null)
@@ -173,13 +222,14 @@ export default function ReviewsPanel({ legacy = [], onLegacyMoved }) {
   const allOn = can.length > 0 && can.every((p) => picked.has(p.phone))
   const toggle = (ph) => setPicked((s) => { const x = new Set(s); if (x.has(ph)) x.delete(ph); else x.add(ph); return x })
   const act = async (f, ok) => { setBusy(true); try { const r = await f(); if (ok) toast.success(typeof ok === 'function' ? ok(r) : ok); await load(); return true } catch (e) { toast.error(e.message); return false } finally { setBusy(false) } }
-  const go = () => act(() => api('queue', { phones: chosen.map((p) => p.phone), template: choice, text: draft || '', real }), (r) => `${r.queued} בקשות נכנסו לתור`).then((ok) => { if (ok) { setPicked(new Set()); setReal(false) } })
+  const go = () => act(() => api('queue', { phones: chosen.map((p) => p.phone), template: choice, text: draft || '', tweak, real }), (r) => `${r.queued} בקשות נכנסו לתור`).then((ok) => { if (ok) { setPicked(new Set()); setReal(false) } })
   const sample = chosen.find((p) => !p.asked) || chosen[0] || can.find((p) => !p.asked) || { demo: true, name: 'דנה', phone: '972500000001', kind: 'project', project: '' }
-  const bad = draft !== null && textProblem(draft), days = daysFor(waiting + chosen.length, q.cap, today)
+  const urlOf = (p) => (p.kind === 'deal' && q.afikUrl ? q.afikUrl : d.url), bad = textProblem(tweaked(draft ?? '{שם} נשמח אם תכתבו לנו ביקורת {קישור}', tweak)), days = daysFor(waiting + chosen.length, q.cap, today)
   const numbers = [['ברשימה', people.length], ['קיבלו בקשה', people.filter((p) => p.asked).length], ['ענו', people.filter((p) => p.replied).length], ['כתבו ביקורת', people.filter((p) => p.wrote).length]]
   return (
     <div className="rv">
       <div className="se-ai">{numbers.map(([l, n]) => <span key={l}><i>{l}</i><b>{n}</b></span>)}</div>
+      {d.via === 'afik' && <p className="rv-via"><b>מחובר לקו של אפיק הנחל ✓</b> ההודעות והתשובות מופיעות <a href={CHAT} target="_blank" rel="noopener noreferrer">בצ'אטים של המערכת שם ↗</a></p>}
       {!d.ready && <p className="an-error" role="alert">קו הוואטסאפ לא מחובר לאתר. מוסיפים ב-Vercel את GREENAPI_ID_INSTANCE ואת GREENAPI_TOKEN, ואז Redeploy.</p>}
 
       {(waiting > 0 || q.problem) && <section className="rv-queue" aria-live="polite">
@@ -192,7 +242,8 @@ export default function ReviewsPanel({ legacy = [], onLegacyMoved }) {
       <AddPeople have={have} onAdded={load} />
 
       <h5 className="rv-h"><i>2</i> בוחרים נוסח</h5>
-      <Texts own={q.templates || []} choice={choice} setChoice={setChoice} draft={draft} setDraft={setDraft} sample={sample} url={d.url} onOwn={(x) => setD((v) => ({ ...v, queue: x }))} />
+      <Texts own={q.templates || []} choice={choice} setChoice={setChoice} draft={draft} setDraft={setDraft} tweak={tweak} setTweak={setTweak} sample={sample} url={urlOf(sample)} onOwn={(x) => setD((v) => ({ ...v, queue: x }))} />
+      <AfikLink key={q.afikUrl || ''} url={q.afikUrl} onSave={(u) => act(() => api('settings', { afikUrl: u }), u ? 'הקישור נשמר' : 'הקישור הוסר')} />
 
       <h5 className="rv-h"><i>3</i> מסמנים ושולחים</h5>
       {people.length === 0 ? <p className="an-empty">הרשימה ריקה. מוסיפים למעלה איש קשר אחד או רשימה.</p> : <>
@@ -208,12 +259,14 @@ export default function ReviewsPanel({ legacy = [], onLegacyMoved }) {
               <label className="rv-who"><input type="checkbox" disabled={!!no} checked={picked.has(p.phone) && !no} onChange={() => toggle(p.phone)} title={no || undefined} /><span><b>{p.name || 'בלי שם'}</b><small><bdi dir="ltr">{phoneText(p.phone)}</bdi> · {kindLabel(p.kind)}{p.project && ` · ${p.project}`}</small></span></label>
               <span className={`rv-state is-${tone}`} title={no || undefined}>{label}</span>
               <div className="os-acts">
+                {!no && <button type="button" className="os-text" aria-expanded={editing === p.phone} onClick={() => setEditing(editing === p.phone ? '' : p.phone)}>הודעה אישית</button>}
                 {p.status === 'queued' ? <button type="button" className="os-text" onClick={() => act(() => api('cancel', { phones: [p.phone] }), 'יצא מהתור')}>הוצאה מהתור</button>
                   : (p.status === 'unclear' || p.status === 'sending') ? <button type="button" className="os-text" onClick={() => act(() => api('patch', { phone: p.phone, patch: { settle: true } }), 'סומן כנשלח')}>בדקתי, היא הגיעה</button>
                     : !p.optout && <label className="an-check"><input type="checkbox" checked={!!p.wrote} onChange={(e) => act(() => api('patch', { phone: p.phone, patch: { wrote: e.target.checked } }))} /> כתבו</label>}
                 {p.status !== 'queued' && <button type="button" className="os-text" onClick={() => act(() => api('patch', { phone: p.phone, patch: { optout: !p.optout } }))}>{p.optout ? 'לאפשר שוב' : 'לא לשלוח'}</button>}
                 {!p.optout && !p.asked && p.status !== 'queued' && <button type="button" className="os-text" aria-label={`הסרת ${p.name || phoneText(p.phone)}`} onClick={() => window.confirm(`להסיר את ${p.name || phoneText(p.phone)} מהרשימה?`) && act(() => api('remove', { phone: p.phone }))}>הסרה</button>}
               </div>
+              {editing === p.phone && !no && <OnePerson p={p} start={tweaked(draft ?? templateFor(p, choice, q.templates).text, tweak)} url={urlOf(p)} busy={busy} onClose={() => setEditing('')} onSend={(text) => act(() => api('queue', { phones: [p.phone], text, real: true }), 'ההודעה נכנסה לתור').then((ok) => ok && setEditing(''))} />}
             </li>)
         })}</ul>
         {rows.length === 0 && <p className="an-empty">אין כאן אף אחד</p>}

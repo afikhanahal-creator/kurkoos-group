@@ -23,6 +23,7 @@
 //   GET  /api/indexnow       (cron יומי, מודיע ל-Bing על עמודים חדשים)
 //   POST /api/social-videos  (סרטונים לסושיאל: מה פורסם ברשתות ומתי, קריאה בלבד)
 //   POST /api/search-console (אדמין: דירוגים, חשיפות וקליקים מ-Google Search Console, קריאה בלבד)
+//   POST /api/wa-lead       (ממערכת אפיק הנחל: פנייה מכפתור וואטסאפ באתר נכנסת ללוח הלידים)
 //   POST /api/reviews       (אדמין: בקשות ביקורת בגוגל בוואטסאפ, אחת בכל פעם, בקצב ובשעות)
 //   POST /api/ops            (אדמין: אחסון, פרסומים, עלות AI וכתבות, ללוח "מאחורי הקלעים")
 //   *    /api/ai-control     (מרכז הבקרה של AI: צריכה, תדירות, תקציב, המלצות; קליטת שימוש ממערכות אחרות)
@@ -58,6 +59,7 @@ const ROUTES = {
   'search-console': () => import('../server/search-console.js'),
   ops: () => import('../server/ops.js'),
   reviews: () => import('../server/reviews.js'),
+  'wa-lead': () => import('../server/wa-lead.js'),
 }
 
 /* Every request runs inside the job of its route (src/lib/aiControl/registry.js), so each AI call it makes is recorded

@@ -1,3 +1,4 @@
+import { waHref } from '../lib/contact.js'
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import PageHeader from '../components/ui/PageHeader.jsx'
@@ -277,7 +278,7 @@ const LOCAL = {
             </a>
             <div className="vsh-cta__row">
               <a
-                href={`https://wa.me/${site.contact.whatsapp}?text=${encodeURIComponent('שלום, אשמח לתאם סיור בפרויקט בתים פרטיים בהוד השרון')}`}
+                href={waHref('שלום, אשמח לתאם סיור בפרויקט בתים פרטיים בהוד השרון')}
                 target="_blank" rel="noopener noreferrer"
                 className="btn vsh-cta__ghost"
                 onClick={() => track('whatsapp_click', { placement: 'villas_cta' })}

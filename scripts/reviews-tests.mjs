@@ -7,12 +7,12 @@ import { readContacts } from '../src/lib/reviews/readFile.js'
 let n = 0; const t = async (name, f) => { await f(); n++; console.log('ok', name) }
 
 await t('R1 every ready text passes the rules it is held to, and there are texts for everyone', () => {
-  assert.ok(C.TEMPLATES.length >= 80); assert.equal(new Set(C.TEMPLATES.map((x) => x.text)).size, C.TEMPLATES.length); assert.equal(new Set(C.TEMPLATES.map((x) => x.id)).size, C.TEMPLATES.length)
+  assert.ok(C.TEMPLATES.length >= 150); assert.equal(new Set(C.TEMPLATES.map((x) => x.text)).size, C.TEMPLATES.length); assert.equal(new Set(C.TEMPLATES.map((x) => x.id)).size, C.TEMPLATES.length)
   for (const x of C.TEMPLATES) { assert.equal(C.textProblem(x.text), '', x.id); assert.ok(!/ [-–—] /.test(x.text), x.id); const r = C.render(x.text, { name: 'דנה לוי', project: 'חנקין 41' }, 'https://g.page/x'); assert.equal(r.includes('https://g.page/x'), !x.kind.startsWith('site'), x.id); assert.ok( !/[{}]/.test(r) && r.includes('"הסר"'), x.id) }
   for (const [k] of C.KINDS) for (const e of ['00', '01', '02', '03']) { const got = C.templateFor({ phone: '97250000000' + e, kind: k }).kind; assert.ok(got === k || (['project', 'build', 'watch', 'deal', 'land', 'other'].includes(k) && got === 'any'), `${k}: ${got}`) }
   for (const [k] of C.TEXT_GROUPS) assert.ok(C.TEMPLATES.filter((x) => x.kind === k).length >= 4, k)
   // people who were not clients are asked only about work done together
-  for (const x of C.TEMPLATES.filter((y) => ['partner', 'supplier', 'shlomi', 'friend', 'investor'].includes(y.kind))) assert.match(x.text, /עבד|עבוד|ביצע|פרויקט|שטח|אתר|שותפ|עסקאות|שותף|לבנות|יזם|התנהלנו|בעיה|ליווי/, x.id)
+  for (const x of C.TEMPLATES.filter((y) => ['partner', 'supplier', 'shlomi', 'friend', 'investor'].includes(y.kind))) assert.match(x.text, /עבד|עובד|עבוד|ביצע|פרויקט|שטח|אתר|שותפ|עסקאות|שותף|לבנות|יזם|התנהלנו|בעיה|ליווי/, x.id)
   assert.equal(C.templateFor({ phone: '1', kind: 'partner', count: 1, sentTpl: 'site-colleague' }).id, 'site-remind')
   assert.equal(C.templateFor({ phone: '1', kind: 'build', count: 1 }, 'warm').kind, 'reminder')
   assert.ok(C.render('היי {שם}, {קישור}', { name: '' }, 'U').startsWith('היי, U')); assert.ok(C.render('היי {שם},', { name: 'משפחת לוי' }, '').startsWith('היי משפחת לוי,'))
@@ -37,6 +37,11 @@ await t('R5 a real xlsx file', async () => {
   const cd = Buffer.concat(dir), end = Buffer.alloc(22); end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(2, 10); end.writeUInt32LE(cd.length, 12); end.writeUInt32LE(off, 16)
   const r = await readContacts(new File([Buffer.concat([...parts, cd, end])], 'list.xlsx')); assert.deepEqual(r.people, [{ phone: '972501112233', name: 'דנה & רון', project: '' }])
   await assert.rejects(() => readContacts(new File(['x'], 'list.xlsx')), /להעתיק את הטבלה/)
+})
+await t('R5b one-tap changes keep every text whole: its link, its name, one signature, and nothing that was not offered', () => {
+  const all = { hello: 'שלום', sign: 'shlomi', extras: C.EXTRAS.map((e) => e[0]), note: 'היה כיף לראות אתכם.' }
+  for (const x of C.TEMPLATES) { const y = C.tweaked(x.text, all); assert.equal(C.textProblem(y), '', x.id); assert.equal(y.includes('{קישור}'), x.text.includes('{קישור}'), x.id); assert.equal((y.match(/(תודה|בברכה), (שלומי|קבוצת|אפיק)/g) || []).length, 1, x.id); assert.ok(y.startsWith('שלום {שם}, היה כיף לראות אתכם.'), x.id + y.slice(0, 60)); assert.ok(C.render(y, { name: 'דנה' }, 'https://g.page/r/abcdefghijk/review').length < 1500) }
+  assert.equal(C.cleanTweak({ hello: 'יו', sign: 'x', extras: ['x'], note: ' ' }), null); assert.equal(C.tweaked('א', null), 'א'); assert.ok(!C.cleanTweak({ note: 'שלום {קישור}' }).note.includes('{'))
 })
 await t('R6 sending hours in Israel: not at night, not on Friday afternoon, not on Saturday', () => {
   assert.ok(C.open(Date.parse('2026-12-27T10:00Z'))); for (const x of ['2026-12-27T06:00Z', '2026-12-27T19:00Z', '2027-01-01T12:00Z', '2027-01-02T10:00Z']) assert.ok(!C.open(Date.parse(x)), x)
@@ -70,7 +75,7 @@ const reset = async (k, cap = 5) => { store.clear(); sent = []; lineSays = 200; 
 
 await t('R8 only site staff; the job may tick and nothing else', async () => {
   for (const type of ['list', 'add', 'queue', 'tick']) for (const who of ['', 'other']) assert.equal((await call(who, { type })).code, 401)
-  assert.equal((await call('x'.repeat(20), { type: 'list' })).code, 401); const r = await call('x'.repeat(20), { type: 'tick' }); assert.equal(r.code, 200); assert.deepEqual(Object.keys(r.body).sort(), ['left', 'nextAt', 'state'])
+  assert.equal((await call('x'.repeat(20), { type: 'list' })).code, 401); const r = await call('x'.repeat(20), { type: 'tick' }); assert.equal(r.code, 200); assert.deepEqual(Object.keys(r.body).sort(), ['left', 'line', 'nextAt', 'state'])
 })
 await t('R9 one message at a time: ten callers at once send one', async () => { const q = await reset(4); assert.equal(q.body.queued, 4); await Promise.all(Array.from({ length: 10 }, () => tick(NOON))); assert.equal(sent.length, 1); await tick(NOON + 1000); assert.equal(sent.length, 1); await tick(NOON + 200e3); assert.equal(sent.length, 2); assert.notEqual(sent[0].chatId, sent[1].chatId) })
 await t('R10 the daily cap, and nothing at night', async () => {
@@ -100,4 +105,14 @@ await t('R14 sending needs the confirmation and a proper text; cancel and pause 
   const l = await call('staff', { type: 'list' }); assert.equal(l.body.people.length, 2); assert.ok(!JSON.stringify(l.body).includes('SECRET'))
   const s = await call('staff', { type: 'settings', saveTemplate: { label: 'שלי', text: 'היי {שם}, נשמח לביקורת: {קישור}' } }); assert.equal(s.body.queue.templates.length, 1)
 })
-console.log(`${n}/14 passed`)
+await t('R15 through the Afik Hanahal line: one message, never again the other way; it says who answered', async () => {
+  process.env.FINANCE_WHATSAPP_WEBHOOK_TOKEN = 'shared-SECRET'; const before = globalThis.fetch; let afik = [], answer = { ok: true }, status = 200, replies = {}
+  globalThis.fetch = async (u, o = {}) => { u = String(u); if (!u.startsWith('https://www.afikhanahal.co.il/')) return before(u, o); const b = JSON.parse(o.body); assert.equal(o.headers.Authorization, 'Bearer shared-SECRET'); assert.ok(!u.includes('SECRET')); const J = (x) => ({ ok: status < 300, status, json: async () => x }); if (b.check) return J({ ok: true }); if (u.endsWith('kurkoos-replies')) return J({ ok: true, replies }); afik.push(b); if (answer === 'slow') throw Object.assign(new Error('x'), { name: 'TimeoutError' }); return J(answer) }
+  await reset(1); await tick(NOON); assert.equal(afik.length, 1); assert.equal(sent.length, 0); assert.ok(afik[0].text.includes('"הסר"') && afik[0].text.includes('קורקוס')); const [p] = [...store.keys()].filter((k) => store.get(k).status === 'sent')
+  replies = { [p]: { at: '2026-12-27T12:00:00Z', out: true } }; await call('staff', { type: 'add', people: [{ name: 'ב', phone: '0529998877' }] }); await call('staff', { type: 'queue', phones: ['972529998877'], real: true, tweak: { sign: 'afik' } }); await tick(NOON + 2 * 3600e3); assert.equal(store.get(p).optout, true); assert.match(afik.at(-1).text, /תודה, אפיק הנחל/)
+  await reset(1); answer = 'slow'; await tick(NOON); assert.equal(sent.length, 0); assert.equal([...store.values()].filter((d) => d.status === 'unclear').length, 1)
+  await reset(1); answer = { ok: false, optout: true }; await tick(NOON); assert.equal([...store.values()].filter((d) => d.optout).length, 1); assert.equal(sent.length, 0)
+  await reset(1); status = 404; await tick(NOON); assert.equal(sent.length, 1); status = 200; answer = { ok: true }
+  await reset(1); afik = []; await call('staff', { type: 'settings', afikUrl: 'https://g.page/r/AFIK/review' }); assert.equal((await call('staff', { type: 'settings', afikUrl: 'https://evil.com' })).code, 400); await call('staff', { type: 'patch', phone: '972501112200', patch: { kind: 'deal' } }); await tick(NOON); assert.match(afik[0].text, /r\/AFIK/); globalThis.fetch = before; delete process.env.FINANCE_WHATSAPP_WEBHOOK_TOKEN
+})
+console.log(`${n}/16 passed`)

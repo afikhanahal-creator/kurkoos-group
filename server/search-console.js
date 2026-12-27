@@ -126,6 +126,7 @@ async function google(token, path, body) {
   const d = await r.json().catch(() => ({}))
   if (!r.ok) {
     const e = new Error(d.error?.message || `HTTP ${r.status}`)
+    e.status = r.status
     e.off = (d.error?.details || []).some((x) => x.reason === 'SERVICE_DISABLED') || /has not been used in project|is disabled/i.test(e.message)
     throw e
   }
@@ -191,10 +192,10 @@ export default async function handler(req, res) {
     if (want.length < 16 || !same(given, want)) { res.status(401).json({ error: 'unauthorized' }); return }
     try {
       const r = await reader(), site = r && pickSite((await google(r.token, '/webmasters/v3/sites')).siteEntry)
-      if (!site) { res.status(200).json({ configured: false, topics: [] }); return }
+      if (!site) { res.status(200).json({ configured: false, topics: [], reason: r ? 'property' : 'connect' }); return }
       const d = await keep(`d:${site}:28:${rangeOf(28).end}`, 3600e3, () => dashboard(r.token, site, 28))
       res.status(200).json({ configured: true, topics: d.topics })
-    } catch { res.status(200).json({ configured: false, topics: [] }) }
+    } catch (e) { res.status(200).json({ configured: false, topics: [], reason: e.off ? 'api' : e.expired ? 'expired' : 'error', google: e.status || null }) }
     return
   }
   if (req.method !== 'POST') { res.status(405).json({ error: 'Method not allowed' }); return }

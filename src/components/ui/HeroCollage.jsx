@@ -25,7 +25,10 @@ function StatValue({ value }) {
    items: [{ url, name, desc, to, layout }]
    layout: 'wide' (לרוחב, 2 עמודות) | 'tall' (גבוה) | רגיל (ברירת מחדל)
    ============================================================ */
-export default function HeroCollage({ title, subtitle, stats = [], items = [], cta = '' }) {
+/* מקום שמור לכרטיסים עד שהם נטענים, בפריסה של הפרויקטים היום: בלעדיו כל מה שמתחת קפץ למטה (CLS 0.42) */
+const PLACES = ['normal', 'wide', 'wide', 'wide', 'wide', 'wide', 'wide', 'normal', 'tall']
+
+export default function HeroCollage({ title, subtitle, stats = [], items = [], cta = '', loading = false }) {
   return (
     <section className="hero-collage">
       <div className="container hero-collage__head">
@@ -35,6 +38,7 @@ export default function HeroCollage({ title, subtitle, stats = [], items = [], c
 
       <div className="container">
         <div className="hc-grid">
+          {loading && !items.length && PLACES.map((l, i) => <span key={i} className={`hc-card hc-card--${l}`} aria-hidden="true"><span className="hc-card__ph" /></span>)}
           {items.map((it, i) => (
             <Link
               key={i}

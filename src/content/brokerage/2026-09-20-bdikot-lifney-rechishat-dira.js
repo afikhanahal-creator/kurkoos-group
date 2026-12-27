@@ -89,5 +89,7 @@ export default {
 
 **מחפשים בית ולא דירה?** יש לנו עמוד על [וילות למכירה בשרון](/vilot-lemchira-sharon), ומה בודקים לפני שקונים אחת.
 
-**הדירה עוד בבנייה?** בודקים גם את [ערבות חוק מכר](/madrich-yazamim/arvut-chok-mecher).`
+**הדירה עוד בבנייה?** בודקים גם את [ערבות חוק מכר](/madrich-yazamim/arvut-chok-mecher).
+
+**הבדיקות העלו ממצאים?** זה הבסיס ל[משא ומתן על מחיר הנכס](/real-estate-guide/price-negotiation-real-estate).`
 }

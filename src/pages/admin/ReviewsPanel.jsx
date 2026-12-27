@@ -290,10 +290,10 @@ export default function ReviewsPanel({ legacy = [], onLegacyMoved, onUrl }) {
             <Field label="משפט אישי בפתיחה"><input value={tweak.note} maxLength={240} onChange={(e) => set({ note: e.target.value })} placeholder="היה נעים לפגוש אתכם במסירה." /></Field>
             {cleanTweak(tweak) && <button type="button" className="rk-link" onClick={() => setTweak(NO_TWEAK)}>ניקוי השינויים</button>}
             {bad && draft === null && <p className="rk-bad" role="alert">{bad}</p>}
-            <TestSend text={text} kind={sample.kind} bad={!!bad} />
+            {chosen.length > 0 && <details className="rk-test"><summary>לשלוח קודם בדיקה אליי</summary><TestSend text={text} kind={sample.kind} bad={!!bad} /></details>}
           </div>
           <footer className="rk-send">
-            {chosen.length === 0 ? <p>{people.length ? 'מסמנים אנשים ברשימה, ושולחים מכאן.' : 'קודם מוסיפים אדם אחד לרשימה.'}</p> : <>
+            {chosen.length === 0 ? <><b>לשלוח את ההודעה הזו אליי, לבדיקה</b><TestSend text={text} kind={sample.kind} bad={!!bad} /><small>{people.length ? 'לשליחה לאנשים: מסמנים אותם ברשימה.' : 'לשליחה לאנשים: קודם מוסיפים אותם לרשימה.'}</small></> : <>
               <label className="rk-check"><input type="checkbox" checked={real} onChange={(e) => setReal(e.target.checked)} /> {chosen.length === 1 ? 'הכירו את העבודה שלנו מקרוב' : 'כולם הכירו את העבודה שלנו מקרוב'}</label>
               <div className="rk-send__go"><button type="button" className="rk-btn is-main is-big" disabled={busy || !real || !!bad || !d.ready} onClick={go}>{chosen.length === 1 ? `שליחה ל${chosen[0].name || 'איש קשר אחד'}` : `שליחה ל-${chosen.length} אנשים`}</button>
                 <label>עד <select value={q.cap} onChange={(e) => act(() => api('settings', { cap: +e.target.value }))} aria-label="כמה הודעות ביום">{CAPS.map((c) => <option key={c} value={c}>{c}</option>)}</select> ביום</label></div>
@@ -315,10 +315,17 @@ export default function ReviewsPanel({ legacy = [], onLegacyMoved, onUrl }) {
   )
 }
 
-/* הודעת בדיקה אל עצמכם. המספר נשמר בדפדפן הזה בלבד */
+/* הודעת בדיקה אל עצמכם. המספר נשמר בדפדפן הזה בלבד, והתוצאה נשארת כתובה מתחת לשדה */
 function TestSend({ text, kind, bad }) {
   const [to, setTo] = useState(mine)
   const [busy, setBusy] = useState(false)
-  const send = async (e) => { e.preventDefault(); setBusy(true); try { await api('test', { to, text, kind }); try { localStorage.setItem(MY, to) } catch { /* חלון פרטי */ } toast.success('הודעת הבדיקה נשלחה') } catch (x) { toast.error(x.message) } finally { setBusy(false) } }
-  return <details className="rk-test"><summary>לשלוח קודם בדיקה אליי</summary><form onSubmit={send}><input dir="ltr" inputMode="tel" value={to} onChange={(e) => setTo(e.target.value)} placeholder="050-0000000" aria-label="המספר שלי" /><button type="submit" className="rk-btn" disabled={busy || bad || !phoneOf(to)}>{busy ? 'שולח…' : 'שליחה'}</button></form></details>
+  const [said, setSaid] = useState(null)
+  const write = (v) => { setTo(v); setSaid(null); try { localStorage.setItem(MY, v) } catch { /* חלון פרטי */ } }
+  const send = async (e) => {
+    e.preventDefault(); setBusy(true); setSaid(null)
+    try { await api('test', { to, text, kind }); setSaid([true, `נמסרה לוואטסאפ ב-${new Intl.DateTimeFormat('he-IL', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jerusalem' }).format(new Date())}, למספר ${phoneText(phoneOf(to))}`]) }
+    catch (x) { setSaid([false, x.message]) } finally { setBusy(false) }
+  }
+  return <div className="rk-test"><form onSubmit={send}><input dir="ltr" inputMode="tel" value={to} onChange={(e) => write(e.target.value)} placeholder="050-0000000" aria-label="המספר שלי" /><button type="submit" className="rk-btn" disabled={busy || bad || !phoneOf(to)}>{busy ? 'שולח…' : 'שליחת בדיקה'}</button></form>
+    <p role="status" className={said ? (said[0] ? 'is-good' : 'rk-bad') : ''}>{said?.[1]}</p></div>
 }

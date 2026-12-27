@@ -1,10 +1,28 @@
 /* קובץ שנוצר אוטומטית ע"י scripts/generate-sitemap-paths.mjs — אל תערכו ידנית */
 export default [
   {
+    "path": "/construction-supervision/pikuach-al-tikun-likuyey-bniya",
+    "date": "2026-12-27",
+    "title": "פיקוח על תיקון ליקויי בנייה: למה ליקוי שתוקן פעמיים חוזר בפעם השלישית",
+    "column": "supervision"
+  },
+  {
     "path": "/constructions/kablan-bitzua-proyektim",
     "date": "2026-12-27",
     "title": "קבלן ביצוע פרויקטים: מה הוא באמת לוקח על עצמו, ואיפה העבודה נופלת בין הכיסאות",
     "column": "constructions"
+  },
+  {
+    "path": "/madrich-yazamim/hitnagdut-lebakasha-leheiter",
+    "date": "2026-12-27",
+    "title": "התנגדות לבקשה להיתר: איך יזם צעיר נערך לשכנים לפני שהם נערכים אליו",
+    "column": "mentorguide"
+  },
+  {
+    "path": "/real-estate-guide/real-estate-lawyer-transaction",
+    "date": "2026-12-27",
+    "title": "עורך דין מקרקעין בעסקת דירה: מתי לשכור אותו, מה הוא בודק ומה הוא לא יבדוק בשבילכם",
+    "column": "brokerage"
   },
   {
     "path": "/yazamut-nadlan/developer-insolvency-buyer-guarantee",
@@ -53,23 +71,5 @@ export default [
     "date": "2026-12-13",
     "title": "מכירה לפני קנייה: למכור קודם או לקנות קודם כשמחליפים דירה",
     "column": "brokerage"
-  },
-  {
-    "path": "/yazamut-nadlan/construction-labor-shortage-developers",
-    "date": "2026-12-13",
-    "title": "יש תוכניות, יש היתרים, אין ידיים: הצוואר החדש של הבנייה בישראל",
-    "column": "yazamut"
-  },
-  {
-    "path": "/constructions/kablan-shelad-bayit-prati",
-    "date": "2026-12-07",
-    "title": "קבלן שלד לבית פרטי: מה כלול, מה נשאר בחוץ, ומה בודקים לפני שסוגרים",
-    "column": "constructions"
-  },
-  {
-    "path": "/madrich-yazamim/heitel-hashbacha-yazam",
-    "date": "2026-12-06",
-    "title": "היטל השבחה: המספר שמפיל כדאיות אחרי שכבר חתמתם",
-    "column": "mentorguide"
   }
 ]

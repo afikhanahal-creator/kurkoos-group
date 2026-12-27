@@ -7,7 +7,7 @@
 // הרצה: ANTHROPIC_API_KEY=... node mentor_guide/scripts/generate-article.mjs
 // ============================================================
 import Anthropic from '@anthropic-ai/sdk'
-import { guardOrRetry, avoidLine } from '../../scripts/article-guard.mjs'
+import { guardOrRetry, avoidLine, linksLine, safeLinks } from '../../scripts/article-guard.mjs'
 import { demandLine } from '../../scripts/search-demand.mjs'
 import { readFileSync, writeFileSync, readdirSync, existsSync, mkdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -52,6 +52,7 @@ const msg = await client.messages.create({
       demand +
       avoidLine() +
       `אסור לכתוב מחירים של בנייה, פיקוח, שיפוץ או נכס: לא סכום, לא טווח ולא מחיר למ"ר, גם לא כהערכה או כדוגמה. מסבירים ממה המחיר בנוי. מותר רק סכום שקבוע בחוק, כמו מדרגת מס.\n` +
+      linksLine(root) +
       `אין כלים זמינים בריצה זו — כתוב מתוך הידע שלך, אל תנסה לחפש.\n` +
       `התחל את התשובה מיד בשורת "---" (ה-frontmatter), בלי שום טקסט לפני, בלי code fences, ובלי טקסט אחרי.`,
   }],
@@ -75,7 +76,7 @@ for (const line of m[1].split('\n')) {
   if (v.startsWith('"') && v.endsWith('"')) v = v.slice(1, -1).replace(/\\"/g, '"')
   fm[k] = v
 }
-const body = m[2].trim()
+const body = await safeLinks(root, m[2].trim())
 
 let tags = []
 try { tags = JSON.parse(fm.tags) }

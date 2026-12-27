@@ -24,6 +24,7 @@ import AnalyticsTab from './AnalyticsTab.jsx'
 import SearchTab from './SearchTab.jsx'
 import OffsiteTab from './OffsiteTab.jsx'
 import LibraryTab from './LibraryTab.jsx'
+import AcademyTab from './AcademyTab.jsx'
 import PagesTab from './PagesTab.jsx'
 import DmTab from './DmTab.jsx'
 import AiControlTab from './AiControlTab.jsx'
@@ -118,7 +119,8 @@ const TABS = [
   { id: 'social', label: 'מנוע התוכן לרשתות', sub: 'תזמון, עיצוב ופרסום לפייסבוק ואינסטגרם · נפתח במסך מלא', icon: 'engine', group: 'שיווק', ext: true },
   { id: 'videos', label: 'סרטונים לסושיאל', sub: 'כל הסרטונים של קבוצת קורקוס: צפייה בדרייב, הכיתוב, ומתי כל סרטון פורסם בכל רשת', icon: 'video', group: 'שיווק' },
   { id: 'engine', label: 'תוכן האתר ותחרות', sub: 'סוכני הכתיבה, הנושאים הבאים, פוסטים מוכנים מהכתבות, והמתחרים', icon: 'counters', group: 'שיווק' },
-  { id: 'library', label: 'מרכז הידע', sub: 'המסמכים והקורסים של הקבוצה: פתיחה על מסך מלא, שיתוף בקישור, הורדה ומחיקה', icon: 'yazamut', group: 'מערכת' },
+  { id: 'academy', label: 'Kurkoos Academy', sub: 'סטודנטים, הרשאות, התקדמות, משוב ותוכן הקורס', icon: 'yazamut', group: 'אקדמיה' },
+  { id: 'library', label: 'מרכז הידע', sub: 'המסמכים והקורסים של הקבוצה: פתיחה על מסך מלא, שיתוף בקישור, הורדה ומחיקה', icon: 'pages', group: 'אקדמיה' },
   { id: 'fonts', label: 'פונטים וטיפוגרפיה', sub: 'פונטים, גדלים ומשקלים (H1–H5) של כל האתר', icon: 'fonts', group: 'עיצוב' },
   { id: 'quotes', label: 'הצעות מחיר', sub: 'הצעות מחיר וחשבונות עבודה, סריקת כתב יד, PDF ו-Word · נפתח במסך מלא', icon: 'pages', group: 'מערכת', href: '/admin/quotes' },
   { id: 'budget', label: 'ניהול תקציב', sub: 'תקציב מול ביצוע בכל פרויקט, תשלומים לפי קטגוריה וספק, תזכורות בוואטסאפ · נפתח במסך מלא', icon: 'counters', group: 'מערכת', href: '/admin/budget' },
@@ -126,7 +128,7 @@ const TABS = [
   { id: 'ai', label: 'בקרת AI ועלויות', sub: 'כמה כל מערכת ו-Agent צורכים ביום, בשבוע ובחודש, שליטה בתדירות, תקציב והמלצות לחיסכון', icon: 'counters', group: 'מערכת' },
   { id: 'settings', label: 'הגדרות', sub: 'התראות מייל, יומן פגישות והגדרות מערכת', icon: 'settings', group: 'מערכת' },
 ]
-const NAV_GROUPS = ['ראשי', 'תוכן', 'לקוחות', 'שיווק', 'עיצוב', 'מערכת']
+const NAV_GROUPS = ['ראשי', 'תוכן', 'לקוחות', 'שיווק', 'אקדמיה', 'עיצוב', 'מערכת']
 
 const THEME_KEY = 'kurkoos-adm-theme'
 
@@ -310,7 +312,8 @@ export default function Admin() {
           {tab === 'social' && <SocialEngineTab />}
           {tab === 'videos' && <SocialVideosTab />}
           {tab === 'engine' && <ContentEngineTab onNavigate={setTab} />}
-          {tab === 'library' && <LibraryTab />}
+          {tab === 'academy' && <AcademyTab />}
+          {tab === 'library' && <LibraryTab onNavigate={setTab} />}
           {tab === 'fonts' && <FontsTab />}
           {tab === 'ai' && <AiControlTab />}
           {tab === 'settings' && <SettingsTab />}

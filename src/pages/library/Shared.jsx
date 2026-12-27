@@ -11,5 +11,5 @@ export default function Shared() {
       .then(async (r) => { const x = await r.json().catch(() => ({})); if (!r.ok) throw new Error(x.error || 'המסמך לא נטען. מנסים שוב'); document.title = `${x.title} | קבוצת קורקוס`; setD(x) }).catch((e) => setErr(e.message))
   }, [])
   if (err) return <div className="lb-gone" dir="rtl"><img src="/kurkoos-logo-h.svg" alt="קבוצת קורקוס" /><h1>המסמך לא זמין</h1><p>{err}</p><a href="/">לאתר קבוצת קורקוס</a></div>
-  return <Viewer item={d || { title: 'טוען…' }} source={d && (d.course ? { course: d.course } : { url: d.url })} actions={d?.download && <a className="lb-b has-text" href={d.download}><Icon n="down" /><span>הורדה</span></a>} />
+  return <Viewer item={d || { title: 'טוען…' }} source={d && { url: d.url }} actions={d?.download && <a className="lb-b has-text" href={d.download}><Icon n="down" /><span>הורדה</span></a>} />
 }

@@ -1,0 +1,134 @@
+/* Kurkoos Academy: rules shared by the server, the portal and the admin. No course text here: the repository is public.
+   Tests: scripts/academy-tests.mjs · how it is built: docs/academy/README.md */
+export const UNITS = [['לומדים', 12], ['איך זה עובד בשטח', 12], ['מתרגלים', 14], ['מסכמים ובודקים', 7]]
+export const LIVE = ['journey', 'comps', 'zero', 'nego', 'find', 'loan', 'order', 'cash', 'layers', 'cut', 'plan']
+const SCENES = ['gates', 'fall', 'zone', 'chain', 'stack', 'road', 'wave', 'build', 'bite', 'loop']
+const str = (v, n) => String(v ?? '').slice(0, n), arr = (v, n) => (Array.isArray(v) ? v : []).slice(0, n), list = (v, n, m) => arr(v, n).map((x) => str(x, m)), rows = (v, n, w, m) => arr(v, n).map((r) => list(r, w, m))
+const link = (u) => (/^https:\/\/[^\s"'<>]+$/.test(String(u)) ? String(u).slice(0, 400) : '')
+const block = (b) => { const k = str(b?.[0], 8), v = b?.[1]; return ['p', 'tip', 'say'].includes(k) ? [k, str(v, 3000)] : ['ul', 'ol'].includes(k) ? [k, list(v, 40, 1500)] : k === 'table' ? [k, rows(v, 40, 8, 800)] : null }
+export function cleanLesson(l, n) {
+  return {
+    n, title: str(l?.title, 120), sub: str(l?.sub, 200), goal: str(l?.goal, 500), level: str(l?.level, 30), aims: list(l?.aims, 6, 240), open: str(l?.open, 1200), ideas: rows(l?.ideas, 8, 2, 1600), ex: str(l?.ex, 1500),
+    scene: { k: SCENES.includes(l?.scene?.k) ? l.scene.k : '', labels: list(l?.scene?.labels, 9, 60), nums: arr(l?.scene?.nums, 12).map((x) => +x || 0) }, terms: rows(l?.terms, 12, 2, 500),
+    deep: arr(l?.deep, 20).map((d) => [str(d?.[0], 160), arr(d?.[1], 30).map(block).filter(Boolean)]), qa: rows(l?.qa, 12, 2, 1200),
+    field: { title: str(l?.field?.title, 160), steps: rows(l?.field?.steps, 10, 2, 600), say: str(l?.field?.say, 300) },
+    case: { q: str(l?.case?.q, 700), opts: arr(l?.case?.opts, 5).map((o) => [str(o?.[0], 300), str(o?.[1], 700), o?.[2] ? 1 : 0]) },
+    study: { title: str(l?.study?.title, 160), bg: str(l?.study?.bg, 900), facts: list(l?.study?.facts, 8, 300), issue: str(l?.study?.issue, 300), opts: rows(l?.study?.opts, 5, 2, 700), end: str(l?.study?.end, 900) },
+    traps: rows(l?.traps, 8, 3, 500), live: LIVE.includes(l?.live) ? l.live : '', data: rows(l?.data, 14, 7, 700), do: str(l?.do, 1200),
+    tools: arr(l?.tools, 10).map((t) => ({ title: str(t?.title, 120), when: str(t?.when, 240), items: list(t?.items, 16, 240), eg: list(t?.eg, 16, 300) })),
+    quiz: arr(l?.quiz, 12).map((q) => [str(q?.[0], 400), list(q?.[1], 6, 240), Math.max(0, +q?.[2] | 0), str(q?.[3], 600)]), ask: list(l?.ask, 8, 300), story: list(l?.story, 6, 300), told: list(l?.told, 6, 3000), approved: !!l?.approved, home: str(l?.home, 900), take: str(l?.take, 200),
+    links: arr(l?.links, 12).map((x) => [str(x?.[0], 160), link(x?.[1])]).filter((x) => x[1]),
+  }
+}
+/** Only what the portal knows, whatever was in the file. null when it is not a course. A chapter keeps its number: permissions are by number */
+export function cleanCourse(c) {
+  if (!c || !Array.isArray(c.lessons) || !c.lessons.length) return null
+  const seen = new Set(), lessons = []
+  for (const [i, l] of c.lessons.slice(0, 60).entries()) { const n = Number.isInteger(l?.n) && l.n >= 0 && l.n < 1000 ? l.n : i; if (!seen.has(n)) { seen.add(n); lessons.push(cleanLesson(l, n)) } }
+  const has = (n) => seen.has(n), a = c.about || {}
+  const tracks = arr(c.tracks, 12).map((t) => ({ title: str(t?.title, 60), sub: str(t?.sub, 160), ch: arr(t?.ch, 60).filter(has) })), placed = new Set(tracks.flatMap((t) => t.ch)), rest = lessons.map((l) => l.n).filter((n) => !placed.has(n))
+  if (rest.length) tracks.push({ title: tracks.length ? 'עוד פרקים' : 'הפרקים', sub: '', ch: rest })
+  return { title: str(c.title, 120), name: str(c.name, 160), sub: str(c.sub, 200), by: str(c.by, 80), lessons, tracks, about: { get: list(a.get, 10, 200), how: list(a.how, 10, 400), terms: list(a.terms, 14, 600), updated: str(a.updated, 40) } }
+}
+/** A chapter as a student gets it: without the answers of the test, which the server checks, and without the questions for the teacher.
+    Words in the mentor's name are shown only after the mentor approved them (the office marks it in the editor), and only stories that were really written */
+export const forStudent = (l) => ({ ...l, open: l.approved ? l.open : '', told: l.approved ? l.told.filter((x) => x.trim()) : [], story: [], quiz: l.quiz.map(([q, a]) => [q, a]) })
+export const outlineOf = (l) => ({ n: l.n, title: l.title, sub: l.sub, goal: l.goal, level: l.level, aims: l.aims, terms: l.terms, tools: l.tools.map((t) => ({ title: t.title, when: t.when, n: t.items.length })), quiz: l.quiz.length, live: l.live, home: l.home, take: l.take })
+
+/* ---------- permissions: everything is closed unless it was opened ---------- */
+const before = (t, now) => !t || Date.parse(t) > now
+export function rightsOf(s, now = Date.now()) {
+  const on = s?.status === 'active', view = on && !!s.course_id && before(s.view_until, now)
+  return { view, tools: view && s.tools_on !== false && before(s.tools_until, now), download: view && !!s.download_access_expires_at && Date.parse(s.download_access_expires_at) > now, modules: view ? (s.modules || []).map(Number) : [] }
+}
+/** Twelve calendar months later, at the same Israeli clock time. 29 February ends on 28 February */
+export function yearLater(iso) {
+  const d = new Date(iso), e = new Date(d); e.setUTCFullYear(d.getUTCFullYear() + 1)
+  if (e.getUTCMonth() !== d.getUTCMonth()) e.setUTCDate(0)
+  return e.toISOString()
+}
+export const daysLeft = (iso, now = Date.now()) => (iso ? Math.max(0, Math.ceil((Date.parse(iso) - now) / 86400e3)) : null)
+export function clockText(iso, now = Date.now()) { const n = daysLeft(iso, now); return n === null ? 'אין הרשאת הורדה' : n === 0 ? 'תקופת ההורדות הסתיימה' : n === 1 ? 'נשאר יום אחד' : n <= 30 ? `נשארו ${n} ימים, ההרשאה עומדת להסתיים` : `נשארו ${n} ימים` }
+
+/* ---------- progress: opened is not learned, learned is not understood, understood is not done ---------- */
+const KEY = /^(\d{1,3})-(\d{1,2})$/
+export function cleanPatch(p, course, may) {
+  const out = {}, mods = new Map(course.lessons.map((l) => [l.n, l])), now = new Date().toISOString(), bad = []
+  const ok = (n) => { if (may.modules.includes(n) && mods.has(n)) return mods.get(n); bad.push(n); return null }
+  const each = (part, f) => { if (p?.[part] && typeof p[part] === 'object' && !Array.isArray(p[part])) for (const [k, v] of Object.entries(p[part]).slice(0, 60)) { const r = f(k, v); if (r !== undefined) (out[part] ||= {})[k] = r } }
+  each('units', (k, v) => { const m = KEY.exec(k); return m && +m[2] < UNITS.length && ok(+m[1]) ? { ...(v?.o ? { o: now } : {}), ...(v?.d ? { d: now } : {}) } : undefined })
+  each('case', (k, v) => { const l = /^\d{1,3}$/.test(k) && ok(+k); return l && l.case.opts[+v] ? +v : undefined })
+  each('fill', (k, v) => { const m = KEY.exec(k), l = m && ok(+m[1]); if (!l || !l.tools[+m[2]] || !may.tools || typeof v !== 'object') return undefined; return Object.fromEntries(Object.entries(v || {}).filter(([i]) => /^\d{1,2}$/.test(i) && +i < l.tools[+m[2]].items.length).map(([i, t]) => [i, str(t, 2000)])) })
+  each('sim', (k, v) => { const l = /^\d{1,3}$/.test(k) && may.tools && ok(+k), s = JSON.stringify(v ?? null); return l && s.length < 4000 ? JSON.parse(s) : undefined })
+  each('teach', (k, v) => { const l = /^\d{1,3}$/.test(k) && ok(+k); return l && v && typeof v === 'object' ? { ...(v.t !== undefined ? { t: str(v.t, 3000) } : {}), ...(Array.isArray(v.has) ? { has: [...new Set(v.has.map(Number))].filter((i) => i >= 0 && i < l.ideas.length) } : {}) } : undefined })
+  each('deal', (k, v) => (DEAL.some((d) => String(d[0]) === k) && may.modules.includes(+k) ? { ...(v?.t !== undefined ? { t: str(v.t, 3000) } : {}), ...(['go', 'stop', 'wait', ''].includes(v?.go) ? { go: v.go } : {}) } : undefined))
+  each('pos', (k, v) => { const m = KEY.exec(k); return m && +m[2] < UNITS.length && ok(+m[1]) ? Math.min(100, Math.max(0, Math.round(+v) || 0)) : undefined })
+  each('marks', (k, v) => (/^(u|t|w)-\d{1,3}-\d{1,2}$/.test(k) && ok(+k.split('-')[1]) ? !!v : undefined))
+  if (KEY.test(p?.last || '') && ok(+p.last.split('-')[0])) out.last = p.last
+  return { patch: out, denied: [...new Set(bad)] }
+}
+export function summary(course, progress = {}, modules = null) {
+  const p = progress || {}, use = course.lessons.filter((l) => !modules || modules.includes(l.n)), qn = (l) => (Array.isArray(l.quiz) ? l.quiz.length : l.quiz)
+  const ch = use.map((l) => {
+    const done = UNITS.filter((_, u) => p.units?.[`${l.n}-${u}`]?.d).length, opened = UNITS.filter((_, u) => p.units?.[`${l.n}-${u}`]?.o).length, q = Object.values(p.quiz?.[l.n] || {}), first = q.filter((x) => x.first).length, answered = q.length
+    const filled = l.tools.filter((_, i) => Object.values(p.fill?.[`${l.n}-${i}`] || {}).some((x) => String(x).trim())).length, sent = !!p.sent?.[l.n]
+    return { n: l.n, done, opened, units: UNITS.length, pct: Math.round((done / UNITS.length) * 100), answered, questions: qn(l), score: answered && answered >= qn(l) ? Math.round((first / qn(l)) * 100) : null, tools: filled, toolsAll: l.tools.length, sent, used: filled > 0 || sent || p.sim?.[l.n] !== undefined, complete: done === UNITS.length && answered >= qn(l) }
+  })
+  const of = (f, t) => (t ? Math.round((f / t) * 100) : 0), sum = (k) => ch.reduce((a, c) => a + c[k], 0)
+  return { chapters: ch, learned: of(sum('done'), ch.length * UNITS.length), understood: of(ch.filter((c) => c.score !== null && c.score >= 60).length, ch.length), applied: of(ch.filter((c) => c.tools > 0 || c.sent).length, ch.length), complete: ch.length > 0 && ch.every((c) => c.complete && c.sent), last: p.last || null }
+}
+export const SKILL = ['טרם נלמד', 'נלמד', 'תורגל', 'הושלם']
+/** What the student can already do. Opening a lesson gives nothing: 1 = the lesson was finished, 2 = also practised, 3 = also passed the test and handed in the task */
+export function skillsOf(course, progress = {}, modules = null) { return summary(course, progress, modules).chapters.map((c) => { const l = course.lessons.find((x) => x.n === c.n), learned = !!progress?.units?.[`${c.n}-0`]?.d, practised = learned && (c.used || progress?.case?.[c.n] !== undefined); return { n: c.n, title: l.title, aims: l.aims || [], level: practised && c.score !== null && c.score >= 60 && c.sent ? 3 : practised ? 2 : learned ? 1 : 0, weak: c.score !== null && c.score < 60 } }) }
+/** The summary a student sends to themselves on WhatsApp: made from this chapter only */
+export function lessonText(course, l, next) {
+  return [`*סיימתם: ${l.title}*`, course.name || course.title, '', '*מה למדנו*', ...l.ideas.slice(0, 5).map(([h], i) => `${i + 1}. ${h}`), '', ...(l.tools[0] ? [`*הכלי שקיבלתם:* ${l.tools[0].title}`, ''] : []), '*המשימה שלכם*', l.home, '', `*לזכור:* ${l.take}`, ...(next ? ['', `*בפרק הבא:* ${next.title}. ${next.goal}`] : []), '', 'קבוצת קורקוס, Kurkoos Academy'].join('\n')
+}
+/** the next unit: where they stopped, or the first one that is not done */
+export function nextUnit(course, progress, modules) {
+  const open = course.tracks.flatMap((t) => t.ch).filter((n) => modules.includes(n)), left = open.flatMap((n) => UNITS.map((_, u) => `${n}-${u}`)).filter((k) => !progress?.units?.[k]?.d)
+  return left.includes(progress?.last) ? progress.last : left[0] || null
+}
+export const EMAIL = /^[^\s@"'<>()]{1,64}@[^\s@"'<>()]{1,180}\.[^\s@"'<>().]{2,24}$/
+export function passwordProblem(p, email = '') {
+  const s = String(p ?? ''), low = s.toLowerCase()
+  if (s.length < 10) return 'הסיסמה צריכה לפחות 10 תווים'
+  if (s.length > 200) return 'הסיסמה ארוכה מדי'
+  if (new Set(low).size < 5 || /^(0123456789|1234567890|qwertyuiop)/.test(low) || /(password|kurkoos|סיסמה)/.test(low) || (email && low.includes(email.split('@')[0].toLowerCase()) && email.split('@')[0].length > 3)) return 'הסיסמה קלה לניחוש. נסו משפט קצר שרק אתם מכירים'
+  return ''
+}
+/* ---------- memory: what was learned comes back, sooner when it was hard ---------- */
+export const GAPS = [1, 3, 7, 14, 30, 60]
+/** After an answer. Right: the next gap is longer. Wrong: two steps back, and again tomorrow */
+export function remember(old, ok, now = Date.now()) { const box = ok ? Math.min((old?.box ?? -1) + 1, GAPS.length - 1) : Math.max(0, (old?.box ?? 0) - 2); return { box, due: new Date(now + (ok ? GAPS[box] : 1) * 86400e3).toISOString(), ok, n: Math.min((old?.n || 0) + 1, 999), miss: Math.min((old?.miss || 0) + (ok ? 0 : 1), 999) } }
+/** Items to go over: `q-<chapter>-<question>` or `t-<chapter>-<term>`. With `before`, the warm-up of a new chapter: only earlier chapters, the hard ones first */
+export function dueItems(course, progress, modules, { now = Date.now(), before = null, limit = 10 } = {}) {
+  const order = course.tracks.flatMap((t) => t.ch), at = before === null ? Infinity : order.indexOf(before), out = []
+  for (const [k, m] of Object.entries(progress?.mem || {})) {
+    const [kind, a, b] = k.split('-'), n = +a, i = +b, l = course.lessons.find((x) => x.n === n), item = kind === 'q' ? l?.quiz?.[i] : l?.terms?.[i]; if (!item || !modules.includes(n) || order.indexOf(n) >= at) continue
+    if (before === null ? Date.parse(m.due) > now : kind !== 'q') continue
+    out.push({ k, n, title: l.title, miss: m.miss, due: m.due, ...(kind === 'q' ? { q: item[0], a: item[1] } : { term: item[0], means: item[1] }) })
+  }
+  return out.sort((x, y) => (before === null ? 0 : y.miss - x.miss) || x.due.localeCompare(y.due) || x.k.localeCompare(y.k)).slice(0, limit)
+}
+/* one deal that grows with the chapters: number of the chapter, the name of the part, what to write */
+export const DEAL = [[1, 'המקום', 'כתובת, גוש וחלקה, ולמה הוא מעניין'], [2, 'המספרים', 'הכנסות, עלויות, רווח ביום רגיל וביום רע, ומאיפה כל מספר'], [3, 'המשא ומתן', 'שלושת המספרים, מה חשוב לצד השני, ומה סוכם'], [4, 'הזכויות', 'מי הבעלים, חובות, הערות, ומה פתוח מול עורך הדין'], [5, 'הכסף', 'כמה הון, כמה מימון, ומה קורה בעיכוב'], [6, 'התכנון', 'מה מותר לבנות, לפי איזה מסמך, וכמה זמן זה לוקח'], [7, 'התזרים', 'החודש הכי קשה, ואיך סוגרים אותו'], [8, 'הביצוע', 'מי בונה, מי מפקח, ומה בודקים לפני שמכסים'], [9, 'המכירה', 'למי מוכרים, באיזה מחיר, ולפי אילו מכירות'], [10, 'הסיום', 'מסירה, לקחים והצעד הבא'], [11, 'ההמלצה', 'ממשיכים או עוצרים, שלוש סיבות, ומה היה משנה את דעתי']]
+/** How the course works for everyone: where they stop and which questions are hard. Only what was really recorded */
+export function statsOf(course, people) {
+  const rows = course.lessons.map((l) => { const p = people.filter((s) => s.modules.includes(l.n)), started = p.filter((s) => Object.keys(s.progress?.units || {}).some((k) => k.startsWith(`${l.n}-`))), sums = p.map((s) => summary(course, s.progress, [l.n]).chapters[0]), score = sums.filter((x) => x.score !== null).map((x) => x.score), hard = l.quiz.map(([q], i) => { const a = p.map((s) => s.progress?.quiz?.[l.n]?.[i]).filter(Boolean); return { q, asked: a.length, wrong: a.filter((x) => !x.first).length } }).filter((x) => x.asked >= 3 && x.wrong / x.asked >= 0.5)
+    return { n: l.n, title: l.title, given: p.length, started: started.length, finished: sums.filter((x) => x.complete).length, sent: sums.filter((x) => x.sent).length, tools: sums.filter((x) => x.tools > 0).length, score: score.length ? Math.round(score.reduce((a, b) => a + b, 0) / score.length) : null, stuck: started.length - sums.filter((x) => x.complete).length, hard } })
+  const mem = people.flatMap((s) => Object.values(s.progress?.mem || {})).filter((m) => m.n > 1)
+  return { rows, memory: mem.length ? Math.round((mem.filter((m) => m.ok).length / mem.length) * 100) : null, reviews: mem.length }
+}
+/* ---------- live tools: the sums ---------- */
+const r2 = (x) => Math.round(x * 100) / 100
+export const zeroOf = (v) => { const cost = v.land + v.build + v.rest, good = v.sale - cost, bad = v.sale * (1 - v.drop / 100) - v.land - v.build * (1 + v.rise / 100) - v.rest; return { good: r2(good), bad: r2(bad), pct: cost > 0 ? Math.round((good / cost) * 100) : 0, land: r2(Math.max(0, v.sale / 1.15 - v.build - v.rest)) } }
+export function cashOf(rows, late = 0) {
+  const inn = rows.map(() => 0); rows.forEach((r, i) => { inn[i === 0 ? 0 : Math.min(rows.length - 1, i + late)] += +r[0] || 0 })
+  let have = 0; const line = rows.map((r, i) => { have += inn[i] - (+r[1] || 0); return r2(have) }), low = Math.min(0, ...line)
+  return { line, low, at: low < 0 ? line.indexOf(low) : -1 }
+}
+/** sales: [price in millions, square metres] */
+export function compsOf(sales, size, ask) { const ok = sales.filter((s) => +s[0] > 0 && +s[1] > 0), per = ok.map((s) => (s[0] * 1e6) / s[1]); if (!ok.length || !(size > 0)) return null; const mid = per.reduce((a, b) => a + b, 0) / per.length, k = (x) => r2((x * size) / 1e6); return { per: Math.round(mid), low: k(Math.min(...per)), high: k(Math.max(...per)), value: k(mid), gap: ask > 0 ? Math.round(((ask * 1e6) / (mid * size) - 1) * 100) : null } }
+export function loanOf(v) { const equity = v.cost - v.loan, interest = (m) => (v.loan * v.rate * m) / 1200, sum = (value, m) => { const p = value - v.cost - interest(m); return { profit: r2(p), roe: equity > 0 ? Math.round((p / equity) * 100) : null } }; return { equity: r2(equity), ltv: v.value > 0 ? Math.round((v.loan / v.value) * 100) : 0, good: sum(v.value, v.months), bad: sum(v.value * (1 - v.drop / 100), v.months + v.delay), alone: v.cost > 0 ? Math.round(((v.value - v.cost) / v.cost) * 100) : 0 } }
+export const cutOf = (price, profit, pct) => { const cut = (price * pct) / 100; return { cut: r2(cut), left: r2(profit - cut), eaten: profit > 0 ? Math.round((cut / profit) * 100) : 0 } }

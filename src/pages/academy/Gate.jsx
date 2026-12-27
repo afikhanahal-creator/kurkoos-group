@@ -1,0 +1,23 @@
+import { useEffect, useState } from 'react'
+import { call } from './api.js'
+import Portal from './Portal.jsx'
+import './academy.css'
+
+/* Sign-in for students. It says the same thing for a wrong address and a wrong password. A set-password code is read from the # and removed at once */
+const taken = /^#set=([A-Za-z0-9_-]{43})$/.exec(window.location.hash)?.[1] || ''
+if (taken) window.history.replaceState(null, '', window.location.pathname)
+export default function Gate() {
+  const [data, setData] = useState(undefined), [mode, setMode] = useState(taken ? 'set' : 'in'), [f, setF] = useState({ email: '', password: '', again: '' }), [msg, setMsg] = useState(''), [busy, setBusy] = useState(false), [show, setShow] = useState(false)
+  const load = () => call('me').then(setData).catch((e) => { setData(null); if (e.code !== 401) setMsg(e.message) })
+  useEffect(() => { if (taken) setData(null); else load() }, [])
+  useEffect(() => { document.title = data ? 'Kurkoos Academy' : 'כניסה | Kurkoos Academy' }, [data])
+  if (data === undefined) return <div className="ac ac-gate" role="status" aria-label="טוען"><span className="ac-load" /></div>
+  if (data) return <Portal data={data} api={call} onLeave={(m) => { setData(null); setMode('in'); setMsg(m); window.location.hash = '' }} />
+  const go = async (e) => {
+    e.preventDefault(); setMsg(''); if (mode === 'set' && f.password !== f.again) { setMsg('הסיסמאות לא זהות'); return } setBusy(true)
+    try { if (mode === 'forgot') { await call('forgot', { email: f.email }); setMsg('אם המייל רשום אצלנו, נשלח אליו קישור. לא הגיע? פנו למנהל התוכנית.') } else { await call(mode === 'set' ? 'setpass' : 'login', mode === 'set' ? { token: taken, password: f.password } : { email: f.email, password: f.password }); await load(); setF({ email: '', password: '', again: '' }) } } catch (x) { setMsg(x.message) } finally { setBusy(false) }
+  }
+  const T = { in: ['כניסה לתוכנית הליווי', 'כניסה'], forgot: ['שכחתי סיסמה', 'שליחת קישור'], set: ['בוחרים סיסמה', 'שמירה וכניסה'] }[mode], put = (k) => (e) => setF({ ...f, [k]: e.target.value })
+  return <div className="ac ac-gate" dir="rtl"><div className="ac-gate__art" aria-hidden="true"><svg viewBox="0 0 400 520" preserveAspectRatio="xMidYMax slice">{[70, 130, 96, 190, 160, 250, 330, 280, 220, 150, 120, 84].map((h, i) => <g key={i} style={{ '--d': i }}><rect className={i === 7 ? 'f-red' : i % 3 ? 'f-teal' : 'f-mist'} x={i * 34 - 2} y={520 - h} width="33" height={h} /></g>)}</svg><p>לא רק ללמוד איך עולם הנדל"ן עובד.<br /><b>להבין איך פועלים בתוכו.</b></p></div>
+    <main className="ac-card"><img src="/kurkoos-logo-h.svg" alt="קבוצת קורקוס" /><p className="ac-kick">KURKOOS ACADEMY</p><h1>{T[0]}</h1><form onSubmit={go}>{mode !== 'set' && <label className="ac-field"><span>מייל</span><input type="email" dir="ltr" autoComplete="username" inputMode="email" required value={f.email} onChange={put('email')} /></label>}{mode !== 'forgot' && <label className="ac-field"><span>{mode === 'set' ? 'סיסמה חדשה, לפחות 10 תווים' : 'סיסמה'}</span><input type={show ? 'text' : 'password'} dir="ltr" autoComplete={mode === 'set' ? 'new-password' : 'current-password'} minLength={mode === 'set' ? 10 : undefined} required value={f.password} onChange={put('password')} /></label>}{mode === 'set' && <label className="ac-field"><span>שוב, כדי לוודא</span><input type={show ? 'text' : 'password'} dir="ltr" autoComplete="new-password" required value={f.again} onChange={put('again')} /></label>}{mode !== 'forgot' && <label className="lv-check"><input type="checkbox" checked={show} onChange={(e) => setShow(e.target.checked)} /> הצגת הסיסמה</label>}<p role="alert" className="ac-err">{msg}</p><button type="submit" className="ac-btn is-main is-big" disabled={busy}>{busy ? 'רגע…' : T[1]}</button></form>{mode === 'in' ? <button type="button" className="ac-text" onClick={() => { setMode('forgot'); setMsg('') }}>שכחתי סיסמה</button> : <button type="button" className="ac-text" onClick={() => { setMode('in'); setMsg('') }}>חזרה לכניסה</button>}<small>© {new Date().getFullYear()} קבוצת קורקוס. כל הזכויות שמורות</small></main></div>
+}

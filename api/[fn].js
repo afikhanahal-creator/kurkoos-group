@@ -25,6 +25,7 @@
 //   POST /api/search-console (אדמין: דירוגים, חשיפות וקליקים מ-Google Search Console, קריאה בלבד)
 //   POST /api/wa-lead       (ממערכת אפיק הנחל: פנייה מכפתור וואטסאפ באתר נכנסת ללוח הלידים)
 //   POST /api/library       (אדמין: מרכז הידע, מסמכים וקורסים; type open: מסמך אחד לפי קישור שיתוף)
+//   POST /api/academy       (Kurkoos Academy: פורטל הסטודנטים וניהולו. עוגייה משלו, הרשאות בשרת לכל פעולה)
 //   POST /api/reviews       (אדמין: בקשות ביקורת בגוגל בוואטסאפ, אחת בכל פעם, בקצב ובשעות)
 //   POST /api/ops            (אדמין: אחסון, פרסומים, עלות AI וכתבות, ללוח "מאחורי הקלעים")
 //   *    /api/ai-control     (מרכז הבקרה של AI: צריכה, תדירות, תקציב, המלצות; קליטת שימוש ממערכות אחרות)
@@ -61,6 +62,7 @@ const ROUTES = {
   ops: () => import('../server/ops.js'),
   reviews: () => import('../server/reviews.js'),
   library: () => import('../server/library.js'),
+  academy: () => import('../server/academy.js'),
   'wa-lead': () => import('../server/wa-lead.js'),
 }
 

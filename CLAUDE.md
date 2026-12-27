@@ -113,8 +113,18 @@ answers show in its chats; the line is used directly only when that system refus
 The office's documents and live courses: screen `src/pages/admin/LibraryTab.jsx`, viewer and course player `src/pages/library/`, server
 `server/library.js`, rules `src/lib/library/core.js`, tests `node scripts/library-tests.mjs`. Files are in the PRIVATE bucket `library` (made by the
 first upload, no browser policy opens it) and rows in `engine_docs`, collection `library`; every read is a ten minute signed address. A share link
-`/k/<token>` opens one document, and a course goes out without the teacher's parts (`forStudent`). Never accept html or svg there. Course
+`/k/<token>` opens one document, never a course. Never accept html or svg there. Course
 material and internal documents never enter this repository: it is public.
+
+## Kurkoos Academy (`/academy`, admin tab `academy`)
+
+The mentoring programme as a students' portal: `docs/academy/README.md`. Server `server/academy.js`, rules `src/lib/academy/core.js`, screens
+`src/pages/academy/`, management `src/pages/admin/AcademyTab.jsx`, tables `supabase/academy.sql` (service role only). A student is NOT a Supabase
+user and never gets a database token: one HttpOnly cookie, sent to `/api/academy` only. Everything is closed until it was opened: every action checks
+the session, the chapter and the clock again on the server, and nothing sent by the browser says who the student is. Three separate clocks: viewing,
+downloads (12 months from the first grant, moved only by a manager with a reason) and tools. Test answers never reach the page before they are answered.
+Words and stories in Shlomi's name are shown only when the chapter is marked as approved by him. The AI helper is off until the owner turns it on.
+Run `node scripts/academy-tests.mjs` after every change there; a permission test that fails stops the merge.
 
 ## WhatsApp inquiries are leads
 

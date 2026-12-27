@@ -67,7 +67,7 @@ function ScrollManager() {
       let raf
       const start = performance.now()
       const tryScroll = () => {
-        const el = document.querySelector(hash)
+        const el = /^#[A-Za-z][\w-]*$/.test(hash) ? document.querySelector(hash) : null
         if (el) {
           const headerH = document.querySelector('.header')?.offsetHeight ?? 0
           const top = el.getBoundingClientRect().top + window.scrollY - headerH - 12

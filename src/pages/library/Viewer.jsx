@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { dateText, sizeText } from '../../lib/library/core.js'
 import { drawPage, openPdf, readDocx, readSheets } from '../../lib/library/readers.js'
-import Course from './Course.jsx'
 import { Btn, useFull, useKeys } from './ui.jsx'
 import './library.css'
 
-/* מסמך על כל המסך. משמש גם את האדמין וגם את קישור השיתוף. source: { url } או { course, mine } */
+/* מסמך על כל המסך. משמש גם את האדמין וגם את קישור השיתוף. source: { url } */
 const ZOOM = [0.6, 0.8, 1, 1.25, 1.6, 2.1]
 function Page({ pdf, n, width, ratio, onSeen, root }) {
   const box = useRef(null), canvas = useRef(null), [near, setNear] = useState(false), [text, setText] = useState('')
@@ -47,7 +46,7 @@ function Word({ bytes }) {
 }
 const Plain = ({ bytes }) => <div className="lb-scroll" tabIndex={0}><pre className="lb-paper">{new TextDecoder().decode(bytes)}</pre></div>
 
-export default function Viewer({ item, source, error, onClose, actions, onMine, staff = false }) {
+export default function Viewer({ item, source, error, onClose, actions }) {
   const root = useRef(null), [bytes, setBytes] = useState(null), [bad, setBad] = useState(''), [full, toggle, canFull] = useFull(root)
   const byBytes = ['pdf', 'xlsx', 'docx', 'text'].includes(item.kind)
   useEffect(() => { if (!source?.url || !byBytes) return undefined; let off = false; fetch(source.url).then((r) => { if (!r.ok) throw new Error(); return r.arrayBuffer() }).then((b) => !off && setBytes(new Uint8Array(b))).catch(() => !off && setBad('הקובץ לא נטען. בודקים את החיבור ומנסים שוב')); return () => { off = true } }, [source?.url, byBytes])
@@ -57,8 +56,7 @@ export default function Viewer({ item, source, error, onClose, actions, onMine, 
     <div role="banner" className="lb-top"><img src="/kurkoos-logo-h-white.svg" alt="קבוצת קורקוס" /><div className="lb-name"><h1>{item.title}</h1><p>{[item.uploaded && `הועלה ב-${dateText(item.uploaded)}`, item.kind !== 'course' && item.size && sizeText(item.size)].filter(Boolean).join(' · ')}</p></div>
       <div className="lb-acts">{actions}{canFull && <Btn icon={full ? 'unfull' : 'full'} label={full ? 'יציאה ממסך מלא' : 'מסך מלא (F)'} onClick={toggle} />}{onClose && <Btn icon="close" label="סגירה (Esc)" onClick={onClose} />}</div></div>
     <div role="main" className="lb-body">{wait ? <p className="lb-msg" role="alert">{wait}</p> : !source || (byBytes && !bytes) ? <p className="lb-msg" role="status">טוען…</p>
-      : item.kind === 'course' ? <Course id={item.id || 'shared'} course={source.course} mine={source.mine} onMine={onMine} staff={staff} />
-        : item.kind === 'pdf' ? <Pdf bytes={bytes} /> : item.kind === 'xlsx' ? <Sheets bytes={bytes} /> : item.kind === 'docx' ? <Word bytes={bytes} /> : item.kind === 'text' ? <Plain bytes={bytes} />
+      : item.kind === 'pdf' ? <Pdf bytes={bytes} /> : item.kind === 'xlsx' ? <Sheets bytes={bytes} /> : item.kind === 'docx' ? <Word bytes={bytes} /> : item.kind === 'text' ? <Plain bytes={bytes} />
           : item.kind === 'image' ? <div className="lb-scroll is-one"><img className="lb-img" src={source.url} alt={item.title} /></div> : item.kind === 'video' ? <div className="lb-scroll is-one"><video className="lb-img" src={source.url} controls playsInline /></div>
             : <p className="lb-msg">את הקובץ הזה אי אפשר להציג כאן. מורידים אותו בכפתור למעלה.</p>}</div>
   </div>

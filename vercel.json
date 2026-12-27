@@ -231,6 +231,14 @@
       "destination": "/budget-app"
     },
     {
+      "source": "/academy",
+      "destination": "/academy-app"
+    },
+    {
+      "source": "/academy/:path*",
+      "destination": "/academy-app"
+    },
+    {
       "source": "/((?!api/|assets/).*)",
       "destination": "/app-shell"
     }
@@ -295,6 +303,23 @@
         {
           "key": "X-Robots-Tag",
           "value": "noindex, nofollow"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/academy{/:path*}?",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
         },
         {
           "key": "Cache-Control",

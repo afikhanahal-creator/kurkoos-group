@@ -1,0 +1,10 @@
+/* The students' own entry (academy-app.html, served for /academy). It loads nothing of the website, the admin or the database client */
+import { StrictMode } from 'react'
+import { createRoot } from 'react-dom/client'
+import ErrorBoundary, { reloadOnce } from './components/ErrorBoundary.jsx'
+import Gate from './pages/academy/Gate.jsx'
+import './styles/fonts.css'
+window.addEventListener('vite:preloadError', () => { reloadOnce('preload') })
+createRoot(document.getElementById('root')).render(<StrictMode><ErrorBoundary><Gate /></ErrorBoundary></StrictMode>)
+/* installs like an app. The worker keeps fonts and code only: never an answer of the server, a lesson or a file */
+if ('serviceWorker' in navigator && import.meta.env.PROD) window.addEventListener('load', () => { navigator.serviceWorker.register('/academy-sw.js', { scope: '/academy' }).catch(() => {}) })

@@ -90,21 +90,40 @@ export async function signInReturn(req, res) {
   } catch { return back('failed') }
 }
 
-/* Which account reads: the signed-in Google account first, else the service account */
+/* Two ways in, in two Google Cloud projects: the signed-in Google account, and the service account that reads Analytics. Each
+   is tried, and the first that sees the site reads (2026-12-27: after a sign-in only its own project was asked, so an API
+   turned on in the other one did not help). states: what each way is missing, with the project Google itself names */
 let access = null
-async function reader() {
+async function signedIn() {
   const c = await connection()
-  if (c) {
-    if (access && access.rt === c.rt && Date.now() < access.until) return { via: 'google', email: c.email, token: access.token }
-    if (!c.rt) throw Object.assign(new Error('sign in again'), { expired: true, email: c.email })
-    try {
-      const t = await oauthToken({ grant_type: 'refresh_token', refresh_token: c.rt })
-      access = { rt: c.rt, token: t.access_token, until: Date.now() + ((t.expires_in || 3600) - 120) * 1000 }
-      return { via: 'google', email: c.email, token: t.access_token }
-    } catch (e) { e.email = c.email; throw e }
-  }
+  if (!c) return null
+  if (access && access.rt === c.rt && Date.now() < access.until) return { via: 'google', email: c.email, token: access.token }
+  if (!c.rt) throw Object.assign(new Error('sign in again'), { expired: true, email: c.email })
+  try {
+    const t = await oauthToken({ grant_type: 'refresh_token', refresh_token: c.rt })
+    access = { rt: c.rt, token: t.access_token, until: Date.now() + ((t.expires_in || 3600) - 120) * 1000 }
+    return { via: 'google', email: c.email, token: t.access_token }
+  } catch (e) { e.email = c.email; throw e }
+}
+async function serviceAccount() {
   const email = (process.env.GA_SA_CLIENT_EMAIL || '').trim()
   return email && process.env.GA_SA_PRIVATE_KEY ? { via: 'service', email, token: await googleToken(SCOPE) } : null
+}
+async function reader() {
+  const states = {}
+  for (const [via, open] of [['google', signedIn], ['service', serviceAccount]]) {
+    let r = null
+    try {
+      r = await open()
+      if (!r) continue
+      const site = pickSite((await google(r.token, '/webmasters/v3/sites')).siteEntry)
+      if (site) return { ...r, site, states }
+      states[via] = { missing: 'property', email: r.email }
+    } catch (e) {
+      states[via] = { missing: e.off ? 'api' : e.expired ? 'expired' : 'error', email: r?.email || e.email || null, project: e.project || null, status: e.status || null }
+    }
+  }
+  return { site: null, states }
 }
 
 const kept = new Map()
@@ -128,6 +147,9 @@ async function google(token, path, body) {
     const e = new Error(d.error?.message || `HTTP ${r.status}`)
     e.status = r.status
     e.off = (d.error?.details || []).some((x) => x.reason === 'SERVICE_DISABLED') || /has not been used in project|is disabled/i.test(e.message)
+    // the project Google charges the call to, in its own words: the one whose API must be on
+    const consumer = (d.error?.details || []).map((x) => x.metadata?.consumer).find(Boolean) || e.message
+    e.project = /projects?[/ ](\d{6,})/.exec(consumer)?.[1] || null
     throw e
   }
   return d
@@ -191,11 +213,12 @@ export default async function handler(req, res) {
     const want = String(process.env.AI_CONTROL_SECRET || ''), given = String(req.headers.authorization || '').replace(/^Bearer /, '')
     if (want.length < 16 || !same(given, want)) { res.status(401).json({ error: 'unauthorized' }); return }
     try {
-      const r = await reader(), site = r && pickSite((await google(r.token, '/webmasters/v3/sites')).siteEntry)
-      if (!site) { res.status(200).json({ configured: false, topics: [], reason: r ? 'property' : 'connect' }); return }
-      const d = await keep(`d:${site}:28:${rangeOf(28).end}`, 3600e3, () => dashboard(r.token, site, 28))
+      const { site, token, states } = await reader()
+      // what each way in is missing, in codes only: the check's log is public
+      if (!site) { res.status(200).json({ configured: false, topics: [], reason: ['google', 'service'].map((v) => `${v}_${states[v]?.missing || 'none'}`).join(' ') }); return }
+      const d = await keep(`d:${site}:28:${rangeOf(28).end}`, 3600e3, () => dashboard(token, site, 28))
       res.status(200).json({ configured: true, topics: d.topics })
-    } catch (e) { res.status(200).json({ configured: false, topics: [], reason: e.off ? 'api' : e.expired ? 'expired' : 'error', google: e.status || null }) }
+    } catch (e) { res.status(200).json({ configured: false, topics: [], reason: 'error', google: e.status || null }) }
     return
   }
   if (req.method !== 'POST') { res.status(405).json({ error: 'Method not allowed' }); return }
@@ -218,24 +241,20 @@ export default async function handler(req, res) {
     try { await db(`social_config?key=eq.${KEY}`, { method: 'DELETE' }) } catch (e) { res.status(502).json({ error: String(e.message || e).slice(0, 200) }); return }
     access = null; kept.clear(); res.status(200).json({ ok: true }); return
   }
-  const service = (process.env.GA_SA_CLIENT_EMAIL || '').trim()
-  const setup = (missing, r) => res.status(200).json({
-    configured: false, missing, signIn: canSignIn(), service, account: r?.email || null, via: r?.via || null,
-    // the Google Cloud project whose Search Console API must be on
-    project: r?.via === 'service' || !canSignIn() ? /@([a-z0-9-]+)\.iam\./.exec(service)?.[1] || null : /^(\d+)-/.exec(process.env.GOOGLE_CLIENT_ID)?.[1] || null,
-  })
-  let r = null
   try {
-    r = await reader()
-    if (!r) { setup('connect'); return }
-    const site = pickSite((await google(r.token, '/webmasters/v3/sites')).siteEntry)
-    if (!site) { setup(r.via === 'google' ? 'property' : 'connect', r); return }
-    if (body.type === 'index') { res.status(200).json({ configured: true, ...await indexState(r.token, site, Math.max(0, Math.floor(+body.from) || 0)) }); return }
+    const { site, token, via, email, states } = await reader()
+    if (!site) {
+      const service = (process.env.GA_SA_CLIENT_EMAIL || '').trim(), g = states.google, sa = states.service
+      res.status(200).json({
+        configured: false, signIn: canSignIn(), service,
+        missing: g ? g.missing : 'connect', via: g ? 'google' : null, account: g?.email || null,
+        project: g?.project || (canSignIn() ? /^(\d+)-/.exec(process.env.GOOGLE_CLIENT_ID)?.[1] : null) || null,
+        // the second way: 'property' = its API is on, and only adding its address in Search Console is left
+        second: sa ? { missing: sa.missing, project: sa.project || /@([a-z0-9-]+)\.iam\./.exec(service)?.[1] || null } : null,
+      }); return
+    }
+    if (body.type === 'index') { res.status(200).json({ configured: true, ...await indexState(token, site, Math.max(0, Math.floor(+body.from) || 0)) }); return }
     const days = [7, 28, 90].includes(+body.days) ? +body.days : 28
-    res.status(200).json({ configured: true, via: r.via, account: r.email, ...await keep(`d:${site}:${days}:${rangeOf(days).end}`, 3600e3, () => dashboard(r.token, site, days)) })
-  } catch (e) {
-    if (e.off) { setup('api', r); return }
-    if (e.expired) { setup('expired', { via: 'google', email: e.email }); return }
-    res.status(502).json({ error: String(e.message || e).slice(0, 300) })
-  }
+    res.status(200).json({ configured: true, via, account: email, ...await keep(`d:${site}:${days}:${rangeOf(days).end}`, 3600e3, () => dashboard(token, site, days)) })
+  } catch (e) { res.status(502).json({ error: String(e.message || e).slice(0, 300) }) }
 }

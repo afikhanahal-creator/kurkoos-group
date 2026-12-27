@@ -170,12 +170,26 @@ export async function sendWhatsAppText(to, message) {
       const { ok, status } = await postOnce(`${base}/waInstance${encodeURIComponent(idInstance)}/sendMessage/${encodeURIComponent(token)}`, { chatId: `${number}@c.us`, message })
       if (ok) return { ok: true }
       error = `http_${status}`
+      if (status === 466 || status === 429) break   // the quota: another address would only hide it
     } catch (e) {
       if (e?.name === 'AbortError') return { ok: false, error: 'timeout' }
       error = 'network'
     }
   }
   return { ok: false, error }
+}
+
+/* Another method of the line (checkWhatsapp, getSettings, lastIncomingMessages): its JSON, or null. Never throws, never tells the address */
+export async function greenAsk(method, body = null, query = '') {
+  const idInstance = String(process.env.GREENAPI_ID_INSTANCE || '').trim(), token = String(process.env.GREENAPI_TOKEN || '').trim()
+  if (!idInstance || !token) return null
+  for (const base of apiBases(idInstance)) {
+    try {
+      const r = await fetch(`${base}/waInstance${encodeURIComponent(idInstance)}/${method}/${encodeURIComponent(token)}${query}`, { method: body ? 'POST' : 'GET', headers: { 'Content-Type': 'application/json' }, ...(body ? { body: JSON.stringify(body) } : {}), signal: AbortSignal.timeout(SEND_TIMEOUT_MS) })
+      if (r.ok) return await r.json()
+    } catch { /* the next address */ }
+  }
+  return null
 }
 
 export default sendLeadWhatsApp

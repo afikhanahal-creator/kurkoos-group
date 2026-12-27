@@ -108,6 +108,14 @@ or a positive review, offers something for it, or skips unhappy clients (Google'
 `reviews`, for site staff. Messages go out through the Afik Hanahal system (`server/_afik-line.js` → `lib/kurkoos-bridge.js` there), so they and the
 answers show in its chats; the line is used directly only when that system refuses, never after an unclear end. `.github/workflows/review-sender.yml` keeps the queue going with the screen closed; its public log has counts only.
 
+## Knowledge center ("מרכז הידע", admin tab `library`)
+
+The office's documents and live courses: screen `src/pages/admin/LibraryTab.jsx`, viewer and course player `src/pages/library/`, server
+`server/library.js`, rules `src/lib/library/core.js`, tests `node scripts/library-tests.mjs`. Files are in the PRIVATE bucket `library` (made by the
+first upload, no browser policy opens it) and rows in `engine_docs`, collection `library`; every read is a ten minute signed address. A share link
+`/k/<token>` opens one document, and a course goes out without the teacher's parts (`forStudent`). Never accept html or svg there. Course
+material and internal documents never enter this repository: it is public.
+
 ## WhatsApp inquiries are leads
 
 Every WhatsApp button of the site opens the chat through `waHref()` (`src/lib/contact.js`), which adds "הגעתי דרך האתר של קבוצת קורקוס"

@@ -18,6 +18,8 @@ export const MONEY = [
   ['קבלן לבניית בית פרטי', '/kablan-bniya-bayit-prati'],
   ['קבלן בית פרטי', '/kablan-bniya-bayit-prati'],
   ['קבלן וילות', '/divisions/execution'],
+  ['חברה לבניית וילות', '/bniyat-vila-sharon'],
+  ['פרויקטים בהוד השרון', '/projects'],
   ['פיקוח בנייה', '/divisions/supervision'],
   ['חברת פיקוח בנייה', '/divisions/supervision'],
   ['פרויקטים חדשים בהוד השרון', '/projects'],

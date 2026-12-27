@@ -7,6 +7,7 @@
    ============================================================ */
 import { useMemo, useState, useEffect } from 'react'
 import { useSettingKey } from './cms.js'
+import { mergeOverrides } from './articleOverrides.js'
 
 /* הכתבות נטענות עצלה (chunk נפרד) — התוכן לא נכלל ב-JS הראשי שכל
    גולש מוריד. נטען רק בעמודי הטור, ונשמר במטמון מודול לכל החיים. */
@@ -37,22 +38,9 @@ export function getSeedArticles() {
   return seed().map((a) => ({ ...a }))
 }
 
-function parseOverrides(raw) {
-  if (!raw) return []
-  try {
-    const v = typeof raw === 'string' ? JSON.parse(raw) : raw
-    return Array.isArray(v) ? v : []
-  } catch { return [] }
-}
-
 // מיזוג seed + עריכות CMS לפי slug (CMS גובר; אפשר גם slug חדש לגמרי)
 export function mergeArticles(overridesRaw) {
-  const map = new Map()
-  seed().forEach((a) => map.set(a.slug, { ...a }))
-  parseOverrides(overridesRaw).forEach((a) => {
-    if (a && a.slug) map.set(a.slug, { ...(map.get(a.slug) || {}), ...a })
-  })
-  return [...map.values()]
+  return mergeOverrides(seed(), overridesRaw)
 }
 
 function publishedSorted(list) {

@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { fetchSettingKey, setSetting } from '../../lib/cms.js'
+import { onlyChanges } from '../../lib/articleOverrides.js'
 import ResponsiveImageField from './ResponsiveImageField.jsx'
 import AiImageButton from './AiImageButton.jsx'
 import { toast } from '../../lib/toast.js'
@@ -64,7 +65,7 @@ export default function ArticlesManager({ config }) {
     listRef.current = next
     setSaving(true)
     try {
-      await setSetting(config.key, JSON.stringify(next))
+      await setSetting(config.key, JSON.stringify(onlyChanges(next, config.merge([]))))
       toast.success('הכתבות נשמרו')
     } catch (e) {
       toast.error('שמירה נכשלה: ' + (e.message || e))

@@ -52,6 +52,12 @@ When you add a route to `src/App.jsx`:
 
 `scripts/check-pages.mjs` runs as part of `npm run build`, and it fails when a route is neither covered nor excluded.
 
+## No prices on the site
+
+The owner does not publish prices (2026-12-27): no sum, range or price per square metre for building, supervision or a property, in pages,
+articles or posts, not even as an estimate. Explain what the price is made of. Sums fixed by law (tax brackets) are fine.
+`scripts/check-links.mjs` fails on a building price in an article, and the five article agents get the rule in their prompt.
+
 ## Finance system (/admin/finance)
 
 KURKOOS FINANCE AI, the internal invoice system: `docs/finance/README.md`. Rules: approval, export and the audit trail are enforced in
@@ -91,6 +97,15 @@ Drive of the finance system. Disconnecting deletes only our encrypted copy in `s
 The index agent (`scripts/index-agent.mjs`, daily through `.github/workflows/index-agent.yml`) asks Google about every sitemap address, keeps
 the answer for that screen (`social_config`, `seo_index_last`) and submits the sitemap with the service account. Google has no API that requests
 indexing of an ordinary page: a person does that from the screen. The repository is public, so its logs print public addresses only.
+
+## Google review requests ("ביקורות וקישורים")
+
+Asks real clients for a Google review over the office's WhatsApp line (Green API): screen `src/pages/admin/ReviewsPanel.jsx`, server
+`server/reviews.js`, rules and texts `src/lib/reviews/core.js`, tests `node scripts/reviews-tests.mjs`. One message at a time (a
+conditional write on `nextAt` takes the turn, so two screens never send twice), a daily cap, sending hours, at most two messages to a
+person ever, and "הסר" stops for good. A timeout is never retried: the message may have gone out. Never add a text that asks for stars
+or a positive review, offers something for it, or skips unhappy clients (Google's rules). People are kept in `engine_docs`, collection
+`reviews`, for site staff. `.github/workflows/review-sender.yml` keeps the queue going with the screen closed; its public log has counts only.
 
 ## Admin tab "סרטונים לסושיאל"
 

@@ -11,7 +11,7 @@ import crypto from 'node:crypto'
 import { adminUser } from './_auth.js'
 import { googleToken } from './analytics.js'
 import { submit } from './indexnow.js'
-import { build, pickSite, rangeOf, SITE_HOST } from '../src/lib/searchConsole/core.js'
+import { build, MONEY, pickSite, rangeOf, SITE_HOST } from '../src/lib/searchConsole/core.js'
 
 const API = 'https://searchconsole.googleapis.com'
 const SCOPE = 'https://www.googleapis.com/auth/webmasters.readonly'
@@ -201,8 +201,11 @@ const sitePages = () => keep('pages', 3600e3, async () => {
    checks a day; an answer is kept for six hours */
 const GROUP = 20, checked = new Map()
 async function indexState(token, site, from) {
-  const all = await sitePages(), group = all.slice(from, from + GROUP)
-  const pages = await Promise.all(group.map(async (url) => {
+  const all = await sitePages()
+  return { site, pages: await inspect(token, site, all.slice(from, from + GROUP)), total: all.length, next: from + GROUP < all.length ? from + GROUP : null }
+}
+function inspect(token, site, urls) {
+  return Promise.all(urls.map(async (url) => {
     const hit = checked.get(url)
     if (hit && Date.now() - hit.t < 6 * 3600e3) return hit.v
     const path = new URL(url).pathname
@@ -214,7 +217,6 @@ async function indexState(token, site, from) {
       return v
     } catch (e) { return { path, url, error: String(e.message || e).slice(0, 160) } }
   }))
-  return { site, pages, total: all.length, next: from + GROUP < all.length ? from + GROUP : null }
 }
 
 export default async function handler(req, res) {
@@ -228,7 +230,9 @@ export default async function handler(req, res) {
       // what each way in is missing, in codes only: the check's log is public
       if (!site) { res.status(200).json({ configured: false, topics: [], reason: ['google', 'service'].map((v) => `${v}_${states[v]?.missing || 'none'}${states[v]?.others ? `_sees_${states[v].others}_other` : ''}`).join(' ') }); return }
       const d = await keep(`d:${site}:28:${rangeOf(28).end}`, 3600e3, () => dashboard(token, site, 28))
-      res.status(200).json({ configured: true, topics: d.topics })
+      // ?topics=index: are the pages of the money searches in Google's index. Public addresses only, no searches
+      const pages = new URL(req.url, 'http://x').searchParams.get('topics') === 'index' && await inspect(token, site, [...new Set(MONEY.map((m) => `https://www.${SITE_HOST}${m[1]}`))])
+      res.status(200).json({ configured: true, topics: d.topics, ...(pages ? { index: pages.map((p) => ({ path: p.path, verdict: p.verdict || null, state: p.state || p.error || null, crawled: p.crawled || null })) } : {}) })
     } catch (e) { res.status(200).json({ configured: false, topics: [], reason: 'error', google: e.status || null }) }
     return
   }

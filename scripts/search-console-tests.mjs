@@ -29,7 +29,7 @@ await t('S5 two pages that share a search are reported, a minor one is not', () 
   assert.equal(c.length, 1); assert.deepEqual(c[0].pages.map((p) => p.path), ['/a', '/b'])
 })
 await t('S6 money searches: the page that ranks, a wrong page, and one that did not appear', () => {
-  const d = build({ totals: [row([], 100, 10, 5)], queries: [row('פיקוח בנייה', 53, 42), row('קבלן  וילות', 50, 17)], queryPages: [row(['פיקוח בנייה', S + '/divisions/supervision'], 53, 42), row(['קבלן וילות', S + '/divisions/execution'], 50, 17)], ai: null })
+  const d = build({ totals: [row([], 100, 10, 5)], queries: [row('פיקוח בנייה', 53, 42), row('קבלן  וילות', 50, 17)], queryPages: [row(['פיקוח בנייה', S + '/divisions/supervision'], 53, 42), row(['קבלן וילות', S + '/kablan-bniya-bayit-prati'], 50, 17)], ai: null })
   const get = (q) => d.money.find((m) => m.query === q)
   assert.equal(get('פיקוח בנייה').wrongPage, false); assert.equal(get('קבלן וילות').wrongPage, true); assert.equal(get('וילות בהוד השרון').hit, null)
   assert.equal(d.ai, null); assert.equal(d.totals.prev, null); assert.equal(d.near.length, 1)

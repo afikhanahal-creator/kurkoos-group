@@ -306,7 +306,7 @@ const LAND_GUIDES = [
   { to: '/yazamut-nadlan/karka-meusheret-lo-dirot', label: 'קרקע להשקעה: למה תוכנית מאושרת עוד לא אומרת בנייה' },
   { to: '/madrich-yazamim/nesach-tabu-mi-baal-hakarka', label: 'איך קוראים נסח טאבו לפני עסקה' },
   { to: '/madrich-yazamim/zchuyot-bniya-ma-baamt-kniten', label: 'איך בודקים זכויות בנייה במגרש' },
-  { to: '/constructions/doch-karka-bayit-prati', label: 'דוח קרקע לבית פרטי: מה הוא אומר' },
+  { to: '/constructions/doch-karka-bayit-prati', label: 'בדיקת קרקע לפני בנייה: מה בודקים' },
   { to: '/real-estate-guide/mas-rechisha-madregot', label: 'מס רכישה: המדרגות והפטורים' },
   { to: '/real-estate-guide/zichron-dvarim-real-estate', label: 'האם זיכרון דברים מחייב' },
   { to: '/bniyat-bayit-prati', label: 'בניית בית פרטי על המגרש, בכל הארץ' },

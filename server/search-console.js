@@ -113,7 +113,7 @@ async function serviceAccount() {
 async function directSite(token) {
   for (const siteUrl of [`sc-domain:${SITE_HOST}`, `https://www.${SITE_HOST}/`]) {
     const e = await google(token, `/webmasters/v3/sites/${encodeURIComponent(siteUrl)}`).catch(() => null)
-    const site = e && pickSite([{ siteUrl, ...e }])
+    const site = e?.permissionLevel && pickSite([{ ...e, siteUrl }])   // no level in the answer = no permission
     if (site) return site
   }
   return null

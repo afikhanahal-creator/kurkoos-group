@@ -356,7 +356,17 @@ button.aic-answer:active { transform: scale(0.98); }
 .aic-bill__foot:empty { display: none; }
 .aic-bill__foot b { color: var(--adm-ink); }
 /* the month's money, on every view */
-.aic-spend { display: grid; justify-items: start; gap: 0.1rem; margin-inline-start: auto; }
+.aic-head__sums { display: flex; flex-wrap: wrap; align-items: start; gap: 1rem 2.6rem; margin-inline-start: auto; }
+.aic-head .aic-live { margin-block-start: 0.7rem; }
+.aic-spend { display: grid; justify-items: start; gap: 0.1rem; }
+.aic-credits__end { font-size: 0.95rem; font-weight: 700; }
+.aic-credits.is-warn :is(strong, .aic-credits__end) { color: var(--aic-warn); }
+.aic-credits.is-bad :is(strong, .aic-credits__end) { color: var(--aic-bad); }
+.aic-credits__h { margin: 0 0 0.5rem; font-family: var(--font-heading); font-weight: 700; font-size: 1.05rem; }
+#aic-credits-h + .aic-manual { max-inline-size: 46rem; }
+#aic-credits-h + .aic-manual > .aic-manual__grid:first-of-type { max-inline-size: 15rem; }
+.aic-credits__plan { display: flex; align-items: center; gap: 0.6rem; margin-block: 0.9rem; cursor: pointer; }
+.aic-credits__plan input { inline-size: 1.15rem; block-size: 1.15rem; margin: 0; accent-color: var(--aic-accent); }
 .aic-spend > span { font-family: var(--font-heading); font-weight: 700; font-size: 0.95rem; }
 .aic-spend strong { font-family: var(--font-heading); font-weight: 800; font-size: 2.2rem; line-height: 1.15; letter-spacing: -0.02em; color: var(--adm-ink); }
 .aic-spend .aic-spend__none { font-size: 1.5rem; letter-spacing: 0; color: var(--adm-muted); }
@@ -456,7 +466,7 @@ small .aic-unit, .aic-det__ops .aic-unit { font-size: 1em; font-weight: inherit;
 .aic-sum__pay .aic-muted { font-size: 0.88rem; }
 @media (max-width: 640px) {
   .aic-bill { padding: 1.1rem 1rem; }
-  .aic-spend { inline-size: 100%; margin-inline: 0; }
+  .aic-head__sums { inline-size: 100%; margin-inline: 0; }
   .aic-det__cols { grid-template-columns: 1fr; }
   .aic-bill__table .aic-bill__detail > td { padding-inline: 0.7rem; }
   .aic-det__list li { grid-template-columns: minmax(0, 9rem) minmax(0, 1fr) 4.6rem; }

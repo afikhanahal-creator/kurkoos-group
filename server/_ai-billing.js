@@ -273,6 +273,19 @@ export function bill(now = Date.now()) {
   return mine.value
 }
 
+/** every hour of spend since a moment, oldest first: [{ at, usd }]. null when a month did not arrive: a part would make the balance look bigger */
+export async function spendSince(from, now = Date.now(), load = spendMonth) {
+  const months = []
+  for (let m = israelParts(from).month; m <= israelParts(now).month && months.length < 14; m = addMonths(m, 1)) months.push(m)
+  const got = await Promise.all(months.map((m) => load(m, now)))
+  if (got.some((x) => x.status !== 'ok')) return null
+  return got.flatMap((x) => Object.entries(x.hours || {}).flatMap(([date, projects]) => {
+    const by = {}
+    for (const h of Object.values(projects)) for (const [hour, usd] of Object.entries(h)) by[hour] = (by[hour] || 0) + usd
+    return Object.entries(by).map(([hour, usd]) => ({ at: israelMidnight(date) + hour * HOUR, usd }))
+  })).sort((a, b) => a.at - b.at)
+}
+
 /** the spend calendar: one Israeli month → { status, month, days: { date: { project: usd } } }.
     Hourly rows, because Anthropic's days are UTC days. In two halves: a month with a clock change can pass the 31 days one request may span */
 export async function readSpendMonth({ month, key = process.env.ANTHROPIC_ADMIN_KEY, now = Date.now(), fetchImpl = fetch }) {

@@ -18,9 +18,9 @@
 // ============================================================
 import { adminUser } from './_auth.js'
 import { rest, gate, usageRow, runEffect } from './_ai-usage.js'
-import { bill, spendMonth, spendDetail } from './_ai-billing.js'
+import { bill, spendMonth, spendSince, spendDetail } from './_ai-billing.js'
 import { REGISTRY, REGISTRY_BY_ID, RETIRED, CONNECTED } from '../src/lib/aiControl/registry.js'
-import { aggregate, connections, withBill, importedBill, mergeCostFile, alertsFor, recommend, monthForecast, combinedSaving, cleanCadence, israelParts, firstSpendMonth, daysBetween, spendOps, DETAIL_MAX_DAYS } from '../src/lib/aiControl/logic.js'
+import { aggregate, connections, creditsState, withBill, importedBill, mergeCostFile, alertsFor, recommend, monthForecast, combinedSaving, cleanCadence, israelParts, firstSpendMonth, daysBetween, spendOps, DETAIL_MAX_DAYS } from '../src/lib/aiControl/logic.js'
 
 const secretOk = (req) => {
   const given = String(req.headers?.authorization || '').replace(/^Bearer\s+/i, '').trim()
@@ -99,6 +99,8 @@ async function overview() {
 
   const linked = await readConnections(claudeBill, jobs).catch(() => null)
   const settings = Object.fromEntries((settingsRows || []).map((r) => [r.key, r.value]))
+  const c = settings.credits   // a balance the owner copied once; the bill takes the rest off it
+  const credits = c ? creditsState(c, await spendSince(Math.min(Date.parse(c.at), Date.now() - 7 * DAY)).catch(() => null)) : null
   const agg = aggregate(days || [])
   // Anthropic refuses its bill to an individual account: then the cost file the owner uploaded stands in, in the same shape
   const imported = claudeBill?.status === 'ok' ? null : importedBill(settings.bill_import)
@@ -159,7 +161,7 @@ async function overview() {
     now: new Date().toISOString(),
     jobs: enriched,
     usage: agg,
-    billing,
+    billing, credits,
     connections: linked,
     alerts,
     recommendations: recs,
@@ -259,13 +261,19 @@ async function updateJob({ id, patch, note, confirm_critical }, user) {
   return { job: saved[0], applied }
 }
 
-async function saveSettings({ budget, alerts, projects, fixed, manualBill, billImport }, user) {
+async function saveSettings({ budget, alerts, projects, fixed, manualBill, billImport, credits }, user) {
   const n = (v, max = 1e6) => { const x = Number(v); return Number.isFinite(x) && x >= 0 ? Math.min(max, Math.round(x * 100) / 100) : null }
   const out = {}
   if (budget) out.budget = { day_usd: n(budget.day_usd), week_usd: n(budget.week_usd), month_usd: n(budget.month_usd), policy: ['alert', 'approve', 'pause'].includes(budget.policy) ? budget.policy : 'alert', steps: [70, 85, 100] }
   if (projects && typeof projects === 'object') out.project_budgets = Object.fromEntries(Object.entries(projects).slice(0, 100).map(([k, v]) => [String(k).slice(0, 120), n(v)]).filter(([, v]) => v != null && v > 0))
   // monthly subscriptions (the Claude plan, Metricool …): money paid whatever the use, shown per project
   if (Array.isArray(fixed)) out.fixed_costs = fixed.slice(0, 40).map((f) => ({ name: String(f?.name || '').trim().slice(0, 80), usd: n(f?.usd, 1e5), project: String(f?.project || '').trim().slice(0, 120) || null })).filter((f) => f.name && f.usd > 0)
+  if (credits && typeof credits === 'object') {
+    const usd = credits.usd === '' ? null : n(credits.usd, 1e5), monthly = n(credits.plan?.monthly, 1e5), day = Math.round(Number(credits.plan?.day))
+    if (usd == null) throw Object.assign(new Error('חסרה היתרה'), { status: 400 })
+    if (credits.plan && (!(monthly > 0) || !(day >= 1 && day <= 31))) throw Object.assign(new Error('חסרים הסכום החודשי או יום החידוש'), { status: 400 })
+    out.credits = { at: new Date().toISOString(), usd, plan: credits.plan ? { left: Math.min(monthly, n(credits.plan.left, 1e5) ?? 0), monthly, day } : null }
+  }
   if (Array.isArray(manualBill)) {
     const rows = manualBill.slice(0, 20).map((r) => ({ project: String(r?.project || '').trim().slice(0, 120), usd: r?.usd === '' || r?.usd == null ? null : n(r.usd, 1e5) })).filter((r) => r.project && r.usd != null)
     out.manual_bill = { month: israelParts().month, at: new Date().toISOString(), rows }

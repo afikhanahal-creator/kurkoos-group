@@ -91,6 +91,53 @@ function MonthSpend({ data, onEnter }) {
   )
 }
 
+/* what is left of the API credits, and when they run out at this week's pace */
+const BILLING_PAGE = 'https://platform.claude.com/settings/billing'
+function Credits({ credits: c, onEdit }) {
+  const known = c && c.left != null, gone = known && c.left <= 0
+  const days = known && c.endsAt ? Math.max(0, Math.floor((Date.parse(c.endsAt) - Date.now()) / 86400_000)) : null
+  const tone = gone || (days != null && days < 3) ? 'is-bad' : days != null && days < 10 ? 'is-warn' : ''
+  return (
+    <div className={`aic-spend aic-credits ${tone}`}>
+      <span>קרדיטים שנשארו</span>
+      {known ? <strong><bdi dir="ltr">{gone ? '$0' : money(c.left)}</bdi></strong> : <strong className="aic-spend__none">לא ידוע</strong>}
+      {known && <b className="aic-credits__end">{gone ? 'נגמרו, או שנטענו מאז' : days == null ? 'לא צפויים להיגמר בקצב הזה' : <>ייגמרו בערך ב-{dm(israelDay(c.endsAt))}{days < 1 ? ', תוך יממה' : days === 1 ? ', בעוד יום' : `, בעוד ${days} ימים`}</>}</b>}
+      <small>{known ? <>הערכה{c.perDay > 0 && <>, לפי <bdi dir="ltr">{money(c.perDay)}</bdi> ליום</>} · </> : c ? 'החיוב לא הגיע, ולכן אי אפשר לחשב · ' : ''}<button type="button" className="aic-link" onClick={onEdit}>{c ? 'עדכון יתרה' : 'הזנת היתרה'}</button></small>
+    </div>
+  )
+}
+const israelDay = (iso) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' })
+
+function CreditsForm({ saved, now, onClose, onSaved }) {
+  const [usd, setUsd] = useState('')
+  const [plan, setPlan] = useState(saved?.plan ? { ...saved.plan, left: now?.plan != null ? Math.max(0, now.plan).toFixed(2) : saved.plan.left } : null)
+  const [busy, setBusy] = useState(false)
+  const field = (label, value, set, props) => <label><span>{label}</span><span className="aic-fixed__usd">{!props?.max && <span>$</span>}<input type="number" min="0" step="0.01" inputMode="decimal" required value={value} onChange={(e) => set(e.target.value)} {...props} /></span></label>
+  const save = async (e) => {
+    e.preventDefault(); setBusy(true)
+    try { await api('settings', { credits: { usd, plan } }); toast.success('היתרה נשמרה'); onSaved(); onClose() } catch (x) { toast.error(x.message); setBusy(false) }
+  }
+  return (
+    <section className="aic-card" aria-labelledby="aic-credits-h">
+      <h2 id="aic-credits-h" className="aic-credits__h">יתרת הקרדיטים</h2>
+      <form className="aic-manual" onSubmit={save}>
+        <p>מעתיקים את הסכום מ-<bdi dir="ltr">Credit balance</bdi> ב<a href={BILLING_PAGE} target="_blank" rel="noreferrer">דף החיוב של Anthropic</a>. מכאן והלאה כל הוצאה יורדת ממנו לבד. מעדכנים שוב רק אחרי שקונים קרדיטים.</p>
+        <div className="aic-manual__grid">{field('היתרה שקניתם', usd, setUsd, { autoFocus: true })}</div>
+        <label className="aic-credits__plan"><input type="checkbox" checked={!!plan} onChange={(e) => setPlan(e.target.checked ? { left: '100', monthly: '100', day: '' } : null)} /><span>חיברנו גם קרדיט חודשי שכלול במנוי (<bdi dir="ltr">Promotional credits</bdi>)</span></label>
+        {plan && <div className="aic-manual__grid">
+          {field('נשאר ממנו עכשיו', plan.left, (left) => setPlan({ ...plan, left }))}
+          {field('הסכום בכל חודש', plan.monthly, (monthly) => setPlan({ ...plan, monthly }))}
+          {field('מתחדש ביום בחודש', plan.day, (day) => setPlan({ ...plan, day }), { min: 1, max: 31, step: 1, inputMode: 'numeric' })}
+        </div>}
+        <div className="aic-manual__end">
+          <button type="submit" className="aic-btn aic-btn--primary" disabled={busy}>{busy ? 'שומר…' : 'שמירת היתרה'}</button>
+          <button type="button" className="aic-btn aic-btn--ghost" onClick={onClose}>ביטול</button>
+        </div>
+      </form>
+    </section>
+  )
+}
+
 export default function AiControlTab() {
   const [data, setData] = useState(null)
   const [err, setErr] = useState('')
@@ -100,6 +147,7 @@ export default function AiControlTab() {
   const [view, setView] = useState('sum')
   const [manage, setManage] = useState(null)   // { job, preset }
   const [entering, setEntering] = useState(false)   // copying this month's bill by hand
+  const [credits, setCredits] = useState(false)   // the form of the credit balance
   const busy = useRef(false)
 
   const load = useCallback(async (quiet) => {
@@ -127,14 +175,18 @@ export default function AiControlTab() {
         <div>
           <h1 className="aic-title">מרכז הבקרה של AI</h1>
           <p className="aic-sub">כמה אנחנו מוציאים על API היום, השבוע והחודש, ועל איזה פרויקט.</p>
+          <div className="aic-live">
+            <span className={`aic-dot ${err ? 'is-bad' : ''}`} aria-hidden="true" />
+            <span>{err ? 'אין חיבור' : at ? `מתעדכן אוטומטית · ${ago(new Date(at).toISOString())}` : 'טוען…'}</span>
+            <button type="button" className="aic-btn aic-btn--ghost aic-btn--small" onClick={() => load()} disabled={loading}>רענון</button>
+          </div>
         </div>
-        {data?.installed && <MonthSpend data={data} onEnter={() => { setView('sum'); setEntering(true) }} />}
-        <div className="aic-live">
-          <span className={`aic-dot ${err ? 'is-bad' : ''}`} aria-hidden="true" />
-          <span>{err ? 'אין חיבור' : at ? `מתעדכן אוטומטית · ${ago(new Date(at).toISOString())}` : 'טוען…'}</span>
-          <button type="button" className="aic-btn aic-btn--ghost" onClick={() => load()} disabled={loading}>רענון</button>
-        </div>
+        {data?.installed && <div className="aic-head__sums">
+          <MonthSpend data={data} onEnter={() => { setView('sum'); setEntering(true) }} />
+          <Credits credits={data.credits} onEdit={() => setCredits(true)} />
+        </div>}
       </header>
+      {credits && data?.installed && <CreditsForm saved={data.settings?.credits} now={data.credits} onClose={() => setCredits(false)} onSaved={() => load(true)} />}
 
       <nav className="aic-seg" role="tablist" aria-label="תצוגות">
         {VIEWS.map((v) => (

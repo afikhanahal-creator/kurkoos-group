@@ -757,6 +757,35 @@ export function spendOps(rows) {
 }
 /* one step down: a weaker model, so an idea to try and not a like-for-like change */
 const LIGHTER = { fable: 'claude-opus-5-5', opus: 'claude-sonnet-5-5', sonnet: 'claude-haiku-5-5' }
+/** what is left of the API credits. Anthropic has no report of the balance, so a balance read once (`c`) is the start, and every dollar
+    of the bill since then is taken off it. spends: [{ at: ms, usd }] by the hour, oldest first, from a week back or from the balance, whichever is earlier; null = unknown.
+    c: { at, usd: bought credits, plan: null | { left, monthly, day } } — the plan's monthly credits are spent first and start anew on that day of the month.
+    → { left, bought, plan, perDay, endsAt: ISO | null (not within a year at this pace) }. An estimate: the bill comes a little late */
+export function creditsState(c, spends, now = Date.now()) {
+  if (!c || !Number.isFinite(c.usd)) return null
+  if (!spends) return { left: null, was: c.usd + num(c.plan?.left), at: c.at }
+  const hour = 3600_000, day = 24 * hour, start = Date.parse(c.at)
+  let bought = c.usd, plan = num(c.plan?.left)
+  const take = (usd) => { const p = Math.min(Math.max(plan, 0), usd); plan -= p; bought -= usd - p }
+  const renewal = (month) => { const [y, m] = month.split('-').map(Number), last = new Date(Date.UTC(y, m, 0)).getUTCDate(); return `${month}-${String(Math.min(c.plan.day, last)).padStart(2, '0')}` }
+  const renews = (a, b) => !!c.plan && a !== b && (() => { const r = renewal(b.slice(0, 7)), q = renewal(a.slice(0, 7)); return (r > a && r <= b) || (q > a && q <= b) })()
+  let date = israelParts(start).date
+  const on = (t) => { const d = israelParts(t).date; if (d > date) { if (renews(date, d)) plan = num(c.plan.monthly); date = d } }
+  for (const s of spends) {
+    if (s.at + hour <= start) continue
+    on(s.at); take(s.usd * Math.min(1, (s.at + hour - start) / hour))   // the hour the balance was read in counts in part
+  }
+  on(now)
+  const perDay = spends.reduce((a, s) => a + (s.at >= now - 7 * day ? s.usd : 0), 0) / 7
+  const out = { left: round4(plan + bought), bought: round4(bought), plan: c.plan ? round4(plan) : null, perDay: round4(perDay), endsAt: null }
+  if (out.left <= 0) return { ...out, endsAt: new Date(now).toISOString() }
+  if (perDay > 0) for (let i = 1; i <= 366; i++) {
+    const had = plan + bought
+    if (had <= perDay && !renews(date, israelParts(now + i * day).date)) { out.endsAt = new Date(now + (i - 1 + had / perDay) * day).toISOString(); break }
+    take(perDay); on(now + i * day)
+  }
+  return out
+}
 /** a model and the tokens it used → the cheaper models for the same tokens: [{ to, kind: 'newer' | 'lighter', save }]. Estimates from the list prices */
 export function cheaperModels(model, v) {
   const now = tokenPrice(model), base = now && costOf(model, v).usd

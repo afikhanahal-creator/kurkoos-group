@@ -26,6 +26,13 @@ measured says so ("לא נמדד") with its runs a month by schedule, and one th
 folder that is not there shows under its own name. "לפחות" (at
 least) marks counts that include the imported finance history, which kept the cost but not the number of calls.
 
+## Credits left
+
+Anthropic has no report of the credit balance, only the Billing page. The owner copies it once (`ai_settings.credits`), and
+`creditsState` takes every hour of the bill since then off it. The plan's monthly API credits, if they were claimed, are spent
+first and start anew on their day of the month. The end date is the balance divided by the last 7 days' daily average: an estimate.
+Buying credits is not seen by us, so the balance is entered again after a purchase. If the bill did not arrive, the screen says "לא ידוע".
+
 ## The real bill
 
 What our code measures is only part of the money. `server/_ai-billing.js` reads the Claude API bill of the whole organization

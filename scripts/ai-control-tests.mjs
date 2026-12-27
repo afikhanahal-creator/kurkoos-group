@@ -1,8 +1,8 @@
 // node scripts/ai-control-tests.mjs — the AI control center's logic (docs/ai-control/README.md). No network, no database.
 import assert from 'node:assert/strict'
 import { withBill, billRows, savingOptions, modelsInUse, billDates, parseCostFile, mergeCostFile, importedBill, monthSpend, inBillProject, costOf, tokensOf, parseCron, cronRunsPerMonth, cronHuman, cronNext, isDue, cleanCadence, cadenceHuman, runsPerMonth, projectChange, aggregate, alertsFor, recommend, monthForecast, israelParts, projectUsage, modelAdvice, modelLabel, combinedSaving, MODEL_CHOICE, tokenPrice } from '../src/lib/aiControl/logic.js'
-import { connections, spendOps, spendHours, cheaperModels, spendBetween, daySpend, monthsBetween, daysBetween, firstSpendMonth, addMonths } from '../src/lib/aiControl/logic.js'
-import { readBill, readSpendMonth, readSpendDetail, billPeriods, israelMidnight } from '../server/_ai-billing.js'
+import { creditsState, connections, spendOps, spendHours, cheaperModels, spendBetween, daySpend, monthsBetween, daysBetween, firstSpendMonth, addMonths } from '../src/lib/aiControl/logic.js'
+import { readBill, readSpendMonth, readSpendDetail, spendSince, billPeriods, israelMidnight } from '../server/_ai-billing.js'
 import { REGISTRY, REGISTRY_BY_ID, RETIRED, CONNECTED, jobForRequest } from '../src/lib/aiControl/registry.js'
 import { decide, usageRow, withJob, currentJob } from '../server/_ai-usage.js'
 import { cadenceToCron, seedRows, controlOf } from '../server/ai-control.js'
@@ -493,6 +493,23 @@ await t('cost file: columns by name, spans, a part of a month says since when, s
   const kept = mergeCostFile({ at: 'old', rows: f.rows }, [['2026-12-23', 'x', null, null, 9]], 'new'); assert.equal(kept.at, 'new'); near(kept.rows.reduce((a, r) => a + r[4], 0), 16.47)
   const old = importedBill({ at: '2026-12-23T10:00:00Z', from: f.from, to: f.to, rows: f.rows }, Date.parse('2027-01-02T10:00:00Z'))
   assert.equal(old.periods.today, null); assert.equal(old.periods.month, null); near(old.periods.prev.usd, 6.02)
+})
+await t('credits: a balance read once, less the bill since; the plan credits go first and renew', async () => {
+  const H = 3600e3, D = 24 * H, at = Date.UTC(2026, 11, 20, 10, 30), now = Date.UTC(2026, 11, 22, 8), iso = (t) => new Date(t).toISOString()
+  const spends = [{ at: at - 3 * D, usd: 3 }, { at: at - 0.5 * H, usd: 1 }, { at: at + 5 * H, usd: 1.5 }]
+  const a = creditsState({ at: iso(at), usd: 10, plan: null }, spends, now)
+  near(a.left, 8); near(a.perDay, 5.5 / 7, 1e-4); assert.equal(a.endsAt.slice(0, 10), '2027-01-01')   // half of the hour it was read in; older spend is only the pace
+  assert.equal(creditsState(null, spends, now), null); assert.equal(creditsState({ at: iso(at), usd: 10 }, null, now).left, null)
+  assert.ok(creditsState({ at: iso(at), usd: 1 }, spends, now).left < 0); assert.equal(creditsState({ at: iso(at), usd: 1 }, [], now).endsAt, null)
+  const p = (day, monthly, left = 1) => creditsState({ at: iso(at), usd: 10, plan: { left, monthly, day } }, spends, now)
+  assert.deepEqual([p(5, 100).plan, p(5, 100).bought], [0, 9]); assert.equal(p(28, 100).endsAt, null)   // the plan covers the pace
+  assert.equal(p(5, 100).endsAt.slice(0, 10), '2027-01-02')   // gone three days before it renews
+  near(p(22, 100).left, 109); near(p(5, 100, 50).left, 58)                                              // renewed today / only the plan was spent
+  assert.ok(p(5, 2).endsAt > a.endsAt)
+  // hours of all projects, oldest first; a missing month is no answer
+  const month = async (m) => ({ status: 'ok', hours: m === '2026-12' ? { '2026-12-01': { x: { 1: 0.5 }, y: { 1: 0.25, 0: 1 } } } : { '2026-11-30': { x: { 23: 2 } } } })
+  assert.deepEqual(await spendSince(Date.UTC(2026, 10, 20), now, month), [{ at: Date.UTC(2026, 10, 30, 21), usd: 2 }, { at: Date.UTC(2026, 10, 30, 22), usd: 1 }, { at: Date.UTC(2026, 10, 30, 23), usd: 0.75 }])
+  assert.equal(await spendSince(Date.UTC(2026, 10, 20), now, async (m) => (m === '2026-11' ? { status: 'error' } : month(m))), null)
 })
 await t('savings: a switch already made is not proposed again', () => {
   const v = (usd) => ({ usd, in: usd * 1e6, out: 0 })

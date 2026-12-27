@@ -22,10 +22,3 @@ function Drawing({ scene }) {
   const [again, setAgain] = useState(0), F = D[scene?.k]; if (!F || !scene.labels.length) return null
   return <figure className="ac-scene"><svg key={again} viewBox="0 0 640 285" role="img" aria-label={`תרשים: ${scene.labels.join(', ')}`}><F l={scene.labels} n={scene.nums} /></svg><button type="button" className="ac-again" onClick={() => setAgain(again + 1)}><Icon n="reset" size={16} /> שוב</button></figure>
 }
-/* The student's building: every chapter is a floor. It rises as chapters are finished */
-export function Tower({ chapters, total, label, land = -1 }) {
-  const N = Math.max(total, 1), h = Math.min(26, 250 / N), base = 292, W = 150
-  return <svg className="ac-tower" viewBox="0 0 330 330" role="img" aria-label={label}><path className="ground" d="M10 292H320" /><path className="plan" d={`M90 ${base}V${base - N * h - 6}h${W}V${base}M90 ${base - N * h - 6}l75-22 75 22`} />
-    {Array.from({ length: N }, (_, i) => { const c = chapters[i], y = base - (i + 1) * h, p = c ? c.pct : 0; return <g key={i} className={`floor${c?.complete ? ' full' : p ? ' part' : ''}${i === land ? ' land' : ''}`} style={{ '--d': i }}><rect className="slab" x="90" y={y} width={W} height={h - 2.5} />{p > 0 && <rect className="fill" x="90" y={y} width={(W * Math.max(p, 12)) / 100} height={h - 2.5} />}{c?.complete && [0, 1, 2, 3].map((k) => <rect key={k} className="win" x={104 + k * 34} y={y + h * 0.25} width="18" height={h * 0.42} />)}</g> })}
-    {land >= 0 && <g className="hoist" style={{ '--to': `${base - (land + 1) * h - 74}px` }}><path d="M165 40V-260" /><path d="M165 40L104 74M165 40L226 74" /></g>}<g className="crane"><path d="M282 292V26M270 292l12-18 12 18M282 40H118M282 40h34M282 26l-60 14M282 26l34 14" />{land < 0 && <path className="hook" d="M150 40v26m-6 0h12v8h-12z" />}</g></svg>
-}

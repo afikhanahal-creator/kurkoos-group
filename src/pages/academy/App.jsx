@@ -4,7 +4,8 @@ import Look from '../library/Look.jsx'
 import { Icon } from '../library/ui.jsx'
 import { Section } from './Lesson.jsx'
 import { keptLessons, offlineOn, setOffline } from './offline.js'
-import { Tower } from './Scene.jsx'
+import { Site } from './film/Site.jsx'
+import Spot from './film/Spot.jsx'
 
 export function usePhone() { const q = '(max-width: 820px)', [on, set] = useState(() => window.matchMedia(q).matches); useEffect(() => { const m = window.matchMedia(q), f = () => set(m.matches); m.addEventListener('change', f); return () => m.removeEventListener('change', f) }, []); return on }
 /* a touch that is felt, on phones that allow it (Android). An iPhone does not give this to a web app */
@@ -15,13 +16,14 @@ export function Finished({ n, cx, skin, lesson, onClose }) {
   const ref = useRef(null), c = cx.data.course, order = cx.order, next = order[order.indexOf(n) + 1], l = c.lessons.find((x) => x.n === n), done = cx.sum.chapters.filter((x) => x.complete).length, near = milestonesOf(c, cx.data.progress, order).find((m) => !m.done)
   useEffect(() => { ref.current?.showModal(); buzz(true) }, [])
   const go = (h) => { onClose(); cx.go(h) }
-  return <dialog ref={ref} className="ac ac-won" dir="rtl" {...skin} aria-label="הפרק הושלם" onCancel={(e) => { e.preventDefault(); go('') }}><div><Tower chapters={c.tracks.flatMap((t) => t.ch).map((k) => cx.sum.chapters.find((x) => x.n === k)).filter(Boolean)} total={c.lessons.length} label={`${done} קומות מתוך ${c.lessons.length}`} land={order.indexOf(n)} />{Array.from({ length: 18 }, (_, i) => <span key={i} className="ac-bit" aria-hidden="true" style={{ '--i': i }} />)}<p className="ac-kick">קומה {done} מתוך {c.lessons.length}</p><h2>{next === undefined ? 'הבניין עומד' : 'סיימתם את הפרק'}</h2><p>{l.title}</p>{near && <p className="ac-won__near">היעד הבא: <b>{near.title}</b>, {near.have} מתוך {near.need}</p>}
+  return <dialog ref={ref} className="ac ac-won" dir="rtl" {...skin} aria-label="הפרק הושלם" onCancel={(e) => { e.preventDefault(); go('') }}><div><Site chapters={c.tracks.flatMap((t) => t.ch).map((k) => cx.sum.chapters.find((x) => x.n === k)).filter(Boolean)} total={c.lessons.length} label={`${done} קומות מתוך ${c.lessons.length}`} land={order.indexOf(n)} />{Array.from({ length: 18 }, (_, i) => <span key={i} className="ac-bit" aria-hidden="true" style={{ '--i': i }} />)}<p className="ac-kick">קומה {done} מתוך {c.lessons.length}</p><h2>{next === undefined ? 'הבניין עומד' : 'סיימתם את הפרק'}</h2><p>{l.title}</p>{near && <p className="ac-won__near">היעד הבא: <b>{near.title}</b>, {near.have} מתוך {near.need}</p>}
     <div className="ac-won__acts">{next !== undefined ? <button type="button" className="ac-btn is-white is-big" onClick={() => go(`c/${next}/0`)}>לפרק הבא</button> : <button type="button" className="ac-btn is-white is-big" onClick={() => go('me')}>להישגים שלי</button>}{lesson && <a className="ac-btn is-line" href={`https://wa.me/?text=${encodeURIComponent(lessonText(c, lesson, c.lessons.find((x) => x.n === next)))}`} target="_blank" rel="noopener noreferrer" onClick={() => cx.summary(n)}>סיכום הפרק לוואטסאפ</a>}<button type="button" className="ac-text" onClick={() => go('')}>מספיק להיום</button></div></div></dialog>
 }
 
+const BADGE = ['crane', 'check', 'learn', 'map', 'owner', 'shield', 'works', 'steps', 'key']
 export function Milestones({ cx }) {
   const list = milestonesOf(cx.data.course, cx.data.progress, cx.order)
-  return <ul className="ac-miles">{list.map((m, i) => <li key={m.title} className={m.done ? 'is-done' : ''}><i aria-hidden="true">{m.done ? <Icon n="check" size={22} /> : i + 1}</i><b>{m.title}</b><small>{m.text}</small>{!m.done && m.need > 1 && <span>{m.have} מתוך {m.need}</span>}<em className="ac-sr">{m.done ? 'הושג' : 'עוד לא'}</em></li>)}</ul>
+  return <ul className="ac-miles">{list.map((m, i) => <li key={m.title} className={m.done ? 'is-done' : ''}><Spot k={BADGE[i]} />{m.done && <i aria-hidden="true"><Icon n="check" size={18} /></i>}<b>{m.title}</b><small>{m.text}</small>{!m.done && m.need > 1 && <span>{m.have} מתוך {m.need}</span>}<em className="ac-sr">{m.done ? 'הושג' : 'עוד לא'}</em></li>)}</ul>
 }
 
 /* installing: Android offers it through the browser, an iPhone only from the share menu. Hidden once the app is installed */

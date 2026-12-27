@@ -36,7 +36,7 @@ export function cleanCourse(c) {
 /** A chapter as a student gets it: without the answers of the test, which the server checks, and without the questions for the teacher.
     Words in the mentor's name are shown only after the mentor approved them (the office marks it in the editor), and only stories that were really written */
 export const forStudent = (l) => ({ ...l, open: l.approved ? l.open : '', told: l.approved ? l.told.filter((x) => x.trim()) : [], story: [], quiz: l.quiz.map(([q, a]) => [q, a]) })
-export const outlineOf = (l) => ({ n: l.n, title: l.title, sub: l.sub, goal: l.goal, level: l.level, aims: l.aims, terms: l.terms, tools: l.tools.map((t) => ({ title: t.title, when: t.when, n: t.items.length })), quiz: l.quiz.length, live: l.live, home: l.home, take: l.take })
+export const outlineOf = (l) => ({ n: l.n, title: l.title, sub: l.sub, goal: l.goal, level: l.level, aims: l.aims, terms: l.terms, tools: l.tools.map((t) => ({ title: t.title, when: t.when, n: t.items.length })), quiz: l.quiz.length, live: l.live, home: l.home, take: l.take, film: l.scene.film, nums: l.scene.nums })
 
 /* ---------- permissions: everything is closed unless it was opened ---------- */
 const before = (t, now) => !t || Date.parse(t) > now

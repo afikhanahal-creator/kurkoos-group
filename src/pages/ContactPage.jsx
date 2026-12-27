@@ -5,7 +5,7 @@ import heDict from '../i18n/he.js'
 import enDict from '../i18n/en.js'
 import site from '../data/site.js'
 import { useSettings } from '../lib/cms.js'
-import { LEAD_TOPICS as TOPICS } from '../lib/contact.js'
+import { LEAD_TOPICS as TOPICS, waHref } from '../lib/contact.js'
 import { useLeadForm } from '../lib/leadForm.js'
 import { track } from '../lib/track.js'
 import { getLastProject, trailSummary } from '../lib/visitTrail.js'
@@ -154,7 +154,7 @@ export default function ContactPage() {
   const origin = originLabel(params.get('src'))
   const phone = s.contact_phone || site.contact.phone
   const phoneDisplay = s.contact_phone || site.contact.phoneDisplay
-  const waLink = `https://wa.me/${site.contact.whatsapp}`
+  const waLink = waHref()
 
   const handleSubmit = (e) => {
     e.preventDefault()

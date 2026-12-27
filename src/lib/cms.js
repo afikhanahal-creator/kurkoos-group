@@ -452,7 +452,7 @@ export async function deleteLogo(id, imageUrl) {
 
 // ---------- Leads (CRM) ----------
 const _LEAD_MAX = { name: 200, phone: 30, email: 200, message: 2000, notes: 2000, project: 200, ...ATTR_MAX }
-const _VALID_SOURCES = new Set(['project', 'contact', 'home', 'manual'])
+const _VALID_SOURCES = new Set(['project', 'contact', 'home', 'manual', 'whatsapp'])
 
 function sanitizeLead(row) {
   const out = { ...row }

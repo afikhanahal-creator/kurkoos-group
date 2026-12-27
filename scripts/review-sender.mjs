@@ -9,7 +9,7 @@ while (Date.now() < end) {
   if (!r.ok) { console.error(`HTTP ${r.status}`); process.exit(1) }
   const d = await r.json()
   if (d.state === 'sent') sent++
-  last = `${d.state}, left ${Number(d.left) || 0}`
+  last = `${d.state}, left ${Number(d.left) || 0}, line ${/^(afik|direct)$/.test(d.line) ? d.line : 'none'}`
   if (!d.left || d.state === 'paused' || d.state === 'no-line' || !(d.nextAt - Date.now() < 10 * 60e3)) break
   await new Promise((ok) => setTimeout(ok, Math.max(d.nextAt - Date.now(), 3000) + 500))
 }

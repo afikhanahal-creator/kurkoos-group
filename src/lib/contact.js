@@ -1,4 +1,5 @@
 import site from '../data/site.js'
+import { withMark } from './waMark.js'
 
 /* ============================================================
    מקור יחיד למספר הטלפון והוואטסאפ של כפתורי הפנייה באתר.
@@ -13,9 +14,8 @@ export const CONTACT_PHONE_DISPLAY = site.contact.phoneDisplay || site.contact.p
 /* קישור חיוג בפורמט בינלאומי, נגזר מאותו מספר וואטסאפ */
 export const telHref = () => `tel:+${CONTACT_WA}`
 
-/* קישור וואטסאפ עם הודעה פתוחה מראש (לא חובה) */
-export const waHref = (text) =>
-  `https://wa.me/${CONTACT_WA}${text ? `?text=${encodeURIComponent(text)}` : ''}`
+/* קישור וואטסאפ עם הודעה פתוחה מראש. ההודעה תמיד אומרת שהיא מהאתר, וכך הפנייה נכנסת ללוח הלידים (waMark.js) */
+export const waHref = (text) => `https://wa.me/${CONTACT_WA}?text=${encodeURIComponent(withMark(text))}`
 
 /* ---------- פתיחת חלון "השאירו פרטים" מכל מקום באתר ----------
    החלון עצמו יושב ב-Header. כל כפתור אחר (הבר התחתון, ה-Hero) שולח

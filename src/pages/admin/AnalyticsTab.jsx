@@ -694,7 +694,7 @@ export default function AnalyticsTab() {
             <span className="an-conv__big-label">לידים שנשמרו במערכת בתקופה</span>
             <span className="an-conv__big-value">{leadCounts.cur == null ? '—' : fmtNum(leadCounts.cur)} <Delta cur={leadCounts.cur} prev={leadCounts.prev} /></span>
             <span className="an-conv__big-sub">
-              כל טופס שנשלח מהאתר ונשמר בלוח הלידים. לידים שהוזנו ידנית לא נספרים. <b>זה המספר הקובע.</b>
+              כל טופס שנשלח מהאתר, וכל פנייה מכפתור הוואטסאפ (מ-27.12.2026), שנשמרו בלוח הלידים. לידים שהוזנו ידנית לא נספרים. <b>זה המספר הקובע.</b>
             </span>
           </div>
           <p className="an-conv__explain">

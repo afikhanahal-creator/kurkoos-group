@@ -29,7 +29,7 @@ const FIELD_LABELS = {
   message: 'הודעה', source: 'מקור', notes: 'הערות', created_at: 'תאריך',
   channel: 'הגיע מ', utm_campaign: 'קמפיין', device: 'מכשיר',
 }
-const SOURCE_LABELS = { project: 'עמוד פרויקט', home: 'דף הבית', contact: 'צור קשר', manual: 'ידני' }
+const SOURCE_LABELS = { project: 'עמוד פרויקט', home: 'דף הבית', contact: 'צור קשר', manual: 'ידני', whatsapp: 'וואטסאפ' }
 const DEFAULT_FIELDS = ['name', 'phone', 'email', 'project', 'message', 'source', 'created_at']
 
 // עמודות טבלת leads — כל שדה אחר שמגיע מהדפדפן (למשל saveFailed) נזרק לפני הכנסה

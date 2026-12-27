@@ -96,6 +96,31 @@ export function templateFor(c, choice = 'auto', own = []) {
   const fit = TEMPLATES.filter((t) => t.kind === c.kind), any = TEMPLATES.filter((t) => t.kind === 'any')
   return pick(!fit.length ? any : CLIENT.includes(c.kind) ? [...fit, any[0], any[1]] : fit)
 }
+/* ---------- עריכה בלחיצה, מעל כל נוסח ---------- */
+export const HELLOS = [['', 'כמו בנוסח'], ['היי', 'היי'], ['שלום', 'שלום'], ['אהלן', 'אהלן'], ['בוקר טוב', 'בוקר טוב']]
+export const SIGNS = [['', 'כמו בנוסח'], ['group', 'קבוצת קורקוס'], ['shlomi', 'שלומי קורקוס'], ['afik', 'אפיק הנחל']]
+const SIGN_TEXT = { group: 'תודה, קבוצת קורקוס', shlomi: 'תודה, שלומי קורקוס', afik: 'תודה, אפיק הנחל מקבוצת קורקוס' }
+export const EXTRAS = [['line', 'גם שורה אחת מספיקה', 'גם שורה אחת מספיקה.'], ['voice', 'אפשר להקליט', 'אפשר גם להקליט במקום להקליד.'], ['photo', 'לצרף תמונה', 'אם יש לכם תמונה, אפשר לצרף אותה לביקורת.'], ['honest', 'גם מה פחות טוב', 'חשוב לנו לשמוע גם מה היה פחות טוב.'], ['google', 'צריך חשבון Google', 'כדי לכתוב צריך להיות מחוברים לחשבון Google.'], ['norush', 'בלי לחץ', 'בלי שום לחץ, מתי שנוח לכם.']]
+/** Only what the screen offers, whatever was sent */
+export function cleanTweak(t) {
+  const x = t && typeof t === 'object' ? t : {}, one = (list, v) => (list.some((i) => i[0] === v) ? v : '')
+  const out = { hello: one(HELLOS, x.hello), sign: one(SIGNS, x.sign), extras: EXTRAS.map((e) => e[0]).filter((k) => (Array.isArray(x.extras) ? x.extras : []).includes(k)), note: String(x.note || '').replace(/[\u0000-\u001f\u007f{}]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 240) }
+  return out.hello || out.sign || out.extras.length || out.note ? out : null
+}
+/** A text with the changes: another greeting, a personal line before the request, extra lines, another signature */
+export function tweaked(text, tweak) {
+  const t = cleanTweak(tweak)
+  if (!t) return text
+  let lines = String(text).split('\n')
+  if (t.hello) lines[0] = lines[0].replace(/^(היי|שלום|אהלן|בוקר טוב)(?= )/, t.hello)
+  const last = lines.findLastIndex((l) => /^(תודה, |בברכה, |ואם לא מתאים, )/.test(l)), isSign = last > 0
+  const add = t.extras.map((k) => EXTRAS.find((e) => e[0] === k)[2])
+  // before the signature
+  if (add.length) lines.splice(isSign ? last : lines.length, 0, add.join(' '))
+  if (t.sign) { const i = lines.findLastIndex((l) => /(תודה|בברכה), /.test(l)); if (i > 0) lines[i] = lines[i].replace(/(תודה|בברכה), .*$/, SIGN_TEXT[t.sign]); else lines.push(SIGN_TEXT[t.sign]) }
+  if (t.note) lines = [lines[0].replace(new RegExp(`^(\\S+(?: טוב)? \\{שם\\},)\\s*(.*)$`), (_, hi, rest) => `${hi} ${t.note}${rest ? `\n${rest}` : ''}`), ...lines.slice(1)]
+  return lines.join('\n')
+}
 export function render(text, c, url) {
   const words = String(c.name || '').trim().split(/\s+/), first = /^(משפחת|ד"ר|דר'?|עו"ד|מר|גב'?|אדון|גברת)$/.test(words[0]) ? words.join(' ') : words[0] || ''
   return `${String(text).replaceAll(NAME, first).replaceAll(PROJECT, String(c.project || '').trim() || 'פרויקט שלנו').replaceAll(LINK, url).replace(/(היי|שלום) +,/g, '$1,')}\n\n${FOOTER}`

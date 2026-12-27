@@ -51,8 +51,8 @@ const dedupeById = (rows) => {
 // פנייה שהתקבלה ביממה האחרונה
 const isFresh = (l) => { try { return l?.created_at && Date.now() - new Date(l.created_at).getTime() < 86400000 } catch { return false } }
 const FUNNEL     = ['new', 'contacted', 'meeting', 'negotiation', 'won']
-const SOURCE_LABEL = { project: 'עמוד פרויקט', home: 'דף הבית', contact: 'צור קשר', manual: 'ידני' }
-const SOURCE_COLOR = { project: '#105572', home: '#2e9e6b', contact: '#8c6d1f', manual: '#666' }
+const SOURCE_LABEL = { project: 'עמוד פרויקט', home: 'דף הבית', contact: 'צור קשר', manual: 'ידני', whatsapp: 'וואטסאפ' }
+const SOURCE_COLOR = { project: '#105572', home: '#2e9e6b', contact: '#8c6d1f', manual: '#666', whatsapp: '#1f9d55' }
 const SITE       = 'https://www.kurkoos-group.co.il'
 
 const parseProject = (p) => {

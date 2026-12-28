@@ -77,3 +77,5 @@
 .ac .sp-b textarea { min-height: 132px; } .ac .dl-b textarea { min-height: 120px; }
 @media (min-width: 1000px) { .ac .ac-cards .ac-one .ac-sec:has(> .ac-film:not(.is-reel)) { flex: 0 0 auto; } .ac .ac-cards .ac-one .ac-film:not(.is-reel):not(:has(.ac-film__ask)) { width: min(100%, 60vh); } .ac .sp-b textarea { min-height: 170px; } }
 .ac .ac-file p { margin: 0.05rem 0 0.1rem; line-height: 1.4; }
+/* a filmed story on a computer: as large as the screen allows with its line and its button in view */
+@media (min-width: 1000px) { .ac .ac-cards .ac-one .ac-sec:has(> .ac-film.is-reel) { flex: 0 0 auto; padding: 1.2rem 1.6rem 1.4rem; } .ac .ac-cards .ac-one .ac-film.is-reel { width: min(100%, max(420px, (100dvh - 452px) * 1.7778)); } .ac .ac-cards .ac-one .ac-film.is-reel:has(.ac-film__ask) { width: min(100%, max(560px, (100dvh - 452px) * 1.7778)); } .ac .ac-cards .ac-one .ac-film.is-reel:has(.ac-film__ask) .ac-film__stage { width: min(100%, max(360px, (100dvh - 500px) * 1.7778)); } .ac .ac-cards .ac-one .is-reel figcaption { min-height: 4.4em; } }

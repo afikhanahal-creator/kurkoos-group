@@ -97,6 +97,11 @@ Only the choices are saved (`progress.run`: `now`, `best`), and the result is co
 `scene.video` (`src` in our Cloudinary only, `cuts` in seconds for the five beats) puts a real film in place of the drawn one (`film/Reel.jsx`), with the same captions and
 the same question. Without a connection the drawn film takes its place. The films carry no words: captions stay in the course file.
 
+## The chapters page (`#/map`)
+
+It answers three questions in this order: where am I (one card on top), where do I press (one red button, the same place the home page opens), and what comes after
+(all chapters, each with its state in words). One chapter is open at a time, the current one from the start. A state is never shown by colour alone.
+
 ## Where am I
 
 `Where.jsx`: percent, what is done and when, where they stand, what is left and the next step, from the progress itself. Opening a lesson never counts. `rankOf()` gives a

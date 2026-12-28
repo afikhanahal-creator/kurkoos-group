@@ -7,6 +7,11 @@ sessions a Stop hook (`.claude/hooks/on-stop.sh`) runs it before Claude finishes
 after three tries, so run it again before a merge, together with `npm run build` and, after a finance change, `scripts/finance-e2e`.
 Claude does not read `.env` files, because they hold live keys (denied in `.claude/settings.json`).
 
+## React 19 and Astryx
+
+The site, the admin and the finance system run on React 19 (owner, 2026-12-28). `inert` takes a boolean there: `inert=""` is ignored without a word, so write `inert={closed}`. Attributes are in camel case (`fetchPriority`).
+Astryx (`@astryxdesign/core`, Beta, pinned) is installed and works, and no screen uses it yet: the academy and the site keep their own design. Use it only on a screen the owner asks for, and import one component at a time.
+
 ## Supabase free plan — storage budget (the project was restricted on 2026-11-06)
 
 The free plan's 1 GB of files and 5 GB of traffic are per Supabase **organization**. This project and the Afik Hanahal one

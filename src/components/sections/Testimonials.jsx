@@ -117,7 +117,7 @@ export default function Testimonials() {
                   תמונות זמינות בכפתורי התמונות שמתחת לכרטיס, ולכן אין כאן
                   role=button שעוטף כפתורים אחרים. הצד שלא מוצג מסומן inert. */}
               {/* ===== צד קדמי — ההמלצה ===== */}
-              <div className="tc__face tc__face--front" inert={flipped ? '' : undefined}>
+              <div className="tc__face tc__face--front" inert={flipped}>
                 <div className="tc__card">
                   <span className="tc__liquid" aria-hidden="true" />
                   <span className="tc__shine" aria-hidden="true" />
@@ -165,7 +165,7 @@ export default function Testimonials() {
 
               {/* ===== צד אחורי — תמונות הנכס (אפקט הריבועים הכחולים) ===== */}
               {canFlip && (
-              <div className="tc__face tc__face--back" inert={flipped ? undefined : ''}>
+              <div className="tc__face tc__face--back" inert={!flipped}>
                 <div className="tc__card tc__card--back">
                   <h3 className="tc__back-title">{t('testimonials.photosCtaBack')}</h3>
                   <div className="tc-shots__row tc-shots__row--back">

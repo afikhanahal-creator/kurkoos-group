@@ -56,7 +56,7 @@ export default function TeamGrid({ members = [] }) {
               </div>
 
               {/* צד אחורי */}
-              <div className="flip-card-back" id={`bio-${id}`} inert={isFlipped ? undefined : ''}>
+              <div className="flip-card-back" id={`bio-${id}`} inert={!isFlipped}>
                 {/* הצד האחורי מציג שוב את השם והתפקיד. אם הם ייכתבו כטקסט
                     הם יופיעו פעמיים בעמוד, וכך גוגל הציג "מוטי בן עמי · מוטי
                     בן עמי". התוכן מגיע מ-CSS, כך שהמראה זהה אך הטקסט מופיע

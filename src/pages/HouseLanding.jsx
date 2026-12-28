@@ -93,7 +93,7 @@ const LOCAL = {
               alt={page.heroAlt}
               width={heroW}
               height={heroH}
-              fetchpriority="high"
+              fetchPriority="high"
               decoding="async"
             />
           </figure>

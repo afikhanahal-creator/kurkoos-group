@@ -84,3 +84,6 @@
 /* the tools: the one of the chapter that is open now takes four places, so the page has a first thing to look at and no lonely card at the end */
 @media (min-width: 1000px) { .ac .lv-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } .ac .lv-grid .is-now { grid-column: span 2; grid-row: span 2; } .ac .lv-grid .is-now a { justify-content: flex-start; } .ac .lv-grid .is-now .pl { flex: 1; min-height: 0; width: 100%; } .ac .lv-grid .is-now b { font-size: 1.6rem; } .ac .lv-grid .is-now small { font-size: 1.08rem; } }
 @media (max-width: 999px) { .ac .lv-grid .is-now { grid-column: 1 / -1; } .ac .lv-grid .is-now b { font-size: 1.3rem; } }
+
+/* on a computer a lesson is one column in the middle of the screen, whatever its width (owner, 2026-12-28: a card must not stretch). A question with short answers is narrower still */
+@media (min-width: 1000px) { .ac.is-focus .ac-cards { width: 100%; max-width: 1088px; margin-inline: auto; } .ac .ac-cards .ac-one > .is-game { width: 100%; max-width: 860px; align-self: center; } .ac .ac-cards .ac-one:has(> .is-game) + .ac-under { padding-inline: calc((100% - 860px) / 2 + 1rem); } }

@@ -1,4 +1,5 @@
 // "מרכז הידע" (server/library.js, src/lib/library/core.js). Run: node scripts/library-tests.mjs
+import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { ask, fake } from './library-fake.mjs'
 import * as C from '../src/lib/library/core.js'
@@ -87,4 +88,14 @@ await t('L22 what a document is for: the words of the office first, a plain sent
   for (const x of ['לסטודנט: סילבוס מורחב, גרסה ראשונה', 'לסטודנט: ארגז כלים מורחב', 'למנחה: מפתח תשובות לדפי המבחן', 'למנחה: מדריך מלא, גרסה ראשונה', 'מדריך למנחה', 'מדריך למנחה, לעריכה', 'לסטודנט: דפי מבחן', 'דוח אפס: ריק למילוי']) assert.ok(d(x).length > 15 && d(x).length < 75, x)
   assert.match(d('מדריך למנחה, לעריכה'), /Word/); assert.notEqual(d('מדריך למנחה'), d('למנחה: מדריך מלא')); assert.match(d('למנחה: מפתח תשובות לדפי המבחן'), /התשובות/); assert.deepEqual([d('חוזה שכירות'), d('סילבוס', { folder: 'company' })], ['', ''])
 })
-console.log(`${n}/22 passed`)
+await t('L23 must or optional, words for the search, and the archive: only known values, and a link to an archived document is closed', async () => {
+  const a = (await up('arc.pdf', 'arc')).item, p = async (x) => (await call({ type: 'patch', id: a.id, ...x })).body.item
+  let i = await p({ must: true, tags: [' טאבו ', 'טאבו', '', 'x'.repeat(50), 1, 2, 3, 4, 5] }); assert.equal(i.must, true); assert.equal(i.tags.length, 6); assert.equal(i.tags[0], 'טאבו'); assert.ok(i.tags.every((x) => x.length <= 24)); assert.equal((await p({ must: 'yes' })).must, null)
+  assert.ok(C.matches({ ...i, title: 'x', must: true }, 'טאבו חובה')); i = await p({ archived: '2001' }); assert.ok(Date.now() - Date.parse(i.archived) < 60e3); assert.equal((await p({ archived: null })).archived, null)
+  assert.match(readFileSync(new URL('../server/library.js', import.meta.url), 'utf8'), /d\.trashed \|\| d\.archived \|\| d\.pending/)
+})
+await t('L24 a word inside a document: the page, the words around it, with and without quotes, and no pattern from the reader', () => {
+  const P = ['שלום לכולם. כאן מסבירים מה זה נסח טאבו ואיך קוראים אותו לאט', 'תב"ע היא תוכנית. נסח\nטאבו שוב (כן)', ''], h = C.hitsIn(P, 'נסח טאבו'); assert.deepEqual(h.map((x) => x.page), [1, 2]); assert.equal(h[0].m, 'נסח טאבו'); assert.match(h[0].a, /מסבירים מה זה $/); assert.match(h[0].z, /^ ואיך/)
+  assert.equal(C.hitsIn(P, 'תבע')[0].page, 2); assert.equal(C.hitsIn(P, '(כן)').length, 1); for (const q of ['.*', 'x', '', '((']) assert.deepEqual(C.hitsIn(P, q), [], q); assert.equal(C.hitsIn(['אב '.repeat(500)], 'אב').length, 60)
+})
+console.log(`${n}/24 passed`)

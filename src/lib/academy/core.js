@@ -115,6 +115,8 @@ export function cleanPatch(p, course, may) {
   each('time', (k, v) => { const m = /^(\d{1,3})-\d{1,2}$/.exec(k); return m && ok(+m[1]) && Number.isFinite(+v) ? Math.min(360000, Math.max(0, Math.round(+v))) : undefined })
   if (p?.remind && typeof p.remind === 'object') out.remind = { days: [...new Set((Array.isArray(p.remind.days) ? p.remind.days : []).map(Number))].filter((d) => Number.isInteger(d) && d >= 0 && d < 7).sort(), at: /^([01]\d|2[0-3]):[0-5]\d$/.test(p.remind.at) ? p.remind.at : '20:00' }
   each('marks', (k, v) => (/^f-[0-9a-f-]{36}$/.test(k) || (/^(u|t|w)-\d{1,3}-\d{1,2}$/.test(k) && ok(+k.split('-')[1])) ? !!v : undefined))
+  /* a document: where they are, the pages they marked, and their own note */
+  each('read', (k, v) => { if (!/^[0-9a-f]{8}-[0-9a-f-]{27}$/.test(k) || !v || typeof v !== 'object') return undefined; const page = (x) => Number.isInteger(x) && x > 0 && x < 10000, r = { ...(page(v.p) && page(v.of) && v.p <= v.of ? { p: v.p, of: v.of } : {}), ...(Array.isArray(v.m) ? { m: [...new Set(v.m.filter(page))].sort((a, b) => a - b).slice(0, 60) } : {}), ...(typeof v.t === 'string' ? { t: str(v.t, 4000) } : {}) }; return Object.keys(r).length ? { ...r, at: now } : undefined })
   if (KEY.test(p?.last || '') && ok(+p.last.split('-')[0])) out.last = p.last
   return { patch: out, denied: [...new Set(bad)] }
 }

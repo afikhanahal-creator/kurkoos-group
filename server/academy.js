@@ -48,11 +48,11 @@ async function courseOf(id) {
   if (kept.size > 20) kept.clear(); kept.set(id, { path: d.path, course }); return course
 }
 /* a file reaches a student only when a manager gave it to this course and to one of the student's chapters. An internal document never does */
-const given = (d, s, may) => d.kind !== 'course' && !d.internal && !d.trashed && !d.pending && d.course === s.course_id && Number.isInteger(d.module) && (d.module === -1 || may.modules.includes(d.module))
+const given = (d, s, may) => d.kind !== 'course' && !d.internal && !d.trashed && !d.archived && !d.pending && d.course === s.course_id && Number.isInteger(d.module) && (d.module === -1 || may.modules.includes(d.module))
 const meetsOf = (d, may) => (d.meets || []).filter((m) => m.ok && Date.parse(m.at) > Date.now() - DAY && (m.module === -1 || may.modules.includes(m.module))).sort((a, b) => a.at.localeCompare(b.at)).map(({ ok, ...m }) => m)
 const docs = async () => (await db('engine_docs?collection=eq.library&select=id,data&limit=400')) || []
 /* when a document or the course was made, uploaded or changed is the office's business: a student is never sent a date of it (owner, 2026-12-28, test S46) */
-const fileView = ({ id, data: d }) => ({ id, title: d.title, desc: d.desc || '', kind: d.kind, ext: d.ext, size: d.size, pages: d.pages || null, thumb: d.thumb || '', art: d.art || null, hue: d.hue || null, shelf: d.shelf || null, pin: !!d.pin, folder: 'course', module: d.module, cat: d.cat || 'חומר לימוד' })
+const fileView = ({ id, data: d }) => ({ id, title: d.title, desc: d.desc || '', kind: d.kind, ext: d.ext, size: d.size, pages: d.pages || null, thumb: d.thumb || '', art: d.art || null, hue: d.hue || null, shelf: d.shelf || null, pin: !!d.pin, must: typeof d.must === 'boolean' ? d.must : null, tags: d.tags || [], folder: 'course', module: d.module, cat: d.cat || 'חומר לימוד' })
 
 /* ---------- sessions ---------- */
 const cookieOf = (req) => { const m = new RegExp(`(?:^|;\\s*)${COOKIE}=([^;]+)`).exec(String(req.headers?.cookie || '')); return m && TOKEN.test(m[1]) ? m[1] : '' }
@@ -134,6 +134,8 @@ const STUDENT = {
   async save({ patch: p }, cx) {
     if (!cx.may.view) throw await denied(cx, 'save')
     const c = await courseOf(cx.s.course_id), r = cleanPatch(p, c, cx.may); if (r.denied.length) throw await denied(cx, 'save', r.denied[0])
+    /* what was read is kept for a hundred documents, so a page of its own making cannot fill the row */
+    if (r.patch.read) { const have = cx.s.progress?.read || {}; let room = 100 - Object.keys(have).length; for (const k of Object.keys(r.patch.read)) if (!have[k] && room-- <= 0) delete r.patch.read[k]; if (!Object.keys(r.patch.read).length) delete r.patch.read }
     if (!Object.keys(r.patch).length) return {}
     const was = cx.s.progress || {}, ev = []
     for (const [k, v] of Object.entries(r.patch.units || {})) { const [m, u] = k.split('-').map(Number); if (v.o && !was.units?.[k]?.o) ev.push(['lesson_open', m, k]); if (v.d && !was.units?.[k]?.d) ev.push(['lesson_done', m, k]); if (was.units?.[k]?.o) delete v.o; if (was.units?.[k]?.d) delete v.d; void u }
@@ -224,7 +226,7 @@ const slim = ({ progress, ...s }, sum) => ({ ...s, sum })
 const STAFF = {
   async 's-list'() {
     const [rows, all, wait, recent, downs] = await Promise.all([db(`acad_students?select=${SHOW}&order=created_at.desc&limit=500`), docs(), db('acad_messages?replied_at=is.null&kind=in.(work,question)&select=student_id&limit=500'), db(`acad_events?type=in.(login_failed,login_blocked,denied,forgot)&${since(7 * 1440)}&select=at,type,student_id,module,resource,net&order=at.desc&limit=300`), db('acad_events?type=eq.file_download&result=eq.ok&select=student_id&limit=5000')])
-    const courses = []; for (const x of all.filter((d) => d.data.kind === 'course' && !d.data.trashed)) { const c = await courseOf(x.id).catch(() => null); if (c) courses.push({ id: x.id, title: c.name || c.title, lessons: c.lessons.map((l) => ({ n: l.n, title: l.title })), tracks: c.tracks, files: all.filter((d) => d.data.course === x.id && Number.isInteger(d.data.module) && !d.data.trashed && !d.data.internal).length }) }
+    const courses = []; for (const x of all.filter((d) => d.data.kind === 'course' && !d.data.trashed)) { const c = await courseOf(x.id).catch(() => null); if (c) courses.push({ id: x.id, title: c.name || c.title, lessons: c.lessons.map((l) => ({ n: l.n, title: l.title })), tracks: c.tracks, files: all.filter((d) => d.data.course === x.id && Number.isInteger(d.data.module) && !d.data.trashed && !d.data.archived && !d.data.internal).length }) }
     const n = (list, id) => list.filter((x) => x.student_id === id).length, out = []
     for (const s of rows) { const c = s.course_id ? await courseOf(s.course_id).catch(() => null) : null; out.push({ ...slim(s, c && (({ learned, understood, applied, complete }) => ({ learned, understood, applied, complete }))(summary(c, s.progress, s.modules))), waiting: n(wait, s.id), downloads: n(downs, s.id) }) }
     /* repeated refusals are worth a look; the names stay here, the students never see this */

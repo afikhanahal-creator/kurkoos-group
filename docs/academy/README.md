@@ -86,6 +86,13 @@ or turned back. The words are in the course file (`scene.film`, `scene.lines`, `
 - `cards` is the way a lesson is shown on every screen. On a computer "all on one page" (`Wide`) can be chosen in the lesson menu.
 - `game.css` is written inside `.ac`, because the general reset there is stronger than one class.
 
+## The pages around the lesson, and motion
+
+- Every page starts with `Banner.jsx`: one colour, one picture that moves, one number that is the student's. Pictures in lists are still (`<Spot still />`).
+- `goalOf()` in `core.js` is the only rule for "the next goal"; home, the end of a chapter and the achievements show the same one.
+- Motion rules are at the end of `pages.css`. Moving between tabs is not animated. A window and an answer leave the way they came, and never make anyone wait.
+  Less motion (the phone's setting or the student's) keeps soft fades; anything that shortens an animation must also set `animation-iteration-count: 1`, or loops flicker.
+
 ## On a phone (up to 820px)
 
 - `Lesson.jsx` makes one list of parts (`partsOf`). A computer shows them on one page (`Wide`); a phone shows one card at a time (`Cards`), and an idea or a

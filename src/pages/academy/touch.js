@@ -16,10 +16,12 @@ export function useSwipe({ can, go, blocked }) {
 }
 /** A sheet from the bottom of a phone: pulled down by its head, it closes. On a computer it is a normal window */
 export function useSheet(ref) {
-  const s = useRef(null)
+  /* while the finger holds it there is no transition, so the sheet is exactly under the finger */
+  const s = useRef(null), free = (el) => requestAnimationFrame(() => requestAnimationFrame(() => { el.style.transition = '' })), drop = () => { const c = s.current, el = ref.current; s.current = null; if (c?.dy) { back(el, c.dy, 'Y'); free(el) } }
   return {
     onTouchStart: (e) => { s.current = window.innerWidth <= 820 && !e.target.closest('button') ? { y: e.touches[0].clientY, at: Date.now(), dy: 0 } : null },
-    onTouchMove: (e) => { const c = s.current; if (!c) return; const y = e.touches[0].clientY - c.y; c.dy = y > 0 ? y : -6 * Math.log1p(-y / 6); ref.current.style.transform = `translateY(${c.dy}px)` },
-    onTouchEnd: () => { const c = s.current, el = ref.current; s.current = null; if (!c || !c.dy) return; if (c.dy > 110 || (c.dy > 24 && c.dy / Math.max(1, Date.now() - c.at) > 0.4)) { const end = () => { el.style.transform = ''; el.close() }; if (still()) end(); else el.animate([{ transform: `translateY(${c.dy}px)` }, { transform: 'translateY(100%)' }], { duration: 180, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' }).onfinish = end } else back(el, c.dy, 'Y') },
+    onTouchMove: (e) => { const c = s.current; if (!c) return; const y = e.touches[0].clientY - c.y; c.dy = y > 0 ? y : -6 * Math.log1p(-y / 6); ref.current.style.transition = 'none'; ref.current.style.transform = `translateY(${c.dy}px)` },
+    onTouchCancel: drop,
+    onTouchEnd: () => { const c = s.current, el = ref.current; s.current = null; if (!c || !c.dy) return; if (c.dy > 110 || (c.dy > 24 && c.dy / Math.max(1, Date.now() - c.at) > 0.4)) { const end = () => { el.style.transform = ''; el.close(); free(el) }; if (still()) end(); else el.animate([{ transform: `translateY(${c.dy}px)` }, { transform: 'translateY(100%)' }], { duration: 180, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' }).onfinish = end } else { back(el, c.dy, 'Y'); free(el) } },
   }
 }

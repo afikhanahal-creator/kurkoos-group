@@ -145,7 +145,7 @@ async function openShared({ token, download }) {
   if (!TOKEN.test(String(token))) throw gone
   const row = (await db(`engine_docs?collection=eq.${COL}&data->share->>token=eq.${token}&select=id,data&limit=1`))?.[0], d = row?.data
   if (!d || d.trashed || d.pending || d.kind === 'course' || !shareLive(d.share)) throw gone
-  const out = { title: d.title, kind: d.kind, ext: d.ext, size: d.size, uploaded: d.uploaded, until: d.share.until }
+  const out = { title: d.title, kind: d.kind, ext: d.ext, size: d.size, until: d.share.until }
   out.url = await signed(d, false); out.download = await signed(d, true)
   if (!download) await db(at(row.id), { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ data: { ...d, share: { ...d.share, views: (d.share.views || 0) + 1, last: new Date().toISOString() } } }) }).catch(() => {})
   return out

@@ -12,6 +12,7 @@ import { adminUser, bearer } from './_auth.js'
 import { cleanLook } from '../src/lib/look.js'
 import { withJob, trackFetch } from './_ai-usage.js'
 import { cleanCourse, cleanLesson, cleanPatch, dayOf, dueItems, EMAIL, forStudent, GAPS, outlineOf, passwordProblem, remember, rightsOf, statsOf, summary, webOf, yearLater } from '../src/lib/academy/core.js'
+import { byPos } from '../src/lib/library/core.js'
 
 const scrypt = promisify(crypto.scrypt), SC = { N: 32768, r: 8, p: 1, maxmem: 80 * 1048576 }, DAY = 86400e3
 const COOKIE = '__Secure-acad', IDLE = 14 * DAY, LONGEST = 60 * DAY, UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/, TOKEN = /^[A-Za-z0-9_-]{43}$/
@@ -49,7 +50,8 @@ async function courseOf(id) {
 const given = (d, s, may) => d.kind !== 'course' && !d.internal && !d.trashed && !d.pending && d.course === s.course_id && Number.isInteger(d.module) && (d.module === -1 || may.modules.includes(d.module))
 const meetsOf = (d, may) => (d.meets || []).filter((m) => m.ok && Date.parse(m.at) > Date.now() - DAY && (m.module === -1 || may.modules.includes(m.module))).sort((a, b) => a.at.localeCompare(b.at)).map(({ ok, ...m }) => m)
 const docs = async () => (await db('engine_docs?collection=eq.library&select=id,data&limit=400')) || []
-const fileView = ({ id, data: d }) => ({ id, title: d.title, desc: d.desc || '', kind: d.kind, ext: d.ext, size: d.size, pages: d.pages || null, thumb: d.thumb || '', art: d.art || null, hue: d.hue || null, folder: 'course', module: d.module, cat: d.cat || 'חומר לימוד', updated: d.updated || d.uploaded })
+/* when a document or the course was made, uploaded or changed is the office's business: a student is never sent a date of it (owner, 2026-12-28, test S46) */
+const fileView = ({ id, data: d }) => ({ id, title: d.title, desc: d.desc || '', kind: d.kind, ext: d.ext, size: d.size, pages: d.pages || null, thumb: d.thumb || '', art: d.art || null, hue: d.hue || null, folder: 'course', module: d.module, cat: d.cat || 'חומר לימוד' })
 
 /* ---------- sessions ---------- */
 const cookieOf = (req) => { const m = new RegExp(`(?:^|;\\s*)${COOKIE}=([^;]+)`).exec(String(req.headers?.cookie || '')); return m && TOKEN.test(m[1]) ? m[1] : '' }
@@ -121,7 +123,7 @@ const STUDENT = {
     const { s, may } = cx, me = { name: s.name, email: s.email, key: sha(`device:${s.id}`).slice(0, 16), course: null, rights: { view: may.view, tools: may.tools, download: may.download, view_until: s.view_until, tools_until: s.tools_until, download_from: s.download_access_start_at, download_until: s.download_access_expires_at } }
     if (!may.view) return { me }
     const c = await courseOf(s.course_id), open = c.lessons.filter((l) => may.modules.includes(l.n)), msgs = (await db(`acad_messages?student_id=eq.${s.id}&select=id,kind,module,body,reply,created_at,replied_at&order=created_at.desc&limit=150`)) || []
-    return { me, course: { title: c.title, name: c.name, sub: c.sub, by: c.by, about: c.about, tracks: c.tracks, run: may.tools ? c.run : null, web: webOf(c, may.modules), lessons: open.map(outlineOf), closed: c.lessons.filter((l) => !may.modules.includes(l.n)).map((l) => ({ n: l.n, title: l.title })) }, progress: mine(s), files: (await docs()).filter((x) => given(x.data, s, may)).map(fileView), messages: msgs, meets: meetsOf(await rowOf(s.course_id), may), due: dueItems(c, s.progress, may.modules), ai: aiOf(await rowOf(s.course_id)).on, look: cleanLook((await rowOf(s.course_id)).look) }
+    return { me, course: { title: c.title, name: c.name, sub: c.sub, by: c.by, about: { ...c.about, updated: '' }, tracks: c.tracks, run: may.tools ? c.run : null, web: webOf(c, may.modules), lessons: open.map(outlineOf), closed: c.lessons.filter((l) => !may.modules.includes(l.n)).map((l) => ({ n: l.n, title: l.title })) }, progress: mine(s), files: (await docs()).filter((x) => given(x.data, s, may)).sort((x, y) => byPos({ id: x.id, ...x.data }, { id: y.id, ...y.data })).map(fileView), messages: msgs, meets: meetsOf(await rowOf(s.course_id), may), due: dueItems(c, s.progress, may.modules), ai: aiOf(await rowOf(s.course_id)).on, look: cleanLook((await rowOf(s.course_id)).look) }
   },
   async chapter({ n }, cx) {
     if (!cx.may.modules.includes(n)) throw await denied(cx, 'chapter', n)

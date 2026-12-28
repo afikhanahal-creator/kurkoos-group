@@ -156,4 +156,10 @@ await t('S45 the people: a picture and a short silent loop for each, small enoug
   for (const k of FACES) { const img = readFileSync(new URL(`../public/academy-cast/${k}.webp`, import.meta.url)), mp4 = readFileSync(new URL(`../public/academy-cast/${k}.mp4`, import.meta.url)); assert.ok(img.length < 20e3 && mp4.length < 90e3, k); assert.ok(!mp4.includes('mp4a'), `${k} has sound`) }
   const book = readFileSync(new URL('../.claude/skills/kurkoos-animation-studio/references/character-bible.md', import.meta.url), 'utf8'); assert.ok(CAST.every((x) => FACES.includes(x.k) && book.includes(`## ${x.name}`))); assert.equal(new Set(CAST.map((x) => x.name)).size, CAST.length)
 })
-console.log(`${n}/45 passed`)
+await t('S46 when something was uploaded or changed is internal: no such date reaches a student or a share link, and the office still has it', async () => {
+  const d = await make('when@x.test', [1]), me = (await as(d.cookie, { type: 'me' })).body; assert.ok(me.files.length > 0)
+  for (const f of me.files) { assert.ok(!('updated' in f) && !('uploaded' in f)); assert.ok(!/\d{4}-\d\d-\d\d/.test(JSON.stringify(f)), f.title) } assert.equal(me.course.about.updated, '')
+  const src = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'); assert.ok(!/uploaded/.test(src('server/library.js').split('async function openShared')[1].split('export default')[0])); for (const f of ['Views', 'Portal', 'Lesson', 'Mine']) assert.ok(!/about\.updated|a\.updated|\buploaded\b|עודכן:|הועלה/.test(src(`src/pages/academy/${f}.jsx`)), f)
+  assert.match(src('src/pages/admin/LibraryTab.jsx'), /uploaded/)
+})
+console.log(`${n}/46 passed`)

@@ -45,6 +45,14 @@ File names: `<k>.webp` and `<k>.mp4` in `public/academy-cast/`; a new expression
 - **Moves:** rests her hands on the table; gives her hand only at the end.
 - **Teaches:** the other side of the table: people, not only prices.
 
+## האח של רחל (`brother`), approved by the owner on 2026-12-28
+- **Never changes:** tall and thin, about seventy. Bald on top, grey hair at the sides, grey moustache, no beard. Olive green knitted vest over a cream shirt with rolled sleeves, beige trousers with a belt, brown leather shoes.
+- **From far away:** a long thin green and beige line.
+- **Character:** quiet and firm. Never angry: he is simply an owner too, and nobody asked him.
+- **Moves:** slow and exact. Does one thing with his hands and lets it speak.
+- **Teaches:** a second owner. Ownership is checked in the registry, not by who opens the gate.
+- **Canva reference:** `MAHfAqMSzRI`. Appears in chapter 4 only.
+
 ## Open places, not designed yet
 Planning (an architect) and law with finance (one person for both). Written ideas exist, no picture. Until they are approved, these chapters use the five people above.
 

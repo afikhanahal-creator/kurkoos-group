@@ -122,7 +122,7 @@ The mentoring programme as a students' portal: `docs/academy/README.md`. Server 
 `src/pages/academy/`, management `src/pages/admin/AcademyTab.jsx`, tables `supabase/academy.sql` (service role only). A student is NOT a Supabase
 user and never gets a database token: one HttpOnly cookie, sent to `/api/academy` only. Everything is closed until it was opened: every action checks
 the session, the chapter and the clock again on the server, and nothing sent by the browser says who the student is. Three separate clocks: viewing,
-downloads (12 months from the first grant, moved only by a manager with a reason) and tools. Test answers never reach the page before they are answered.
+downloads (12 months from the first grant, moved only by a manager with a reason) and tools. Test answers never reach the page before they are answered. Every page and chapter opens with a frame of our own films (`Shot.jsx`) and every live tool with its own drawing (`Plate.jsx`); one picture is never used for two subjects (owner, 2026-12-28, docs/academy/CARDS.md, test S59).
 Words and stories in Shlomi's name are shown only when the chapter is marked as approved by him. The AI helper is off until the owner turns it on.
 Run `node scripts/academy-tests.mjs` after every change there; a permission test that fails stops the merge.
 

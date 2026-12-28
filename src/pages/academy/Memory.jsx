@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { DEAL } from '../../lib/academy/core.js'
 import { DEAL_HELP, GO_HELP } from '../../lib/academy/deal.js'
-import { modelOf, toneOf } from '../../lib/academy/tone.js'
+import { toneOf } from '../../lib/academy/tone.js'
 import { Icon } from '../library/ui.jsx'
 import { Section } from './Lesson.jsx'
 import Banner from './Banner.jsx'
@@ -10,6 +10,7 @@ import { feel } from './sound.js'
 import Measure from './Measure.jsx'
 import { nextQuestion } from './motion.js'
 import Parcel from './Parcel.jsx'
+import { sceneOf } from './Shot.jsx'
 import Tile from './Tile.jsx'
 
 /* a few cards from earlier chapters. The server checks a question; the student marks a word */
@@ -45,8 +46,8 @@ export function TeachBack({ l, cx, art }) {
 const GO = [['go', 'ממשיכים'], ['wait', 'ממשיכים רק אם'], ['stop', 'עוצרים']]
 export function Deal({ cx }) {
   const d = cx.data.progress.deal || {}, list = DEAL.filter(([n]) => cx.order.includes(n)), text = (n) => (d[n]?.t || '').trim(), full = list.filter(([n]) => text(n)).length, title = (n) => cx.data.course.lessons.find((l) => l.n === n)?.title, [at, setAt] = useState(() => list.find(([n]) => !text(n))?.[0] ?? null)
-  return <><Banner title="תיק העסקה שלי" sub="עסקה אחת, אמיתית או לתרגול, שגדלה עם כל פרק." spot="owner" have={full} of={list.length} unit="חלקים מלאים"><button type="button" className="ac-btn is-white is-small" onClick={cx.printFolder}><Icon n="print" size={20} /> הדפסת התיק</button></Banner>
-    <ol className="dl">{list.map(([n, h, hint]) => { const v = d[n] || {}, on = text(n), open = at === n, help = DEAL_HELP[n]; return <li key={n} data-tone={toneOf(n)} className={`${on ? 'is-full' : ''}${open ? ' is-open' : ''}`}><button type="button" className="dl-h" aria-expanded={open} aria-controls={`deal-${n}`} onClick={() => setAt(open ? null : n)}><Tile k={modelOf(cx.data.course.lessons.find((l) => l.n === n)?.film)} ok={!!on} now={open && !on} n={n} size={62} /><span><b>{h}</b><small className="dl-why" id={`why-${n}`}>{help.why}</small>{!open && (on || (n === 1 && v.g && v.h)) && <small className="dl-mine">{[n === 1 && v.g && v.h && `גוש ${v.g}, חלקה ${v.h}`, on].filter(Boolean).join('. ')}</small>}</span>{v.go && <em className={`is-${v.go}`}><Icon n={v.go} size={16} /> {GO.find(([k]) => k === v.go)?.[1]}</em>}<Icon n="next" size={20} /></button>{!open && <div className="dl-tip" aria-hidden="true"><b>מה כותבים כאן</b><ul>{help.ask.map((x) => <li key={x}>{x}</li>)}</ul></div>}
+  return <><Banner title="תיק העסקה שלי" sub="עסקה אחת, אמיתית או לתרגול, שגדלה עם כל פרק." scene="deal" wide have={full} of={list.length} unit="חלקים מלאים"><button type="button" className="ac-btn is-white is-small" onClick={cx.printFolder}><Icon n="print" size={20} /> הדפסת התיק</button></Banner>
+    <ol className="dl">{list.map(([n, h, hint]) => { const v = d[n] || {}, on = text(n), open = at === n, help = DEAL_HELP[n]; return <li key={n} data-tone={toneOf(n)} className={`${on ? 'is-full' : ''}${open ? ' is-open' : ''}`}><button type="button" className="dl-h" aria-expanded={open} aria-controls={`deal-${n}`} onClick={() => setAt(open ? null : n)}><Tile scene={sceneOf(n)} ok={!!on} now={open && !on} n={n} size={62} /><span><b>{h}</b><small className="dl-why" id={`why-${n}`}>{help.why}</small>{!open && (on || (n === 1 && v.g && v.h)) && <small className="dl-mine">{[n === 1 && v.g && v.h && `גוש ${v.g}, חלקה ${v.h}`, on].filter(Boolean).join('. ')}</small>}</span>{v.go && <em className={`is-${v.go}`}><Icon n={v.go} size={16} /> {GO.find(([k]) => k === v.go)?.[1]}</em>}<Icon n="next" size={20} /></button>{!open && <div className="dl-tip" aria-hidden="true"><b>מה כותבים כאן</b><ul>{help.ask.map((x) => <li key={x}>{x}</li>)}</ul></div>}
       {open && <div className="dl-b" id={`deal-${n}`}><div className="dl-help"><div><h3>מה כותבים כאן</h3><ul>{help.ask.map((x) => <li key={x}>{x}</li>)}</ul></div><div><h3>דוגמה בדויה</h3><p>{help.eg}</p></div></div>{n === 1 && <Parcel cx={cx} v={v} />}<label className="ac-field"><span>אצלכם</span><textarea rows={5} aria-describedby={`why-${n}`} placeholder={hint} maxLength={3000} value={v.t || ''} disabled={!cx.rights.tools} onChange={(e) => cx.save({ deal: { [n]: { t: e.target.value } } })} /></label><h3 className="dl-q">מה ההחלטה בשלב הזה?</h3><div className="ac-chips" role="radiogroup" aria-label={`ההחלטה בשלב ${h}`}>{GO.map(([k, t]) => <button type="button" key={k} role="radio" aria-checked={v.go === k} className={v.go === k ? `is-on is-${k}` : ''} disabled={!cx.rights.tools} onClick={() => cx.save({ deal: { [n]: { go: v.go === k ? '' : k } } })}><Icon n={k} size={20} /> {t}</button>)}</div><p className="ac-dim" role="status">{GO_HELP[v.go || '']}</p><a href={`#/c/${n}/0`}>לפרק: {title(n)}</a></div>}</li> })}</ol><p className="ac-dim">מהמחברת לשטח: לפני עסקה אמיתית, כל שלב נבדק עם איש המקצוע שלו.</p></>
 }
 export function Helper({ cx }) {

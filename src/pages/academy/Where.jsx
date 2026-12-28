@@ -1,6 +1,7 @@
 import { chapterName, UNITS } from '../../lib/academy/core.js'
-import { modelOf, toneOf } from '../../lib/academy/tone.js'
+import { toneOf } from '../../lib/academy/tone.js'
 import { Icon } from '../library/ui.jsx'
+import { sceneOf } from './Shot.jsx'
 import Tile from './Tile.jsx'
 import Measure, { stagesOf } from './Measure.jsx'
 
@@ -14,6 +15,6 @@ export default function Where({ cx }) {
     <Measure v={sum.learned / 100} n={order.length} labels={stagesOf(c, order)} name="ההתקדמות בתוכנית" text={`${full} מתוך ${order.length} פרקים הושלמו`} />
     <ol className="wh-l">{order.map((n) => { const s = sum.chapters.find((x) => x.n === n), at = next?.[0] === n, dates = UNITS.map((_, u) => p.units?.[`${n}-${u}`]?.d).filter(Boolean), end = s.complete ? dates.filter((x) => typeof x === 'string').sort().at(-1) || 1 : null, weak = s.score !== null && s.score < 60
       const say = s.complete ? `הושלם, ${D(end)}` : at ? `אתם כאן: חלק ${next[1] + 1} מתוך ${UNITS.length}` : s.done === UNITS.length ? 'נשאר המבחן או המשימה' : s.done > 0 ? `${s.done} מתוך ${UNITS.length} חלקים` : 'עוד לא התחיל'
-      return <li key={n} data-tone={toneOf(n)} className={`${s.complete ? 'is-ok' : at ? 'is-at' : s.done ? 'is-mid' : ''}`}><a href={`#/c/${n}/${at ? next[1] : 0}`}><Tile k={modelOf(L[n].film)} ok={s.complete} now={at} size={56} /><span><small>{chapterName(n)}</small><b>{L[n].title}</b><em>{say}{s.score !== null && ` · מבחן ${s.score}%`}{weak && ' · כדאי לחזור'}</em></span></a></li> })}</ol>
+      return <li key={n} data-tone={toneOf(n)} className={`${s.complete ? 'is-ok' : at ? 'is-at' : s.done ? 'is-mid' : ''}`}><a href={`#/c/${n}/${at ? next[1] : 0}`}><Tile scene={sceneOf(n)} ok={s.complete} now={at} size={56} /><span><small>{chapterName(n)}</small><b>{L[n].title}</b><em>{say}{s.score !== null && ` · מבחן ${s.score}%`}{weak && ' · כדאי לחזור'}</em></span></a></li> })}</ol>
     <p className="ac-dim">{done} מתוך {parts} חלקים הושלמו. כניסה לשיעור לא נחשבת, רק חלק שסיימתם.</p></section>
 }

@@ -5,6 +5,7 @@ import Face from './Face.jsx'
 import Plot from './Plot.jsx'
 import { Note } from './Mine.jsx'
 import Measure from './Measure.jsx'
+import Shot, { sceneOf } from './Shot.jsx'
 import Tile from './Tile.jsx'
 import { nextQuestion } from './motion.js'
 import { descOf } from '../../lib/library/core.js'
@@ -123,7 +124,7 @@ function partsOf({ l, u, cx, phone, tool, setTool, tell = () => {}, play }) {
   ].filter(Boolean)
 }
 /* the first card: a picture, why it matters, and what you will be able to do. The rest is told later, in its place */
-function Intro({ l, by }) { return <section className="ac-intro"><div className="ac-intro__pic"><Thumb film={l.scene.film} nums={l.scene.nums} /></div><div className="ac-intro__b"><h2>{l.title}</h2><p>{l.goal}</p>{l.approved && l.open && <blockquote><b>{by}:</b> {l.open}</blockquote>}{l.aims.length > 0 && <><h3>בסוף הפרק תדעו</h3><ul className="ac-take">{l.aims.map((a) => <li key={a}><Icon n="check" size={20} /> {a}</li>)}</ul></>}</div></section> }
+function Intro({ l, by }) { return <section className="ac-intro"><div className="ac-intro__pic"><Shot k={sceneOf(l.n)} first /></div><div className="ac-intro__b"><h2>{l.title}</h2><p>{l.goal}</p>{l.approved && l.open && <blockquote><b>{by}:</b> {l.open}</blockquote>}{l.aims.length > 0 && <><h3>בסוף הפרק תדעו</h3><ul className="ac-take">{l.aims.map((a) => <li key={a}><Icon n="check" size={20} /> {a}</li>)}</ul></>}</div></section> }
 /* the words of the trade: guess first, then turn the card */
 function Flips({ list }) { const [open, setOpen] = useState([]); return <div className="ac-flips">{list.map(([t, d], i) => <button type="button" key={t} className={open.includes(i) ? 'is-open' : ''} aria-expanded={open.includes(i)} onClick={() => setOpen(open.includes(i) ? open.filter((x) => x !== i) : [...open, i])}><b>{t}</b><span>{open.includes(i) ? d : 'מה זה?'}</span></button>)}</div> }
 const chapter = (n) => (n === 0 ? 'פרק פתיחה' : n === 11 ? 'סיום' : `פרק ${n}`)
@@ -152,7 +153,7 @@ function Cards({ l, u, cx, step, key0, done, quizDone, nextCh, star, mark, close
   if (end) return <article className="ac-cards"><PartDone title={`${l.title}: ${UNITS[u][0]}`} score={score.current} points={Math.max(0, pointsOf(p) - before.current[0])} minutes={Math.max(0, minutesOf(p, l.n) - before.current[1])} streak={streakOf({ ...p.days, [dayOf()]: 1 })} next={`הלאה: ${UNITS[u + 1][0]}`} onNext={() => cx.turn(`c/${l.n}/${u + 1}/0`)} onHome={() => cx.go('')} /></article>
   return <article className="ac-cards">
     <header className="ac-top"><button type="button" className="ac-ic" aria-label="חלקי הפרק" onClick={() => menu.current.showModal()}><Icon n="list" /></button><Note cx={cx} k={key0} title={`${l.title}, ${UNITS[u][0]}`} /><Measure small v={(at + 1) / N} n={N} name={UNITS[u][0]} text={`${at + 1} מתוך ${N}`} /><a href="#/map" className="ac-ic" aria-label="יציאה למסלול"><Icon n="close" /></a></header>
-    <p className="ac-where"><Tile k={modelOf(l.scene.film)} size={46} /><span>{chapter(l.n)} · {l.title}<b>{UNITS[u][0]}</b></span></p>
+    <p className="ac-where"><Tile scene={sceneOf(l.n)} full size={44} /><span>{chapter(l.n)} · {l.title}<b>{UNITS[u][0]}</b></span></p>
     {cx.off && <p className="ac-off" role="status"><b>אין חיבור.</b> ממשיכים כרגיל. מה שתכתבו נשמר ויעלה לבד. לבדיקת תשובות צריך חיבור.</p>}
     <div className={`ac-one${asks(at) ? ' is-ask' : ''}`} key={parts[at][0]} ref={box} tabIndex={-1} style={{ '--way': way }} {...swipe}>{parts[at][1]}</div>
     <footer className="ac-under"><button type="button" className="ac-btn ac-prev" disabled={at === 0 && u === 0} aria-label="לכרטיס הקודם" onClick={() => to(at - 1)}><Icon n="prev" /></button><button type="button" className={`ac-btn is-big${wait && !stuck ? '' : ' is-main'}`} onClick={next}>{stuck ? 'נשארה שאלה פתוחה' : last ? (u < 3 ? 'סיימתי את החלק' : done ? 'לפרק הבא' : 'סיימתי את הפרק') : wait ? 'אחר כך' : 'הבא'}</button></footer>

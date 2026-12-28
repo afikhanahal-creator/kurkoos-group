@@ -119,8 +119,13 @@ rows, not a pile of boxes; a box is for something to work in. Before adding a ne
 ## Pictures and page changes
 
 Every idea and tool has an architect's scale model (`film/iso.jsx` holds the parts, `film/Spot.jsx` the 41 models): one light, one angle, one set of materials. A new idea gets a new model from the same parts, never
-an icon from a library. From page to page the screen steps forward through the page (`goPage()` in `motion.js`, `zoom.css`), and back the other way; with less motion, in the office's preview and in a browser
-that cannot, the page just changes.
+an icon from a library. Pages just
+change. The step forward (`nextQuestion()` in `motion.js`, `zoom.css`) is only from question to question, in the test of a chapter and in daily practice (owner, 2026-12-28).
+
+Progress is a measuring line (`Measure.jsx`): a mark for every step, the names of the stages above, and a point that walks from right to left. It replaced every filled bar. The idea came from "Scroll Measure Line"
+on systra.tools, which the owner chose; the code is ours.
+
+In a lesson the tools are on the right and the way out (X) on the left, as in every window. Icons: `ICONS.md`.
 
 ## The chapters page (`#/map`)
 

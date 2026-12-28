@@ -5,7 +5,6 @@ import { dayOf, DEAL, nextUnit, pointsOf, reconcile, streakOf, summary } from '.
 import Look from '../library/Look.jsx'
 import { Icon } from '../library/ui.jsx'
 import Mark from './Mark.jsx'
-import { goPage } from './motion.js'
 import Plot from './Plot.jsx'
 import Sim from './Sim.jsx'
 import { Find, Know, Notebook } from './Mine.jsx'
@@ -34,7 +33,7 @@ export default function Portal({ data: first, api, onLeave, teacher = false }) {
   const places = useRef({}), here0 = useRef(route), forward = useRef(false)
   useEffect(() => {
     const box = () => main.current?.closest('dialog') || document.scrollingElement, tap = (e) => { if (e.target.closest?.('a[href^="#"]')) forward.current = true }, note0 = () => { places.current[here0.current] = box().scrollTop }
-    const f = () => { const to = read(), back = !forward.current, at = back ? places.current[to] || 0 : 0; forward.current = false; here0.current = to; goPage(main.current, back, () => { setRoute(to); if (to.startsWith('c/')) box().scrollTo(0, 0) }); requestAnimationFrame(() => requestAnimationFrame(() => { if (!to.startsWith('c/')) box().scrollTo(0, at) })) }
+    const f = () => { const to = read(), at = forward.current ? 0 : places.current[to] || 0; forward.current = false; here0.current = to; setRoute(to); if (to.startsWith('c/')) box().scrollTo(0, 0); requestAnimationFrame(() => requestAnimationFrame(() => { if (!to.startsWith('c/')) box().scrollTo(0, at) })) }
     document.addEventListener('click', tap, true); window.addEventListener('scroll', note0, { passive: true, capture: true }); window.addEventListener('hashchange', f); return () => { document.removeEventListener('click', tap, true); window.removeEventListener('scroll', note0, { capture: true }); window.removeEventListener('hashchange', f) }
   }, [])
   const out = useCallback((e) => { if (e.code === 401) onLeave('הסתיים זמן ההתחברות. נכנסים שוב'); return e }, [onLeave])

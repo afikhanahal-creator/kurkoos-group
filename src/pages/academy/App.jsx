@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { goalOf, lessonText, milestonesOf } from '../../lib/academy/core.js'
 import Look from '../library/Look.jsx'
 import Mark from './Mark.jsx'
+import Measure from './Measure.jsx'
 import { Goal } from './Mine.jsx'
 import { Unclear } from './Today.jsx'
 import { Section } from './Lesson.jsx'
@@ -25,7 +26,7 @@ const GOAL = ['chapters', 'test', 'tools', 'field', 'deal', 'review', 'practice'
 const BADGE = ['crane', 'check', 'learn', 'map', 'owner', 'shield', 'ask', 'works', 'steps', 'key']
 export function Milestones({ cx }) {
   const list = milestonesOf(cx.data.course, cx.data.progress, cx.order).map((m, i) => ({ ...m, spot: BADGE[i], mark: GOAL[i] })), won = list.filter((m) => m.done), wait = list.filter((m) => !m.done), next = goalOf(list), rest = wait.filter((m) => m !== next)
-  return <>{next && <section className="md-next"><Spot k={next.spot} /><div><small>היעד הבא</small><h2>{next.title}</h2><p>{next.text}</p>{next.need > 1 && <><i aria-hidden="true"><b style={{ transform: `scaleX(${next.have / next.need})` }} /></i><small>{next.have} מתוך {next.need}</small></>}</div></section>}
+  return <>{next && <section className="md-next"><Spot k={next.spot} /><div><small>היעד הבא</small><h2>{next.title}</h2><p>{next.text}</p>{next.need > 1 && <><Measure small v={next.have / next.need} n={next.need <= 12 ? next.need : 10} name={next.title} text={`${next.have} מתוך ${next.need}`} /><small>{next.have} מתוך {next.need}</small></>}</div></section>}
     {won.length > 0 && <><h2>כבר שלכם</h2><ul className="md">{won.map((m) => <li key={m.title}><Spot k={m.spot} still /><b>{m.title}</b><small>{m.text}</small></li>)}</ul></>}
     {rest.length > 0 && <><h2>עוד בדרך</h2><ul className="md-rest">{rest.map((m) => <li key={m.title}><Mark k={m.mark} size={28} /><span><b>{m.title}</b><small>{m.text}</small></span>{m.need > 1 && <em><bdi>{m.have}</bdi> מתוך {m.need}</em>}</li>)}</ul></>}</>
 }

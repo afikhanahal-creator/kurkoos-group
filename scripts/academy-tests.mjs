@@ -127,7 +127,7 @@ await t('S39 a student who learns every week stays signed in; two weeks away, or
 await t('S40 the signs: every one is different, every one is used, and a tool gets the sign of what it is for', () => {
   const all = Object.entries(M.MARKS), src = ['Portal', 'Views', 'App', 'Lesson', 'Where', 'Sim', 'Mine', 'Today', 'Parcel'].map((f) => readFileSync(new URL(`../src/pages/academy/${f}.jsx`, import.meta.url), 'utf8')).join('') + readFileSync(new URL('../src/lib/academy/core.js', import.meta.url), 'utf8') + readFileSync(new URL('../src/lib/academy/marks.js', import.meta.url), 'utf8').split('/* a tool finds')[1]
   assert.equal(new Set(all.map(([, m]) => m.l)).size, all.length); assert.equal(new Set(all.map(([, m]) => m.s)).size, all.length)
-  for (const [k, m] of all) { assert.match(m.l + m.s, /^[MLHVAZCSQTmlhvazcsqt\d\s.,-]+$/, k); assert.ok(/^c\d+$/.test(k) || src.includes(`'${k}'`), `${k} is not used`) }
+  for (const [k, m] of all) { assert.match(m.l + m.s, /^[MLHVAZCSQTmlhvazcsqt\d\s.,-]+$/, k); assert.ok(m.l && m.s, k); assert.ok(/^c\d+$/.test(k) || src.includes(`'${k}'`) || src.includes(`"${k}"`), `${k} is not used`) }
   for (const [title, k] of [['משווים בין הצעות מימון', 'compare'], ['שאלות לאדריכל', 'ask'], ['הסכם בין שותפים', 'contract'], ['יומן משא ומתן', 'diary'], ['משהו אחר', 'checks'], ['', 'checks']]) assert.equal(M.markOf(title), k, title)
   for (let i = 0; i < 12; i++) assert.equal(M.chapterMark(i), `c${i}`); assert.equal(M.chapterMark(40), 'chapters')
 })
@@ -177,4 +177,10 @@ await t('S48 the parcel of the deal: the right point, only an exact parcel, neig
   assert.deepEqual(C.parcelIn('הדקל 12, גוש 6442, חלקה 108. פינתי'), { g: '6442', h: '108' }); assert.equal(C.parcelIn('הדקל 12'), null)
   const may = { modules: [1, 2], tools: true, view: true }, k = C.cleanPatch({ deal: { 1: { g: '64a42', h: '10<8', t: 'x' }, 2: { g: '1', t: 'y' } } }, C.cleanCourse({ lessons: [0, 1, 2].map((i) => ({ title: `פ${i}`, quiz: [] })) }), may).patch; assert.deepEqual([k.deal[1].g, k.deal[1].h, k.deal[2].g], ['6442', '108', undefined])
 })
-console.log(`${n}/48 passed`)
+await t('S49 one family of icons: every name that a screen asks for is there, nothing extra is sent, and nobody draws or types a sign of his own', async () => {
+  const { ACTIONS } = await import('../src/lib/icons/icons.js'), { readdirSync } = await import('node:fs'), at = (p) => new URL(`../src/pages/${p}`, import.meta.url), files = [...['academy', 'library'].flatMap((d) => readdirSync(at(d)).filter((f) => f.endsWith('.jsx')).map((f) => `${d}/${f}`)), 'academy/film/Film.jsx', 'academy/film/Reel.jsx', 'admin/LibraryTab.jsx', 'admin/AcademyTab.jsx'], all = files.map((f) => [f, readFileSync(at(f), 'utf8')]), text = all.map((x) => x[1]).join('\n')
+  const asked = new Set([...text.matchAll(/<Icon n="([a-z]+)"/g), ...text.matchAll(/<Btn icon="([a-z]+)"/g), ...[...text.matchAll(/(?:<Icon n|<Btn icon)=\{([^}]*)\}/g)].flatMap((m) => [...m[1].matchAll(/'([a-z]+)'/g)])].map((m) => m[1])); for (const k of asked) assert.ok(ACTIONS[k], `no icon: ${k}`); for (const k of Object.keys(ACTIONS)) assert.ok(asked.has(k), `not used: ${k}`)
+  for (const m of text.matchAll(/<(?:Mark k|Fold [^>]*icon)="([a-z0-9]+)"/g)) assert.ok(M.MARKS[m[1]], `no mark: ${m[1]}`)
+  for (const [f, s] of all) assert.ok(!/[\u2190-\u21ff\u2600-\u27bf\u25a0-\u25ff\u{1f300}-\u{1faff}]/u.test(s), `a typed sign in ${f}`)
+})
+console.log(`${n}/49 passed`)

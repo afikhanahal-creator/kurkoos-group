@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { RANKS, runOf } from '../../lib/academy/core.js'
 import { Icon } from '../library/ui.jsx'
+import Measure from './Measure.jsx'
 import { Buddy, Verdict } from './Game.jsx'
 import Spot from './film/Spot.jsx'
 import { Site } from './film/Site.jsx'
@@ -27,7 +28,7 @@ export default function Sim({ cx }) {
   if (!on) return <article className="sm" ref={top} tabIndex={-1}><section className="sm-open"><div className="sm-site"><Site chapters={sim.steps.map(() => ({ complete: false }))} total={N} /></div><div><p className="ac-kick">סימולטור יזמות</p><h1>{sim.title}</h1><p>{sim.intro}</p>{best && <p className="sm-best">התוצאה הטובה שלכם: <b>{best.score}</b> מתוך 100, {best.good} החלטות טובות מתוך {N}</p>}<button type="button" className="ac-btn is-go is-big" onClick={() => { play('tap'); setOn(true) }}><Icon n="play" /> {best ? 'מתחילים פרויקט חדש' : 'מתחילים'}</button><a className="ac-text" href="#/">חזרה הביתה</a><small>{sim.note}</small></div></section></article>
   const over = s.over && !say
   return <article className="sm" ref={top} tabIndex={-1}>
-    <header className="ac-top"><a href="#/tools" className="ac-ic" aria-label="יציאה. ההתקדמות נשמרת"><Icon n="close" /></a><div className="ac-steps" role="progressbar" aria-label="הפרויקט" aria-valuemin="0" aria-valuemax={N} aria-valuenow={s.log.length}><b style={{ transform: `scaleX(${s.log.length / N})` }} /></div><span className="sm-of">{Math.min(N, picks.length + (say ? 0 : over ? 0 : 1))}/{N}</span></header>
+    <header className="ac-top"><span className="sm-of"><bdi>{Math.min(N, picks.length + (say ? 0 : over ? 0 : 1))}</bdi> מתוך {N}</span><Measure small v={s.log.length / N} n={N} name="הפרויקט" text={`${s.log.length} מתוך ${N}`} /><a href="#/tools" className="ac-ic" aria-label="יציאה. ההתקדמות נשמרת"><Icon n="close" /></a></header>
     <Gauges s={s} was={say ? before : null} />
     {over ? <End s={s} sim={sim} best={best} cx={cx} site={site} again={again} /> : say ? <section className="sm-card" key={`r${picks.length}${say.ev ? 'e' : ''}`}><div className="sm-pic">{say.ev ? <Spot k={say.ev.art || 'storm'} /> : site}</div>{say.ev ? <><p className="ac-kick">{say.ev.hit ? 'מה שדילגתם עליו חזר' : 'ההכנה השתלמה'}</p><h2>{say.ev.title}</h2><p>{say.ev.text}</p></> : <><p className="ac-kick">בחרתם</p><h2>{last.o.t}</h2></>}</section>
       : <section className="sm-card" key={picks.length}><div className="sm-pic"><Spot k={step.art} /></div><h2>{step.title}</h2><p>{step.text}</p><div className="sm-opts">{step.opts.map((o, i) => <button type="button" key={o.t} className="gm-btn" onClick={() => choose(i)}>{o.t}</button>)}</div></section>}

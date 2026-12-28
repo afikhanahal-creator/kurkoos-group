@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Icon } from '../library/ui.jsx'
 import { adminPost } from '../../lib/adminApi.js'
 import { clockText, dueItems, forStudent, outlineOf, UNITS, yearLater } from '../../lib/academy/core.js'
 import { HOME, inviteMail, inviteSubject, inviteText } from '../../lib/academy/invite.js'
@@ -59,7 +60,7 @@ function Edit({ v, on, name }) {
   if (typeof v === 'boolean') return <label className="rk-check"><input type="checkbox" checked={v} onChange={(e) => on(e.target.checked)} /> {L[name]}</label>
   if (typeof v === 'number') return <input type="number" className="acd-num" value={v} onChange={(e) => on(+e.target.value)} aria-label={L[name] || 'מספר'} />
   if (typeof v === 'string') return <textarea rows={v.length > 90 ? 3 : 1} value={v} onChange={(e) => on(e.target.value)} aria-label={L[name] || 'טקסט'} />
-  if (Array.isArray(v)) { const table = SHAPE[name] !== undefined, set = (i, x) => on(v.map((y, k) => (k === i ? x : y))); return <div className="acd-list">{v.map((x, i) => <div key={i} className="acd-item"><Edit v={x} on={(y) => set(i, y)} />{table && <span><button type="button" className="rk-icon" aria-label="למעלה" disabled={!i} onClick={() => { const n = [...v]; [n[i - 1], n[i]] = [n[i], n[i - 1]]; on(n) }}>↑</button><button type="button" className="rk-icon" aria-label="הסרה" onClick={() => on(v.filter((_, k) => k !== i))}><Ic n="close" size={14} /></button></span>}</div>)}{table && <button type="button" className="rk-link" onClick={() => on([...v, blank(v[0] ?? SHAPE[name])])}>הוספה</button>}</div> }
+  if (Array.isArray(v)) { const table = SHAPE[name] !== undefined, set = (i, x) => on(v.map((y, k) => (k === i ? x : y))); return <div className="acd-list">{v.map((x, i) => <div key={i} className="acd-item"><Edit v={x} on={(y) => set(i, y)} />{table && <span><button type="button" className="rk-icon" aria-label="למעלה" disabled={!i} onClick={() => { const n = [...v]; [n[i - 1], n[i]] = [n[i], n[i - 1]]; on(n) }}><Icon n="raise" size={18} /></button><button type="button" className="rk-icon" aria-label="הסרה" onClick={() => on(v.filter((_, k) => k !== i))}><Ic n="close" size={14} /></button></span>}</div>)}{table && <button type="button" className="rk-link" onClick={() => on([...v, blank(v[0] ?? SHAPE[name])])}>הוספה</button>}</div> }
   return <div className="rk-stack">{Object.entries(v).filter(([k]) => !HIDE.includes(k)).map(([k, x]) => <div key={k} className="acd-f"><b>{L[k] || k}</b><Edit v={x} name={k} on={(y) => on({ ...v, [k]: y })} /></div>)}</div>
 }
 function Content({ course, onPreview }) {

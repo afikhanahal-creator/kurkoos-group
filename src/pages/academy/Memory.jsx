@@ -1,20 +1,22 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { DEAL } from '../../lib/academy/core.js'
 import { Icon } from '../library/ui.jsx'
 import { Section } from './Lesson.jsx'
 import Banner from './Banner.jsx'
 import { Buddy, mix, Verdict, WordGame } from './Game.jsx'
 import { feel } from './sound.js'
+import Measure from './Measure.jsx'
+import { nextQuestion } from './motion.js'
 import Parcel from './Parcel.jsx'
 
 /* a few cards from earlier chapters. The server checks a question; the student marks a word */
 export function Cards({ items, cx, onEnd, endText = 'סיימנו את הסיבוב' }) {
-  const [at, setAt] = useState(0), [res, setRes] = useState(null), [flip, setFlip] = useState(false), [err, setErr] = useState(''), [busy, setBusy] = useState(false), [good, setGood] = useState(0), x = items[at]
+  const [at, setAt] = useState(0), [res, setRes] = useState(null), [flip, setFlip] = useState(false), [err, setErr] = useState(''), [busy, setBusy] = useState(false), [good, setGood] = useState(0), box = useRef(null), x = items[at], step = () => nextQuestion(box.current, false, () => { setAt(at + 1); setRes(null); setFlip(false) })
   if (!x) return <div className="ac-card is-in" role="status"><h3>{endText}</h3><p>{good} מתוך {items.length} ידעתם. מה שהיה קשה יחזור מחר, ומה שהיה קל יחזור בעוד זמן.</p>{onEnd && <button type="button" className="ac-btn" onClick={onEnd}>סגירה</button>}</div>
-  const go = async (p) => { setBusy(true); setErr(''); try { const r = await cx.call('review', { k: x.k, ...p }); setRes({ ...r, a: p.a }); feel(r.ok); if (r.ok) setGood(good + 1); if (x.term) { setAt(at + 1); setRes(null); setFlip(false) } } catch (e) { setErr(e.message) } finally { setBusy(false) } }
-  return <div className="ac-cardbox"><small>{at + 1} מתוך {items.length} · {x.title}</small><i className="rv-bar" aria-hidden="true"><b style={{ transform: `scaleX(${at / items.length})` }} /></i>
+  const go = async (p) => { setBusy(true); setErr(''); try { const r = await cx.call('review', { k: x.k, ...p }); setRes({ ...r, a: p.a }); feel(r.ok); if (r.ok) setGood(good + 1); if (x.term) step() } catch (e) { setErr(e.message) } finally { setBusy(false) } }
+  return <div className="ac-cardbox is-ask" ref={box}><small>{at + 1} מתוך {items.length} · {x.title}</small><Measure small v={at / items.length} n={items.length} name="חזרות" text={`${at + 1} מתוך ${items.length}`} />
     {x.term ? <><button type="button" className={`ac-flip${flip ? ' is-back' : ''}`} onClick={() => setFlip(true)} aria-expanded={flip}><b>{x.term}</b><span>{flip ? x.means : 'מה זה אומר? חושבים, ואז לוחצים'}</span></button>{flip && <div className="ac-row"><button type="button" className="ac-btn" disabled={busy} onClick={() => go({ knew: false })}>עוד לא יושב לי</button><button type="button" className="ac-btn is-main" disabled={busy} onClick={() => go({ knew: true })}>ידעתי</button></div>}</>
-      : <fieldset className="ac-q"><legend>{x.q}</legend>{x.a.map((t, i) => <button type="button" key={t} disabled={busy || !!res} className={res ? (i === res.right ? 'is-good' : i === res.a ? 'is-bad' : '') : ''} onClick={() => go({ a: i })}>{t}</button>)}{res && <div role="status"><p className={res.ok ? 'ac-good' : 'ac-tip'}>{res.ok ? 'נכון. ' : 'עוד לא. '}{res.why}</p><div className="ac-row"><button type="button" className="ac-btn is-main" onClick={() => { setAt(at + 1); setRes(null) }}>הבא</button>{!res.ok && <a href={`#/c/${x.n}/0`}>לחזור לפרק</a>}</div></div>}</fieldset>}
+      : <fieldset className="ac-q"><legend>{x.q}</legend>{x.a.map((t, i) => <button type="button" key={t} disabled={busy || !!res} className={res ? (i === res.right ? 'is-good' : i === res.a ? 'is-bad' : '') : ''} onClick={() => go({ a: i })}>{t}</button>)}{res && <div role="status"><p className={res.ok ? 'ac-good' : 'ac-tip'}>{res.ok ? 'נכון. ' : 'עוד לא. '}{res.why}</p><div className="ac-row"><button type="button" className="ac-btn is-main" onClick={step}>הבא</button>{!res.ok && <a href={`#/c/${x.n}/0`}>לחזור לפרק</a>}</div></div>}</fieldset>}
     {err && <p className="ac-err" role="alert">{err}</p>}</div>
 }
 /* before a new chapter: three questions from what was already learned. It never blocks the way */

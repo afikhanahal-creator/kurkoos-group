@@ -12,9 +12,8 @@ export function useWalk(to, ms = MS.explain) {
   useEffect(() => { const from = at.current; if (key === JSON.stringify(from)) return undefined; if (calm()) { at.current = to; setNow(to); return undefined } let f = 0; const t0 = performance.now(), go = (t) => { const p = Math.min(1, (t - t0) / ms), e = 1 - (1 - p) ** 3, v = Object.fromEntries(Object.keys(to).map((k) => [k, from[k] + (to[k] - from[k]) * e])); at.current = p < 1 ? v : to; setNow(at.current); if (p < 1) f = requestAnimationFrame(go) }; f = requestAnimationFrame(go); return () => cancelAnimationFrame(f) }, [key]) // eslint-disable-line react-hooks/exhaustive-deps
   return now
 }
-/** A change of page. `change` puts the new page and its place on the screen; `on` is the academy itself. In the office's preview, with less motion, or where the browser cannot, the page just changes */
-export function goPage(on, back, change) {
-  const root = document.documentElement, ac = on?.closest?.('.ac'); if (!document.startViewTransition || !ac || on.closest('dialog') || calm(on) || document.visibilityState === 'hidden') { change(); return }
-  root.style.setProperty('--zoom-bg', getComputedStyle(ac).backgroundColor); root.dataset.zoom = back ? 'out' : 'in'
-  const mine = document.startViewTransition(() => flushSync(change)); goPage.now = mine; mine.ready.catch(() => {}); mine.finished.catch(() => {}).then(() => { if (goPage.now === mine) delete root.dataset.zoom })
+/** The next question (zoom.css). `change` shows it. In the office's preview, with less motion, or where the browser cannot, it just changes */
+export function nextQuestion(on, back, change) {
+  const root = document.documentElement; if (!document.startViewTransition || !on || on.closest('dialog') || calm(on) || document.visibilityState === 'hidden') { change(); return }
+  root.dataset.zoom = back ? 'out' : 'in'; const mine = document.startViewTransition(() => flushSync(change)); nextQuestion.now = mine; mine.ready.catch(() => {}); mine.finished.catch(() => {}).then(() => { if (nextQuestion.now === mine) delete root.dataset.zoom })
 }

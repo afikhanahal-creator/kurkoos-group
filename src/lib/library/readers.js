@@ -65,7 +65,7 @@ export async function readSheets(buf) {
     const all = Array.from(rows, (x) => x || []); while (all.length && all.at(-1).every((c) => !c.v)) all.pop()
     const w = Math.max(0, ...all.map((r) => r.findLastIndex((c) => c.v !== '') + 1))
     const cols = Array.from({ length: w }, (_, k) => k).filter((k) => !hidden.has(k))
-    return { name: attr(s, 'name'), widths: cols.map((k) => Math.round((widths[k] || 10) * 7.5)), rows: all.map((r, i) => cols.filter((k) => !under.has(`${i},${k}`)).map((k) => { const [h, x] = span.get(`${i},${k}`) || [1, 1]; return { ...(r[k] || { v: '' }), h, x } })) }
+    return { name: attr(s, 'name'), widths: cols.map((k) => Math.round((widths[k] || 10) * 7.5)), rows: all.map((r, i) => cols.filter((k) => !under.has(`${i},${k}`)).map((k) => { const [h, x] = span.get(`${i},${k}`) || [1, 1]; return { ...(r[k] || { v: '' }), h, x, c: k } })) }
   }).filter((s) => s.rows.length)
 }
 let lib = null

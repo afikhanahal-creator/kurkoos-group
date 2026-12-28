@@ -27,8 +27,9 @@ Nothing here was tested with real students or on a real phone yet.
 | Toolkit: 12 live tools, 51 forms, simulator | EXISTING | `Live.jsx`, `Sim.jsx`, S37 | Side by side comparison of two runs |
 | Documents | EXISTING | private storage, one minute address, S9 | Marking inside a document |
 | AI tutor | PARTIAL | `ask`, S25 | Built and off. Open chapters only, with sources, daily limit. The owner turns it on |
-| Offline | PARTIAL | `offline.js` | Opened chapters and unsent work. Not films or documents |
+| Offline | PARTIAL | `offline.js`, `Device.jsx` | All open chapters in one tap, what is kept and its size, unsent work. Not films, tests or documents |
 | Installed app | PARTIAL | manifest, service worker | A PWA, not a store app |
+| Notifications | YES, not yet tried on a real iPhone | `server/_academy-push.js`, `notify.js` | Study time, a word from the mentor, a new chapter |
 | Notifications | MISSING | | Today: a calendar reminder the student creates. Needs keys, a table and a sender |
 | Office: students, permissions, feedback, content, statistics | EXISTING | `AcademyTab.jsx`, S18, S26 | |
 | Captions | EXISTING | the text of every film is in the course file | Films have no speech |
@@ -47,6 +48,8 @@ From their own pages. Their claims about results are theirs.
 - **Coursera** lets learners [save a week for offline use](https://blog.coursera.org/mobile-offline-features/). Partly here: opened chapters.
 
 ## Phone application: recommendation
+
+The full decision, the checks on a real phone and the road to the stores: `.claude/skills/kurkoos-native-app-experience/`.
 
 Today it is a web app that can be installed. Stay with it until the first group finishes. If a store listing is needed, wrap the same code with Capacitor: one code base, push messages and
 biometrics become possible. React Native, Flutter or two native apps mean writing every screen again, for little gain to a student. A store needs developer accounts of the company, a privacy

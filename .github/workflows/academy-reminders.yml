@@ -1,0 +1,25 @@
+name: תזכורות לימוד באקדמיה
+
+# כל חצי שעה: התראה לסטודנטים שבחרו את היום ואת השעה הזאת. בלי מודל ובלי עלות. היומן ציבורי ומכיל מספרים בלבד.
+on:
+  schedule:
+    - cron: '4,34 3-21 * * *'
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: academy-reminders
+  cancel-in-progress: false
+
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: שליחת התזכורות שהגיע זמנן
+        env:
+          AI_CONTROL_SECRET: ${{ secrets.AI_CONTROL_SECRET }}
+        run: node scripts/academy-reminders.mjs

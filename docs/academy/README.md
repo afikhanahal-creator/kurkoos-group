@@ -179,7 +179,7 @@ White text only on colours that carry it (4.5 to 1, 3 to 1 for large text). The 
 - Without a connection (`offline.js`): the chapters that were opened, for 7 days, in IndexedDB of this browser. Never in a shared cache, never a document or
   a test answer. Erased on signing out, when the account is closed, and when another student signs in. On by default on a touch device only.
 - The worker (`academy-sw.js`) keeps code, fonts and the empty page. After a change in what it keeps, raise `NAME`.
-- Reminders are written to the phone's calendar. There are no push messages: they need keys, a table of subscriptions and a sender.
+- Reminders: a notification of the app (`server/_academy-push.js`, sent by `.github/workflows/academy-reminders.yml`), or an event in the phone's calendar. A notification holds a general sentence only (S68).
 
 ## Checks
 

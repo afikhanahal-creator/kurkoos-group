@@ -117,7 +117,7 @@ export function cleanPatch(p, course, may) {
   if (Number.isInteger(p?.goal) && p.goal >= 0 && p.goal <= 5) out.goal = p.goal
   if (p?.look) out.look = cleanLook(p.look)
   each('time', (k, v) => { const m = /^(\d{1,3})-\d{1,2}$/.exec(k); return m && ok(+m[1]) && Number.isFinite(+v) ? Math.min(360000, Math.max(0, Math.round(+v))) : undefined })
-  if (p?.remind && typeof p.remind === 'object') out.remind = { days: [...new Set((Array.isArray(p.remind.days) ? p.remind.days : []).map(Number))].filter((d) => Number.isInteger(d) && d >= 0 && d < 7).sort(), at: /^([01]\d|2[0-3]):[0-5]\d$/.test(p.remind.at) ? p.remind.at : '20:00' }
+  if (p?.remind && typeof p.remind === 'object') out.remind = { days: [...new Set((Array.isArray(p.remind.days) ? p.remind.days : []).map(Number))].filter((d) => Number.isInteger(d) && d >= 0 && d < 7).sort(), at: /^([01]\d|2[0-3]):[0-5]\d$/.test(p.remind.at) ? p.remind.at : '20:00', ...(Array.isArray(p.remind.tell) ? { tell: TELL.map((x) => x[0]).filter((k) => p.remind.tell.includes(k)) } : {}) }
   each('marks', (k, v) => (/^f-[0-9a-f-]{36}$/.test(k) || (/^(u|t|w)-\d{1,3}-\d{1,2}$/.test(k) && ok(+k.split('-')[1])) ? !!v : undefined))
   /* a document: where they are, the pages they marked, and their own note */
   each('read', (k, v) => { if (!/^[0-9a-f]{8}-[0-9a-f-]{27}$/.test(k) || !v || typeof v !== 'object') return undefined; const page = (x) => Number.isInteger(x) && x > 0 && x < 10000, r = { ...(page(v.p) && page(v.of) && v.p <= v.of ? { p: v.p, of: v.of } : {}), ...(Array.isArray(v.m) ? { m: [...new Set(v.m.filter(page))].sort((a, b) => a - b).slice(0, 60) } : {}), ...(typeof v.t === 'string' ? { t: str(v.t, 4000) } : {}) }; return Object.keys(r).length ? { ...r, at: now } : undefined })
@@ -137,6 +137,15 @@ export function summary(course, progress = {}, modules = null) {
 /** Minutes of real activity (the page is open and used), kept per chapter and device, so two devices add up and never overwrite */
 export const minutesOf = (progress, n = null) => Math.round(Object.entries(progress?.time || {}).reduce((a, [k, v]) => (n === null || k.startsWith(`${n}-`) ? a + (+v || 0) : a), 0) / 60)
 /** The day in Israel, as 2026-12-31 */
+/** What a phone may tell, each one by the student's own choice. Without a choice: all of them, once notifications were turned on */
+export const TELL = [['learn', 'הזמן שקבעתי ללמוד'], ['reply', 'תשובה או הודעה מהמנטור'], ['open', 'פרק חדש שנפתח לי']]
+export const tells = (remind, k) => (Array.isArray(remind?.tell) ? remind.tell.includes(k) : true)
+/** Is it time for this student's reminder? Only on a day that was chosen, from the chosen time and for two hours after it, once a day, and not when they already learned today */
+export function remindNow({ remind, days, pushed }, now = Date.now()) {
+  if (!remind?.days?.length || !tells(remind, 'learn')) return false
+  const day = dayOf(now), hm = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jerusalem', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(now)), min = (x) => +x.slice(0, 2) * 60 + +x.slice(3), gap = min(hm) - min(remind.at || '20:00')
+  return remind.days.includes(new Date(`${day}T12:00:00Z`).getUTCDay()) && gap >= 0 && gap < 120 && !days?.[day] && pushed?.day !== day
+}
 export const dayOf = (t = Date.now()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(new Date(t))
 const shift = (day, by) => new Date(Date.parse(`${day}T12:00:00Z`) + by * 86400e3).toISOString().slice(0, 10)
 /** Days of learning in a row. Today does not break it before it is over, and one day off after at least six is allowed: people have a life */

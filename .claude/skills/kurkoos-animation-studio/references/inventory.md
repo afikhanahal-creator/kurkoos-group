@@ -6,7 +6,8 @@
 | Answers, daily practice, end of a part, levels, beginning of a lesson | Faces of the cast | New, replaced the flat man with the helmet | More expressions after approval |
 | Building rules | `Plot.jsx`, built by the student | New | Same pattern for: money that enters and leaves, layers of a wall, order of a permit |
 | Chapter 0 story | Filmed | Good | |
-| Chapters 1 to 11 stories | Drawn, flat people, five beats | Clear but generic. They still teach, so they stay until a film passes the gate | Order: 3, 8, 1, 10, 9, 4, 7, 5, 6, 2, 11 |
+| Chapter 3 story | Filmed, Noam and Rachel, oranges stand for the price | Good, passed the gate 2026-12-28 | |
+| Chapters 1, 2, 4 to 11 stories | Drawn, flat people, five beats | Clear but generic. They still teach, so they stay until a film passes the gate | Order: 8, 1, 10, 9, 4, 7, 5, 6, 2, 11 |
 | Home, simulator | The building that grows floor by floor | Good, shows real progress. The flat people were removed | |
 | 36 spot illustrations | Flat, some with people | Things are fine, people are generic | Redraw the ones with people as things, or as faces |
 | 12 live tools | Charts and sliders | Good | Use `useWalk` in all of them |

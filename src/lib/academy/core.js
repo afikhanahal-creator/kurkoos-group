@@ -21,7 +21,7 @@ export function cleanLesson(l, n) {
     field: { title: str(l?.field?.title, 160), steps: rows(l?.field?.steps, 10, 2, 600), say: str(l?.field?.say, 300) },
     case: { q: str(l?.case?.q, 700), opts: arr(l?.case?.opts, 5).map((o) => [str(o?.[0], 300), str(o?.[1], 700), o?.[2] ? 1 : 0]) },
     study: { title: str(l?.study?.title, 160), bg: str(l?.study?.bg, 900), facts: list(l?.study?.facts, 8, 300), issue: str(l?.study?.issue, 300), opts: rows(l?.study?.opts, 5, 2, 700), end: str(l?.study?.end, 900) },
-    traps: rows(l?.traps, 8, 3, 500), live: LIVE.includes(l?.live) ? l.live : '', data: rows(l?.data, 14, 7, 700), do: str(l?.do, 1200),
+    traps: rows(l?.traps, 8, 3, 500), live: LIVE.includes(l?.live) ? l.live : '', show: SHOWS.includes(l?.show) ? l.show : '', data: rows(l?.data, 14, 7, 700), do: str(l?.do, 1200),
     tools: arr(l?.tools, 10).map((t) => ({ title: str(t?.title, 120), when: str(t?.when, 240), items: list(t?.items, 16, 240), eg: list(t?.eg, 16, 300) })),
     quiz: arr(l?.quiz, 12).map((q) => [str(q?.[0], 400), list(q?.[1], 6, 240), Math.max(0, +q?.[2] | 0), str(q?.[3], 600)]), ask: list(l?.ask, 8, 300), story: list(l?.story, 6, 300), told: list(l?.told, 6, 3000), approved: !!l?.approved, home: str(l?.home, 900), take: str(l?.take, 200),
     links: arr(l?.links, 12).map((x) => [str(x?.[0], 160), link(x?.[1])]).filter((x) => x[1]),
@@ -58,8 +58,10 @@ export function cleanCourse(c) {
 }
 /** A chapter as a student gets it: without the answers of the test, which the server checks, and without the questions for the teacher.
     Words in the mentor's name are shown only after the mentor approved them (the office marks it in the editor), and only stories that were really written */
+/* an explanation that is built in front of the student (src/pages/academy/Plot.jsx). A chapter asks for it in the course file: "show": "plot" */
+export const SHOWS = ['plot']
 export const forStudent = (l) => ({ ...l, open: l.approved ? l.open : '', told: l.approved ? l.told.filter((x) => x.trim()) : [], story: [], quiz: l.quiz.map(([q, a]) => [q, a]) })
-export const outlineOf = (l) => ({ n: l.n, title: l.title, sub: l.sub, goal: l.goal, level: l.level, aims: l.aims, terms: l.terms, tools: l.tools.map((t) => ({ title: t.title, when: t.when, n: t.items.length })), quiz: l.quiz.length, live: l.live, home: l.home, take: l.take, film: l.scene.film, nums: l.scene.nums })
+export const outlineOf = (l) => ({ n: l.n, title: l.title, sub: l.sub, goal: l.goal, level: l.level, aims: l.aims, terms: l.terms, tools: l.tools.map((t) => ({ title: t.title, when: t.when, n: t.items.length })), quiz: l.quiz.length, live: l.live, show: l.show, home: l.home, take: l.take, film: l.scene.film, nums: l.scene.nums })
 
 /* ---------- games: made from the chapter's own words (src/pages/academy/Play.jsx) ---------- */
 export const GAMES = ['ideas', 'words', 'steps', 'traps']

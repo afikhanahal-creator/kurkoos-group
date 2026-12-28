@@ -1,3 +1,4 @@
+import { Icon } from '../library/ui.jsx'
 import { useEffect, useRef, useState, useCallback, useMemo } from 'react'
 import { createPortal } from 'react-dom'
 import './image-editor.css'
@@ -338,7 +339,7 @@ export default function ImageEditor({
               {compare ? 'המקור' : 'לפני / אחרי'}
             </button>
             <button type="button" className="imed__reset" onClick={reset}>איפוס הכל</button>
-            <button type="button" className="imed__x" onClick={onClose} aria-label="סגירה" title="סגירה (Esc)">✕</button>
+            <button type="button" className="imed__x" onClick={onClose} aria-label="סגירה" title="סגירה (Esc)"><Icon n="close" size={16} /></button>
           </div>
         </header>
 
@@ -405,9 +406,9 @@ export default function ImageEditor({
                   <section className="imed__group">
                     <h4>סיבוב והיפוך</h4>
                     <div className="imed__btnrow">
-                      <button type="button" onClick={() => setT((p) => ({ ...p, rot: p.rot - 90 }))}>↺ 90°</button>
-                      <button type="button" onClick={() => setT((p) => ({ ...p, rot: p.rot + 90 }))}>↻ 90°</button>
-                      <button type="button" className={t.flipH ? 'is-active' : ''} onClick={() => setT((p) => ({ ...p, flipH: !p.flipH }))}>⇋ אופקי</button>
+                      <button type="button" onClick={() => setT((p) => ({ ...p, rot: p.rot - 90 }))}>סיבוב שמאלה</button>
+                      <button type="button" onClick={() => setT((p) => ({ ...p, rot: p.rot + 90 }))}>סיבוב ימינה</button>
+                      <button type="button" className={t.flipH ? 'is-active' : ''} onClick={() => setT((p) => ({ ...p, flipH: !p.flipH }))}>היפוך</button>
                       <button type="button" className={t.flipV ? 'is-active' : ''} onClick={() => setT((p) => ({ ...p, flipV: !p.flipV }))}>⥯ אנכי</button>
                     </div>
                     <Slider label="סיבוב עדין" min={-45} max={45} value={t.rot > 180 ? t.rot - 360 : t.rot} display={`${t.rot}°`} onChange={(e) => setT((p) => ({ ...p, rot: Number(e.target.value) }))} />

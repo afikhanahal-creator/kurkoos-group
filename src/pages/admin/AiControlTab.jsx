@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { supabase } from '../../lib/supabase.js'
-import { toast } from '../../lib/toast.js'
+import { plainError, toast } from '../../lib/toast.js'
 import { REGISTRY, SYSTEMS } from '../../lib/aiControl/registry.js'
 import { PER_MONTH, modelsInUse, cronHuman, cronNext, cadenceHuman, cleanCadence, projectChange, runsPerMonth, fmtUsd, fmtInt, DAY_NAMES, PRICE_AS_OF, projectUsage, billRows, MEASURED_FROM, modelAdvice, modelLabel, monthForecast, monthSpend, inBillProject, savingOptions, parseCostFile } from '../../lib/aiControl/logic.js'
 import SpendCalendar from './SpendCalendar.jsx'
@@ -156,7 +156,7 @@ export default function AiControlTab() {
     if (busy.current) return
     busy.current = true
     if (!quiet) setLoading(true)
-    try { const d = await api('overview'); setData(d); setErr(''); setAt(Date.now()) } catch (e) { setErr(e.message) } finally { busy.current = false; setLoading(false) }
+    try { const d = await api('overview'); setData(d); setErr(''); setAt(Date.now()) } catch (e) { setErr(plainError(e)) } finally { busy.current = false; setLoading(false) }
   }, [])
   useEffect(() => { load() }, [load])
   // live: refresh every 20 s while the tab is visible, and at once when it comes back
@@ -1485,7 +1485,7 @@ function Budget({ data, onSaved }) {
               <button type="button" className="aic-btn aic-btn--ghost aic-btn--small" onClick={() => setFixed(fixed.filter((_, n) => n !== i))}>הסרה</button>
             </div>
           ))}
-          <button type="button" className="aic-btn aic-btn--small" onClick={() => setFixed([...fixed, { name: '', project: '', usd: '' }])}>+ הוספת מנוי</button>
+          <button type="button" className="aic-btn aic-btn--small" onClick={() => setFixed([...fixed, { name: '', project: '', usd: '' }])}>הוספת מנוי</button>
         </div>
       </div>
       <div className="aic-card">

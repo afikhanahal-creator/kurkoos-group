@@ -31,11 +31,11 @@
 .tst__ic { width: 1.2rem; height: 1.2rem; flex: 0 0 auto; }
 .tst__msg { flex: 1 1 auto; line-height: 1.4; }
 
-.tst--success { border-inline-start: 4px solid #1aa564; }
+.tst--success { }
 .tst--success .tst__ic { color: #1aa564; }
-.tst--error { border-inline-start: 4px solid #d6342c; }
+.tst--error { }
 .tst--error .tst__ic { color: #d6342c; }
-.tst--info { border-inline-start: 4px solid #1769a6; }
+.tst--info { }
 .tst--info .tst__ic { color: #1769a6; }
 
 .tst__action {

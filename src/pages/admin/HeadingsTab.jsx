@@ -1,3 +1,4 @@
+import { Icon } from '../library/ui.jsx'
 import { useEffect, useMemo, useState, useCallback } from 'react'
 import he from '../../i18n/he.js'
 import { HEADINGS_REGISTRY, loadHeadingOverrides, saveHeading } from '../../lib/headings.js'
@@ -23,7 +24,7 @@ function HeadingRow({ field, override, onSaved }) {
     try {
       await saveHeading(field.key, v === def ? '' : v)
       onSaved?.(field.key, v === def ? '' : v)
-    } catch (e) { toast.error('שמירת הכותרת נכשלה — נסו שוב'); throw e }
+    } catch (e) { toast.error('שמירת הכותרת נכשלה. נסו שוב'); throw e }
   }, [field.key, def, onSaved])
 
   const { status } = useAutosave(value, save)
@@ -40,7 +41,7 @@ function HeadingRow({ field, override, onSaved }) {
           <span className="hdg__row-label">{field.label}</span>
           {changed && (
             <button type="button" className="hdg__reset" onClick={() => setValue(def)} title="חזרה לטקסט המקורי">
-              ↺ איפוס
+              איפוס
             </button>
           )}
         </div>
@@ -139,11 +140,11 @@ export default function HeadingsTab() {
   return (
     <div className="hdg">
       <div className="hdg__toolbar">
-        <p className="hdg__hint">בחרו עמוד וערכו את כל הכותרות שלו. כל שינוי <strong>נשמר אוטומטית</strong> ומתעדכן באתר. לשליטה בגדלים/משקלים גלובליים (H1–H5) — טאב <strong>פונטים</strong>.</p>
+        <p className="hdg__hint">בוחרים עמוד ועורכים את הטקסטים שלו. כל שינוי נשמר לבד. גדלים ומשקלים משנים בלשונית פונטים.</p>
         <div className="hdg__search">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M21 21l-4-4" /></svg>
           <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="חיפוש כותרת או עמוד…" aria-label="חיפוש כותרת" />
-          {q && <button type="button" className="hdg__search-clear" onClick={() => setQ('')} aria-label="ניקוי">✕</button>}
+          {q && <button type="button" className="hdg__search-clear" onClick={() => setQ('')} aria-label="ניקוי"><Icon n="close" size={16} /></button>}
         </div>
       </div>
 

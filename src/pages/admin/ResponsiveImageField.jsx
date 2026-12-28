@@ -1,3 +1,4 @@
+import { Icon } from '../library/ui.jsx'
 import { useRef, useState, useEffect } from 'react'
 import { uploadMedia, deleteMedia } from '../../lib/cms.js'
 import { toast } from '../../lib/toast.js'
@@ -166,10 +167,10 @@ export default function ResponsiveImageField({
         {draft && (
           <>
             <button type="button" className="rif__act" disabled={busy} onClick={() => setEditing(true)}>
-              <span className="rif__act-ic" aria-hidden="true">✎</span> עריכה מתקדמת
+              <span className="rif__act-ic" aria-hidden="true"><Icon n="pen" size={16} /></span> עריכה מתקדמת
             </button>
             <button type="button" className="rif__act rif__act--danger" disabled={busy} onClick={handleRemove}>
-              <span className="rif__act-ic" aria-hidden="true">🗑</span> הסרה
+              <span className="rif__act-ic" aria-hidden="true"><Icon n="trash" size={16} /></span> הסרה
             </button>
           </>
         )}
@@ -180,7 +181,7 @@ export default function ResponsiveImageField({
         <button type="button" className="rif__dropzone" disabled={busy} onClick={() => inputRef.current?.click()}>
           <span className="rif__dropzone-ic" aria-hidden="true">＋</span>
           <strong>העלאת תמונה</strong>
-          <small>ללא תמונה — מוצגת ברירת המחדל של האתר</small>
+          <small>ללא תמונה, מוצגת ברירת המחדל של האתר</small>
         </button>
       )}
 
@@ -190,10 +191,10 @@ export default function ResponsiveImageField({
           {breakpoints.length > 1 && (
             <div className="rif__bptabs" role="tablist">
               {breakpoints.includes('desktop') && (
-                <button type="button" role="tab" aria-selected={bp === 'desktop'} className={`rif__bptab ${bp === 'desktop' ? 'is-active' : ''}`} onClick={() => setBp('desktop')}>🖥️ דסקטופ</button>
+                <button type="button" role="tab" aria-selected={bp === 'desktop'} className={`rif__bptab ${bp === 'desktop' ? 'is-active' : ''}`} onClick={() => setBp('desktop')}>דסקטופ</button>
               )}
               {breakpoints.includes('mobile') && (
-                <button type="button" role="tab" aria-selected={bp === 'mobile'} className={`rif__bptab ${bp === 'mobile' ? 'is-active' : ''}`} onClick={() => setBp('mobile')}>📱 מובייל</button>
+                <button type="button" role="tab" aria-selected={bp === 'mobile'} className={`rif__bptab ${bp === 'mobile' ? 'is-active' : ''}`} onClick={() => setBp('mobile')}>מובייל</button>
               )}
             </div>
           )}
@@ -259,7 +260,7 @@ export default function ResponsiveImageField({
             })()}
             <p className="rif__hint">
               {surfaceLabel && <strong className="rif__surface">כך זה ייראה ב{surfaceLabel} · {bp === 'mobile' ? 'מובייל' : 'דסקטופ'}</strong>}
-              {view.objectFit === 'cover' ? 'גררו את הנקודה הכחולה על התמונה כדי לבחור איזה חלק יוצג' : 'מצב "התאמה" — כל התמונה נראית (בלי חיתוך)'}
+              {view.objectFit === 'cover' ? 'גררו את הנקודה הכחולה על התמונה כדי לבחור איזה חלק יוצג' : 'מצב "התאמה", כל התמונה נראית (בלי חיתוך)'}
             </p>
           </div>
 
@@ -323,7 +324,7 @@ export default function ResponsiveImageField({
                 </button>
               )}
               <button type="button" className="rif__save" disabled={!dirty} onClick={saveBp}>
-                {dirty ? `שמירת תצוגת ${bp === 'mobile' ? 'מובייל' : 'דסקטופ'}` : '✓ נשמר'}
+                {dirty ? `שמירת תצוגת ${bp === 'mobile' ? 'מובייל' : 'דסקטופ'}` : 'נשמר'}
               </button>
             </div>
           </div>

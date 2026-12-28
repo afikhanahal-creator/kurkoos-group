@@ -137,7 +137,7 @@ function LogoCard({ logo, onChange, onDelete }) {
       </div>
       {logo.image_url && (
         <div className="lcard__row">
-          <button type="button" className="lcard__btn lcard__btn--edit" onClick={() => setEditing(true)}>✎ עריכה (חיתוך · צבעים · רקע)</button>
+          <button type="button" className="lcard__btn lcard__btn--edit" onClick={() => setEditing(true)}>עריכה (חיתוך · צבעים · רקע)</button>
         </div>
       )}
       {editing && (
@@ -145,14 +145,14 @@ function LogoCard({ logo, onChange, onDelete }) {
       )}
       <div className="lcard__row">
         <label className="lcard__toggle"><input type="checkbox" checked={!!logo.is_active} onChange={toggleActive} /> פעיל</label>
-        <button type="button" className="lcard__del" onClick={() => onDelete(logo)} title="מחק">מחק ✕</button>
+        <button type="button" className="lcard__del" onClick={() => onDelete(logo)} title="מחק">מחיקה</button>
       </div>
 
       {/* שמירה ידנית + חיווי שמירה אוטומטית בענן */}
       <div className="lcard__save">
         <button type="button" className="lcard__save-btn" onClick={() => save({ name, scale, pos_x: posX, pos_y: posY })}>שמור</button>
         <span className={`lcard__status lcard__status--${status}`}>
-          {status === 'saving' ? 'שומר…' : status === 'saved' ? 'נשמר בענן ✓' : 'נשמר אוטומטית'}
+          {status === 'saving' ? 'שומר…' : status === 'saved' ? 'נשמר בענן' : 'נשמר אוטומטית'}
         </span>
       </div>
     </div>
@@ -234,7 +234,7 @@ export default function LogosTab() {
       <div className="ltab__head">
         <div>
           <h3>לוגואים (קרוסלת שותפים)</h3>
-          <p className="ltab__muted">העלי לוגו לכל שותף, גררי לסידור, או הסירי. אם אין תמונה — מוצג השם כטקסט.</p>
+          <p className="ltab__muted">מעלים לוגו לכל שותף וגוררים כדי לסדר. בלי תמונה מוצג השם.</p>
         </div>
         <div className="ltab__head-actions">
           <button
@@ -243,9 +243,9 @@ export default function LogosTab() {
             role="switch"
             aria-checked={enabled}
             onClick={toggleEnabled}
-            title="מתג ראשי — הדלקה/כיבוי של כל רצועת הלוגואים באתר בבת אחת"
+            title="מתג ראשי, הדלקה/כיבוי של כל רצועת הלוגואים באתר בבת אחת"
           >
-            <span className="ltab__shuffle-ic" aria-hidden="true">{enabled ? '👁️' : '🚫'}</span>
+            
             <span>לוגואים {enabled ? 'מוצגים' : 'מוסתרים'}</span>
             <span className="ltab__shuffle-track"><span className="ltab__shuffle-knob" /></span>
           </button>
@@ -255,16 +255,16 @@ export default function LogosTab() {
             role="switch"
             aria-checked={shuffle}
             onClick={toggleShuffle}
-            title="כשמופעל — סדר הלוגואים בקרוסלה משתנה אקראית בכל טעינה"
+            title="כשמופעל, סדר הלוגואים בקרוסלה משתנה אקראית בכל טעינה"
           >
-            <span className="ltab__shuffle-ic" aria-hidden="true">🔀</span>
+            
             <span>ערבוב {shuffle ? 'פעיל' : 'כבוי'}</span>
             <span className="ltab__shuffle-track"><span className="ltab__shuffle-knob" /></span>
           </button>
-          <button type="button" className="btn btn--ghost" disabled={importing} onClick={importFromSite} title="ייבוא הלוגואים שהועלו ל-GitHub (public/logos) לתוך המערכת — כדי לסדר/לערוך אותם">
-            {importing ? 'מייבא…' : '⬇ ייבא לוגואים מהאתר'}
+          <button type="button" className="btn btn--ghost" disabled={importing} onClick={importFromSite} title="ייבוא הלוגואים שהועלו ל-GitHub (public/logos) לתוך המערכת, כדי לסדר/לערוך אותם">
+            {importing ? 'מייבא…' : 'ייבוא לוגואים מהאתר'}
           </button>
-          <button type="button" className="btn btn--primary" onClick={add}>+ לוגו</button>
+          <button type="button" className="btn btn--primary" onClick={add}>לוגו חדש</button>
         </div>
       </div>
       {loading ? <p className="ltab__muted">טוען…</p> : (

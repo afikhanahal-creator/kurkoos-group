@@ -51,7 +51,7 @@ function Copy({ text }) {
   return (
     <button type="button" className="utm__copy" onClick={async () => {
       try { await navigator.clipboard.writeText(text); setDone(true); setTimeout(() => setDone(false), 1600) } catch { /* noop */ }
-    }}>{done ? 'הועתק ✓' : 'העתקה'}</button>
+    }}>{done ? 'הועתק' : 'העתקה'}</button>
   )
 }
 

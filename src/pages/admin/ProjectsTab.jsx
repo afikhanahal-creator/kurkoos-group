@@ -1,3 +1,4 @@
+import { Icon } from '../library/ui.jsx'
 import { useEffect, useState, useCallback } from 'react'
 import SortableList from './SortableList.jsx'
 import Editor from './Editor.jsx'
@@ -46,7 +47,7 @@ export default function ProjectsTab() {
       const row = await createProject(newProjectDefaults())
       await loadProjects()
       selectProject(row.id)
-      toast.success('פרויקט חדש נוצר — אפשר להתחיל לערוך')
+      toast.success('פרויקט חדש נוצר, אפשר להתחיל לערוך')
     } catch { toast.error('יצירת הפרויקט נכשלה') }
   }
 
@@ -117,13 +118,13 @@ export default function ProjectsTab() {
       <aside className="ptab__side">
         <div className="ptab__side-head">
           <span>פרויקטים {projects.length > 0 && <em className="ptab__count">{projects.length}</em>}</span>
-          <button type="button" className="btn btn--primary ptab__add" onClick={addProject}>+ פרויקט</button>
+          <button type="button" className="btn btn--primary ptab__add" onClick={addProject}>פרויקט חדש</button>
         </div>
         {projects.length > 4 && (
           <div className="ptab__search">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M21 21l-4-4" /></svg>
             <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="חיפוש פרויקט…" aria-label="חיפוש פרויקט" />
-            {query && <button type="button" className="ptab__search-clear" onClick={() => setQuery('')} aria-label="ניקוי">✕</button>}
+            {query && <button type="button" className="ptab__search-clear" onClick={() => setQuery('')} aria-label="ניקוי"><Icon n="close" size={16} /></button>}
           </div>
         )}
         {loading ? <p className="ptab__muted">טוען…</p> : (
@@ -138,12 +139,12 @@ export default function ProjectsTab() {
             onReorder={(ids) => { if (q) return; setProjects((prev) => ids.map((id) => prev.find((p) => p.id === id))); reorderRows('projects', ids) }}
           />
         )}
-        {!loading && projects.length === 0 && <p className="ptab__muted">אין פרויקטים. לחצי "+ פרויקט".</p>}
+        {!loading && projects.length === 0 && <p className="ptab__muted">עוד אין פרויקטים. מתחילים בכפתור "פרויקט חדש".</p>}
         {!loading && projects.length > 0 && filtered.length === 0 && <p className="ptab__muted">לא נמצאו פרויקטים התואמים "{query}".</p>}
       </aside>
 
       <main className="ptab__main">
-        {!selProject && <p className="ptab__placeholder">בחרי פרויקט מהרשימה, או הוסיפי חדש.</p>}
+        {!selProject && <p className="ptab__placeholder">בוחרים פרויקט מהרשימה, או מוסיפים חדש.</p>}
 
         {selProject && !editingProp && (
           <>
@@ -164,10 +165,10 @@ export default function ProjectsTab() {
             <section className="ptab__props">
               <div className="ptab__props-head">
                 <h3>נכסים בפרויקט ({properties.length})</h3>
-                <button type="button" className="btn btn--primary" onClick={addProperty}>+ נכס</button>
+                <button type="button" className="btn btn--primary" onClick={addProperty}>נכס חדש</button>
               </div>
               {properties.length === 0 ? (
-                <p className="ptab__muted">אין נכסים. לחצי "+ נכס" כדי להוסיף יחידה.</p>
+                <p className="ptab__muted">עוד אין נכסים בפרויקט הזה.</p>
               ) : (
                 <SortableList
                   items={properties}
@@ -185,7 +186,7 @@ export default function ProjectsTab() {
 
         {selProject && editingProp && selProp && (
           <>
-            <button type="button" className="ptab__back" onClick={() => { setEditingProp(false); setSelPropId(null) }}>← חזרה לפרויקט</button>
+            <button type="button" className="ptab__back" onClick={() => { setEditingProp(false); setSelPropId(null) }}>חזרה לפרויקט</button>
             <Editor
               key={selProp.id}
               schema={propertySchema}

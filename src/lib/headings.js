@@ -11,7 +11,7 @@ import { fetchSettings, setSetting } from './cms.js'
 // level: 'h1' | 'h2' | 'subtitle'  ·  maxLength אופציונלי (ל-SEO/עיצוב)
 export const HEADINGS_REGISTRY = [
   {
-    pageId: 'home-hero', pageLabel: 'דף הבית — אזור הפתיחה (Hero)', pagePath: '/',
+    pageId: 'home-hero', pageLabel: 'דף הבית, אזור הפתיחה (Hero)', pagePath: '/',
     fields: [
       { key: 'hero.subtitle', label: 'תת־כותרת ראשית', level: 'subtitle', maxLength: 240 },
       { key: 'hero.ctaPrimary', label: 'כפתור ראשי', level: 'subtitle', maxLength: 30 },
@@ -19,7 +19,7 @@ export const HEADINGS_REGISTRY = [
     ],
   },
   {
-    pageId: 'home-activities', pageLabel: 'דף הבית — תחומי פעילות', pagePath: '/',
+    pageId: 'home-activities', pageLabel: 'דף הבית, תחומי פעילות', pagePath: '/',
     fields: [
       { key: 'activities.eyebrow', label: 'תווית עליונה', level: 'subtitle', maxLength: 40 },
       { key: 'activities.title', label: 'כותרת', level: 'h2', maxLength: 60 },
@@ -27,7 +27,7 @@ export const HEADINGS_REGISTRY = [
     ],
   },
   {
-    pageId: 'home-projects', pageLabel: 'דף הבית — פרויקטים נבחרים', pagePath: '/',
+    pageId: 'home-projects', pageLabel: 'דף הבית, פרויקטים נבחרים', pagePath: '/',
     fields: [
       { key: 'projects.eyebrow', label: 'תווית עליונה', level: 'subtitle', maxLength: 40 },
       { key: 'projects.title', label: 'כותרת', level: 'h2', maxLength: 60 },
@@ -35,7 +35,7 @@ export const HEADINGS_REGISTRY = [
     ],
   },
   {
-    pageId: 'home-valuechain', pageLabel: 'דף הבית — התהליך שלנו', pagePath: '/',
+    pageId: 'home-valuechain', pageLabel: 'דף הבית, התהליך שלנו', pagePath: '/',
     fields: [
       { key: 'valueChain.eyebrow', label: 'תווית עליונה', level: 'subtitle', maxLength: 40 },
       { key: 'valueChain.title', label: 'כותרת', level: 'h2', maxLength: 60 },
@@ -43,7 +43,7 @@ export const HEADINGS_REGISTRY = [
     ],
   },
   {
-    pageId: 'home-story', pageLabel: 'דף הבית — הסיפור שלנו', pagePath: '/',
+    pageId: 'home-story', pageLabel: 'דף הבית, הסיפור שלנו', pagePath: '/',
     fields: [
       { key: 'story.eyebrow', label: 'תווית עליונה', level: 'subtitle', maxLength: 40 },
       { key: 'story.title', label: 'כותרת', level: 'h2', maxLength: 60 },
@@ -51,7 +51,7 @@ export const HEADINGS_REGISTRY = [
     ],
   },
   {
-    pageId: 'home-warranty', pageLabel: 'דף הבית — האחריות שלנו', pagePath: '/',
+    pageId: 'home-warranty', pageLabel: 'דף הבית, האחריות שלנו', pagePath: '/',
     fields: [
       { key: 'warranty.eyebrow', label: 'תווית עליונה', level: 'subtitle', maxLength: 40 },
       { key: 'warranty.title', label: 'כותרת', level: 'h2', maxLength: 60 },
@@ -59,7 +59,7 @@ export const HEADINGS_REGISTRY = [
     ],
   },
   {
-    pageId: 'home-team', pageLabel: 'דף הבית — הצוות', pagePath: '/',
+    pageId: 'home-team', pageLabel: 'דף הבית, הצוות', pagePath: '/',
     fields: [
       { key: 'team.eyebrow', label: 'תווית עליונה', level: 'subtitle', maxLength: 40 },
       { key: 'team.title', label: 'כותרת', level: 'h2', maxLength: 60 },
@@ -67,7 +67,7 @@ export const HEADINGS_REGISTRY = [
     ],
   },
   {
-    pageId: 'home-map', pageLabel: 'דף הבית — פריסה ארצית', pagePath: '/',
+    pageId: 'home-map', pageLabel: 'דף הבית, פריסה ארצית', pagePath: '/',
     fields: [
       { key: 'map.eyebrow', label: 'תווית עליונה', level: 'subtitle', maxLength: 40 },
       { key: 'map.title', label: 'כותרת', level: 'h2', maxLength: 60 },
@@ -75,14 +75,14 @@ export const HEADINGS_REGISTRY = [
     ],
   },
   {
-    pageId: 'home-stats', pageLabel: 'דף הבית — במספרים', pagePath: '/',
+    pageId: 'home-stats', pageLabel: 'דף הבית, במספרים', pagePath: '/',
     fields: [
       { key: 'stats.eyebrow', label: 'תווית עליונה', level: 'subtitle', maxLength: 40 },
       { key: 'stats.title', label: 'כותרת', level: 'h2', maxLength: 60 },
     ],
   },
   {
-    pageId: 'home-testimonials', pageLabel: 'דף הבית — המלצות לקוחות', pagePath: '/',
+    pageId: 'home-testimonials', pageLabel: 'דף הבית, המלצות לקוחות', pagePath: '/',
     fields: [
       { key: 'testimonials.eyebrow', label: 'תווית עליונה', level: 'subtitle', maxLength: 40 },
       { key: 'testimonials.title', label: 'כותרת', level: 'h2', maxLength: 60 },
@@ -90,7 +90,7 @@ export const HEADINGS_REGISTRY = [
     ],
   },
   {
-    pageId: 'home-partners', pageLabel: 'דף הבית — שותפים ולקוחות', pagePath: '/',
+    pageId: 'home-partners', pageLabel: 'דף הבית, שותפים ולקוחות', pagePath: '/',
     fields: [
       { key: 'partners.title', label: 'כותרת', level: 'h2', maxLength: 60 },
     ],
@@ -104,7 +104,7 @@ export const HEADINGS_REGISTRY = [
     ],
   },
   {
-    pageId: 'newsletter', pageLabel: 'דף הבית — ניוזלטר', pagePath: '/',
+    pageId: 'newsletter', pageLabel: 'דף הבית, ניוזלטר', pagePath: '/',
     fields: [
       { key: 'newsletter.title', label: 'כותרת', level: 'h2', maxLength: 50 },
       { key: 'newsletter.lead', label: 'טקסט מוביל', level: 'subtitle', maxLength: 160 },
@@ -156,9 +156,9 @@ export const HEADINGS_REGISTRY = [
   {
     pageId: 'page-legal', pageLabel: 'עמודים משפטיים', pagePath: '/accessibility · /privacy · /terms',
     fields: [
-      { key: 'pages.legal.accessibility', label: 'כותרת — הצהרת נגישות', level: 'h1', maxLength: 60 },
-      { key: 'pages.legal.privacy', label: 'כותרת — מדיניות פרטיות', level: 'h1', maxLength: 60 },
-      { key: 'pages.legal.terms', label: 'כותרת — תקנון ותנאי שימוש', level: 'h1', maxLength: 60 },
+      { key: 'pages.legal.accessibility', label: 'כותרת, הצהרת נגישות', level: 'h1', maxLength: 60 },
+      { key: 'pages.legal.privacy', label: 'כותרת, מדיניות פרטיות', level: 'h1', maxLength: 60 },
+      { key: 'pages.legal.terms', label: 'כותרת, תקנון ותנאי שימוש', level: 'h1', maxLength: 60 },
     ],
   },
 ]

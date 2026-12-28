@@ -79,12 +79,7 @@ export default function ActivitiesTab() {
 
   return (
     <div className="acts-tab">
-      <p className="acts-tab__intro">
-        ניהול התמונות של ארבעת תחומי הפעילות בעמוד הבית. לכל תחום יש שתי תמונות
-        <strong> נפרדות לחלוטין</strong>: אחת ל-🖥️ <strong>דסקטופ</strong> (ארבע הכרטיסיות) ואחת
-        ל-📱 <strong>מובייל</strong> (תפריט התחומים). כל כפתור מעלה/מחליף/עורך את התמונה שלו בלבד —
-        עריכה באחד לא משפיעה על השני. ללא תמונה מותאמת — מוצגת תמונת ברירת המחדל של התחום.
-      </p>
+      <p className="acts-tab__intro">לכל תחום שתי תמונות: אחת למחשב ואחת לנייד. שינוי באחת לא משנה את השנייה.</p>
 
       <div className="acts-tab__grid">
         {activities.map((a) => {
@@ -98,7 +93,7 @@ export default function ActivitiesTab() {
               </header>
 
               <div className="acts-card__device">
-                <span className="acts-card__device-label">🖥️ תמונת דסקטופ <small>(ארבע הכרטיסיות)</small></span>
+                <span className="acts-card__device-label">תמונת דסקטופ <small>(ארבע הכרטיסיות)</small></span>
                 <ResponsiveImageField
                   value={deskVal}
                   folder="activities"
@@ -108,12 +103,12 @@ export default function ActivitiesTab() {
                   onChange={(v) => saveBp(a.id, 'desktop', v)}
                 />
                 {!srcOfResponsive(deskVal) && (
-                  <small className="acts-card__hint">ללא תמונת דסקטופ — מוצגת ברירת המחדל של התחום.</small>
+                  <small className="acts-card__hint">ללא תמונת דסקטופ, מוצגת ברירת המחדל של התחום.</small>
                 )}
               </div>
 
               <div className="acts-card__device">
-                <span className="acts-card__device-label">📱 תמונת מובייל <small>(תפריט התחומים)</small></span>
+                <span className="acts-card__device-label">תמונת מובייל <small>(תפריט התחומים)</small></span>
                 <ResponsiveImageField
                   value={mobVal}
                   folder="activities"
@@ -125,7 +120,7 @@ export default function ActivitiesTab() {
                   onChange={(v) => saveBp(a.id, 'mobile', v)}
                 />
                 {!srcOfResponsive(mobVal) && (
-                  <small className="acts-card__hint">ללא תמונת מובייל — מוצגת ברירת המחדל של התחום.</small>
+                  <small className="acts-card__hint">ללא תמונת מובייל, מוצגת ברירת המחדל של התחום.</small>
                 )}
               </div>
             </section>
@@ -135,12 +130,8 @@ export default function ActivitiesTab() {
 
       {/* לפני/אחרי — עמוד יזמות */}
       <div className="acts-tab__section">
-        <h2 className="acts-tab__section-title">לפני / אחרי — עמוד יזמות</h2>
-        <p className="acts-tab__intro">
-          סליידר השוואה שמופיע בעמוד היזמות מתחת לכרטיסיות. העלו תמונת "לפני" (למשל שרטוט)
-          ותמונת "אחרי" (הבית הגמור). אפשר לערוך/לחתוך/להזיז כל תמונה. הסליידר יופיע באתר רק
-          כששתי התמונות הוגדרו.
-        </p>
+        <h2 className="acts-tab__section-title">לפני / אחרי, עמוד יזמות</h2>
+        <p className="acts-tab__intro">לכל תחום שתי תמונות: אחת למחשב ואחת לנייד. שינוי באחת לא משנה את השנייה.</p>
         <div className="acts-tab__grid">
           <section className="acts-card">
             <header className="acts-card__head">

@@ -1,3 +1,4 @@
+import { Icon } from '../library/ui.jsx'
 import { useState, useEffect, useRef } from 'react'
 import { fetchSettings, setSetting, listProjectCards, cmsRowToCard } from '../../lib/cms.js'
 import { optimizeSrc } from '../../lib/responsiveImage.js'
@@ -59,7 +60,7 @@ export default function HomeFeaturedTab() {
     setSaving(true)
     try {
       await setSetting('home_featured', JSON.stringify(next))
-      toast.success('נשמר — דף הבית יתעדכן')
+      toast.success('נשמר, דף הבית יתעדכן')
     } catch (e) {
       toast.error('שמירה נכשלה: ' + (e.message || e))
     } finally {
@@ -94,11 +95,7 @@ export default function HomeFeaturedTab() {
   return (
     <div className="hf-tab">
       <div className="hf-tab__bar">
-        <p className="hf-tab__intro">
-          בחרו עד <strong>{MAX}</strong> פרויקטים שיופיעו ב"פרויקטים נבחרים" בדף הבית (בדסקטופ).
-          לחיצה על פרויקט מוסיפה/מסירה אותו. כשנבחרו {MAX} — יש להסיר אחד כדי להחליף.
-          גררו בעזרת החצים כדי לקבוע את סדר ההצגה.
-        </p>
+        <p className="hf-tab__intro">לחיצה על פרויקט מוסיפה אותו או מסירה אותו. החצים קובעים את הסדר.</p>
         <span className={`hf-tab__count ${full ? 'is-full' : ''}`}>{selected.length}/{MAX}</span>
       </div>
 
@@ -110,15 +107,15 @@ export default function HomeFeaturedTab() {
         disabled={saving}
         aria-pressed={showAll}
       >
-        <span className="hf-allbtn__check">{showAll ? '✓' : ''}</span>
+        <span className="hf-allbtn__check">{showAll && <Icon n="check" size={14} />}</span>
         <span className="hf-allbtn__txt">
           <strong>הצגת כל הפרויקטים בדף הבית</strong>
-          <small>{showAll ? 'פעיל — כל הפרויקטים מוצגים. כבו כדי לבחור ידנית עד 4.' : 'הפעלה תציג את כל הפרויקטים (מתעלם מהבחירה הידנית).'}</small>
+          <small>{showAll ? 'פעיל, כל הפרויקטים מוצגים. כבו כדי לבחור ידנית עד 4.' : 'הפעלה תציג את כל הפרויקטים (מתעלם מהבחירה הידנית).'}</small>
         </span>
       </button>
 
       {showAll && (
-        <p className="hf-allnote">מצב "כל הפרויקטים" פעיל — הבחירה הידנית למטה שמורה אך אינה בתוקף כרגע.</p>
+        <p className="hf-allnote">מצב "כל הפרויקטים" פעיל, הבחירה הידנית למטה שמורה אך אינה בתוקף כרגע.</p>
       )}
 
       <div className={showAll ? 'hf-dim' : ''}>
@@ -138,10 +135,10 @@ export default function HomeFeaturedTab() {
                 </span>
                 <span className="hf-chosen__name">{nameOf(p)}</span>
                 <span className="hf-chosen__ord">
-                  <button type="button" onClick={() => move(p.slug, -1)} disabled={i === 0 || saving} aria-label="הקדמה" title="הקדמה">↑</button>
-                  <button type="button" onClick={() => move(p.slug, 1)} disabled={i === chosen.length - 1 || saving} aria-label="אחור" title="אחור">↓</button>
+                  <button type="button" onClick={() => move(p.slug, -1)} disabled={i === 0 || saving} aria-label="הקדמה" title="הקדמה"><Icon n="raise" size={16} /></button>
+                  <button type="button" onClick={() => move(p.slug, 1)} disabled={i === chosen.length - 1 || saving} aria-label="אחור" title="אחור"><span className="adm-down"><Icon n="raise" size={16} /></span></button>
                 </span>
-                <button type="button" className="hf-chosen__rm" onClick={() => toggle(p.slug)} disabled={saving} aria-label="הסרה" title="הסרה">✕</button>
+                <button type="button" className="hf-chosen__rm" onClick={() => toggle(p.slug)} disabled={saving} aria-label="הסרה" title="הסרה"><Icon n="close" size={16} /></button>
               </li>
             ))}
           </ol>
@@ -165,7 +162,7 @@ export default function HomeFeaturedTab() {
                 className={`hf-card ${isSel ? 'is-selected' : ''} ${disabled ? 'is-disabled' : ''}`}
                 onClick={() => toggle(p.slug)}
                 disabled={saving}
-                title={disabled ? `נבחרו כבר ${MAX} — הסירו אחד כדי להחליף` : nameOf(p)}
+                title={disabled ? `נבחרו כבר ${MAX}, הסירו אחד כדי להחליף` : nameOf(p)}
               >
                 <span className="hf-card__media">
                   {p.cover ? <img src={optimizeSrc(p.cover, 300)} alt="" loading="lazy" decoding="async" /> : <span className="hf-ph" />}

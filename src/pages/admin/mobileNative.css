@@ -401,7 +401,7 @@
   .adm .adm-stage__head {
     position: sticky; top: var(--mn-top); z-index: 4;
     background: inherit;
-    border-radius: 16px 16px 0 0;
+    border-radius: 10px 10px 0 0;
   }
 
   /* rule 5 */
@@ -546,6 +546,6 @@
   .adm .ctab__f { display: grid; gap: 4px; }
   .adm .ctab__fl {
     position: static; width: auto; height: auto; overflow: visible; clip: auto; white-space: normal;
-    font-family: var(--font-heading); font-weight: 700; font-size: 0.8rem; color: var(--adm-muted);
+    font-family: var(--font-heading); font-weight: 700; font-size: 0.84rem; color: var(--adm-muted);
   }
 }

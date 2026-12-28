@@ -1,3 +1,4 @@
+import { Icon } from '../library/ui.jsx'
 import { useEffect, useRef, useState, useCallback, useMemo } from 'react'
 import ImageManager from './ImageManager.jsx'
 import ImageEditor from './ImageEditor.jsx'
@@ -33,7 +34,7 @@ function SelectText({ value, options, onChange }) {
           else { setCustom(false); onChange(e.target.value) }
         }}
       >
-        <option value="">— בחרו —</option>
+        <option value="">בחירה</option>
         {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
         <option value={CUSTOM}>אחר (הקלדה חופשית)…</option>
       </select>
@@ -78,7 +79,7 @@ function RelatedProjectsField({ value, currentSlug, onChange }) {
         const on = sel.includes(o.slug)
         return (
           <button type="button" key={o.slug} className={`ed__chip ${on ? 'ed__chip--on' : ''}`} aria-pressed={on} onClick={() => toggle(o.slug)}>
-            <span className="ed__chip-check" aria-hidden="true">{on ? '✓' : '+'}</span>
+            <span className="ed__chip-check" aria-hidden="true"><Icon n={on ? 'check' : 'plus'} size={12} /></span>
             {o.name}
           </button>
         )
@@ -92,7 +93,7 @@ function StatusPill({ status }) {
     saved: { t: 'נשמר אוטומטית', c: 'ok' },
     dirty: { t: 'שומר…', c: 'dirty' },
     saving: { t: 'שומר…', c: 'saving' },
-    error: { t: 'שגיאת שמירה — נסו שוב', c: 'error' },
+    error: { t: 'שגיאת שמירה. נסו שוב', c: 'error' },
   }
   const s = map[status] || map.saved
   return <span className={`ed__status ed__status--${s.c}`}>{s.t}</span>
@@ -133,7 +134,7 @@ export default function Editor({ schema, record, onSave, folder = 'general', cov
     } catch (e) {
       console.error(e)
       setStatus('error')
-      toast.error('השמירה נכשלה — נסו שוב')
+      toast.error('השמירה נכשלה. נסו שוב')
       return false
     }
   }, [onSave, coverField])
@@ -318,7 +319,7 @@ export default function Editor({ schema, record, onSave, folder = 'general', cov
               <button type="button" className="ed__dev-del" onClick={() => setField(f.key, arr.filter((_, j) => j !== i))} aria-label="מחיקת יזם" title="מחיקה"><XIcon width={16} height={16} /></button>
             </div>
           ))}
-          <button type="button" className="ed__dev-add" onClick={() => setField(f.key, [...arr, { name: '', logo: '', bio: '' }])}>+ הוסף יזם</button>
+          <button type="button" className="ed__dev-add" onClick={() => setField(f.key, [...arr, { name: '', logo: '', bio: '' }])}>הוספת יזם</button>
         </div>
       )
     }
@@ -337,7 +338,7 @@ export default function Editor({ schema, record, onSave, folder = 'general', cov
       const upd = (i, patch) => setField(f.key, arr.map((d, j) => (j === i ? { ...d, ...patch } : d)))
       return (
         <div className="ed__list">
-          {arr.length === 0 && <p className="ed__devs-empty">אין סרטונים. הוסיפו 3–5 סרטונים (YouTube או קובץ).</p>}
+          {arr.length === 0 && <p className="ed__devs-empty">אין סרטונים. הוסיפו 3 עד 5 סרטונים (YouTube או קובץ).</p>}
           {arr.map((vid, i) => {
             const type = vid.type || 'youtube'
             return (
@@ -356,14 +357,14 @@ export default function Editor({ schema, record, onSave, folder = 'general', cov
                       {vidUp === i ? 'מעלה…' : (vid.src ? 'החלפת קובץ' : 'העלאה מהמחשב/נייד')}
                       <input type="file" accept="video/*" hidden disabled={vidUp === i} onChange={(e) => uploadVid(f.key, i, e.target.files[0])} />
                     </label>
-                    {vid.src && <span className="ed__vid-ok">✓ הועלה ({hasCloudinary ? 'Cloudinary' : 'שרת'})</span>}
+                    {vid.src && <span className="ed__vid-ok">הועלה ({hasCloudinary ? 'Cloudinary' : 'שרת'})</span>}
                   </>
                 )}
                 <button type="button" className="ed__dev-del" onClick={() => setField(f.key, arr.filter((_, j) => j !== i))} aria-label="מחיקת סרטון" title="מחיקה"><XIcon width={16} height={16} /></button>
               </div>
             )
           })}
-          <button type="button" className="ed__dev-add" onClick={() => setField(f.key, [...arr, { type: 'youtube', id: '', title: '' }])}>+ הוסף סרטון</button>
+          <button type="button" className="ed__dev-add" onClick={() => setField(f.key, [...arr, { type: 'youtube', id: '', title: '' }])}>הוספת סרטון</button>
         </div>
       )
     }
@@ -399,7 +400,7 @@ export default function Editor({ schema, record, onSave, folder = 'general', cov
               </label>
               {obj.image && (
                 <button type="button" className="ed__dev-upload ed__env-edit" onClick={() => setEnvEdit({ key: f.key, src: obj.image })}>
-                  ✎ עריכה / חיתוך / כיוון
+                  עריכה / חיתוך / כיוון
                 </button>
               )}
             </div>
@@ -419,7 +420,7 @@ export default function Editor({ schema, record, onSave, folder = 'general', cov
               <button type="button" className="ed__dev-del" onClick={() => setField(f.key, arr.filter((_, j) => j !== i))} aria-label="מחיקה" title="מחיקה"><XIcon width={16} height={16} /></button>
             </div>
           ))}
-          <button type="button" className="ed__dev-add" onClick={() => setField(f.key, [...arr, ''])}>+ הוסף מאפיין</button>
+          <button type="button" className="ed__dev-add" onClick={() => setField(f.key, [...arr, ''])}>הוספת מאפיין</button>
         </div>
       )
     }
@@ -457,12 +458,12 @@ export default function Editor({ schema, record, onSave, folder = 'general', cov
                       <button type="button" className="ed__dev-del" onClick={() => updPlans(gi, plans.filter((_, j) => j !== pi))} aria-label="מחיקת תשריט" title="מחיקה"><XIcon width={16} height={16} /></button>
                     </div>
                   ))}
-                  <button type="button" className="ed__dev-add" onClick={() => updPlans(gi, [...plans, { label: '', img: '' }])}>+ הוסף תשריט</button>
+                  <button type="button" className="ed__dev-add" onClick={() => updPlans(gi, [...plans, { label: '', img: '' }])}>הוספת תשריט</button>
                 </div>
               </div>
             )
           })}
-          <button type="button" className="ed__dev-add" onClick={() => setField(f.key, [...groups, { rooms: null, label: '', plans: [] }])}>+ הוסף קבוצת חדרים</button>
+          <button type="button" className="ed__dev-add" onClick={() => setField(f.key, [...groups, { rooms: null, label: '', plans: [] }])}>הוספת קבוצת חדרים</button>
         </div>
       )
     }
@@ -481,7 +482,7 @@ export default function Editor({ schema, record, onSave, folder = 'general', cov
               <ImageManager value={Array.isArray(g.images) ? g.images : []} onChange={(imgs) => updG(gi, { images: imgs })} folder={`${folder}/gallery`} max={20} />
             </div>
           ))}
-          <button type="button" className="ed__dev-add" onClick={() => setField(f.key, [...groups, { label: '', images: [] }])}>+ הוסף קטגוריה</button>
+          <button type="button" className="ed__dev-add" onClick={() => setField(f.key, [...groups, { label: '', images: [] }])}>הוספת קטגוריה</button>
         </div>
       )
     }
@@ -538,7 +539,7 @@ export default function Editor({ schema, record, onSave, folder = 'general', cov
                 onClick={() => toggle(o.value)}
                 title={o.hint || ''}
               >
-                <span className="ed__chip-check" aria-hidden="true">{on ? '✓' : '+'}</span>
+                <span className="ed__chip-check" aria-hidden="true"><Icon n={on ? 'check' : 'plus'} size={12} /></span>
                 {o.label}
               </button>
             )
@@ -579,7 +580,7 @@ export default function Editor({ schema, record, onSave, folder = 'general', cov
             <div className={`ed__field ${fieldWide(f.type) ? 'ed__field--wide' : ''} ${f.type === 'bool' ? 'ed__field--bool' : ''} ${invalid ? 'ed__field--invalid' : ''}`} key={f.key}>
               <label>{f.label}{f.required && <span className="ed__req">*</span>}</label>
               {renderField(f)}
-              {invalid && <small className="ed__error">שדה חובה — נא למלא</small>}
+              {invalid && <small className="ed__error">שדה חובה, נא למלא</small>}
               {f.hint && <small className="ed__hint">{f.hint}</small>}
             </div>
           )
@@ -681,7 +682,7 @@ export default function Editor({ schema, record, onSave, folder = 'general', cov
           return (
             <li key={s.label} className={`ed__step ${active ? 'ed__step--active' : ''} ${done ? 'ed__step--done' : ''}`}>
               <button type="button" role="tab" aria-selected={active} className="ed__step-btn" onClick={() => goStep(i)}>
-                <span className="ed__step-num">{done ? '✓' : i + 1}</span>
+                <span className="ed__step-num">{done ? <Icon n="check" size={14} /> : i + 1}</span>
                 <span className="ed__step-label">{s.label}</span>
                 {stepMissing && !s.review && <span className="ed__step-dot" title="יש שדות חובה חסרים" aria-label="חסר">!</span>}
               </button>
@@ -700,7 +701,7 @@ export default function Editor({ schema, record, onSave, folder = 'general', cov
                   {missing.map((m) => <li key={m.key}>{m.label}</li>)}
                 </ul>
               ) : (
-                <p className="ed__ok">כל שדות החובה מולאו. ניתן לפרסם את הפרויקט. ✓</p>
+                <p className="ed__ok">כל שדות החובה מולאו. אפשר לפרסם את הפרויקט.</p>
               )}
               <label className="ed__publish">
                 <span>מפורסם באתר</span>
@@ -726,12 +727,12 @@ export default function Editor({ schema, record, onSave, folder = 'general', cov
       {/* ניווט בין שלבים */}
       <div className="ed__nav">
         <button type="button" className="ed__nav-btn" disabled={clampIdx === 0} onClick={() => goStep(clampIdx - 1)}>
-          → הקודם
+          הקודם
         </button>
         <span className="ed__nav-count">שלב {clampIdx + 1} מתוך {wizardSteps.length}</span>
         {!isLast && (
           <button type="button" className="btn btn--primary ed__nav-btn ed__nav-next" onClick={() => goStep(clampIdx + 1)}>
-            הבא ←
+            הבא
           </button>
         )}
       </div>

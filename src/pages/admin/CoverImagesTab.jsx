@@ -1,3 +1,4 @@
+import { Icon } from '../library/ui.jsx'
 import { useState, useEffect, useRef } from 'react'
 import { fetchSettings, setSetting, listProjectCards, cmsRowToCard, uploadMedia } from '../../lib/cms.js'
 import { divisions } from '../../data/divisions.js'
@@ -59,7 +60,7 @@ function LogoField({ value, defaultSrc, onChange }) {
         <div className="cov-logo__preview">
           {shown
             ? <img src={shown} alt="" />
-            : <span className="cov-logo__empty">ללא לוגו — יוצג אייקון התחום</span>}
+            : <span className="cov-logo__empty">ללא לוגו, יוצג אייקון התחום</span>}
         </div>
         <div className="cov-logo__actions">
           <button type="button" className="rif__act rif__act--primary" disabled={busy} onClick={() => inputRef.current?.click()}>
@@ -68,7 +69,7 @@ function LogoField({ value, defaultSrc, onChange }) {
           </button>
           {shown && (
             <button type="button" className="rif__act rif__act--danger" disabled={busy} onClick={() => onChange('')}>
-              <span className="rif__act-ic" aria-hidden="true">🗑</span> הסרה
+              <span className="rif__act-ic" aria-hidden="true"><Icon n="trash" size={16} /></span> הסרה
             </button>
           )}
           {value !== undefined && defaultSrc && (
@@ -178,10 +179,7 @@ export default function CoverImagesTab() {
 
   return (
     <div className="cov">
-      <p className="cov__intro">
-        ניהול תמונות הקאבר/באנר בכל האתר. בחרו עמוד, והעלו/גררו/החליפו/הסירו תמונה — כל שינוי
-        נשמר אוטומטית ומופיע באתר. ללא תמונה מותאמת — מוצגת תמונת ברירת המחדל.
-      </p>
+      <p className="cov__intro">בוחרים עמוד ומחליפים את התמונה. השינוי נשמר לבד.</p>
 
       <div className="cov__layout">
         <nav className="cov__tabs" aria-label="עמודים">
@@ -212,7 +210,7 @@ export default function CoverImagesTab() {
           {current.kind === 'project' ? (
             <>
               <div className="cov__content-head">
-                <h2 className="cov__content-title">קאבר — {current.label}</h2>
+                <h2 className="cov__content-title">קאבר: {current.label}</h2>
                 <span className="cov__content-path">/projects/{current.slug}</span>
               </div>
               {/* קאבר הפרויקט הוא התמונה הראשית בעמוד הפרויקט, ולכן נעול לפינות חדות */}
@@ -226,13 +224,13 @@ export default function CoverImagesTab() {
                 onChange={(v) => saveProj(current.slug, v)}
               />
               {!srcOfResponsive(projMap[current.slug]) && (
-                <p className="cov__fallback">מוצגת כעת תמונת השער הקיימת של הפרויקט. ערכו/החליפו אותה — וההגדרה תישמר לאתר.</p>
+                <p className="cov__fallback">מוצגת כעת תמונת השער הקיימת של הפרויקט. ערכו/החליפו אותה, וההגדרה תישמר לאתר.</p>
               )}
             </>
           ) : current.kind === 'division' ? (
             <>
               <div className="cov__content-head">
-                <h2 className="cov__content-title">באנר — {current.label}</h2>
+                <h2 className="cov__content-title">באנר: {current.label}</h2>
                 <span className="cov__content-path">/divisions/{current.id}</span>
               </div>
               <LogoField
@@ -249,7 +247,7 @@ export default function CoverImagesTab() {
                 onChange={(v) => saveDiv(current.id, v)}
               />
               {!srcOfResponsive(divMap[current.id]) && activeDivision && (
-                <p className="cov__fallback">מוצגת כעת תמונת הבאנר הקיימת של החטיבה. ערכו/החליפו אותה — וההגדרה תישמר לאתר.</p>
+                <p className="cov__fallback">מוצגת כעת תמונת הבאנר הקיימת של החטיבה. ערכו/החליפו אותה, וההגדרה תישמר לאתר.</p>
               )}
             </>
           ) : (
@@ -265,7 +263,7 @@ export default function CoverImagesTab() {
                 max={12}
               />
               {exGallery.length === 0 && (
-                <p className="cov__fallback">מוצגות כעת תמונות הגלריה הקיימות מהשטח. גררו לסידור, הוסיפו או הסירו — והשינוי יישמר לאתר.</p>
+                <p className="cov__fallback">מוצגות כעת תמונות הגלריה הקיימות מהשטח. גררו לסידור, הוסיפו או הסירו, והשינוי יישמר לאתר.</p>
               )}
             </>
           )}

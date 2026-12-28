@@ -229,8 +229,7 @@ export default function FontsTab() {
   return (
     <div className="ftab">
       <p className="ftab__lead">
-        בחרו פונט מהרשימה (כולם ברישיון חופשי לשימוש מסחרי) או העלו קובץ פונט משלכם.
-        השינוי מוחל על כל האתר מיד ונשמר אוטומטית.
+        הפונט שתבחרו חל על כל האתר. אפשר גם להעלות קובץ משלכם.
       </p>
       {err && <p className="ftab__err">{err}</p>}
 
@@ -273,7 +272,7 @@ export default function FontsTab() {
 
               <label className="ftab__upload">
                 <input type="file" accept=".woff2,.woff,.ttf,.otf,font/woff2,font/woff,font/ttf" hidden onChange={(e) => onUpload(role.key, e.target.files[0])} />
-                {uploadingKey === role.key ? 'מעלה…' : '⬆ העלאת קובץ פונט (woff2 / ttf)'}
+                {uploadingKey === role.key ? 'מעלה…' : 'העלאת קובץ פונט (woff2 / ttf)'}
               </label>
 
               {cfg && (
@@ -292,7 +291,7 @@ export default function FontsTab() {
       <WeightMap />
 
       <p className="ftab__note">
-        💡 לאתר ציבורי שכבר פתוח — הפונט החדש יופיע ברענון הדף (Ctrl+Shift+R). הרישיון של הפונטים ברשימה הוא SIL OFL, מותר לשימוש מסחרי.
+        לאתר ציבורי שכבר פתוח, הפונט החדש יופיע ברענון הדף (Ctrl+Shift+R). הרישיון של הפונטים ברשימה הוא SIL OFL, מותר לשימוש מסחרי.
       </p>
     </div>
   )

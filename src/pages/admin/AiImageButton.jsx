@@ -39,7 +39,7 @@ export default function AiImageButton({ promptText, folder = 'ai', onImage }) {
 
   return (
     <button type="button" className="yzt-btn yzt-btn--ai" onClick={run} disabled={busy}>
-      {busy ? '⏳ מייצר תמונה…' : '✨ ייצר תמונה ב-AI'}
+      {busy ? 'מייצר תמונה…' : 'יצירת תמונה ב-AI'}
     </button>
   )
 }

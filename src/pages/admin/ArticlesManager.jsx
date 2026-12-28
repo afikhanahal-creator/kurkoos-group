@@ -119,8 +119,7 @@ export default function ArticlesManager({ config }) {
     <div className="yzt">
       <div className="yzt__bar">
         <p className="yzt__intro">
-          ניהול הכתבות שמופיעות ב-<code>{config.route}</code>. בחרו כתבה בטאב, ערכו ונסחו מחדש כל שדה,
-          החליפו תמונה (ריק = כריכה מעוצבת אוטומטית) או צרו תמונת AI, ארכבו או מחקו. שינויים נשמרים אוטומטית.
+          הכתבות של <code>{config.route}</code>. בלי תמונה, הכתבה מקבלת כריכה מעוצבת. השינויים נשמרים לבד.
         </p>
         <div className="yzt__actions">
           <select
@@ -131,7 +130,7 @@ export default function ArticlesManager({ config }) {
           >
             {list.map((a) => (
               <option key={a.slug} value={a.slug}>
-                {(a.deleted ? '🗑 ' : a.archived ? '📥 ' : '') + (a.title || '(ללא כותרת)')}
+                {(a.deleted ? 'בסל: ' : a.archived ? 'בארכיון: ' : '') + (a.title || '(ללא כותרת)')}
               </option>
             ))}
           </select>
@@ -162,13 +161,13 @@ export default function ArticlesManager({ config }) {
             <h3>{active.title || '(כתבה חדשה)'}</h3>
             <div className="yzt-edit__actions">
               {active.deleted ? (
-                <button type="button" className="yzt-btn" onClick={() => setAndSave(active.slug, 'deleted', false)}>↩ שחזור מהסל</button>
+                <button type="button" className="yzt-btn" onClick={() => setAndSave(active.slug, 'deleted', false)}>שחזור מהסל</button>
               ) : (
                 <>
                   <button type="button" className="yzt-btn" onClick={() => setAndSave(active.slug, 'archived', !active.archived)}>
-                    {active.archived ? '↩ החזרה לאתר' : '📥 לארכיון'}
+                    {active.archived ? 'החזרה לאתר' : 'לארכיון'}
                   </button>
-                  <button type="button" className="yzt-btn yzt-btn--del" onClick={() => removeItem(active.slug)}>🗑 מחיקה</button>
+                  <button type="button" className="yzt-btn yzt-btn--del" onClick={() => removeItem(active.slug)}>מחיקה</button>
                 </>
               )}
             </div>
@@ -210,7 +209,7 @@ export default function ArticlesManager({ config }) {
             <textarea dir="rtl" rows={2} value={active.excerpt || ''} onChange={(e) => setField(active.slug, 'excerpt', e.target.value)} onBlur={commit} placeholder="שני משפטים על הזווית של הכתבה" />
           </label>
 
-          <label className="yzt-field"><span>גוף הכתבה (Markdown) — לעריכה ולניסוח מחדש</span>
+          <label className="yzt-field"><span>גוף הכתבה (Markdown), לעריכה ולניסוח מחדש</span>
             <textarea dir="rtl" rows={18} className="yzt-body" value={active.body || ''} onChange={(e) => setField(active.slug, 'body', e.target.value)} onBlur={commit} placeholder="## כותרת משנה&#10;&#10;פסקה…" />
           </label>
 

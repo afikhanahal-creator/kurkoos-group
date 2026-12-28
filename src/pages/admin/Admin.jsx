@@ -1,3 +1,4 @@
+import { DESK } from '../../lib/icons/desk.js'
 import { useState, useEffect, useRef, lazy, Suspense } from 'react'
 import { supabase, hasSupabase } from '../../lib/supabase.js'
 import { useAuth } from '../../lib/useAuth.js'
@@ -41,28 +42,11 @@ const LibraryTab = lazy(() => import('./LibraryTab.jsx'))
 
 /* אייקונים מינימליים (inline — ללא תלות חיצונית) */
 const Ico = {
-  projects: (p) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-3" /><path d="M9 9v0M9 12v0M9 15v0" /></svg>,
-  counters: (p) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M4 19V10M10 19V5M16 19v-7M22 19H2" /></svg>,
-  logos: (p) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...p}><rect x="3" y="4" width="18" height="14" rx="2" /><circle cx="8.5" cy="9" r="1.5" /><path d="M21 15l-5-4-9 7" /></svg>,
-  chat: (p) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.1A8 8 0 1 1 21 12z" /><path d="M8.5 12h.01M12 12h.01M15.5 12h.01" /></svg>,
-  leads: (p) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" /></svg>,
   logout: (p) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" /></svg>,
   external: (p) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3" /></svg>,
   lock: (p) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...p}><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>,
-  fonts: (p) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M5 20V5a1 1 0 0 1 1-1h7M9 20h6M17 20v-9a1 1 0 0 1 1-1h2M9 4v16" /></svg>,
-  settings: (p) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...p}><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" /></svg>,
-  headings: (p) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M6 4v16M18 4v16M6 12h12M4 4h4M16 4h4M4 20h4M16 20h4" /></svg>,
-  activities: (p) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...p}><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></svg>,
-  covers: (p) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...p}><rect x="3" y="5" width="18" height="14" rx="2" /><circle cx="8" cy="10" r="1.6" /><path d="M21 16l-5-5L5 19" /></svg>,
-  newsletter: (p) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...p}><rect x="2" y="4" width="20" height="16" rx="2" /><path d="m22 7-10 6L2 7" /></svg>,
-  testimonials: (p) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /><path d="M8 10h.01M12 10h.01M16 10h.01" /></svg>,
-  home: (p) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10" /><path d="M9 7l1.5-1.5" /></svg>,
   sun: (p) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...p}><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>,
-  engine: (p) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...p}><rect x="3" y="4" width="18" height="17" rx="2" /><path d="M3 9h18M8 2v4M16 2v4" /><path d="M8 13h3v3H8z" /><path d="M14 13h2M14 16h2" /></svg>,
-  video: (p) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...p}><rect x="5" y="2.5" width="14" height="19" rx="3" /><path d="M10 9l5 3-5 3z" /></svg>,
   moon: (p) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" /></svg>,
-  pages: (p) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...p}><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M3 9h18M9 9v12" /></svg>,
-  yazamut: (p) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M4 4h12a1 1 0 0 1 1 1v14a2 2 0 0 0 2 2H6a2 2 0 0 1-2-2z" /><path d="M17 8h2a1 1 0 0 1 1 1v10a2 2 0 0 1-2 2" /><path d="M8 8h5M8 12h5M8 16h3" /></svg>,
 }
 
 function Login() {
@@ -84,7 +68,7 @@ function Login() {
       <div className="adm-login__aside" aria-hidden="true">
         <img className="adm-login__logo" src="/kurkoos-logo-white.svg" alt="Kurkoos Group" />
         <h2>קורקוס גרופ</h2>
-        <p>מערכת ניהול התוכן — פרויקטים, נכסים, מונים ולוגואים, במקום אחד.</p>
+        <p>מערכת ניהול התוכן: פרויקטים, נכסים, מונים ולוגואים, במקום אחד.</p>
       </div>
       <form className="adm-login__box" onSubmit={submit}>
         <span className="adm-login__lock"><Ico.lock width={22} height={22} /></span>
@@ -104,38 +88,40 @@ function Login() {
 }
 
 const TABS = [
-  { id: 'overview', label: 'סקירה כללית', sub: 'לידים, תנועה והמרות במבט אחד', icon: 'home', group: 'ראשי' },
-  { id: 'pages', label: 'עמודים', sub: 'בונים ועורכים את עמודי האתר בגרירה, עם תצוגה למחשב, טאבלט ונייד', icon: 'pages', group: 'תוכן' },
-  { id: 'projects', label: 'פרויקטים ונכסים', sub: 'נהלו פרויקטים, נכסים ועמודי תצוגה', icon: 'projects', group: 'תוכן' },
-  { id: 'home_featured', label: 'פרויקטים נבחרים (דף הבית)', sub: 'בחירת עד 4 הפרויקטים שיופיעו בדף הבית', icon: 'home', group: 'תוכן' },
-  { id: 'villas', label: 'בתים פרטיים ווילות', sub: 'עמוד הווילות: תמונת הכותרת, ההדמיות והתמונות של כל פרויקט', icon: 'covers', group: 'תוכן' },
-  { id: 'headings', label: 'כותרות וטקסטים', sub: 'עריכת כל הכותרות והטקסטים באתר — במקום אחד', icon: 'headings', group: 'תוכן' },
-  { id: 'counters', label: 'מונים ומספרים', sub: 'הנתונים שמופיעים באתר', icon: 'counters', group: 'תוכן' },
-  { id: 'logos', label: 'לוגואים', sub: 'קרוסלת השותפים והלקוחות', icon: 'logos', group: 'תוכן' },
-  { id: 'activities', label: 'תחומי הפעילות', sub: 'תמונות ארבעת התחומים — דסקטופ ומובייל בנפרד', icon: 'activities', group: 'תוכן' },
-  { id: 'testimonials', label: 'המלצות לקוחות', sub: 'כרטיסיות סיפורי ההצלחה בעמוד הבית — טקסט ותמונה', icon: 'testimonials', group: 'תוכן' },
-  { id: 'content', label: 'מאמרים ומדריכים', sub: 'כל הטורים במקום אחד: יזמות, ביצוע, פיקוח ותיווך — עריכה, תמונה, AI, ארכיון', icon: 'yazamut', group: 'תוכן' },
-  { id: 'covers', label: 'תמונות קאבר', sub: 'באנרי החטיבות וגלריית הביצוע — החלפה/סידור/גרירה', icon: 'covers', group: 'תוכן' },
-  { id: 'leads', label: 'לידים', sub: 'ניהול פניות ולקוחות פוטנציאליים', icon: 'leads', group: 'לקוחות' },
-  { id: 'dm', label: 'הודעות ואוטומציות', sub: 'הודעות ותגובות מאינסטגרם ומהעמודים בפייסבוק, ותשובות אוטומטיות', icon: 'chat', group: 'לקוחות' },
-  { id: 'newsletter', label: 'ניוזלטר', sub: 'מאגר הנרשמים + חיבור ESP/וובהוק לאוטומציות', icon: 'newsletter', group: 'לקוחות' },
-  { id: 'analytics', label: 'תנועה וסטטיסטיקות', sub: 'חיבור Google Analytics — כמה נכנסים לאתר ומה הם רואים', icon: 'counters', group: 'לקוחות' },
-  { id: 'seo', label: 'דירוגים בגוגל', sub: 'באיזה מקום האתר מופיע בכל חיפוש, מה עלה, מה ירד ומה קרוב לעמוד הראשון', icon: 'counters', group: 'שיווק' },
-  { id: 'offsite', label: 'ביקורות וקישורים', sub: 'בקשת ביקורות מלקוחות, קישורים משותפים ורישום באינדקסים, עם הודעות מוכנות', icon: 'testimonials', group: 'שיווק' },
-  { id: 'social', label: 'מנוע התוכן לרשתות', sub: 'תזמון, עיצוב ופרסום לפייסבוק ואינסטגרם · נפתח במסך מלא', icon: 'engine', group: 'שיווק', ext: true },
-  { id: 'videos', label: 'סרטונים לסושיאל', sub: 'כל הסרטונים של קבוצת קורקוס: צפייה בדרייב, הכיתוב, ומתי כל סרטון פורסם בכל רשת', icon: 'video', group: 'שיווק' },
-  { id: 'engine', label: 'תוכן האתר ותחרות', sub: 'סוכני הכתיבה, הנושאים הבאים, פוסטים מוכנים מהכתבות, והמתחרים', icon: 'counters', group: 'שיווק' },
-  { id: 'academy', label: 'Kurkoos Academy', sub: 'סטודנטים, הרשאות, התקדמות, משוב ותוכן הקורס', icon: 'yazamut', group: 'אקדמיה' },
-  { id: 'invites', label: 'זימונים לקורס', sub: 'עשרה מפגשים עם שלומי קורקוס, מוכנים לשליחה מהיומן של אפיק הנחל: מקלידים את הסטודנט פעם אחת', icon: 'yazamut', group: 'אקדמיה' },
-  { id: 'meetings', label: 'יומן הפגישות עם שלומי', sub: 'כל הפגישות והזימונים עם שלומי, הסטטוסים וההיסטוריה · נפתח בלשונית חדשה', icon: 'pages', group: 'אקדמיה', out: MEETINGS_PAGE },
-  { id: 'library', label: 'מרכז הידע', sub: 'המסמכים והקורסים של הקבוצה: פתיחה על מסך מלא, שיתוף בקישור, הורדה ומחיקה', icon: 'pages', group: 'אקדמיה' },
-  { id: 'fonts', label: 'פונטים וטיפוגרפיה', sub: 'פונטים, גדלים ומשקלים (H1–H5) של כל האתר', icon: 'fonts', group: 'עיצוב' },
-  { id: 'quotes', label: 'הצעות מחיר', sub: 'הצעות מחיר וחשבונות עבודה, סריקת כתב יד, PDF ו-Word · נפתח במסך מלא', icon: 'pages', group: 'מערכת', href: '/admin/quotes' },
-  { id: 'budget', label: 'ניהול תקציב', sub: 'תקציב מול ביצוע בכל פרויקט, תשלומים לפי קטגוריה וספק, תזכורות בוואטסאפ · נפתח במסך מלא', icon: 'counters', group: 'מערכת', href: '/admin/budget' },
-  { id: 'finance', label: 'הנהלת חשבונות', sub: 'איסוף חשבוניות מהמייל, קריאה אוטומטית, ייצוא לרו״ח · נפתח במסך מלא', icon: 'counters', group: 'מערכת', href: '/admin/finance' },
-  { id: 'ai', label: 'בקרת AI ועלויות', sub: 'כמה כל מערכת ו-Agent צורכים ביום, בשבוע ובחודש, שליטה בתדירות, תקציב והמלצות לחיסכון', icon: 'counters', group: 'מערכת' },
-  { id: 'settings', label: 'הגדרות', sub: 'התראות מייל, יומן פגישות והגדרות מערכת', icon: 'settings', group: 'מערכת' },
+  { id: 'overview', label: 'סקירה כללית', sub: 'מה מחכה לטיפול, ומה קרה השבוע', icon: 'overview', group: 'ראשי' },
+  { id: 'pages', label: 'עמודים', sub: 'עריכת עמודי האתר בגרירה', icon: 'pages', group: 'תוכן' },
+  { id: 'projects', label: 'פרויקטים ונכסים', sub: 'פרויקטים, נכסים ועמודי תצוגה', icon: 'projects', group: 'תוכן' },
+  { id: 'home_featured', label: 'פרויקטים בדף הבית', sub: 'עד ארבעה פרויקטים שמופיעים בדף הבית', icon: 'home_featured', group: 'תוכן' },
+  { id: 'villas', label: 'בתים פרטיים ווילות', sub: 'התמונות של עמוד הווילות', icon: 'villas', group: 'תוכן' },
+  { id: 'headings', label: 'כותרות וטקסטים', sub: 'כל הכותרות והטקסטים של האתר', icon: 'headings', group: 'תוכן' },
+  { id: 'counters', label: 'מונים ומספרים', sub: 'המספרים שמופיעים באתר', icon: 'counters', group: 'תוכן' },
+  { id: 'logos', label: 'לוגואים', sub: 'שותפים ולקוחות', icon: 'logos', group: 'תוכן' },
+  { id: 'activities', label: 'תחומי הפעילות', sub: 'תמונה למחשב ותמונה לנייד, לכל תחום', icon: 'activities', group: 'תוכן' },
+  { id: 'testimonials', label: 'המלצות לקוחות', sub: 'סיפורי לקוחות בדף הבית', icon: 'testimonials', group: 'תוכן' },
+  { id: 'content', label: 'מאמרים ומדריכים', sub: 'כתבות בארבעה טורים: יזמות, ביצוע, פיקוח ותיווך', icon: 'content', group: 'תוכן' },
+  { id: 'covers', label: 'תמונות קאבר', sub: 'באנרים של החטיבות וגלריית הביצוע', icon: 'covers', group: 'תוכן' },
+  { id: 'leads', label: 'לידים', sub: 'פניות מהאתר ומהוואטסאפ', icon: 'leads', group: 'לקוחות' },
+  { id: 'dm', label: 'הודעות ואוטומציות', sub: 'אינסטגרם ופייסבוק, ותשובות אוטומטיות', icon: 'dm', group: 'לקוחות' },
+  { id: 'newsletter', label: 'ניוזלטר', sub: 'הנרשמים לדיוור, והחיבור לאוטומציה', icon: 'newsletter', group: 'לקוחות' },
+  { id: 'analytics', label: 'תנועה וסטטיסטיקות', sub: 'כמה נכנסים לאתר, מאיפה, ומה הם רואים', icon: 'analytics', group: 'לקוחות' },
+  { id: 'seo', label: 'דירוגים בגוגל', sub: 'באיזה מקום האתר מופיע בכל חיפוש', icon: 'seo', group: 'שיווק' },
+  { id: 'offsite', label: 'ביקורות וקישורים', sub: 'בקשת ביקורות מלקוחות וקישורים לאתר', icon: 'offsite', group: 'שיווק' },
+  { id: 'social', label: 'מנוע התוכן לרשתות', sub: 'תזמון ועיצוב פוסטים לפייסבוק ולאינסטגרם', icon: 'social', group: 'שיווק', ext: true },
+  { id: 'videos', label: 'סרטונים לסושיאל', sub: 'כל סרטון, הכיתוב שלו ומתי פורסם', icon: 'videos', group: 'שיווק' },
+  { id: 'engine', label: 'תוכן האתר ותחרות', sub: 'סוכני הכתיבה, הנושאים הבאים והמתחרים', icon: 'engine', group: 'שיווק' },
+  { id: 'academy', label: 'Kurkoos Academy', sub: 'סטודנטים, הרשאות, משוב ותוכן הקורס', icon: 'academy', group: 'אקדמיה' },
+  { id: 'invites', label: 'זימונים לקורס', sub: 'עשרה מפגשים עם שלומי, נשלחים מהיומן', icon: 'invites', group: 'אקדמיה' },
+  { id: 'meetings', label: 'יומן הפגישות עם שלומי', sub: 'כל הפגישות והזימונים', icon: 'meetings', group: 'אקדמיה', out: MEETINGS_PAGE },
+  { id: 'library', label: 'מרכז הידע', sub: 'מסמכים וקורסים של הקבוצה', icon: 'library', group: 'אקדמיה' },
+  { id: 'fonts', label: 'פונטים וטיפוגרפיה', sub: 'פונטים, גדלים ומשקלים בכל האתר', icon: 'fonts', group: 'עיצוב' },
+  { id: 'quotes', label: 'הצעות מחיר', sub: 'הצעות מחיר וחשבונות עבודה', icon: 'quotes', group: 'מערכת', href: '/admin/quotes' },
+  { id: 'budget', label: 'ניהול תקציב', sub: 'תקציב מול ביצוע בכל פרויקט', icon: 'budget', group: 'מערכת', href: '/admin/budget' },
+  { id: 'finance', label: 'הנהלת חשבונות', sub: 'חשבוניות, ייצוא לרואה החשבון', icon: 'finance', group: 'מערכת', href: '/admin/finance' },
+  { id: 'ai', label: 'בקרת AI ועלויות', sub: 'כמה כל מערכת צורכת, ואיך חוסכים', icon: 'ai', group: 'מערכת' },
+  { id: 'settings', label: 'הגדרות', sub: 'התראות מייל, יומן פגישות ופרטי קשר', icon: 'settings', group: 'מערכת' },
 ]
+/* every screen has a sign of its own (scripts/icons/map.mjs, DESK) */
+const Sign = ({ k }) => <svg width="20" height="20" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d={DESK[k]} /></svg>
 const NAV_GROUPS = ['ראשי', 'תוכן', 'לקוחות', 'שיווק', 'אקדמיה', 'עיצוב', 'מערכת']
 
 const THEME_KEY = 'kurkoos-adm-theme'
@@ -161,6 +147,8 @@ export default function Admin() {
   const params = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : new URLSearchParams()
   const embed = params.get('embed') === '1'
   const [tab, setTab] = useState(() => (TABS.some((t) => t.id === params.get('tab') && !t.ext && !t.href && !t.out) ? params.get('tab') : 'overview'))
+  const [shut, setShut] = useState(() => { try { return JSON.parse(localStorage.getItem('kurkoos-adm-shut')) || [] } catch { return [] } }), fold = (g) => setShut((o) => { const n = o.includes(g) ? o.filter((x) => x !== g) : [...o, g]; try { localStorage.setItem('kurkoos-adm-shut', JSON.stringify(n)) } catch { /* private window */ } return n })
+  useEffect(() => { document.querySelector('.adm__nav-item--active')?.scrollIntoView({ block: 'center' }) }, [tab, !session, financeOnly])
   const [navOpen, setNavOpen] = useState(false)   // מגירת ניווט במובייל
   const [theme, setTheme] = useState(() => {
     if (typeof localStorage !== 'undefined') return localStorage.getItem(THEME_KEY) || 'light'
@@ -233,16 +221,14 @@ export default function Admin() {
       {navOpen && <button type="button" className="adm__nav-backdrop" aria-label="סגירת התפריט" onClick={() => setNavOpen(false)} />}
       <aside className="adm__sidebar" id="adm-sidebar" {...(navOpen ? { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'תפריט הניהול' } : {})}>
         <div className="adm__logo">
-          <img className="adm__logo-img" src="/kurkoos-logo-white.svg" alt="Kurkoos Group" />
-          <span className="adm__logo-caption">ניהול תוכן <em className="adm__ver">2.0</em></span>
+          <img className="adm__logo-img" src="/kurkoos-logo-h-white.svg" alt="קבוצת קורקוס, מערכת הניהול" />
         </div>
 
         <nav className="adm__nav" aria-label="ניווט ראשי">
           {NAV_GROUPS.map((group) => (
             <div className="adm__nav-group" key={group}>
-              <span className="adm__nav-group-label">{group}</span>
-              {TABS.filter((t) => t.group === group).map((t) => {
-                const I = Ico[t.icon]
+              {group !== 'ראשי' && <button type="button" className="adm__nav-group-label" aria-expanded={!shut.includes(group)} onClick={() => fold(group)}>{group}<span>{shut.includes(group) ? TABS.filter((t) => t.group === group).length : ''}</span></button>}
+              {TABS.filter((t) => t.group === group && (!shut.includes(group) || t.id === tab)).map((t) => {
                 return (
                   <button
                     key={t.id}
@@ -251,7 +237,7 @@ export default function Admin() {
                     onClick={() => { if (t.out) { window.open(t.out, '_blank', 'noopener'); setNavOpen(false); return } if (t.href) { window.location.assign(t.href); return } if (t.ext) openEngine(); setTab(t.id); setNavOpen(false) }}
                     title={t.out ? 'נפתח בלשונית חדשה' : t.ext ? 'נפתח בחלון משלו, על כל המסך' : t.href ? 'נפתח על כל המסך' : undefined}
                   >
-                    <I width={20} height={20} />
+                    <Sign k={t.icon} />
                     <span>{t.label}</span>
                     {(t.ext || t.href || t.out) && <Ico.external className="adm__nav-ext" width={14} height={14} aria-hidden="true" />}
                   </button>

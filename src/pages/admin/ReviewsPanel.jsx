@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { adminPost } from '../../lib/adminApi.js'
 import { listLeads } from '../../lib/cms.js'
-import { toast } from '../../lib/toast.js'
+import { plainError, toast } from '../../lib/toast.js'
 import { blocked, CAPS, cleanTweak, dayOf, daysFor, EXTRAS, HELLOS, kindLabel, KINDS, LINK, parseText, phoneOf, phoneText, render, SIGNS, STYLES, TEMPLATES, templateFor, TEXT_GROUPS, textProblem, tweaked } from '../../lib/reviews/core.js'
 import { readContacts } from '../../lib/reviews/readFile.js'
 import { isReviewUrl } from '../../lib/offsite.js'
@@ -228,7 +228,7 @@ export default function ReviewsPanel({ legacy = [], onLegacyMoved, onUrl }) {
   const [busy, setBusy] = useState(false)
   const [turn, setTurn] = useState(null)
   const [all, setAll] = useState(false)
-  const load = useCallback(() => api('list').then((x) => { setD(x); setError('') }).catch((e) => setError(e.message)), [])
+  const load = useCallback(() => api('list').then((x) => { setD(x); setError('') }).catch((e) => setError(plainError(e))), [])
   useEffect(() => { load() }, [load])
 
   // הרשימה הקודמת של המסך (עד 27.12.2026) עוברת לכאן פעם אחת

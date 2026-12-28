@@ -28,26 +28,26 @@ export default function OpsPanel({ onNavigate }) {
     return () => { on = false }
   }, [])
   const go = (id) => () => onNavigate?.(id)
-  const idle = (label, src, tab) => <Item key={label} label={label} value="—" note={src === null ? 'טוען…' : 'אין נתון כרגע'} onClick={go(tab)} />
+  const idle = (label, src, tab) => <Item key={label} label={label} value={src === null ? '…' : 'אין נתון'} note={src === null ? 'טוען' : 'המקור לא ענה'} onClick={go(tab)} />
 
   const items = []
-  if (!seo) items.push(idle('קליקים מגוגל · 28 יום', seo, 'seo'))
+  if (!seo) items.push(idle('קליקים מגוגל, 28 יום', seo, 'seo'))
   else if (!seo.configured) items.push(<Item key="g" label="דירוגים בגוגל" value="לא מחובר" note="לחיצה לחיבור עם Google" tone="is-warn" onClick={go('seo')} />)
   else {
     const c = seo.totals.cur, p = seo.totals.prev, first = seo.money.filter((m) => m.hit && m.hit.position <= 10).length
-    items.push(<Item key="g" label="קליקים מגוגל · 28 יום" value={num(c.clicks)} note={`${p ? `${num(p.clicks)} בתקופה הקודמת, ` : ''}${num(c.impressions)} חשיפות`} onClick={go('seo')} />)
+    items.push(<Item key="g" label="קליקים מגוגל, 28 יום" value={num(c.clicks)} note={`${p ? `${num(p.clicks)} בתקופה הקודמת, ` : ''}${num(c.impressions)} חשיפות`} onClick={go('seo')} />)
     items.push(<Item key="m" label="חיפושים חשובים בעמוד הראשון" value={`${first} מתוך ${seo.money.length}`} note={c.position ? `מיקום ממוצע בכל האתר: ${c.position.toFixed(1)}` : 'אין מיקום בתקופה'} onClick={go('seo')} />)
   }
   const P = ops && ops.posts
-  if (!P) items.push(idle('פרסומים · 7 ימים', ops ? false : ops, 'social'))
+  if (!P) items.push(idle('פרסומים, 7 ימים', ops ? false : ops, 'social'))
   else {
     const bad = P.failed + P.stuck
-    items.push(<Item key="p" label="פרסומים · 7 ימים" value={bad ? `${P.done} עלו, ${bad} לא` : `${P.done} עלו`} note={bad ? 'הפירוט למטה' : 'בלי תקלות'} tone={bad ? 'is-bad' : 'is-good'} onClick={go('social')} />)
+    items.push(<Item key="p" label="פרסומים, 7 ימים" value={bad ? `${P.done} עלו, ${bad} לא` : `${P.done} עלו`} note={bad ? 'הפירוט למטה' : 'בלי תקלות'} tone={bad ? 'is-bad' : 'is-good'} onClick={go('social')} />)
   }
   if (ops?.next) items.push(<Item key="n" label="ממתינים לפרסום" value={num(ops.next.count)} note={ops.next.at ? `הבא: ${when(ops.next.at)}` : 'אין פוסט מתוזמן'} tone={ops.next.count ? '' : 'is-warn'} onClick={go('social')} />)
-  if (ops?.articles) items.push(<Item key="a" label="כתבות חדשות · 7 ימים" value={num(ops.articles.week)} note={`${num(ops.articles.all)} בסך הכול${ops.articles.last ? `, האחרונה ב-${dayOf(ops.articles.last)}` : ''}`} tone={ops.articles.week ? '' : 'is-warn'} onClick={go('content')} />)
-  if (!ops || !ops.ai) items.push(idle('עלות AI · החודש', ops ? false : ops, 'ai'))
-  else items.push(<Item key="ai" label="עלות AI · החודש" value={<bdi dir="ltr">${ops.ai.usd.toFixed(2)}</bdi>} note={ops.ai.errors ? `${num(ops.ai.errors)} קריאות נכשלו` : 'לפי מה שהמערכות דיווחו'} onClick={go('ai')} />)
+  if (ops?.articles) items.push(<Item key="a" label="כתבות חדשות, 7 ימים" value={num(ops.articles.week)} note={`${num(ops.articles.all)} בסך הכול${ops.articles.last ? `, האחרונה ב-${dayOf(ops.articles.last)}` : ''}`} tone={ops.articles.week ? '' : 'is-warn'} onClick={go('content')} />)
+  if (!ops || !ops.ai) items.push(idle('עלות AI החודש', ops ? false : ops, 'ai'))
+  else items.push(<Item key="ai" label="עלות AI החודש" value={<bdi dir="ltr">${ops.ai.usd.toFixed(2)}</bdi>} note={ops.ai.errors ? `${num(ops.ai.errors)} קריאות נכשלו` : 'לפי מה שהמערכות דיווחו'} onClick={go('ai')} />)
   if (!ops || !ops.storage) items.push(idle('אחסון קבצים', ops ? false : ops, 'overview'))
   else {
     const f = ops.storage.used / ops.storage.quota
@@ -56,7 +56,7 @@ export default function OpsPanel({ onNavigate }) {
 
   return (
     <section className="ovw__card ops">
-      <header className="ovw__card-head"><h4>מאחורי הקלעים</h4><span className="ops__sub">לחיצה פותחת את המסך המלא</span></header>
+      <header className="ovw__card-head"><h4>המערכות שעובדות ברקע</h4></header>
       <div className="ops__grid">{items}</div>
       {P?.problems?.length > 0 && <ul className="ops__bad" aria-label="פרסומים שלא עלו">{P.problems.map((x, i) => <li key={i}><b>{x.label || 'פוסט בלי שם'}</b> · {when(x.at)}{x.why && <> · <bdi>{x.why}</bdi></>}</li>)}</ul>}
     </section>

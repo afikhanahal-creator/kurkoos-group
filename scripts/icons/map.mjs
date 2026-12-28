@@ -16,8 +16,14 @@ export const ACTIONS = {
   down: ['download-simple', 'הורדה למכשיר', 'מסמכים'], up: ['upload-simple', 'העלאת קובץ', 'מרכז הידע'], raise: ['arrow-up', 'הזזה למעלה ברשימה', 'ניהול'], share: ['share-network', 'שיתוף', 'מרכז הידע'], trash: ['trash', 'מחיקה', 'מרכז הידע'], zin: ['magnifying-glass-plus', 'הגדלה', 'מסמך'], zout: ['magnifying-glass-minus', 'הקטנה', 'מסמך'],
   list: ['list-bullets', 'תצוגת רשימה, תוכן השיעור', 'שיעור, טבלה', 'flip'], check: ['check', 'הושלם, נכון', 'בכל מקום'], play: ['play:fill', 'התחלה והמשך', 'כפתורים, סרטון', 'flip'], pause: ['pause:fill', 'עצירה', 'סרטון'], reset: ['arrow-counter-clockwise', 'מהתחלה', 'סרטון, הגדרות'], screen: ['presentation', 'הצגה על מסך', 'מצגת, טבלה'],
   lock: ['lock-simple', 'פרק סגור', 'פרקים'], mark: ['bookmark-simple', 'שמירה', 'שיעור, מילון'], marked: ['bookmark-simple:fill', 'נשמר', 'שיעור, מילון'], files: ['files', 'מסמכים', 'מרכז הידע'], find: ['magnifying-glass', 'חיפוש', 'ניווט ושדות חיפוש'],
-  print: ['printer', 'הדפסה', 'תיק העסקה, כלים'], grid: ['squares-four', 'תצוגת מדפים', 'מרכז הידע'], go: ['check-circle', 'החלטה: ממשיכים', 'תיק העסקה'], wait: ['hourglass-medium', 'החלטה: ממשיכים רק אם', 'תיק העסקה'], stop: ['hand-palm', 'החלטה: עוצרים', 'תיק העסקה'],
+  print: ['printer', 'הדפסה', 'תיק העסקה, כלים'], go: ['check-circle', 'החלטה: ממשיכים', 'תיק העסקה'], wait: ['hourglass-medium', 'החלטה: ממשיכים רק אם', 'תיק העסקה'], stop: ['hand-palm', 'החלטה: עוצרים', 'תיק העסקה'],
   box: ['archive', 'ארכיון', 'מרכז הידע'], plus: ['plus', 'הוספה', 'ניהול'], gear: ['sliders-horizontal', 'סינון והגדרות', 'ניהול'], shuffle: ['shuffle', 'נוסח אחר', 'ניהול'], pen: ['pencil-simple', 'עריכה', 'ניהול'], more: ['dots-three', 'עוד פעולות', 'ניהול'], copy: ['copy', 'העתקה', 'ניהול'], out: ['arrow-square-out', 'נפתח בחלון חדש', 'ניהול'], file: ['file-text', 'מסמך', 'ניהול'], star: ['star', 'ביקורת', 'ניהול'], book: ['book-open', 'מדריך', 'ניהול'],
 }
 /* the signs of the menus. Where the student is, the sign is full (the fill weight); everywhere else it is a line */
 export const FULL = ['home', 'chapters', 'deal', 'tools', 'library', 'words', 'me', 'settings', 'know', 'note', 'practice']
+/* the menu of the office (Admin.jsx), one sign for each screen, by the id of the tab. A file of its own, so a student never downloads it */
+export const DESK = {
+  overview: 'house-line', pages: 'browsers', projects: 'buildings', home_featured: 'star', villas: 'house-simple', headings: 'text-aa', counters: 'hash', logos: 'images-square', activities: 'squares-four', testimonials: 'quotes', content: 'article', covers: 'image',
+  leads: 'user-list', dm: 'chat-circle-dots', newsletter: 'envelope-simple', analytics: 'chart-line-up', seo: 'magnifying-glass', offsite: 'link', social: 'calendar-dots', videos: 'film-strip', engine: 'newspaper',
+  academy: 'graduation-cap', invites: 'paper-plane-tilt', meetings: 'calendar-check', library: 'books', fonts: 'text-t', quotes: 'file-text', budget: 'wallet', finance: 'receipt', ai: 'robot', settings: 'gear-six',
+}

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { fetchSettings, setSetting } from '../../lib/cms.js'
 import { CARD, PARTNERS, PARTNER_PAGES, PLACES, cardText, loadOffsite, partnerText, removeOffsite, saveOffsite, waLink } from '../../lib/offsite.js'
-import { toast } from '../../lib/toast.js'
+import { plainError, toast } from '../../lib/toast.js'
 import { Copy, Field, Ic, Menu, Modal } from './offsiteUi.jsx'
 import ReviewsPanel from './ReviewsPanel.jsx'
 import './AnalyticsTab.css'
@@ -74,7 +74,7 @@ export default function OffsiteTab() {
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
   const [view, setView] = useState(lastView)
-  const load = () => { setError(''); Promise.all([loadOffsite(), fetchSettings().catch(() => null)]).then(([d]) => setData(d)).catch((e) => setError(e.message)) }
+  const load = () => { setError(''); Promise.all([loadOffsite(), fetchSettings().catch(() => null)]).then(([d]) => setData(d)).catch((e) => setError(plainError(e))) }
   useEffect(load, [])
   const go = (v) => { setView(v); try { sessionStorage.setItem(VIEW, v) } catch { /* חלון פרטי */ } }
   // מוצג מיד, וחוזר אחורה אם השמירה נכשלה

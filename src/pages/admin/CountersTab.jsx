@@ -1,3 +1,4 @@
+import { Icon } from '../library/ui.jsx'
 import { useEffect, useState, useRef, useCallback } from 'react'
 import { listCounters, createCounter, updateCounter, deleteCounter, reorderRows } from '../../lib/cms.js'
 
@@ -23,8 +24,8 @@ function CounterRow({ row, index, total, onMove, onDelete }) {
   return (
     <div className="ctab__row">
       <div className="ctab__order">
-        <button type="button" onClick={() => onMove(form.id, -1)} disabled={index === 0} title="ימינה (מוקדם יותר)">↑</button>
-        <button type="button" onClick={() => onMove(form.id, 1)} disabled={index === total - 1} title="שמאלה (מאוחר יותר)">↓</button>
+        <button type="button" onClick={() => onMove(form.id, -1)} disabled={index === 0} title="למעלה" aria-label="למעלה"><Icon n="raise" size={16} /></button>
+        <button type="button" onClick={() => onMove(form.id, 1)} disabled={index === total - 1} title="למטה" aria-label="למטה"><span className="adm-down"><Icon n="raise" size={16} /></span></button>
       </div>
       <label className="ctab__f"><span className="ctab__fl">תווית</span><input className="ctab__cell" value={form.label_he ?? ''} placeholder="תווית" onChange={(e) => set('label_he', e.target.value)} /></label>
       <label className="ctab__f"><span className="ctab__fl">ערך</span><input className="ctab__cell ctab__cell--num" value={form.value ?? ''} placeholder="ערך" onChange={(e) => set('value', e.target.value)} /></label>
@@ -33,7 +34,7 @@ function CounterRow({ row, index, total, onMove, onDelete }) {
       <label className="ctab__f"><span className="ctab__fl">מזהה (אנגלית)</span><input className="ctab__cell ctab__cell--key" value={form.key ?? ''} placeholder="key" onChange={(e) => set('key', e.target.value)} title="מזהה יציב (אנגלית)" /></label>
       <label className="ctab__toggle" title="פעיל"><input type="checkbox" checked={!!form.is_active} onChange={(e) => set('is_active', e.target.checked)} /><span /></label>
       <span className={`ctab__dot ctab__dot--${status}`} title={status} />
-      <button type="button" className="ctab__del" onClick={() => onDelete(form.id)} title="מחק">✕</button>
+      <button type="button" className="ctab__del" onClick={() => onDelete(form.id)} title="מחיקה" aria-label="מחיקה"><Icon n="close" size={16} /></button>
     </div>
   )
 }
@@ -75,7 +76,7 @@ export default function CountersTab() {
           <h3>מונים ומספרים</h3>
           <p className="ctab__muted">כל מספר שמופיע באתר. עריכה נשמרת אוטומטית.</p>
         </div>
-        <button type="button" className="btn btn--primary" onClick={add}>+ מונה</button>
+        <button type="button" className="btn btn--primary" onClick={add}>מונה חדש</button>
       </div>
       <div className="ctab__labels">
         <span>סדר</span><span>תווית</span><span>ערך</span><span>סיומת</span><span>היכן מופיע</span><span>מזהה</span><span>פעיל</span><span /><span />

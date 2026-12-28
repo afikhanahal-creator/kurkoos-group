@@ -1,3 +1,4 @@
+import { Icon } from '../library/ui.jsx'
 import { useState, useEffect, useRef } from 'react'
 import { fetchSettings, setSetting } from '../../lib/cms.js'
 import defaultTestimonials, { isDemoTestimonial } from '../../data/testimonials.js'
@@ -121,7 +122,7 @@ export default function TestimonialsTab() {
 
   // מחיקה לצמיתות — מסירה את הממליץ מה-CMS ומהאתר לחלוטין (לא ניתן לשחזר)
   const removeItem = (id) => {
-    if (!window.confirm('למחוק את הממליץ לצמיתות? הוא יוסר כליל מה-CMS ומהאתר — לא ניתן לשחזר.')) return
+    if (!window.confirm('למחוק את הממליץ לצמיתות? הוא יוסר כליל מה-CMS ומהאתר, לא ניתן לשחזר.')) return
     const next = listRef.current.filter((it) => it.id !== id)
     setList(next)
     persist(next)
@@ -163,9 +164,7 @@ export default function TestimonialsTab() {
     <div className="tst-tab">
       <div className="tst-tab__bar">
         <p className="tst-tab__intro">
-          ניהול כרטיסיות ההמלצות שמופיעות בסליידר בעמוד הבית. ערכו שם, פרויקט וציטוט
-          (עברית ואנגלית), והחליפו/ערכו את תמונת הלקוח של כל כרטיסייה. שינויים נשמרים
-          אוטומטית ומתעדכנים באתר.
+          שם, פרויקט, ציטוט ותמונה לכל המלצה. השינויים נשמרים לבד.
         </p>
         <div className="tst-tab__actions">
           <button type="button" className="tst-tab__reset" onClick={resetToDefaults} disabled={saving}>
@@ -188,8 +187,8 @@ export default function TestimonialsTab() {
               <span className="tst-card__num">#{idx + 1}</span>
               {it.archived && <span className="tst-card__badge">בארכיון · לא מוצג באתר</span>}
               <div className="tst-card__order">
-                <button type="button" onClick={() => move(it.id, -1)} disabled={idx === 0} aria-label="העלאה" title="העלאה">↑</button>
-                <button type="button" onClick={() => move(it.id, 1)} disabled={idx === list.length - 1} aria-label="הורדה" title="הורדה">↓</button>
+                <button type="button" onClick={() => move(it.id, -1)} disabled={idx === 0} aria-label="העלאה" title="העלאה"><Icon n="raise" size={16} /></button>
+                <button type="button" onClick={() => move(it.id, 1)} disabled={idx === list.length - 1} aria-label="הורדה" title="הורדה"><span className="adm-down"><Icon n="raise" size={16} /></span></button>
               </div>
               <button
                 type="button"
@@ -197,9 +196,9 @@ export default function TestimonialsTab() {
                 onClick={() => toggleArchive(it.id)}
                 title={it.archived ? 'החזרה לאתר' : 'העברה לארכיון'}
               >
-                {it.archived ? '↩ החזרה לאתר' : '📥 לארכיון'}
+                {it.archived ? 'החזרה לאתר' : 'לארכיון'}
               </button>
-              <button type="button" className="tst-card__del" onClick={() => removeItem(it.id)} title="מחיקה לצמיתות">🗑 מחיקה</button>
+              <button type="button" className="tst-card__del" onClick={() => removeItem(it.id)} title="מחיקה לצמיתות">מחיקה</button>
             </header>
 
             <div className="tst-card__image">
@@ -242,7 +241,7 @@ export default function TestimonialsTab() {
 
               <div className="tst-field tst-field--full">
                 <label className="tst-card__lbl">תמונות מהבית (גלריה)</label>
-                <p className="tst-card__hint">תמונות יפות של הבית הגמור. מוצגות בקטן בצד הכרטיס, ונפתחות במסך מלא עם מעבר בין תמונה לתמונה — מעלה משמעותית את האמון של הקוראים.</p>
+                <p className="tst-card__hint">תמונות יפות של הבית הגמור. מוצגות בקטן בצד הכרטיס, ונפתחות במסך מלא עם מעבר בין תמונה לתמונה, מעלה משמעותית את האמון של הקוראים.</p>
                 <ImageManager
                   value={Array.isArray(it.photos) ? it.photos : []}
                   onChange={(v) => setPhotos(it.id, v)}

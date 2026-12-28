@@ -1,3 +1,5 @@
+import { plainError } from '../../lib/toast.js'
+import { Icon } from '../library/ui.jsx'
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import { createPortal } from 'react-dom'
 import { listLeads, updateLead, deleteLead, createLead, reorderRows, restoreLead, useSettings } from '../../lib/cms.js'
@@ -52,7 +54,6 @@ const dedupeById = (rows) => {
 const isFresh = (l) => { try { return l?.created_at && Date.now() - new Date(l.created_at).getTime() < 86400000 } catch { return false } }
 const FUNNEL     = ['new', 'contacted', 'meeting', 'negotiation', 'won']
 const SOURCE_LABEL = { project: 'עמוד פרויקט', home: 'דף הבית', contact: 'צור קשר', manual: 'ידני', whatsapp: 'וואטסאפ' }
-const SOURCE_COLOR = { project: '#105572', home: '#2e9e6b', contact: '#8c6d1f', manual: '#666', whatsapp: '#1f9d55' }
 const SITE       = 'https://www.kurkoos-group.co.il'
 
 const parseProject = (p) => {
@@ -235,7 +236,7 @@ function EditableCell({ value, onSave, dir, placeholder = '—' }) {
    ============================================================ */
 function Toast({ toast, onClose }) {
   if (!toast) return null
-  const icon = toast.type === 'saved' ? '✓' : toast.type === 'undo' ? '↩' : '⚠'
+  const icon = <Icon n={toast.type === 'saved' ? 'check' : toast.type === 'undo' ? 'reset' : 'close'} size={16} />
   return (
     <div className={`adm-toast adm-toast--${toast.type}`} onClick={onClose} role="status" aria-live="polite">
       <span className="adm-toast__ic">{icon}</span>
@@ -279,7 +280,7 @@ export default function LeadsTab() {
     if (!undoStack.length) return
     const { label, revert } = undoStack[undoStack.length - 1]
     setUndoStack((s) => s.slice(0, -1))
-    try { await revert(); showToast(`↩ בוטל: ${label}`, 'undo') }
+    try { await revert(); showToast(`בוטל: ${label}`, 'undo') }
     catch { showToast('שגיאה בביטול', 'error') }
   }, [undoStack, showToast])
 
@@ -381,7 +382,7 @@ export default function LeadsTab() {
       await updateLead(lead.id, { contacted: v })
       const label = `${lead.name || 'ליד'} — ${v ? 'נוצר קשר' : 'בוטל קשר'}`
       pushUndo(label, async () => { patchLocal(lead.id, { contacted: !v }); await updateLead(lead.id, { contacted: !v }) })
-    } catch (e) { setErr(e.message); load() }
+    } catch (e) { setErr(plainError(e)); load() }
   }
 
   const remove = async (lead) => {
@@ -396,7 +397,7 @@ export default function LeadsTab() {
         showToast('הליד שוחזר', 'undo')
       })
       showToast('ליד נמחק', 'saved')
-    } catch (e) { setErr(e.message); load() }
+    } catch (e) { setErr(plainError(e)); load() }
   }
 
   const autoSave = async (data) => {
@@ -404,7 +405,7 @@ export default function LeadsTab() {
     const { name, phone, email, project, source, status, contacted, notes, message } = data
     const patch = { name, phone, email, project, source, status, contacted, notes, message }
     patchLocal(data.id, patch)
-    try { await updateLead(data.id, patch) } catch (e) { console.error('autoSave failed:', e); setErr(e.message) }
+    try { await updateLead(data.id, patch) } catch (e) { console.error('autoSave failed:', e); setErr(plainError(e)) }
   }
 
   const quickEdit = async (id, patch) => {
@@ -418,7 +419,7 @@ export default function LeadsTab() {
       const fieldLabel = Object.keys(patch).map((k) => FIELD[k] || k).join(', ')
       pushUndo(`עריכת ${fieldLabel}`, async () => { patchLocal(id, prev); await updateLead(id, prev) })
       showToast('נשמר', 'saved')
-    } catch (e) { setErr(e.message); load() }
+    } catch (e) { setErr(plainError(e)); load() }
   }
 
   const createNow = async (data) => {
@@ -436,7 +437,7 @@ export default function LeadsTab() {
     if (from < 0 || to < 0) return
     const next = [...leads]; const [moved] = next.splice(from, 1); next.splice(to, 0, moved)
     setLeads(next.map((l, i) => ({...l, sort_order: i})))
-    try { await reorderRows('leads', next.map((l) => l.id)) } catch (e) { setErr(e.message); load() }
+    try { await reorderRows('leads', next.map((l) => l.id)) } catch (e) { setErr(plainError(e)); load() }
   }
 
   if (loading) return <div className="adm-leads__msg"><span className="adm-spin"/> טוען לידים…</div>
@@ -499,7 +500,6 @@ export default function LeadsTab() {
               {sourcesInData.map((src) => (
                 <button key={src} type="button"
                   className={`adm-filter-pill ${sourceFilter===src?'is-active':''}`}
-                  style={sourceFilter===src ? {background: SOURCE_COLOR[src]||'#555', color:'#fff', borderColor:'transparent'} : {}}
                   onClick={() => setSourceFilter((c) => c===src?'all':src)}>
                   {SOURCE_LABEL[src]||src}
                 </button>
@@ -530,7 +530,7 @@ export default function LeadsTab() {
       {err && !tableMissing && (
         <div className="adm-leads__err">
           <span>{err}</span>
-          <button type="button" onClick={() => { setErr(''); load(true) }} className="adm-leads__err-reload">נסה שוב ✕</button>
+          <button type="button" onClick={() => { setErr(''); load(true) }} className="adm-leads__err-reload">לנסות שוב</button>
         </div>
       )}
       {!leads.length && !err && (
@@ -621,7 +621,7 @@ function LeadsOverview({ leads, stageFilter, setStageFilter }) {
               </span>
             : <span className="ldov__hint">אין עדיין השוואה</span>}
         </div>
-        <div className="ldov__kpi" data-tip='לידים שעדיין בשלב "ליד חדש", אף אחד עוד לא יצר איתם קשר.' tabIndex={0}><i>חדשים — טרם טופלו</i><b>{s.byStage.new}</b><span className="ldov__hint">בשלב "ליד חדש"</span></div>
+        <div className="ldov__kpi" data-tip='לידים שעדיין בשלב "ליד חדש", אף אחד עוד לא יצר איתם קשר.' tabIndex={0}><i>חדשים, טרם טופלו</i><b>{s.byStage.new}</b><span className="ldov__hint">בשלב "ליד חדש"</span></div>
         <div className="ldov__kpi" data-tip="לידים באמצע התהליך: נוצר קשר, נקבעה פגישה או מתנהל משא ומתן." tabIndex={0}><i>בטיפול</i><b>{s.inWork}</b><span className="ldov__hint">קשר · פגישה · מו"מ</span></div>
         <div className={`ldov__kpi${s.attention ? ' ldov__kpi--warn' : ''}`} data-tip="לידים חדשים שמחכים מעל 3 ימים בלי מענה. ליד שחוזרים אליו מהר נסגר בסיכוי גבוה יותר." tabIndex={0}><i>דורשים טיפול</i><b>{s.attention}</b><span className="ldov__hint">מעל {ATTN_DAYS} ימים ללא מענה</span></div>
         <div className="ldov__kpi" data-tip="כמה לידים הפכו לעסקה, ואיזה אחוז מכלל הלידים זה מהווה (שיעור הסגירה)." tabIndex={0}><i>נסגרו בהצלחה</i><b>{s.won}</b><span className="ldov__hint">{(s.conv * 100).toFixed(0)}% שיעור סגירה</span></div>
@@ -639,7 +639,7 @@ function LeadsOverview({ leads, stageFilter, setStageFilter }) {
       )}
 
       {/* Pipeline אינטראקטיבי — לחיצה מסננת את הרשימה */}
-      <div className="ldov__pipe" role="tablist" aria-label="Pipeline — סינון לפי שלב">
+      <div className="ldov__pipe" role="tablist" aria-label="Pipeline, סינון לפי שלב">
         {STAGES.map((st) => {
           const n = s.byStage[st.id]
           const pct = s.total ? Math.round((n / s.total) * 100) : 0
@@ -661,16 +661,16 @@ function LeadsOverview({ leads, stageFilter, setStageFilter }) {
       {/* מגמת 30 יום + ניתוח מקורות */}
       <div className="ldov__foot">
         <div className="ldov__trend" title="לידים חדשים ליום — 30 הימים האחרונים">
-          <span className="ldov__trend-lbl">{s.in30 === 1 ? 'ליד אחד' : `${s.in30} לידים`} · 30 יום</span>
+          <span className="ldov__trend-lbl">{s.in30 === 1 ? 'ליד אחד' : `${s.in30} לידים`} ב-30 הימים האחרונים</span>
           <div className="ldov__trend-bars">
             {s.days.map((n, i) => <span key={i} style={{ height: `${Math.max(6, (n / maxDay) * 100)}%` }} className={n ? '' : 'is-zero'} title={`${n} לידים`} />)}
           </div>
         </div>
         <button type="button" className="ldov__src-toggle" onClick={() => setShowSources((v) => !v)}>
-          ניתוח מקורות {showSources ? '▴' : '▾'}
+          ניתוח מקורות <i className={`adm-chev${showSources ? ' is-up' : ''}`} />
         </button>
         <button type="button" className="ldov__src-toggle" onClick={() => setShowUtm((v) => !v)}>
-          קישורי מעקב (UTM) {showUtm ? '▴' : '▾'}
+          קישורי מעקב (UTM) <i className={`adm-chev${showUtm ? ' is-up' : ''}`} />
         </button>
       </div>
       {showUtm && <UtmLinks/>}
@@ -694,7 +694,7 @@ function LeadsOverview({ leads, stageFilter, setStageFilter }) {
                   <td>{r.n}</td>
                   <td>{s.total ? Math.round((r.n / s.total) * 100) : 0}%</td>
                   <td>{r.won}</td>
-                  <td className={quality ? 'is-quality' : ''}>{(r.conv * 100).toFixed(0)}%{quality ? ' ★' : ''}</td>
+                  <td className={quality ? 'is-quality' : ''}>{(r.conv * 100).toFixed(0)}%{quality ? ' גבוה' : ''}</td>
                 </tr>
               )
             })}
@@ -916,7 +916,7 @@ function ListView({ leads, dragId, setDragId, dragOver, setDragOver, reorder, mo
 
             <StageMenu stageId={lead.status || 'new'} onChange={(sid) => moveTo(lead.id, sid)}/>
 
-            <span className="adm-lead__source-badge" style={{ background: SOURCE_COLOR[lead.source]||'#888' }}>
+            <span className="adm-lead__source-badge">
               {SOURCE_LABEL[lead.source]||lead.source||'—'}
             </span>
 
@@ -982,7 +982,7 @@ function TableView({ leads, moveTo, toggleContacted, remove, setEditing, quickEd
                   </label>
                 </td>
                 <td>
-                  <span className="adm-lead__source-badge" style={{ background: SOURCE_COLOR[lead.source]||'#888' }}>
+                  <span className="adm-lead__source-badge">
                     {SOURCE_LABEL[lead.source]||lead.source||'—'}
                   </span>
                 </td>
@@ -1051,7 +1051,7 @@ function LeadEditor({ lead, onClose, onAutoSave, onCreate }) {
             <input className="adm-leads__panel-name" placeholder="שם הליד" value={f.name||''} onChange={set('name')}/>
             <span className={`adm-leads__panel-status adm-leads__panel-status--${status}`}>{STATUS_TXT[status]}</span>
           </div>
-          <button type="button" className="adm-leads__panel-close" onClick={close} aria-label="סגירה">✕</button>
+          <button type="button" className="adm-leads__panel-close" onClick={close} aria-label="סגירה"><Icon n="close" size={16} /></button>
         </header>
 
         <div className="adm-pipeline">

@@ -1,3 +1,5 @@
+import { plainError } from '../../lib/toast.js'
+import { Icon } from '../library/ui.jsx'
 import { useState, useEffect, useRef, useCallback } from 'react'
 import SITE from '../../data/site.js'
 import {
@@ -83,7 +85,7 @@ export default function SettingsTab() {
   const persistSettings = useCallback(async (next) => {
     setStatus('saving')
     try { await saveNotifySettings(next); setStatus('saved') }
-    catch (e) { console.error(e); setStatus('error'); setErr(e.message) }
+    catch (e) { console.error(e); setStatus('error'); setErr(plainError(e)) }
   }, [])
   const patchSettings = (patch) => {
     setSettings((s) => {
@@ -110,18 +112,18 @@ export default function SettingsTab() {
     setStatus('saving')
     recTimers.current[id] = setTimeout(async () => {
       try { await updateRecipient(id, patch); setStatus('saved') }
-      catch (e) { setStatus('error'); setErr(e.message) }
+      catch (e) { setStatus('error'); setErr(plainError(e)) }
     }, 600)
   }
   const addRecipient = async () => {
     try {
       const created = await createRecipient({ name: '', email: '', active: true, sort_order: recipients.length })
       setRecipients((rs) => [...rs, created])
-    } catch (e) { setErr(e.message) }
+    } catch (e) { setErr(plainError(e)) }
   }
   const removeRecipient = async (id) => {
     setRecipients((rs) => rs.filter((r) => r.id !== id))
-    try { await deleteRecipient(id) } catch (e) { setErr(e.message); load() }
+    try { await deleteRecipient(id) } catch (e) { setErr(plainError(e)); load() }
   }
 
   // פרטי התקשרות (footer) — שמירה אוטומטית עם debounce לכל שדה
@@ -131,7 +133,7 @@ export default function SettingsTab() {
     setContactStatus('saving')
     contactTimer.current = setTimeout(async () => {
       try { await setSetting(key, value); setContactStatus('saved') }
-      catch (e) { setContactStatus('error'); setErr(e.message) }
+      catch (e) { setContactStatus('error'); setErr(plainError(e)) }
     }, 700)
   }
 
@@ -144,7 +146,7 @@ export default function SettingsTab() {
       setBookingStatus('saving')
       bookingTimer.current = setTimeout(async () => {
         try { await setSetting('booking_hours', JSON.stringify(next)); setBookingStatus('saved') }
-        catch (e) { setBookingStatus('error'); setErr(e.message) }
+        catch (e) { setBookingStatus('error'); setErr(plainError(e)) }
       }, 500)
       return next
     })
@@ -167,8 +169,8 @@ export default function SettingsTab() {
     setTesting(true); setTestMsg(null)
     try {
       const out = await sendTestNotification()
-      if (out.skipped === 'no_recipients') setTestMsg({ ok: false, text: 'אין נמענים פעילים — הוסיפו לפחות נמען אחד פעיל.' })
-      else if (out.skipped === 'disabled') setTestMsg({ ok: false, text: 'האוטומציה כבויה — הפעילו אותה למעלה.' })
+      if (out.skipped === 'no_recipients') setTestMsg({ ok: false, text: 'אין נמענים פעילים, הוסיפו לפחות נמען אחד פעיל.' })
+      else if (out.skipped === 'disabled') setTestMsg({ ok: false, text: 'האוטומציה כבויה, הפעילו אותה למעלה.' })
       else setTestMsg({ ok: true, text: `מייל בדיקה נשלח ל-${out.sent} נמענים. בדקו את תיבת הדואר.` })
     } catch (e) {
       setTestMsg({ ok: false, text: `שליחת הבדיקה נכשלה: ${e.message}. ודאו שהגדרתם RESEND_API_KEY ו-SERVICE ROLE ב-Vercel.` })
@@ -196,7 +198,7 @@ export default function SettingsTab() {
       {/* כותרת + סטטוס שמירה */}
       <div className="adm-set__bar">
         <span className={`adm-set__status adm-set__status--${status}`}>
-          {status === 'saving' ? 'שומר…' : status === 'error' ? 'שגיאת שמירה' : '✓ נשמר אוטומטית'}
+          {status === 'saving' ? 'שומר…' : status === 'error' ? 'שגיאת שמירה' : 'נשמר אוטומטית'}
         </span>
         <span className="adm-set__sub">התראות מייל אוטומטיות על כל ליד חדש שנכנס מהאתר</span>
       </div>
@@ -246,7 +248,7 @@ export default function SettingsTab() {
             </div>
           ))}
         </div>
-        <button type="button" className="adm-set__add" onClick={addRecipient}>+ הוסף נמען</button>
+        <button type="button" className="adm-set__add" onClick={addRecipient}>הוספת נמען</button>
       </section>
 
       {/* תוכן המייל */}
@@ -275,7 +277,7 @@ export default function SettingsTab() {
               const on = fields.includes(f.key)
               return (
                 <button key={f.key} type="button" className={`ed__chip ${on ? 'ed__chip--on' : ''}`} aria-pressed={on} onClick={() => toggleField(f.key)}>
-                  <span className="ed__chip-check" aria-hidden="true">{on ? '✓' : '+'}</span>{f.label}
+                  <span className="ed__chip-check" aria-hidden="true"><Icon n={on ? 'check' : 'plus'} size={12} /></span>{f.label}
                 </button>
               )
             })}
@@ -287,7 +289,7 @@ export default function SettingsTab() {
       <section className="adm-set__card">
         <h3 className="adm-set__card-title">פרטי התקשרות (Footer)
           <span className={`adm-set__status adm-set__status--${contactStatus}`}>
-            {contactStatus === 'saving' ? 'שומר…' : contactStatus === 'error' ? 'שגיאה' : '✓ נשמר'}
+            {contactStatus === 'saving' ? 'שומר…' : contactStatus === 'error' ? 'שגיאה' : 'נשמר'}
           </span>
         </h3>
         <p className="adm-set__hint">הפרטים שמופיעים בתחתית כל עמודי האתר. כל שינוי נשמר אוטומטית ומתעדכן באתר. שדה ריק = ערך ברירת המחדל.</p>
@@ -306,7 +308,7 @@ export default function SettingsTab() {
         </div>
         <div className="adm-set__bk-row" style={{ marginTop: '0.6rem' }}>
           <label className="adm-set__field" style={{ flex: '1 1 100%' }}><span>שעות פעילות</span>
-            <input type="text" dir="rtl" placeholder="א'–ה' 09:00–18:00" value={contact.contact_hours} onChange={(e) => patchContact('contact_hours', e.target.value)} />
+            <input type="text" dir="rtl" placeholder="א' עד ה', 09:00 עד 18:00" value={contact.contact_hours} onChange={(e) => patchContact('contact_hours', e.target.value)} />
           </label>
         </div>
       </section>
@@ -315,7 +317,7 @@ export default function SettingsTab() {
       <section className="adm-set__card">
         <h3 className="adm-set__card-title">בקשת ביקורות בגוגל
           <span className={`adm-set__status adm-set__status--${contactStatus}`}>
-            {contactStatus === 'saving' ? 'שומר…' : contactStatus === 'error' ? 'שגיאה' : '✓ נשמר'}
+            {contactStatus === 'saving' ? 'שומר…' : contactStatus === 'error' ? 'שגיאה' : 'נשמר'}
           </span>
         </h3>
         <p className="adm-set__hint">
@@ -337,10 +339,10 @@ export default function SettingsTab() {
       <section className="adm-set__card">
         <h3 className="adm-set__card-title">שעות פנויות לשיחה
           <span className={`adm-set__status adm-set__status--${bookingStatus}`}>
-            {bookingStatus === 'saving' ? 'שומר…' : bookingStatus === 'error' ? 'שגיאה' : '✓ נשמר'}
+            {bookingStatus === 'saving' ? 'שומר…' : bookingStatus === 'error' ? 'שגיאה' : 'נשמר'}
           </span>
         </h3>
-        <p className="adm-set__hint">בחרו את הימים והשעות שבהם פתוח לשיחה — אלו הסלוטים שיוצגו ביומן תיאום הפגישה באתר (אחרי בחירת תאריך).</p>
+        <p className="adm-set__hint">בחרו את הימים והשעות שבהם פתוח לשיחה, אלו הסלוטים שיוצגו ביומן תיאום הפגישה באתר (אחרי בחירת תאריך).</p>
 
         <div className="adm-set__bk-row">
           <label className="adm-set__field"><span>משעה</span>
@@ -365,7 +367,7 @@ export default function SettingsTab() {
               const on = booking.days.includes(d)
               return (
                 <button key={d} type="button" className={`ed__chip ${on ? 'ed__chip--on' : ''}`} aria-pressed={on} onClick={() => toggleDay(d)}>
-                  <span className="ed__chip-check" aria-hidden="true">{on ? '✓' : '+'}</span>{lbl}
+                  <span className="ed__chip-check" aria-hidden="true"><Icon n={on ? 'check' : 'plus'} size={12} /></span>{lbl}
                 </button>
               )
             })}
@@ -382,12 +384,12 @@ export default function SettingsTab() {
               {(booking.blocked || []).map((d) => (
                 <span key={d} className="adm-set__blocked-chip">
                   {new Date(d + 'T00:00:00').toLocaleDateString('he-IL', { day: 'numeric', month: 'long', year: 'numeric' })}
-                  <button type="button" onClick={() => removeBlocked(d)} aria-label={`הסרת חסימה ל-${d}`}>✕</button>
+                  <button type="button" onClick={() => removeBlocked(d)} aria-label={`הסרת חסימה ל-${d}`}><Icon n="close" size={16} /></button>
                 </span>
               ))}
             </div>
           ) : (
-            <p className="adm-set__hint" style={{ marginTop: '0.4rem' }}>אין תאריכים חסומים. בחרו תאריך ולחצו "חסום תאריך" — הוא לא יופיע כפנוי ביומן.</p>
+            <p className="adm-set__hint" style={{ marginTop: '0.4rem' }}>אין תאריכים חסומים. בחרו תאריך ולחצו "חסום תאריך", הוא לא יופיע כפנוי ביומן.</p>
           )}
         </div>
 
@@ -403,18 +405,18 @@ export default function SettingsTab() {
         <p className="adm-set__hint">שולח מייל לדוגמה לכל הנמענים הפעילים כדי לוודא שההגדרות תקינות.</p>
         <div className="adm-set__test">
           <button type="button" className="adm-leads__btn adm-leads__btn--primary" onClick={runTest} disabled={testing || !activeCount}>
-            {testing ? 'שולח…' : '✉ שליחת מייל בדיקה'}
+            {testing ? 'שולח…' : 'שליחת מייל בדיקה'}
           </button>
           {testMsg && <span className={`adm-set__test-msg ${testMsg.ok ? 'is-ok' : 'is-err'}`}>{testMsg.text}</span>}
         </div>
         <details className="adm-set__setup">
-          <summary>הגדרה ראשונית (פעם אחת) — מה צריך כדי שהמיילים יישלחו</summary>
+          <summary>הגדרה ראשונית (פעם אחת), מה צריך כדי שהמיילים יישלחו</summary>
           <ol>
             <li>הריצו את הסקריפט ב-<code>supabase/migration.sql</code> (חלק lead_notify) ב-Supabase.</li>
             <li>פתחו חשבון ב-<a href="https://resend.com" target="_blank" rel="noopener noreferrer">Resend</a>, אמתו דומיין וצרו <code>API Key</code>.</li>
             <li>ב-Vercel → Settings → Environment Variables הוסיפו:
               <code dir="ltr">SUPABASE_URL</code>, <code dir="ltr">SUPABASE_SERVICE_ROLE_KEY</code>, <code dir="ltr">RESEND_API_KEY</code>, <code dir="ltr">NOTIFY_FROM</code>.</li>
-            <li>פרסמו מחדש (Redeploy) — וזהו, ההתראות פעילות.</li>
+            <li>פרסמו מחדש (Redeploy), וזהו, ההתראות פעילות.</li>
           </ol>
         </details>
       </section>

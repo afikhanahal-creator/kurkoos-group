@@ -173,7 +173,8 @@
   
   .ac-looks header { position: relative; padding-top: 0.5rem; } .ac-looks header::before { content: ''; position: absolute; top: -0.7rem; left: 50%; width: 42px; height: 5px; margin-left: -21px; border-radius: 3px; background: var(--edge); }
   .ac-map ul { grid-template-columns: 1fr; } .ac-gate > .ac-card { margin-top: -1.6rem !important; }
-  /* an open keyboard needs the room */
+  /* an open keyboard needs the room. The bar comes back when the height of the screen is quiet again: bar.js */
+  .ac[data-typing] .ac-tabs { display: none; } .ac[data-typing] .ac-under { position: static; }
   .ac:has(:is(textarea, input:not([type="range"], [type="checkbox"], [type="time"])):focus) :is(.ac-tabs, .ac-under) { position: static; } .ac:has(:is(textarea, input:not([type="range"], [type="checkbox"], [type="time"])):focus) .ac-tabs { display: none; }
 }
 @media print { body > *:not(.ac-print) { display: none !important; } .ac-print { display: block; font: 12pt/1.5 var(--ac-font, Almoni, Arial, sans-serif); color: #111; } .ac-print img { height: 40px; } .ac-print h2 { margin: 18pt 0 4pt; border-bottom: 1.5pt solid #07293a; color: #07293a; } .ac-print h3 { margin: 10pt 0 2pt; } .ac-print dl > div { break-inside: avoid; margin-bottom: 5pt; } .ac-print dt { font-weight: 700; } .ac-print dd { margin: 0; white-space: pre-wrap; } .ac-print footer { margin-top: 20pt; font-size: 9pt; } .ac-print.is-paper { display: grid; justify-items: center; align-content: center; gap: 10pt; height: 240mm; text-align: center; border: 2pt solid #07293a; padding: 14mm; } .ac-print.is-paper h1 { font-size: 40pt; margin: 0; } .ac-print.is-paper h2 { font-size: 26pt; } .ac-print .sign { width: 60mm; margin-top: 24mm; border-top: 1pt solid #111; } @page { margin: 16mm; } }

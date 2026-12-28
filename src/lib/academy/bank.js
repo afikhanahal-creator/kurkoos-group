@@ -56,6 +56,8 @@ export const indexBank = (course, modules) => live(course, modules).map(({ id, n
 
 const hash = (s) => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0 }
 export const mixBy = (a, seed) => a.map((x, i) => [hash(`${seed}|${i}|${x}`), x]).sort((x, y) => x[0] - y[0]).map((x) => x[1])
+/** What a new question of each kind starts with */
+export const EMPTY = { one: { o: ['', '', '', ''], ok: 0, no: ['', '', '', ''] }, many: { o: ['', '', ''], ok: [0] }, tf: { ok: true }, gap: { o: ['', '', ''], ok: 0 }, order: { o: ['', '', ''] }, match: { pairs: [['', ''], ['', ''], ['', '']] }, open: { crit: ['', '', ''] } }
 /** Answers in a mixed order, each with its own place in the course file. The right one was the second in most of the chapter tests, and that is all a guesser needs (the audit of 2026-12-28) */
 export const mixIn = (a, seed) => mixBy(a.map((x, i) => i), seed).map((i) => [a[i], i])
 const mixed = (a, seed) => { const m = mixBy(a, seed); return m.every((x, i) => x === a[i]) ? [...m.slice(1), m[0]] : m }

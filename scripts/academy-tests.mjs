@@ -363,4 +363,11 @@ await t('S74 five levels: the two high ones are one choice out of four with a re
   for (const [f, w] of [['Lesson', 'mixIn(a, q)'], ['Lesson', 'mixIn(c.opts, c.q)'], ['Memory', 'mixIn(x.a, x.q)'], ['film/Film', 'mixIn(ask.a, ask.q)']]) assert.ok(readFileSync(new URL(`../src/pages/academy/${f}.jsx`, import.meta.url), 'utf8').includes(w), f)
 })
 
-console.log(`${n}/74 passed`)
+await t('S75 the editors: a right answer is marked and never typed, nothing in a chapter is left without an editor, and an answer of a test is removed only from the end', async () => {
+  const at = (f) => readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8'), e = at('pages/admin/AcademyEdit.jsx'), { cleanCourse } = await import('../src/lib/academy/core.js'), l = cleanCourse({ title: 'א', lessons: [{ n: 0, title: 'פרק' }] }).lessons[0]
+  assert.ok(!/type="number"/.test(e)); assert.ok(!/@astryxdesign/.test(e + at('pages/admin/LibraryTab.jsx') + at('pages/admin/AcademyBank.jsx')), 'only through src/components/astryx')
+  const own = ['n', 'level', 'live', 'data', 'spots', 'stepSpots', 'show', 'floor', 'id', 'qs'], has = new Set([...e.matchAll(/^ {2}\['\w+', '[^']+', \[([^\]]*)\]/gm)].flatMap((m) => [...m[1].matchAll(/'(\w+)'/g)].map((x) => x[1]))); assert.deepEqual(Object.keys(l).filter((k) => !has.has(k) && !own.includes(k)), [])
+  const quiz = e.slice(e.indexOf("['quiz', 'מבחן הפרק'"), e.indexOf("['home', 'תרגול ובית'")); assert.match(quiz, /lastOnly/); assert.match(quiz, /v\.slice\(0, -1\)/)
+})
+
+console.log(`${n}/75 passed`)

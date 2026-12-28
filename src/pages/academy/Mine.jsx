@@ -19,10 +19,10 @@ import { useSheet } from './touch.js'
 import './mine.css'
 
 /* ---------- a note beside the lesson: one for each part, the student's own and nobody else's ---------- */
-export function Note({ cx, k, title, className = 'ac-ic' }) {
+export function Note({ cx, k, title, className = 'ac-ic', say }) {
   const box = useRef(null), sheet = useSheet(box), kept = cx.data.progress.notes?.[k]?.t || '', [open, setOpen] = useState(false)
   useEffect(() => { if (open) box.current?.showModal() }, [open])
-  return <><button type="button" className={`${className}${kept.trim() ? ' has-note' : ''}`} aria-label={kept.trim() ? 'ההערה שלי לחלק הזה' : 'כתיבת הערה לחלק הזה'} onClick={() => setOpen(true)}><Mark k="note" size={24} /></button>
+  return <><button type="button" className={`${className}${kept.trim() ? ' has-note' : ''}`} aria-label={kept.trim() ? 'ההערה שלי לחלק הזה' : 'כתיבת הערה לחלק הזה'} onClick={() => setOpen(true)}><Mark k="note" size={24} />{say && <span>{say}</span>}</button>
     {open && <dialog ref={box} className="ac-looks nt" aria-label="ההערה שלי" onClose={() => setOpen(false)} onClick={(e) => e.target === box.current && box.current.close()}><header {...sheet}><h2>ההערה שלי</h2><button type="button" className="ac-ic" aria-label="סגירה" onClick={() => box.current.close()}><Icon n="close" /></button></header><p className="ac-dim">{title}</p><textarea rows={7} maxLength={4000} defaultValue={kept} aria-label={`הערה ל${title}`} placeholder="מה חשוב לכם לזכור מכאן?" onChange={(e) => cx.save({ notes: { [k]: { t: e.target.value } } })} /><p className="ac-dim">נשמר לבד, ומחכה לכם ב<a href="#/me/notes" onClick={() => box.current.close()}>מחברת</a>. ההערות לא מוצגות לצוות.</p><button type="button" className="ac-btn is-main" onClick={() => box.current.close()}>סיימתי</button></dialog>}</>
 }
 

@@ -62,6 +62,13 @@ different setting, in the tab "פונטים וטיפוגרפיה". Colours in `a
 The link to send is `/academy`; its cover is `public/academy-icons/cover.jpg` (after a new picture, raise `?v=` in `academy-app.html` and `src/lib/academy/invite.js`).
 The page is kept out of search by the `X-Robots-Tag` header, not by robots.txt, because a preview robot must be able to read it.
 
+## Games
+
+`Play.jsx`: four short games made from the chapter's own fields, so an edited chapter gets them by itself: `ideas` (which idea is it), `words` (a term and its
+meaning), `steps` (the order of the work in the field) and `traps` (a mistake or a right step). `gameItems()` in `core.js` decides if a chapter has enough for a game.
+The words come back in "practise" and the ideas in "check", away from the page that gives the answer. In "in the field" the game comes first and the list opens after it, or with one tap: a game never blocks. The result (`progress.play`, right the first time) is
+only for the student, never a grade. The same games are in teaching mode, where nothing is saved.
+
 ## Films and pictures
 
 `src/pages/academy/film/`: `kit.jsx` is the cast and the props, `films.jsx` one film of five beats per chapter, `Film.jsx` the player, `Spot.jsx` a small picture for

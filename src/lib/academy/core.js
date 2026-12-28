@@ -114,7 +114,7 @@ export function cleanPatch(p, course, may) {
   if (p?.look) out.look = cleanLook(p.look)
   each('time', (k, v) => { const m = /^(\d{1,3})-\d{1,2}$/.exec(k); return m && ok(+m[1]) && Number.isFinite(+v) ? Math.min(360000, Math.max(0, Math.round(+v))) : undefined })
   if (p?.remind && typeof p.remind === 'object') out.remind = { days: [...new Set((Array.isArray(p.remind.days) ? p.remind.days : []).map(Number))].filter((d) => Number.isInteger(d) && d >= 0 && d < 7).sort(), at: /^([01]\d|2[0-3]):[0-5]\d$/.test(p.remind.at) ? p.remind.at : '20:00' }
-  each('marks', (k, v) => (/^(u|t|w)-\d{1,3}-\d{1,2}$/.test(k) && ok(+k.split('-')[1]) ? !!v : undefined))
+  each('marks', (k, v) => (/^f-[0-9a-f-]{36}$/.test(k) || (/^(u|t|w)-\d{1,3}-\d{1,2}$/.test(k) && ok(+k.split('-')[1])) ? !!v : undefined))
   if (KEY.test(p?.last || '') && ok(+p.last.split('-')[0])) out.last = p.last
   return { patch: out, denied: [...new Set(bad)] }
 }

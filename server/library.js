@@ -6,7 +6,7 @@
 import crypto from 'node:crypto'
 import { adminUser } from './_auth.js'
 import { cleanCourse } from '../src/lib/academy/core.js'
-import { ART, CATS, cleanTitle, extOf, FOLDERS, HASH, HUES, MAX_FILE, MAX_INLINE, MAX_ITEMS, moduleOf, shareLive, TOKEN, TRASH_DAYS, titleFrom, typeOf } from '../src/lib/library/core.js'
+import { ART, CATS, cleanTitle, extOf, FOLDERS, HASH, HUES, MAX_FILE, MAX_INLINE, MAX_ITEMS, moduleOf, shareLive, SHELVES, TOKEN, TRASH_DAYS, titleFrom, typeOf } from '../src/lib/library/core.js'
 
 const COL = 'library', BUCKET = 'library', UUID = /^[0-9a-f-]{36}$/
 const base = () => String(process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '').replace(/\/$/, '')
@@ -129,7 +129,7 @@ const ACTIONS = {
     return { item: await save(id, { ...rest, size }) }
   },
   async url({ id, download }) { return { url: await signed(await one(id), !!download) } },
-  async patch({ id, title, folder, internal, ...b }) { const p = 'module' in b ? given(b) : {}; if (title !== undefined) { p.title = cleanTitle(title); if (!p.title) throw fail('צריך שם למסמך') } if (folder !== undefined) p.folder = folderOf(folder); if (internal !== undefined) p.internal = !!internal; if (b.pos !== undefined) { if (!Number.isFinite(b.pos) || Math.abs(b.pos) > 1e15) throw fail('מיקום לא תקין'); p.pos = b.pos } if (b.art !== undefined) p.art = b.art === 'page' || ART.includes(b.art) ? b.art : null; if (b.hue !== undefined) p.hue = HUES.includes(b.hue) ? b.hue : null; return { item: await change(id, p) } },
+  async patch({ id, title, folder, internal, ...b }) { const p = 'module' in b ? given(b) : {}; if (title !== undefined) { p.title = cleanTitle(title); if (!p.title) throw fail('צריך שם למסמך') } if (folder !== undefined) p.folder = folderOf(folder); if (internal !== undefined) p.internal = !!internal; if (b.pos !== undefined) { if (!Number.isFinite(b.pos) || Math.abs(b.pos) > 1e15) throw fail('מיקום לא תקין'); p.pos = b.pos } if (b.art !== undefined) p.art = b.art === 'page' || ART.includes(b.art) ? b.art : null; if (b.hue !== undefined) p.hue = HUES.includes(b.hue) ? b.hue : null; if (b.shelf !== undefined) p.shelf = SHELVES.some((s) => s[0] === b.shelf) ? b.shelf : null; if (b.pin !== undefined) p.pin = !!b.pin; if (b.thumb !== undefined && thumbOf(b.thumb)) p.thumb = b.thumb; return { item: await change(id, p) } },
   async share({ id, days }) { if ((await one(id)).kind === 'course') throw fail('קורס נפתח לסטודנטים רק דרך האקדמיה'); const n = [7, 30, 90].includes(+days) ? +days : 0; return { item: await change(id, { share: { token: crypto.randomBytes(24).toString('base64url'), until: n ? new Date(Date.now() + n * 86400e3).toISOString() : null, at: new Date().toISOString(), views: 0 } }) } },
   async unshare({ id }) { return { item: await change(id, { share: null }) } },
   async trash({ id }) { return { item: await change(id, { trashed: new Date().toISOString(), share: null }) } },

@@ -207,4 +207,8 @@ await t('S54 every kind of lesson card has a picture, by a name that exists', as
   assert.ok(art.length >= 9, String(art.length)); for (const k of art) assert.ok(k === 'mentor' || new RegExp(`^  ${k}: `, 'm').test(spots), k)
   assert.ok(readFileSync(new URL('../public/academy-cast/think-big.webp', import.meta.url)).length < 90e3)
 })
-console.log(`${n}/54 passed`)
+await t('S55 a saved document is kept by its number only, and the student library manages nothing', () => {
+  const id = '0a1b2c3d-0000-4000-8000-0123456789ab', { patch } = C.cleanPatch({ marks: { [`f-${id}`]: true, 'f-../x': true, 'f-1': 1 } }, { lessons: [] }, { modules: [], tools: true }); assert.deepEqual(patch.marks, { [`f-${id}`]: true })
+  const src = readFileSync(new URL('../src/pages/academy/Files.jsx', import.meta.url), 'utf8'); assert.ok(!/adminPost|type="file"|uploaded|updated|by:/.test(src))
+})
+console.log(`${n}/55 passed`)

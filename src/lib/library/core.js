@@ -16,6 +16,19 @@ export const moveTo = (tab, title = '') => {
 }
 /* the name on the cover, without "לסטודנט:" or "למנחה:", which the band of the cover says already */
 export const shortTitle = (i) => { const t = String(i.title || ''); return groupOf(i) === 'student' ? t.replace(/^לסטודנט\s*[:,-]\s*/, '') : groupOf(i) === 'teacher' ? t.replace(/^למנחה( בלבד)?\s*[:,-]\s*/, '') : t }
+/* ---------- shelves: what a document is for ---------- decided by its kind and its name, so nothing has to be filled in; a person may choose another (shelf).
+   [key, name, what it is for, how it is laid out: book (standing), wide (a sheet on its side), slab (a lying card), line] */
+export const SHELVES = [['study', 'חומרי לימוד', 'לקרוא, להבין ולחזור לזה', 'book'], ['guide', 'מדריכים', 'להעמיק ולראות איך עושים', 'book'], ['work', 'תרגול וקובצי עבודה', 'למלא ולעבוד איתם', 'slab'], ['sheet', 'גיליונות חישוב', 'לחשב עם המספרים שלכם', 'wide'], ['exam', 'מבחנים', 'לבדוק מה נשאר', 'slab'], ['teach', 'העברת המפגש', 'מה עושים בכיתה, ואיך', 'line'], ['deck', 'מצגות', 'להציג על המסך', 'wide'], ['doc', 'מסמכים', 'כל השאר', 'line']]
+export const shelfInfo = (k) => SHELVES.find((s) => s[0] === k) || SHELVES.at(-1)
+export const shelfOf = (i) => {
+  if (SHELVES.some((s) => s[0] === i.shelf)) return i.shelf
+  const t = String(i.title || ''); if (i.kind === 'xlsx') return 'sheet'; if (i.ext === 'pptx' || /מצגת/.test(t)) return 'deck'
+  return /מבחן|בוחן|תשובות/.test(t) ? 'exam' : /מהלך|משחק/.test(t) ? 'teach' : /סילבוס|חוברת|מילון|מושגים|סיכום/.test(t) ? 'study' : /מדריך/.test(t) ? 'guide' : /ארגז|תיק|צ'?קליסט|תבנית|טופס|תרגיל|דף עבודה/.test(t) ? 'work' : i.folder === 'course' ? 'study' : 'doc'
+}
+export const isFresh = (i, now = Date.now()) => now - Date.parse(i.updated || i.uploaded || 0) < 14 * 86400e3
+const HE = { xlsx: 'אקסל טבלה גיליון', docx: 'וורד מסמך', pdf: 'פידיאף פי די אף', pptx: 'פאוורפוינט מצגת שקפים', mp4: 'סרטון וידאו' }
+/** Every word of the search has to be somewhere: the name, the description, the shelf, the type, the chapter */
+export const matches = (i, q, more = '') => { const all = [i.title, i.name, i.desc, i.cat, shelfInfo(shelfOf(i))[1], typeOf(`a.${i.ext}`)?.label, HE[i.ext], more].join(' ').toLowerCase().replace(/["'״׳]/g, ''); return String(q || '').toLowerCase().replace(/["'״׳]/g, '').split(/\s+/).filter(Boolean).every((w) => all.includes(w)) }
 /* ---------- order ---------- a new document comes first. One that was dragged keeps its own place, half way between its new neighbours, so one row is written */
 export const posOf = (i) => (Number.isFinite(i.pos) ? i.pos : -Date.parse(i.uploaded) || 0)
 export const byPos = (a, b) => posOf(a) - posOf(b) || (a.id < b.id ? -1 : 1)
@@ -24,13 +37,13 @@ export function placeBefore(list, id, before) {
   const l = list.filter((i) => i.id !== id), at = before ? l.findIndex((i) => i.id === before) : l.length; if (at < 0) return null
   const a = l[at - 1], b = l[at]; return a && b ? (posOf(a) + posOf(b)) / 2 : b ? posOf(b) - 1000 : a ? posOf(a) + 1000 : 0
 }
-/* ---------- covers ---------- a picture of the course's own world and a colour, chosen by the name. A person may choose another */
+/* ---------- covers ---------- the first page of the document itself. A person may choose a picture and a colour; one without a first page gets a picture by its name */
 export const ART = ['learn', 'map', 'works', 'say', 'owner', 'check', 'key', 'team', 'calendar', 'profit', 'steps', 'plot', 'crane', 'sign', 'bank', 'shield', 'eyes', 'price', 'safe', 'buyer']
 export const HUES = ['teal', 'navy', 'green', 'gold', 'red']
 const BY_NAME = [[/תשובות/, 'key'], [/מבחן|בוחן/, 'check'], [/מילון|מושגים/, 'say'], [/תיק/, 'owner'], [/משחק/, 'team'], [/מהלך|לוח|יומן/, 'calendar'], [/סילבוס|תוכנית|מפה|מפת/, 'map'], [/ארגז|כלים|צ'?קליסט/, 'works'], [/דוח אפס|תזרים|תקציב|כדאיות/, 'profit'], [/חוברת|שיעור/, 'steps'], [/מדריך|הדרכה/, 'learn'], [/חוזה|הסכם|משפט/, 'sign'], [/בנק|מימון/, 'bank'], [/ביטוח|אבטחה/, 'shield'], [/פיקוח|בטיחות/, 'safe'], [/מגרש|קרקע/, 'plot'], [/מכירה|שיווק/, 'buyer'], [/היתר|תב"ע|שרטוט/, 'eyes']]
 export function coverOf(i) {
   const n = [...String(i.title || '')].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7), g = groupOf(i)
-  return { art: i.art === 'page' && i.thumb ? 'page' : ART.includes(i.art) ? i.art : (BY_NAME.find(([r]) => r.test(i.title || '')) || [0, ART[n % ART.length]])[1], hue: HUES.includes(i.hue) ? i.hue : g === 'teacher' ? 'red' : g === 'student' ? ['teal', 'green', 'navy', 'gold'][n % 4] : HUES[n % HUES.length] }
+  return { art: ART.includes(i.art) ? i.art : i.thumb ? 'page' : (BY_NAME.find(([r]) => r.test(i.title || '')) || [0, ART[n % ART.length]])[1], hue: HUES.includes(i.hue) ? i.hue : g === 'teacher' ? 'red' : g === 'student' ? ['teal', 'green', 'navy', 'gold'][n % 4] : HUES[n % HUES.length] }
 }
 /* ---------- the same file twice ---------- */
 export const HASH = /^[0-9a-f]{64}$/

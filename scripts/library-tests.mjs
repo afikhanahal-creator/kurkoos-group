@@ -72,4 +72,14 @@ await t('L19 a worksheet on a phone: titles, tiles, headings that name the value
   assert.deepEqual(l.map((x) => x.t), ['line', 'tiles', 'row', 'row', 'row', 'row', 'grid', 'line']); assert.deepEqual(l[1].items.map((x) => [x.l, x.v]), [['הכנסות', '20'], ['עלות', '16']]); assert.equal(l[2].no, '1'); assert.equal(l[2].title, 'קרקע'); assert.deepEqual([l[2].rest[0].l, l[2].rest[0].v], ['סכום', '7']); assert.deepEqual([l[4].title, l[5].title, l[5].rest[0].v], ['עיר', 'יחידות', '4']); assert.equal(l[6].rows.length, 2)
   const big = listOf([[T('חודש', 1, B), T('שלב', 2, B), T('א', 3, B), T('ב', 4, B), T('ג', 5, B), T('ד', 6, B)], ...Array.from({ length: 30 }, (_, i) => [N(String(i + 1), 1), T('בנייה', 2), N('1', 3), N('2', 4), N('3', 5), N('4', 6)])]); assert.equal(big.length, 30); assert.ok(big.every((x) => x.fold && x.rest.at(-1).l === 'ד')); assert.deepEqual(listOf([[], [null]]), [])
 })
-console.log(`${n}/19 passed`)
+await t('L20 shelves: by the kind and the name, a person may choose another, and only a known one', async () => {
+  const f = (title, ext = 'pdf', o = {}) => C.shelfOf({ title, ext, kind: C.typeOf(`a.${ext}`).kind, folder: 'course', ...o })
+  assert.deepEqual([f('לסטודנט: חוברת לימוד'), f('למנחה: מדריך מלא'), f('לסטודנט: תיק העסקה שלי'), f('דוח אפס', 'xlsx'), f('למנחה: מפתח תשובות'), f('למנחה: משחקי כיתה'), f('שקפים', 'pptx'), f('חוזה', 'pdf', { folder: 'company' }), f('חוברת', 'pdf', { shelf: 'guide' }), f('חוברת', 'pdf', { shelf: 'nope' })], ['study', 'guide', 'work', 'sheet', 'exam', 'teach', 'deck', 'doc', 'guide', 'study'])
+  const a = (await up('q.pdf', 'q')).item, x = (await call({ type: 'patch', id: a.id, shelf: 'exam', pin: true, thumb: 'data:image/webp;base64,AAAA' })).body.item; assert.deepEqual([x.shelf, x.pin, x.thumb], ['exam', true, 'data:image/webp;base64,AAAA'])
+  const y = (await call({ type: 'patch', id: a.id, shelf: '<b>', pin: 0, thumb: 'https://x.test/a.png' })).body.item; assert.deepEqual([y.shelf, y.pin, y.thumb], [null, false, 'data:image/webp;base64,AAAA'])
+})
+await t('L21 the search: every word, in any order, in the name, the description, the shelf, the type in Hebrew and the chapter', () => {
+  const i = { title: 'דוח אפס: ריק למילוי', name: 'zero.xlsx', ext: 'xlsx', kind: 'xlsx', folder: 'course', desc: 'ממלאים את התאים הצהובים' }
+  for (const q of ['', 'אפס דוח', 'אקסל', 'excel', 'צהובים מילוי', 'גיליונות', 'היתכנות']) assert.ok(C.matches(i, q, 'בדיקת היתכנות'), q); for (const q of ['מבחן', 'דוח מבחן', 'word']) assert.ok(!C.matches(i, q), q); assert.ok(C.matches({ ...i, title: 'תב"ע' }, 'תבע'))
+})
+console.log(`${n}/21 passed`)

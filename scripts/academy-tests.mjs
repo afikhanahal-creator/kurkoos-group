@@ -211,4 +211,7 @@ await t('S55 a saved document is kept by its number only, and the student librar
   const id = '0a1b2c3d-0000-4000-8000-0123456789ab', { patch } = C.cleanPatch({ marks: { [`f-${id}`]: true, 'f-../x': true, 'f-1': 1 } }, { lessons: [] }, { modules: [], tools: true }); assert.deepEqual(patch.marks, { [`f-${id}`]: true })
   const src = readFileSync(new URL('../src/pages/academy/Files.jsx', import.meta.url), 'utf8'); assert.ok(!/adminPost|type="file"|uploaded|updated|by:/.test(src))
 })
-console.log(`${n}/55 passed`)
+await t('S56 in a story the line of the beat is read before its question is asked', () => {
+  const f = readFileSync(new URL('../src/pages/academy/film/Film.jsx', import.meta.url), 'utf8'); assert.match(f, /wait = here && seen/); assert.match(f, /here \? setSeen\(true\)/); assert.match(f, /if \(here && i > b\) \{ setSeen\(true\); return \}/)
+})
+console.log(`${n}/56 passed`)

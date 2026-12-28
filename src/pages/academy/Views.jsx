@@ -5,14 +5,15 @@ import { liveTitle, MONEY } from './Live.jsx'
 import { FileRow, Section, Tool } from './Lesson.jsx'
 import { Helper } from './Memory.jsx'
 import { Milestones } from './App.jsx'
-import { Site, Thumb } from './film/Site.jsx'
+import { Thumb } from './film/Site.jsx'
 import Spot from './film/Spot.jsx'
 import Banner from './Banner.jsx'
 import { Rank, SimCard } from './Sim.jsx'
 import Where from './Where.jsx'
 import Mark from './Mark.jsx'
 import Measure, { stagesOf } from './Measure.jsx'
-import { First, Path, Today } from './Today.jsx'
+import Rise from './Rise.jsx'
+import { Today } from './Today.jsx'
 import Face from './Face.jsx'
 import { CAST } from '../../lib/academy/cast.js'
 import { chapterMark, markOf, UNIT } from '../../lib/academy/marks.js'
@@ -23,11 +24,12 @@ const chName = (n) => (n === 0 ? 'פתיחה' : n === 11 ? 'סיום' : `פרק 
 
 export function Home({ cx }) {
   const { data, sum, next } = cx, c = data.course, l = next && c.lessons.find((x) => x.n === +next.split('-')[0]), u = next ? +next.split('-')[1] : 0, done = sum.chapters.filter((x) => x.complete).length, left = daysLeft(data.me.rights.download_until), notes = data.messages.filter((m) => ['note', 'task'].includes(m.kind)).slice(0, 3), replies = data.messages.filter((m) => m.reply && ['work', 'question'].includes(m.kind)).slice(0, 2), days = data.progress.days, started = Object.keys(data.progress.units || {}).length > 0, away = awayOf(days) >= 3, was = away && c.tracks.flatMap((t) => t.ch).filter((n) => sum.chapters.find((x) => x.n === n)?.done > 0).at(-1), take = was !== false && was !== undefined && c.lessons.find((x) => x.n === was)?.take
+  const floors = c.tracks.flatMap((t) => t.ch).map((n) => { const x = c.lessons.find((y) => y.n === n), z = sum.chapters.find((y) => y.n === n), me = l?.n === n; return { n, title: x?.title || c.closed.find((y) => y.n === n)?.title || '', now: me, done: !!z?.complete, pct: z ? (z.done / UNITS.length) * 100 : 0, href: x && `#/c/${n}/${me ? u : 0}`, state: !x ? 'סגור' : z?.complete ? 'הושלם' : me ? 'אתם כאן' : z?.done ? 'באמצע' : 'עוד לא התחיל' } })
   return <>
-    <section className="ac-home"><div><h1>{data.me.name.split(' ')[0]}, {!started ? 'מתחילים מהיסודות' : away ? 'טוב שחזרתם' : 'ממשיכים לבנות'}</h1>{take && <p className="hm-was"><small>מה שנשאר מהפעם הקודמת</small>{take}</p>}{l ? <><div className="wh-now"><p>{started ? 'עצרתם כאן' : 'הצעד הראשון'}<b>{l.title}</b><span>{UNITS[u][0]}, חלק {u + 1} מתוך {UNITS.length}</span></p></div><a className="ac-btn is-go is-big" href={`#/c/${l.n}/${u}`}><Icon n="play" /> {started ? 'ממשיכים מהמקום שעצרתם' : 'מתחילים'}</a></> : <p>סיימתם את כל הפרקים הפתוחים. כל הכבוד.</p>}{started && <a className="wh-link" href="#/me">{done} מתוך {c.lessons.length} פרקים הושלמו. איפה אני נמצא?</a>}</div><Site chapters={c.tracks.flatMap((t) => t.ch).map((n) => sum.chapters.find((x) => x.n === n)).filter(Boolean)} total={c.lessons.length} label={`הבניין שלכם: ${done} קומות מתוך ${c.lessons.length}`} /></section>
+    <section className="ac-home"><div><h1>{data.me.name.split(' ')[0]}, {!started ? 'מתחילים לבנות' : away ? 'טוב שחזרתם' : 'ממשיכים לבנות'}</h1>{take && <p className="hm-was"><small>מה שנשאר מהפעם הקודמת</small>{take}</p>}{l ? <><p className="hm-do"><b>{l.title}</b><span>{UNITS[u][0]}, בערך {UNITS[u][1]} דקות</span></p><a className="ac-btn is-go is-big" href={`#/c/${l.n}/${u}`}><Icon n="play" /> {started ? 'ממשיכים' : 'מתחילים'}</a></> : <p className="hm-do"><b>סיימתם את כל הפרקים הפתוחים. כל הכבוד.</b></p>}<p className="hm-say">{started ? <>{done === 0 ? 'הקומה הראשונה בדרך.' : done === 1 ? `קומה אחת עומדת, מתוך ${floors.length}.` : `${done} קומות עומדות, מתוך ${floors.length}.`} <a href="#/map">כל הפרקים</a></> : 'כל פרק שמסיימים הוא קומה בבניין שלכם. הכול נשמר לבד, ואפשר לעצור מתי שרוצים.'}</p></div><Rise phone={cx.phone} floors={floors} label={`הבניין שלכם: ${done} קומות מתוך ${floors.length}`} /></section>
     {data.me.rights.download && left <= 30 && <p className="ac-tip" role="status">{left <= 7 ? 'שבוע אחרון להורדת המסמכים.' : 'ההרשאה להורדת מסמכים עומדת להסתיים.'} {clockText(data.me.rights.download_until)}. <a href="#/files">לספרייה</a></p>}
     {(notes.length > 0 || replies.length > 0) && <Section k="מהמנטור, אישית">{notes.map((m) => <div key={m.id} className={`ac-msg is-${m.kind}`}><b>{m.kind === 'task' ? 'משימה בשבילך' : 'הודעה בשבילך'}</b><p>{m.body}</p>{m.module !== null && <a href={`#/c/${m.module}/0`}>לפרק</a>}</div>)}{replies.map((m) => <div key={m.id} className="ac-msg"><b>משוב על {m.kind === 'work' ? 'המשימה' : 'השאלה'}</b><p>{m.reply}</p></div>)}</Section>}
-    {started ? <Today cx={cx} /> : <First />}<Path cx={cx} />
+    {started && <Today cx={cx} />}
     {data.meets.length > 0 && <Section k="מהכיתה לשטח" t="המפגשים הקרובים"><ul className="ac-list">{data.meets.map((m) => <li key={m.title + m.at}><div><b>{m.title}</b><small>{hour(m.at)}{m.place && `, ${m.place}`}</small>{m.note && <p>{m.note}</p>}{m.link && <a href={m.link} target="_blank" rel="noopener noreferrer">קישור למפגש</a>}</div></li>)}</ul></Section>}
   </>
 }

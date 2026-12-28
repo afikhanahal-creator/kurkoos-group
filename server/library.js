@@ -1,11 +1,12 @@
 // "מרכז הידע" (/admin?tab=library): the office's documents and courses. The rows are in engine_docs, collection `library`; the files in a
 // PRIVATE bucket of the same name that no browser policy opens, so every read is a short signed address given here after a check.
 //   POST { type: 'list' | 'upload' | 'start' | 'done' | 'url' | 'patch' | 'share' | 'unshare' | 'trash' | 'restore' | 'remove' }   site staff
+//   The same file is never kept twice: `upload` and `start` answer { same: true, item } with the one that is there. `replace: <id>` puts a new file in an old document
 //   POST { type: 'open', token }   anyone who holds a live share link (/k/<token>): the title and the file only. A course is never shared: students open it in /academy
 import crypto from 'node:crypto'
 import { adminUser } from './_auth.js'
 import { cleanCourse } from '../src/lib/academy/core.js'
-import { CATS, cleanTitle, extOf, FOLDERS, MAX_FILE, MAX_INLINE, MAX_ITEMS, moduleOf, shareLive, TOKEN, TRASH_DAYS, titleFrom, typeOf } from '../src/lib/library/core.js'
+import { ART, CATS, cleanTitle, extOf, FOLDERS, HASH, HUES, MAX_FILE, MAX_INLINE, MAX_ITEMS, moduleOf, shareLive, TOKEN, TRASH_DAYS, titleFrom, typeOf } from '../src/lib/library/core.js'
 
 const COL = 'library', BUCKET = 'library', UUID = /^[0-9a-f-]{36}$/
 const base = () => String(process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '').replace(/\/$/, '')
@@ -44,6 +45,25 @@ async function room(size) {
   const u = await db('rpc/storage_usage', { method: 'POST', body: '{}' }).catch(() => null)
   if (u?.quota_bytes && u.storage_bytes + size > u.quota_bytes * 0.75) throw fail('האחסון החינמי כמעט מלא. מוחקים קבצים ישנים לפני שמעלים עוד')
 }
+const sha = (bytes) => crypto.createHash('sha256').update(bytes).digest('hex')
+const rowsOf = async () => ((await db(`engine_docs?collection=eq.${COL}&select=id,data&limit=${MAX_ITEMS + 1}`)) || [])
+/* a document from before the hashes was kept: only one with the same ending and the same size is read, and then its hash is kept too */
+async function sameFile(hash, size, ext, except) {
+  for (const { id, data: d } of await rowsOf()) {
+    if (d.trashed || d.pending || d.kind === 'course' || d.ext !== ext || id === except) continue
+    if (d.hash) { if (d.hash === hash) return { id, d }; continue }
+    if (d.size !== size) continue
+    const r = await store(`object/${BUCKET}/${d.path}`).catch(() => null); if (!r?.ok) continue
+    const h = sha(Buffer.from(await r.arrayBuffer())), next = { ...d, hash: h }; await save(id, next).catch(() => {}); if (h === hash) return { id, d: next }
+  }
+  return null
+}
+/* a new file in an old document: its name, place, students and link stay. The old file goes only after the new one is written */
+async function swap(id, d, x) {
+  const { hash, size, pages, thumb, path, name, ext, kind } = x, item = await save(id, { ...d, hash, size, pages, thumb, path, name, ext, kind, updated: new Date().toISOString() })
+  if (d.path !== path) await dropFile(d.path).catch(() => {}); return item
+}
+const oldOne = async (id) => { const d = await one(id); if (d.kind === 'course' || d.trashed || d.pending) throw fail('אי אפשר להחליף את המסמך הזה'); return d }
 async function fresh(b, size, user) {
   const type = typeOf(b.name)
   if (!type) throw fail('סוג הקובץ לא נתמך')
@@ -84,31 +104,36 @@ const ACTIONS = {
         return { item: await save(old.id, { ...old.data, path, prev: [old.data.path, ...(old.data.prev || [])].slice(0, 3), size: bytes.length, lessons: course.lessons.length, sub: course.sub, updated: new Date().toISOString() }) }
       }
     }
-    const row = await fresh(b, bytes.length, user)
+    const hash = course ? null : sha(bytes), old = b.replace ? await oldOne(b.replace) : null
+    if (!course) { const s = await sameFile(hash, bytes.length, extOf(b.name)); if (s) return { same: true, item: view(s.id, s.d) } }
+    const row = await fresh(b, bytes.length, user); if (hash) row.data.hash = hash
     if (course) Object.assign(row.data, { lessons: course.lessons.length, sub: course.sub })
     const up = await store(`object/${BUCKET}/${row.data.path}`, { method: 'POST', body: bytes, headers: { 'Content-Type': typeOf(b.name).mime, 'cache-control': 'max-age=31536000' } })
     if (!up.ok) throw fail('ההעלאה נכשלה. מנסים שוב', 502)
-    try { return { item: await insert(row) } } catch (e) { await dropFile(row.data.path).catch(() => {}); throw e }
+    try { return { item: old ? await swap(b.replace, old, row.data) : await insert(row) } } catch (e) { await dropFile(row.data.path).catch(() => {}); throw e }
   },
   /* larger files go from the browser straight to the bucket, to one address that is good for one file */
   async start(b, user) {
+    const hash = HASH.test(String(b.hash)) ? b.hash : null; if (hash) { const s = await sameFile(hash, Number(b.size), extOf(b.name)); if (s) return { same: true, item: view(s.id, s.d) } }
+    if (b.replace) await oldOne(b.replace)
     const row = await fresh(b, Number(b.size), user), r = await store(`object/upload/sign/${BUCKET}/${row.data.path}`, json({}))
     if (!r.ok) throw fail('ההעלאה נכשלה. מנסים שוב', 502)
-    await insert({ id: row.id, data: { ...row.data, pending: true } })
+    await insert({ id: row.id, data: { ...row.data, ...(hash ? { hash } : {}), ...(b.replace ? { replace: b.replace } : {}), pending: true } })
     return { id: row.id, put: `${base()}/storage/v1${(await r.json()).url}`, mime: typeOf(b.name).mime }
   },
   async done({ id }) {
     const d = await one(id), r = await store(`object/info/${BUCKET}/${d.path}`)
     if (!r.ok) { await ACTIONS.remove({ id }); throw fail('הקובץ לא הגיע. מנסים שוב') }
-    const { pending, ...rest } = d
-    return { item: await save(id, { ...rest, size: Number((await r.json()).size) || d.size }) }
+    const { pending, replace, ...rest } = d, size = Number((await r.json()).size) || d.size
+    if (replace) { const item = await swap(replace, await oldOne(replace), { ...rest, size }); await db(at(id), { method: 'DELETE', headers: { Prefer: 'return=minimal' } }); return { item } }
+    return { item: await save(id, { ...rest, size }) }
   },
   async url({ id, download }) { return { url: await signed(await one(id), !!download) } },
-  async patch({ id, title, folder, internal, ...b }) { const p = 'module' in b ? given(b) : {}; if (title !== undefined) { p.title = cleanTitle(title); if (!p.title) throw fail('צריך שם למסמך') } if (folder !== undefined) p.folder = folderOf(folder); if (internal !== undefined) p.internal = !!internal; return { item: await change(id, p) } },
+  async patch({ id, title, folder, internal, ...b }) { const p = 'module' in b ? given(b) : {}; if (title !== undefined) { p.title = cleanTitle(title); if (!p.title) throw fail('צריך שם למסמך') } if (folder !== undefined) p.folder = folderOf(folder); if (internal !== undefined) p.internal = !!internal; if (b.pos !== undefined) { if (!Number.isFinite(b.pos) || Math.abs(b.pos) > 1e15) throw fail('מיקום לא תקין'); p.pos = b.pos } if (b.art !== undefined) p.art = b.art === 'page' || ART.includes(b.art) ? b.art : null; if (b.hue !== undefined) p.hue = HUES.includes(b.hue) ? b.hue : null; return { item: await change(id, p) } },
   async share({ id, days }) { if ((await one(id)).kind === 'course') throw fail('קורס נפתח לסטודנטים רק דרך האקדמיה'); const n = [7, 30, 90].includes(+days) ? +days : 0; return { item: await change(id, { share: { token: crypto.randomBytes(24).toString('base64url'), until: n ? new Date(Date.now() + n * 86400e3).toISOString() : null, at: new Date().toISOString(), views: 0 } }) } },
   async unshare({ id }) { return { item: await change(id, { share: null }) } },
   async trash({ id }) { return { item: await change(id, { trashed: new Date().toISOString(), share: null }) } },
-  async restore({ id }) { return { item: await change(id, { trashed: null }) } },
+  async restore({ id }) { const d = await one(id); if (d.hash && await sameFile(d.hash, d.size, d.ext, id)) throw fail('המסמך הזה כבר קיים, ולכן לא שוחזר עותק שני'); return { item: await change(id, { trashed: null }) } },
   async remove({ id }) {
     const d = await one(id), r = await store(`object/${BUCKET}`, json({ prefixes: [d.path, ...(d.prev || [])] }, 'DELETE'))
     if (!r.ok && r.status !== 404) throw fail('המחיקה נכשלה. מנסים שוב', 502)

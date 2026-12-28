@@ -7,6 +7,41 @@ export const GROUPS = [['course', 'הקורס'], ['student', 'לסטודנט'], 
 export const groupOf = (i) => (i.folder !== 'course' || i.kind === 'course' ? i.folder : i.internal ? 'teacher' : 'student')
 /** Where a file goes when it is uploaded from a tab */
 export const placeOf = (tab) => (tab === 'student' || tab === 'course' ? { folder: 'course', internal: false } : tab === 'teacher' ? { folder: 'course', internal: true } : { folder: FOLDERS.some((f) => f[0] === tab) ? tab : 'other' })
+/** What moving a document to a tab changes in it */
+export const moveTo = (tab, title = '') => {
+  if (tab !== 'student' && tab !== 'teacher') return { folder: tab }
+  /* the name says who it is for, so it follows */
+  const t = String(title), next = tab === 'teacher' ? t.replace(/^לסטודנט(?=\s*[:,-])/, 'למנחה') : t.replace(/^למנחה( בלבד)?(?=\s*[:,-])/, 'לסטודנט')
+  return { folder: 'course', internal: tab === 'teacher', ...(next !== t ? { title: next } : {}) }
+}
+/* the name on the cover, without "לסטודנט:" or "למנחה:", which the band of the cover says already */
+export const shortTitle = (i) => { const t = String(i.title || ''); return groupOf(i) === 'student' ? t.replace(/^לסטודנט\s*[:,-]\s*/, '') : groupOf(i) === 'teacher' ? t.replace(/^למנחה( בלבד)?\s*[:,-]\s*/, '') : t }
+/* ---------- order ---------- a new document comes first. One that was dragged keeps its own place, half way between its new neighbours, so one row is written */
+export const posOf = (i) => (Number.isFinite(i.pos) ? i.pos : -Date.parse(i.uploaded) || 0)
+export const byPos = (a, b) => posOf(a) - posOf(b) || (a.id < b.id ? -1 : 1)
+/** The place of `id` when it is put before `before` (null: at the end) in this list */
+export function placeBefore(list, id, before) {
+  const l = list.filter((i) => i.id !== id), at = before ? l.findIndex((i) => i.id === before) : l.length; if (at < 0) return null
+  const a = l[at - 1], b = l[at]; return a && b ? (posOf(a) + posOf(b)) / 2 : b ? posOf(b) - 1000 : a ? posOf(a) + 1000 : 0
+}
+/* ---------- covers ---------- a picture of the course's own world and a colour, chosen by the name. A person may choose another */
+export const ART = ['learn', 'map', 'works', 'say', 'owner', 'check', 'key', 'team', 'calendar', 'profit', 'steps', 'plot', 'crane', 'sign', 'bank', 'shield', 'eyes', 'price', 'safe', 'buyer']
+export const HUES = ['teal', 'navy', 'green', 'gold', 'red']
+const BY_NAME = [[/תשובות/, 'key'], [/מבחן|בוחן/, 'check'], [/מילון|מושגים/, 'say'], [/תיק/, 'owner'], [/משחק/, 'team'], [/מהלך|לוח|יומן/, 'calendar'], [/סילבוס|תוכנית|מפה|מפת/, 'map'], [/ארגז|כלים|צ'?קליסט/, 'works'], [/דוח אפס|תזרים|תקציב|כדאיות/, 'profit'], [/חוברת|שיעור/, 'steps'], [/מדריך|הדרכה/, 'learn'], [/חוזה|הסכם|משפט/, 'sign'], [/בנק|מימון/, 'bank'], [/ביטוח|אבטחה/, 'shield'], [/פיקוח|בטיחות/, 'safe'], [/מגרש|קרקע/, 'plot'], [/מכירה|שיווק/, 'buyer'], [/היתר|תב"ע|שרטוט/, 'eyes']]
+export function coverOf(i) {
+  const n = [...String(i.title || '')].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7), g = groupOf(i)
+  return { art: i.art === 'page' && i.thumb ? 'page' : ART.includes(i.art) ? i.art : (BY_NAME.find(([r]) => r.test(i.title || '')) || [0, ART[n % ART.length]])[1], hue: HUES.includes(i.hue) ? i.hue : g === 'teacher' ? 'red' : g === 'student' ? ['teal', 'green', 'navy', 'gold'][n % 4] : HUES[n % HUES.length] }
+}
+/* ---------- the same file twice ---------- */
+export const HASH = /^[0-9a-f]{64}$/
+/** The copies to put away: one of every group stays, first the one that is in use (given to students, shared), then the oldest */
+export function copiesOf(items) {
+  const g = new Map(); for (const i of items) { if (i.trashed || i.pending || i.kind === 'course') continue; const k = HASH.test(i.hash || '') ? i.hash : `${i.ext}:${i.size}:${i.pages || 0}:${cleanTitle(i.title)}`; g.set(k, [...(g.get(k) || []), i]) }
+  const use = (i) => (Number.isInteger(i.module) && !i.internal ? 2 : 0) + (i.share ? 1 : 0)
+  return [...g.values()].flatMap((l) => (l.length < 2 ? [] : [...l].sort((a, b) => use(b) - use(a) || a.uploaded.localeCompare(b.uploaded)).slice(1)))
+}
+/** The document that a file with this name and type is a new version of */
+export const twinOf = (items, { title, name, folder, internal }) => items.find((i) => !i.trashed && !i.pending && i.kind !== 'course' && i.ext === extOf(name) && cleanTitle(i.title) === cleanTitle(title) && groupOf(i) === groupOf({ folder: folder || 'other', internal: !!internal })) || null
 export const folderLabel = (k) => (FOLDERS.find((f) => f[0] === k) || FOLDERS.at(-1))[1]
 /* סוג לפי הסיומת, ולא לפי מה שהדפדפן אומר. html ו-svg לא מתקבלים: הם יכולים להריץ קוד */
 const TYPES = {

@@ -49,7 +49,7 @@ async function courseOf(id) {
 const given = (d, s, may) => d.kind !== 'course' && !d.internal && !d.trashed && !d.pending && d.course === s.course_id && Number.isInteger(d.module) && (d.module === -1 || may.modules.includes(d.module))
 const meetsOf = (d, may) => (d.meets || []).filter((m) => m.ok && Date.parse(m.at) > Date.now() - DAY && (m.module === -1 || may.modules.includes(m.module))).sort((a, b) => a.at.localeCompare(b.at)).map(({ ok, ...m }) => m)
 const docs = async () => (await db('engine_docs?collection=eq.library&select=id,data&limit=400')) || []
-const fileView = ({ id, data: d }) => ({ id, title: d.title, desc: d.desc || '', kind: d.kind, ext: d.ext, size: d.size, pages: d.pages || null, thumb: d.thumb || '', module: d.module, cat: d.cat || 'חומר לימוד', updated: d.updated || d.uploaded })
+const fileView = ({ id, data: d }) => ({ id, title: d.title, desc: d.desc || '', kind: d.kind, ext: d.ext, size: d.size, pages: d.pages || null, thumb: d.thumb || '', art: d.art || null, hue: d.hue || null, folder: 'course', module: d.module, cat: d.cat || 'חומר לימוד', updated: d.updated || d.uploaded })
 
 /* ---------- sessions ---------- */
 const cookieOf = (req) => { const m = new RegExp(`(?:^|;\\s*)${COOKIE}=([^;]+)`).exec(String(req.headers?.cookie || '')); return m && TOKEN.test(m[1]) ? m[1] : '' }

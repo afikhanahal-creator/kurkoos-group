@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { goalOf, lessonText, milestonesOf } from '../../lib/academy/core.js'
 import Look from '../library/Look.jsx'
-import Mark from './Mark.jsx'
+import Tile from './Tile.jsx'
 import Measure from './Measure.jsx'
 import { Goal } from './Mine.jsx'
 import { Unclear } from './Today.jsx'
@@ -22,13 +22,12 @@ export function Finished({ n, cx, skin, lesson, onClose }) {
     <div className="ac-won__acts">{next !== undefined ? <button type="button" className="ac-btn is-white is-big" onClick={() => go(`c/${next}/0`)}>לפרק הבא</button> : <button type="button" className="ac-btn is-white is-big" onClick={() => go('me')}>להישגים שלי</button>}{lesson && <a className="ac-btn is-line" href={`https://wa.me/?text=${encodeURIComponent(lessonText(c, lesson, c.lessons.find((x) => x.n === next)))}`} target="_blank" rel="noopener noreferrer" onClick={() => cx.summary(n)}>סיכום הפרק לוואטסאפ</a>}<button type="button" className="ac-text" onClick={() => go('')}>מספיק להיום</button></div></div></dialog>
 }
 
-const GOAL = ['chapters', 'test', 'tools', 'field', 'deal', 'review', 'practice', 'c8', 'checks', 'c11']
 const BADGE = ['crane', 'check', 'learn', 'map', 'owner', 'shield', 'ask', 'works', 'steps', 'key']
 export function Milestones({ cx }) {
-  const list = milestonesOf(cx.data.course, cx.data.progress, cx.order).map((m, i) => ({ ...m, spot: BADGE[i], mark: GOAL[i] })), won = list.filter((m) => m.done), wait = list.filter((m) => !m.done), next = goalOf(list), rest = wait.filter((m) => m !== next)
+  const list = milestonesOf(cx.data.course, cx.data.progress, cx.order).map((m, i) => ({ ...m, spot: BADGE[i] })), won = list.filter((m) => m.done), wait = list.filter((m) => !m.done), next = goalOf(list), rest = wait.filter((m) => m !== next)
   return <>{next && <section className="md-next" data-tone="money"><Spot k={next.spot} /><div><small>היעד הבא</small><h2>{next.title}</h2><p>{next.text}</p>{next.need > 1 && <><Measure small v={next.have / next.need} n={next.need <= 12 ? next.need : 10} name={next.title} text={`${next.have} מתוך ${next.need}`} /><small>{next.have} מתוך {next.need}</small></>}</div></section>}
     {won.length > 0 && <><h2>כבר שלכם</h2><ul className="md" data-tone="money">{won.map((m) => <li key={m.title}><Spot k={m.spot} still /><b>{m.title}</b><small>{m.text}</small></li>)}</ul></>}
-    {rest.length > 0 && <><h2>עוד בדרך</h2><ul className="md-rest">{rest.map((m) => <li key={m.title}><Mark k={m.mark} size={28} /><span><b>{m.title}</b><small>{m.text}</small></span>{m.need > 1 && <em><bdi>{m.have}</bdi> מתוך {m.need}</em>}</li>)}</ul></>}</>
+    {rest.length > 0 && <><h2>עוד בדרך</h2><ul className="md-rest" data-tone="money">{rest.map((m) => <li key={m.title}><Tile k={m.spot} size={52} /><span><b>{m.title}</b><small>{m.text}</small></span>{m.need > 1 && <em><bdi>{m.have}</bdi> מתוך {m.need}</em>}</li>)}</ul></>}</>
 }
 
 /* installing: Android offers it through the browser, an iPhone only from the share menu. Hidden once the app is installed */

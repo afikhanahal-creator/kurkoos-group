@@ -8,3 +8,7 @@ const MODEL = { glance: 'team', twoplots: 'plot', zero: 'profit', table: 'shake'
 export const modelOf = (film) => MODEL[film] || 'plot'
 /* a line of "what else today" has a model too, by its sign */
 export const ART = { review: 'ask', learn: 'check', field: 'map', deal: 'owner', sim: 'crane' }
+/* the scale models of the four parts of a chapter, and of a working sheet by the sign of its name (marks.js) */
+export const UNIT_ART = ['learn', 'map', 'works', 'check']
+const SHEET = { risk: 'storm', compare: 'scale', ask: 'ask', plan: 'rules', contract: 'sign', deal: 'owner', money: 'bank', price: 'price', sums: 'profit', diary: 'calendar', place: 'map', people: 'team', site: 'works', door: 'key', way: 'roads', checks: 'check' }
+export const sheetArt = (mark) => SHEET[mark] || 'check'

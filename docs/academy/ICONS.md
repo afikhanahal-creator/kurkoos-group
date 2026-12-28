@@ -10,6 +10,8 @@ Compared on 2026-12-28 with Carbon (no crane) and Material Symbols Light Sharp (
 - **To change or add:** one line in `scripts/icons/map.mjs`, then `npm i --prefix /tmp/ph @iconify-json/ph && node scripts/icons/build.mjs /tmp/ph`. This file is made by the same command. Tests S40 and S49.
 - **Left out on purpose:** pictures with a dollar sign, a house for anything that is not "home", trophies and rockets. The scale models (`film/iso.jsx`) are illustrations and not icons.
 
+**מתי אייקון ומתי דגם.** בתפריט ובכפתור: אייקון קו, ובמקום שבו נמצאים הוא מלא. בשורה של תוכן (פרק, חלק, כלי, שורה בתיק העסקה, יעד): דגם קטן, `Tile.jsx`, על הנייר של החומר שלו. הושלם: וי ירוק בפינה, והדגם נשאר. נמצאים כאן: מסגרת אדומה.
+
 ## Marks
 
 | Name | Source | What it says | Where | Size, px |
@@ -88,3 +90,18 @@ Compared on 2026-12-28 with Carbon (no crane) and Material Symbols Light Sharp (
 | `marked` | `ph:bookmark-simple-fill` | נשמר | שיעור, מילון | 14 עד 24 |
 | `files` | `ph:files-bold` | מסמכים | מרכז הידע | 14 עד 24 |
 | `find` | `ph:magnifying-glass-bold` | חיפוש | ניווט ושדות חיפוש | 14 עד 24 |
+| `print` | `ph:printer-bold` | הדפסה | תיק העסקה, כלים | 14 עד 24 |
+| `grid` | `ph:squares-four-bold` | תצוגת מדפים | מרכז הידע | 14 עד 24 |
+| `go` | `ph:check-circle-bold` | החלטה: ממשיכים | תיק העסקה | 14 עד 24 |
+| `wait` | `ph:hourglass-medium-bold` | החלטה: ממשיכים רק אם | תיק העסקה | 14 עד 24 |
+| `stop` | `ph:hand-palm-bold` | החלטה: עוצרים | תיק העסקה | 14 עד 24 |
+| `plus` | `ph:plus-bold` | הוספה | ניהול | 14 עד 24 |
+| `gear` | `ph:sliders-horizontal-bold` | סינון והגדרות | ניהול | 14 עד 24 |
+| `shuffle` | `ph:shuffle-bold` | נוסח אחר | ניהול | 14 עד 24 |
+| `pen` | `ph:pencil-simple-bold` | עריכה | ניהול | 14 עד 24 |
+| `more` | `ph:dots-three-bold` | עוד פעולות | ניהול | 14 עד 24 |
+| `copy` | `ph:copy-bold` | העתקה | ניהול | 14 עד 24 |
+| `out` | `ph:arrow-square-out-bold` | נפתח בחלון חדש | ניהול | 14 עד 24 |
+| `file` | `ph:file-text-bold` | מסמך | ניהול | 14 עד 24 |
+| `star` | `ph:star-bold` | ביקורת | ניהול | 14 עד 24 |
+| `book` | `ph:book-open-bold` | מדריך | ניהול | 14 עד 24 |

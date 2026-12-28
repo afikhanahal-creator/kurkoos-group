@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Icon } from '../library/ui.jsx'
 import Face from './Face.jsx'
+import Spot from './film/Spot.jsx'
 import { C } from './film/kit.jsx'
 import { feel, play } from './sound.js'
 import './game.css'
@@ -8,7 +9,7 @@ import './game.css'
    onDone(right, total): how many were right at the first try */
 const seeded = (n) => { let s = (n + 7) * 9301; return () => { s = (s * 9301 + 49297) % 233280; return s / 233280 } }
 export const mix = (list, seed) => { const r = seeded(seed), a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]] } return a }
-const Pips = ({ at, of, bad }) => <div className="gm-pips" role="img" aria-label={`${at} מתוך ${of}`}>{Array.from({ length: of }, (_, i) => <i key={i} className={i < at ? (bad.includes(i) ? 'is-bad' : 'is-ok') : i === at ? 'is-now' : ''} />)}</div>
+const Pips = ({ at, of, bad }) => <div className="gm-pips" role="img" aria-label={`${at} מתוך ${of}`}>{Array.from({ length: of }, (_, i) => <i key={i} className={i < at ? (bad.includes(i) ? 'is-bad' : 'is-ok') : i === at ? 'is-now' : ''} />)}{at < of && <b>{at + 1} מתוך {of}</b>}</div>
 /** A shake that starts again on every mistake */
 function useShake() { const [bad, setBad] = useState(null), n = useRef(0); return [bad, (k) => { n.current += 1; setBad({ k, n: n.current }) }, () => setBad(null)] }
 
@@ -36,11 +37,11 @@ export function OrderGame({ list, seed = 1, onDone }) {
   return <div className="gm"><Pips at={got} of={list.length} bad={miss} /><p className="gm-say">לוחצים לפי הסדר. מה קורה קודם?</p><div className="gm-list">{all.map((x) => <button type="button" key={x.i + (bad?.k === x.i ? `-${bad.n}` : '')} className={`gm-btn${x.i < got ? ' is-in' : bad?.k === x.i ? ' is-bad' : ''}`} aria-pressed={x.i < got} onClick={() => pick(x)}><i>{x.i < got ? x.i + 1 : ''}</i>{x.t}</button>)}</div></div>
 }
 /* a common mistake, or the way it is done? One card at a time, to the right or to the left */
-export function SortGame({ traps, seed = 1, onDone }) {
+export function SortGame({ traps, seed = 1, art, onDone }) {
   const cards = useMemo(() => mix(traps.flatMap(([a, , c], i) => [{ t: a, ok: false, fix: c, i }, { t: c, ok: true, i }]), seed + 11).slice(0, 6), [traps, seed]), [at, setAt] = useState(0), [miss, setMiss] = useState([]), [out, setOut] = useState(''), x = cards[Math.min(at, cards.length - 1)], over = at >= cards.length
   const pick = (ok) => { if (out || over) return; const right = ok === x.ok; feel(right); const m = right ? miss : [...miss, at]; if (!right) setMiss(m); setOut(right ? (x.ok ? 'yes' : 'no') : 'wrong'); setTimeout(() => { setOut(''); const n = at + 1; setAt(n); if (n === cards.length) onDone(n - m.length, n) }, right ? 520 : 1500) }
   if (over) return <div className="gm"><Pips at={at} of={cards.length} bad={miss} /><Sum rows={cards.map((x, i) => (x.ok ? { b: 'ככה עושים', t: x.t, miss: miss.includes(i) } : { b: 'טעות נפוצה', t: <>{x.t} <b>במקום זה:</b>{x.fix}</>, miss: miss.includes(i) }))} /></div>
-  return <div className="gm"><Pips at={at} of={cards.length} bad={miss} /><div className="gm-deck">{!over && cards[at + 1] && <div className="gm-card is-under" aria-hidden="true" />}<div className={`gm-card is-big${out ? ` is-${out}` : ''}${over ? ' is-over' : ''}`} key={Math.min(at, cards.length - 1)} aria-live="polite">{over ? <Icon n="check" size={64} /> : <p>{x.t}</p>}{out === 'wrong' && <small>{x.ok ? 'דווקא ככה עושים.' : 'זו טעות נפוצה.'}</small>}</div></div><div className="gm-two"><button type="button" className="gm-btn is-yes" disabled={over} onClick={() => pick(true)}><Icon n="check" size={22} /> ככה עושים</button><button type="button" className="gm-btn is-no" disabled={over} onClick={() => pick(false)}><Icon n="close" size={22} /> טעות</button></div></div>
+  return <div className="gm"><Pips at={at} of={cards.length} bad={miss} /><div className="gm-deck">{cards[at + 2] && <div className="gm-card is-under b" aria-hidden="true" />}{cards[at + 1] && <div className="gm-card is-under a" aria-hidden="true" />}<div className={`gm-card is-big${out ? ` is-${out}` : ''}${over ? ' is-over' : ''}`} key={Math.min(at, cards.length - 1)} aria-live="polite">{art && <Spot k={art} still />}<p>{x.t}</p>{out === 'wrong' && <small>{x.ok ? 'דווקא ככה עושים.' : 'זו טעות נפוצה.'}</small>}</div></div><div className="gm-two"><button type="button" className="gm-btn is-yes" disabled={over} onClick={() => pick(true)}><Icon n="check" size={22} /> ככה עושים</button><button type="button" className="gm-btn is-no" disabled={over} onClick={() => pick(false)}><Icon n="close" size={22} /> טעות</button></div></div>
 }
 
 /** The mentor beside the student: 'hi', 'think', 'ok', and 'no' (which is a kind look, never a sad one) */

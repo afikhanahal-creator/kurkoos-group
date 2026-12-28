@@ -1,5 +1,6 @@
 import { Box, Cyl, Fig, House, M, On, q, Tower, Tree } from './iso.jsx'
 import Spot from './Spot.jsx'
+import { modelOf } from '../../../lib/academy/tone.js'
 import './film.css'
 /* The student's own building, as a model on the drawing board. A chapter is a floor: finished floors stand, the ones in work are open concrete, the rest is still lines.
    `land` is the floor that has just been finished: the crane brings it down */
@@ -24,5 +25,4 @@ export function Site({ chapters, total, label, land = -1, bare }) {
       {done > 0 && <g transform={put(-24, 80)}>{Array.from({ length: Math.min(9, done + 1) }, (_, i) => <Cyl key={i} z={i * 4.200} R={8} h={3.400} />)}</g>}</g></svg>
 }
 /* the still picture of a chapter: its scale model */
-const MODEL = { glance: 'team', twoplots: 'plot', zero: 'profit', table: 'shake', brother: 'owner', partners: 'bank', permit: 'rules', wedding: 'calendar', wall: 'eyes', honest: 'price', tworoads: 'roads', answer: 'scale' }
-export const Thumb = ({ film }) => <Spot k={MODEL[film] || 'plot'} still />
+export const Thumb = ({ film }) => <Spot k={modelOf(film)} still />

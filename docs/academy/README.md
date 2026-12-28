@@ -97,6 +97,12 @@ Only the choices are saved (`progress.run`: `now`, `best`), and the result is co
 `scene.video` (`src` in our Cloudinary only, `cuts` in seconds for the five beats) puts a real film in place of the drawn one (`film/Reel.jsx`), with the same captions and
 the same question. Without a connection the drawn film takes its place. The films carry no words: captions stay in the course file.
 
+## The home page
+
+One thing to press: go on from where they stopped. Under it one list, `todayOf()` in `core.js`, three lines at most: practice, the simulator when two chapters are done, and what is open. Whoever wants
+something on the home page asks for a line there, never for a new card. Then the way in one line (`Path`). The first day shows how it works on the page itself, with no window over it; after three days away
+it reminds what stayed from last time. "Something is not clear?" (`Unclear`) sends the office a question with the name of the screen. Points, levels and bars live under "me".
+
 ## The chapters page (`#/map`)
 
 It answers three questions in this order: where am I (one card on top), where do I press (one red button, the same place the home page opens), and what comes after

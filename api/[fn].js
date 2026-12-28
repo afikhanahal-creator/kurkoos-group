@@ -26,6 +26,7 @@
 //   POST /api/wa-lead       (ממערכת אפיק הנחל: פנייה מכפתור וואטסאפ באתר נכנסת ללוח הלידים)
 //   POST /api/library       (אדמין: מרכז הידע, מסמכים וקורסים; type open: מסמך אחד לפי קישור שיתוף)
 //   POST /api/academy       (Kurkoos Academy: פורטל הסטודנטים וניהולו. עוגייה משלו, הרשאות בשרת לכל פעולה)
+//   POST /api/course-invites (אדמין: עשרת מפגשי הקורס עם שלומי, נשלחים מהיומן של אפיק הנחל דרך Google Calendar)
 //   POST /api/reviews       (אדמין: בקשות ביקורת בגוגל בוואטסאפ, אחת בכל פעם, בקצב ובשעות)
 //   POST /api/ops            (אדמין: אחסון, פרסומים, עלות AI וכתבות, ללוח "מאחורי הקלעים")
 //   *    /api/ai-control     (מרכז הבקרה של AI: צריכה, תדירות, תקציב, המלצות; קליטת שימוש ממערכות אחרות)
@@ -63,6 +64,7 @@ const ROUTES = {
   reviews: () => import('../server/reviews.js'),
   library: () => import('../server/library.js'),
   academy: () => import('../server/academy.js'),
+  'course-invites': () => import('../server/course-invites.js'),
   'wa-lead': () => import('../server/wa-lead.js'),
 }
 
@@ -123,6 +125,10 @@ export default async function handler(req, res) {
   // one registered Google return address serves two systems: a state that starts with "gsc." belongs to the search rankings
   if (route === 'finance-oauth' && /[?&]state=gsc\./.test(String(req.url || ''))) {
     return (await import('../server/search-console.js')).signInReturn(req, res)
+  }
+  // ...and "cal." to the course invites (the calendar of the Afik Hanahal account)
+  if (route === 'finance-oauth' && /[?&]state=cal\./.test(String(req.url || ''))) {
+    return (await import('../server/course-invites.js')).signInReturn(req, res)
   }
 
   const mod = await ROUTES[route]()

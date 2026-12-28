@@ -134,6 +134,14 @@ Every page opens in a way of its own (`Opening.jsx`), and the group's logo shows
 On a phone it is an application: read `.claude/skills/kurkoos-native-app-experience/SKILL.md` before changing its shell, offline, notifications or anything for the stores (owner, 2026-12-28). A notification never holds a name, a mark or a message.
 Run `node scripts/academy-tests.mjs` after every change there; a permission test that fails stops the merge.
 
+## Course invites ("זימונים לקורס", admin tab `invites`)
+
+The ten meetings with Shlomi for one student, sent from the calendar of afik.hanahal@gmail.com through the Google Calendar API, so Google mails
+the student and Shlomi (skurkoos@gmail.com, always a guest): screen `src/pages/admin/CourseInvitesTab.jsx`, rules `src/lib/academy/meetInvite.js`,
+server `server/course-invites.js`, tests `node scripts/course-invites-tests.mjs` (in check.sh). It signs in once with the finance system's Google
+client (`calendar.events` only, a state that starts with `cal.`), the token encrypted in `social_config`. One meeting of one student is one event
+(`eventId`): pressing again never sends twice, and a new date moves the same event. What was sent is read from the calendar, never kept on the site.
+
 ## WhatsApp inquiries are leads
 
 Every WhatsApp button of the site opens the chat through `waHref()` (`src/lib/contact.js`), which adds "הגעתי דרך האתר של קבוצת קורקוס"

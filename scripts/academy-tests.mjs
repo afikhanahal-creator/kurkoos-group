@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { academyFake, hit } from './academy-fake.mjs'
 import * as C from '../src/lib/academy/core.js'
+import * as M from '../src/lib/academy/marks.js'
 Object.assign(process.env, { SUPABASE_URL: 'https://db.test', SUPABASE_SERVICE_ROLE_KEY: 'service', SUPABASE_ANON_KEY: 'anon', ACAD_FLOOR_MS: '0' })
 const w = academyFake(); globalThis.fetch = w.fetch
 const { default: api } = await import('../server/academy.js'), { default: gate } = await import('../api/[fn].js'), { default: library } = await import('../server/library.js')
@@ -120,4 +121,11 @@ await t('S39 a student who learns every week stays signed in; two weeks away, or
   key.seen_at = new Date(Date.now() - 7 * DAY).toISOString(); key.expires_at = new Date(Date.now() + 7 * DAY).toISOString(); assert.equal((await as(d.cookie, { type: 'me' })).code, 200); const row2 = Object.values(w.t.acad_sessions).find((x) => x.token_hash === key.token_hash); assert.ok(Date.parse(row2.expires_at) > Date.now() + 13 * DAY)
   row2.expires_at = new Date(Date.now() - 1000).toISOString(); assert.equal((await as(d.cookie, { type: 'me' })).code, 401); const src = readFileSync(new URL('../server/academy.js', import.meta.url), 'utf8'); assert.match(src, /setCookie\(res, token, LONGEST \/ 1000\)/); assert.match(src, /HttpOnly; Secure; SameSite=Strict/)
 })
-console.log(`${n}/39 passed`)
+await t('S40 the signs: every one is different, every one is used, and a tool gets the sign of what it is for', () => {
+  const all = Object.entries(M.MARKS), src = ['Portal', 'Views', 'App', 'Lesson', 'Where', 'Sim'].map((f) => readFileSync(new URL(`../src/pages/academy/${f}.jsx`, import.meta.url), 'utf8')).join('') + readFileSync(new URL('../src/lib/academy/core.js', import.meta.url), 'utf8') + readFileSync(new URL('../src/lib/academy/marks.js', import.meta.url), 'utf8').split('/* a tool finds')[1]
+  assert.equal(new Set(all.map(([, m]) => m.l)).size, all.length); assert.equal(new Set(all.map(([, m]) => m.s)).size, all.length)
+  for (const [k, m] of all) { assert.match(m.l + m.s, /^[MLHVAZCSQTmlhvazcsqt\d\s.,-]+$/, k); assert.ok(/^c\d+$/.test(k) || src.includes(`'${k}'`), `${k} is not used`) }
+  for (const [title, k] of [['משווים בין הצעות מימון', 'compare'], ['שאלות לאדריכל', 'ask'], ['הסכם בין שותפים', 'contract'], ['יומן משא ומתן', 'diary'], ['משהו אחר', 'checks'], ['', 'checks']]) assert.equal(M.markOf(title), k, title)
+  for (let i = 0; i < 12; i++) assert.equal(M.chapterMark(i), `c${i}`); assert.equal(M.chapterMark(40), 'chapters')
+})
+console.log(`${n}/40 passed`)

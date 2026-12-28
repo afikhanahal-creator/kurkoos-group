@@ -107,6 +107,17 @@ It answers three questions in this order: where am I (one card on top), where do
 `Where.jsx`: percent, what is done and when, where they stand, what is left and the next step, from the progress itself. Opening a lesson never counts. `rankOf()` gives a
 level of learning, never a certificate, and says what is missing for the next one.
 
+## Signs
+
+The academy has its own icons: `src/lib/academy/marks.js` (drawings) and `Mark.jsx` (component). The idea comes from the group's logo: thin lines are the drawing, one solid
+part is what is already built. 32 grid, line 2, square ends, the solid part in the brand red (`--mk`). One sign has one meaning: places, the four parts of a chapter, the twelve
+chapters, and what a tool is for (`markOf()` finds it by the tool's name). System actions (close, back, search, download, play) stay in `library/ui.jsx`.
+Test S40 fails when two signs are the same or one is not used. `live` draws a sign once, on the current chapter only.
+
+What the review of 2026-12-28 found and changed: one padlock stood for every goal not reached yet (now each goal has its sign, and a padlock means a closed chapter only); one list
+sign stood for 51 tools (now 16 by purpose, with the state in words beside it); "review", "weak chapter", "task" and "deal" used signs of other screens; chapters had only a number.
+Still open: tools of the same purpose share a sign, and the illustrated `Spot` pictures are a second, richer family, for explaining and not for navigation.
+
 ## Contrast
 
 White text only on colours that carry it (4.5 to 1, 3 to 1 for large text). The office preview has style rules of its own, so labels on a colour set their colour in `game.css`.

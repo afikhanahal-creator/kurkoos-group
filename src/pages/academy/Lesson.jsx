@@ -16,6 +16,7 @@ import Live, { liveTitle } from './Live.jsx'
 import { Art } from './Plate.jsx'
 import { ChapterLevels, QuestLine } from './Levels.jsx'
 import { Parts } from './Way.jsx'
+import { SHORT } from '../../lib/academy/way.js'
 import { TalkCard } from './Talk.jsx'
 import Scene from './Scene.jsx'
 import { TeachBack, Warm } from './Memory.jsx'
@@ -158,7 +159,7 @@ function Cards({ l, u, cx, step, key0, done, quizDone, nextCh, star, mark, close
   if (end) return <article className="ac-cards"><PartDone head={`סיימתם את חלק ${u + 1} מתוך ${UNITS.length}`} title={l.title} score={score.current} points={Math.max(0, pointsOf(p) - before.current[0])} minutes={Math.max(0, minutesOf(p, l.n) - before.current[1])} streak={streakOf({ ...p.days, [dayOf()]: 1 })} next={`לחלק ${u + 2}: ${UNITS[u + 1][0]}`} onNext={() => cx.turn(`c/${l.n}/${u + 1}/0`)} onHome={() => cx.go('')}><Parts progress={p} n={l.n} at={u + 1} /><QuestLine cx={cx} n={l.n} />{u === 0 && <a className="ac-text" href={`#/train/1-${l.n}`}>קודם כמה שאלות על מה שלמדתי</a>}</PartDone></article>
   return <article className="ac-cards"><h1 className="ac-sr">{chapter(l.n)}, {l.title}. חלק {u + 1} מתוך {UNITS.length}: {UNITS[u][0]}</h1>
     <header className="ac-top"><Note say="הערה" cx={cx} k={key0} title={`${l.title}, ${UNITS[u][0]}`} /><Measure small v={(at + 1) / N} n={N} name={UNITS[u][0]} text={`${at + 1} מתוך ${N}`} /><b className="ac-cnt" aria-hidden="true">{at + 1} מתוך {N}</b><a href="#/map" className="ac-ic" aria-label="יציאה לכל הפרקים"><Icon n="close" /></a></header>
-    <button type="button" className="ac-where" aria-haspopup="dialog" onClick={() => menu.current.showModal()}><Tile scene={sceneOf(l.n)} full size={44} /><span>{chapter(l.n)}, {l.title}<b>חלק {u + 1} מתוך {UNITS.length}: {UNITS[u][0]}</b></span><em>חלקים ועזרה</em></button>
+    <button type="button" className="ac-where" aria-haspopup="dialog" onClick={() => menu.current.showModal()}><Tile scene={sceneOf(l.n)} full size={cx.phone ? 34 : 44} /><span>{chapter(l.n)}, {l.title}<b>חלק {u + 1} מתוך {UNITS.length}: {cx.phone ? SHORT[u] : UNITS[u][0]}</b></span><em>חלקים ועזרה</em></button>
     {cx.off && <p className="ac-off" role="status"><b>אין חיבור.</b> ממשיכים כרגיל. מה שתכתבו נשמר ויעלה לבד. לבדיקת תשובות צריך חיבור.</p>}
     <div className={`ac-one${asks(at) ? ' is-ask' : ''}`} key={parts[at][0]} ref={box} tabIndex={-1} style={{ '--way': way }} {...swipe}>{parts[at][1]}</div>
     <footer className="ac-under"><button type="button" className="ac-btn ac-prev" disabled={at === 0 && u === 0} aria-label="לכרטיס הקודם" onClick={() => to(at - 1)}><Icon n="prev" /></button><button type="button" className={`ac-btn is-big${wait && !stuck ? '' : ' is-main'}`} onClick={next}>{stuck ? 'לשאלה שעוד לא עניתם' : last ? (u < 3 ? `סיימתי את חלק ${u + 1}` : done ? 'לפרק הבא' : 'סיימתי את הפרק') : wait ? 'לדלג בינתיים' : 'הבא'}</button></footer>

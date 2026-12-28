@@ -8,11 +8,12 @@ import { WordGame } from './Game.jsx'
 import { Section } from './Lesson.jsx'
 import Measure from './Measure.jsx'
 import Plate from './Plate.jsx'
+import Floors, { LevelMark } from './Floors.jsx'
 import Shot, { sceneOf } from './Shot.jsx'
 import { nextQuestion } from './motion.js'
 import { feel, play } from './sound.js'
 
-const ART = { 1: 'team', 2: 'comps', 3: 'roads' }, WAY = { day: 'אתגר היום', fix: 'מתקנים טעויות', doc: 'מסמכים ומספרים', mix: 'סיבוב מסכם', cards: 'כרטיסיות', pairs: 'התאמת מילים' }
+const WAY = { day: 'אתגר היום', fix: 'מתקנים טעויות', doc: 'מסמכים ומספרים', mix: 'סיבוב מסכם', cards: 'כרטיסיות', pairs: 'התאמת מילים' }
 const mix = (a, seed) => { const o = [...a]; let s = seed || 1; for (let i = o.length - 1; i > 0; i--) { s = (s * 16807) % 2147483647; const j = s % (i + 1); [o[i], o[j]] = [o[j], o[i]] } return o }
 export const bankOn = (cx) => (cx.data.course.bank || []).length > 0
 /** Where the student stands in the practice, counted once for every screen that shows it */
@@ -20,11 +21,16 @@ export function useTrain(cx) {
   const { data, order } = cx, c = data.course, p = data.progress
   return useMemo(() => { const day = dayOf(), week = weekOf(p.days), known = taught(c, p, order), q = dayAsk(c, p, order, day); return { day, known, first: !order.some((n) => p.units?.[`${n}-0`]?.d), levels: LEVELS.map((l) => ({ ...l, ...levelOf(c, p, order, l.lv, known), total: levelOf(c, p, order, l.lv).all, today: known.length ? (c.bank || []).filter((x) => x.lv === l.lv && known.includes(x.n) && (x.st || 'on') === 'on' && p.bank?.[x.id]?.at === day).length : 0 })), advice: adviseLevel(c, p, order), weak: weakOf(c, p, order), wrong: Object.values(p.bank || {}).filter((x) => !x.ok && !x.self && x.at !== day).length, ask: q && { ...q, done: p.bank?.[q.id]?.at === day }, quests: questsOf(c, p, order), week: weekTasks(c, p, order, week, (t) => dayOf(Date.parse(t))) } }, [c, p, order])
 }
-export function LevelLine({ x }) { return <div className={`lvl is-${x.key}`}><header><b>{x.name}</b><span><bdi>{x.right}</bdi> מתוך {x.total}</span></header><Measure small v={x.total ? x.right / x.total : 0} n={10} name={x.name} text={`${x.right} תשובות נכונות מתוך ${x.total}`} /><small>{x.asked === 0 ? 'עוד לא התחלתם' : `${x.sure} נכונות גם ביום אחר${x.self ? `, ${x.self} בבדיקה עצמית` : ''}`}</small></div> }
+export function LevelLine({ x }) { return <div className={`lvl is-${x.key}`}><header><b><LevelMark lv={x.lv} /> {x.name}</b><span><bdi>{x.right}</bdi> מתוך {x.total}</span></header><Measure small v={x.total ? x.right / x.total : 0} n={10} name={x.name} text={`${x.right} תשובות נכונות מתוך ${x.total}`} /><small>{x.asked === 0 ? 'עוד לא התחלתם' : `${x.sure} נכונות גם ביום אחר${x.self ? `, ${x.self} בבדיקה עצמית` : ''}`}</small></div> }
 
-function Level({ x, best, why }) {
-  const over = x.all > 0 && x.today >= x.all, art = <Plate k={ART[x.lv]} idea blue={x.lv === 3} bare />
-  return <li className={`tr-l is-${x.key}`}><a href={over ? undefined : `#/train/${x.lv}`} aria-disabled={over || undefined}><span className="tr-l__p">{art}</span><div><h2>{x.name}</h2>{best && <strong className="tr-best">מתאים לכם עכשיו</strong>}<p><b>{x.say}.</b> {x.what}.</p>{best && <p className="tr-why">{why}</p>}<Measure small v={x.total ? x.right / x.total : 0} n={10} name={`ההתקדמות ברמת ${x.name}`} text={`${x.right} מתוך ${x.total}`} /><small>{x.right} מתוך {x.total} נכונות. {over ? 'סיימתם להיום' : `סיבוב של ${Math.min(5, x.all)} שאלות, בערך ${[3, 5, 8][x.lv - 1]} דקות`}</small></div>{!over && <span className="ac-btn is-main">מתחילים</span>}</a></li>
+function Level({ x, best }) {
+  const over = x.all > 0 && x.today >= x.all, n = Math.min(5, x.all), full = x.total > 0 && x.right >= x.total
+  return <li className={`tr-l is-${x.key}${best ? ' is-best' : ''}`}><a href={over ? undefined : `#/train/${x.lv}`} aria-disabled={over || undefined}>{best && <strong className="tr-best">מתאים לכם עכשיו</strong>}
+    <span className="tr-l__p"><Floors lv={x.lv} /></span>
+    <div><h2>{x.name}</h2><p><b>{x.say}.</b> {x.what}.</p><p className="tr-ask"><small>שאלה לדוגמה</small>{x.ask}</p>
+      <dl><div><dt>זמן לסיבוב</dt><dd>{[3, 5, 8][x.lv - 1]} דקות</dd></div><div><dt>לכל תשובה נכונה</dt><dd>{x.pts} נקודות</dd></div></dl>
+      {x.asked ? <><Measure small v={x.total ? x.right / x.total : 0} n={10} name={`ההתקדמות ברמת ${x.name}`} text={`${x.right} מתוך ${x.total}`} /><small className="tr-got">{full ? 'עניתם נכון על הכול' : `${x.right} מתוך ${x.total} נכונות`}</small></> : <small className="tr-got">{x.total} שאלות מחכות. עוד לא ניסיתם</small>}</div>
+    <span className="ac-btn is-main">{over ? 'סיימתם להיום' : n === 1 ? 'לשאלה אחת' : `לסיבוב של ${n} שאלות`}</span></a></li>
 }
 const Way = ({ href, k, t, s, off }) => <li><a className="tr-w" href={off ? undefined : href} aria-disabled={off || undefined}><span><Plate k={k} idea bare /></span><span><b>{t}</b><small>{s}</small></span>{!off && <Icon n="next" size={20} />}</a></li>
 export function Quest({ q, open }) {
@@ -33,8 +39,8 @@ export function Quest({ q, open }) {
 function Hub({ cx }) {
   const t = useTrain(cx), c = cx.data.course, terms = c.lessons.filter((l) => t.known.includes(l.n)).flatMap((l) => l.terms).length, docs = t.levels.some((x) => x.asked), cur = t.quests.find((q) => !q.done), title = (n) => c.lessons.find((l) => l.n === n)?.title
   if (!bankOn(cx)) return <><h1>תרגול</h1><ul className="tr-ws"><Way href="#/review" k="learn" t="אימון יומי" s="חזרות ומילים מהפרקים שלמדתם" /></ul></>
-  return <><header className="tr-h"><h1>בחרו את רמת הלמידה שלכם</h1><p>{t.first ? <>השאלות עכשיו מהפרק הראשון. <a href={`#/c/${t.known[0]}/0`}>כדאי ללמוד אותו קודם</a>.</> : 'כל רמה בודקת משהו אחר. השאלות באות רק מפרקים שכבר למדתם.'}</p></header>
-    <ul className="tr-ls">{t.levels.map((x) => <Level key={x.lv} x={x} best={x.lv === t.advice.lv} why={t.advice.why} />)}</ul>
+  return <><header className="tr-h"><h1>כמה קשה בא לכם היום?</h1><p>{t.first ? <>השאלות עכשיו מהפרק הראשון. <a href={`#/c/${t.known[0]}/0`}>כדאי ללמוד אותו קודם</a>.</> : <>אותו נושא, בשלוש קומות: להכיר, להשתמש ולהחליט. השאלות באות רק מפרקים שכבר למדתם.</>}</p><p className="tr-why">{t.advice.why}</p></header>
+    <ul className="tr-ls">{t.levels.map((x) => <Level key={x.lv} x={x} best={x.lv === t.advice.lv} />)}</ul>
     {t.weak.length > 0 && <p className="ac-tip">כדאי לחזור על: {t.weak.slice(0, 3).map((w, i) => <span key={w.n}>{i > 0 && ', '}<a href={`#/c/${w.n}/0`}>{title(w.n)}</a> ({w.right} מתוך {w.asked} נכונות)</span>)}.</p>}
     <section className="tr-s"><h2>עוד דרכים לתרגל</h2><ul className="tr-ws">
       {t.ask && <Way href="#/train/day" k="storm" t="אתגר היום" s={t.ask.done ? 'עניתם היום. מחר מקרה חדש' : `מקרה אחד: ${t.ask.t}`} off={t.ask.done} />}

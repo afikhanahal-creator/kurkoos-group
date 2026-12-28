@@ -10,7 +10,7 @@
   .ac .dl-b .ac-chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); } .ac .dl-b .ac-chips button { justify-content: center; } .ac .dl-b .ac-chips button:last-child:nth-child(odd) { grid-column: 1 / -1; }
   .ac .kn-side button { min-height: 46px !important; min-width: 0; } .ac .rm-now, .ac .md-r { margin-bottom: 1.2rem; }
   /* the paper of a level lies above its words, large enough to read the drawing */
-  .ac .tr-l > a { display: flex; } .ac .tr-l__p { height: 124px; border: 0; border-bottom: 1px solid var(--line); } .ac .tr-l__p .pl { width: auto; height: 112px; }
+    
 }
 @media (max-width: 380px) { .ac .ac-days { gap: 3px; margin-inline: -0.6rem; } .ac .ac-clock.is-huge { padding-inline: 0.5rem; } .ac .ac-clock.is-huge bdi { font-size: 2rem; } }
 .ac .qa .ac-field textarea { min-height: 9.5rem; } .ac .ac-logo img { min-width: 64px; } .ac .sm-rank { margin-bottom: 1.4rem; }

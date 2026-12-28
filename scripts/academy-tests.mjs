@@ -198,4 +198,8 @@ await t('S52 every line of the deal says what it is for, what to write, and give
   const { DEAL_HELP: H, GO_HELP: G } = await import('../src/lib/academy/deal.js'); for (const [n] of C.DEAL) { const h = H[n]; assert.ok(h?.why.length > 20 && h.why.length < 70 && h.eg, `line ${n}`); assert.equal(h.ask.length, 3); assert.ok(!/\d{3}|₪|שקל/.test(JSON.stringify(h)), `a sum in line ${n}`) }
   for (const k of ['', 'go', 'wait', 'stop']) assert.ok(G[k])
 })
-console.log(`${n}/52 passed`)
+await t('S53 the big picture of the mentor is there, light, and only for a computer', () => {
+  const at = (f) => readFileSync(new URL(`../public/academy-cast/ok-big.${f}`, import.meta.url)).length; assert.ok(at('webp') < 90e3 && at('mp4') < 600e3, 'too heavy')
+  assert.match(readFileSync(new URL('../src/pages/academy/Game.jsx', import.meta.url), 'utf8'), /wide \? <Face big/)
+})
+console.log(`${n}/53 passed`)

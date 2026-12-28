@@ -41,6 +41,8 @@ Corner 3 px (`--r`), border 1 px in the line of the material, 2 px red only for 
 
 On a computer (from 1000 px) the card of the lesson and of daily practice is large and in the middle (owner, 2026-12-28), up to 1120 px and 600 px high: the model on the right, the words on the left. On a phone a chapter is a lying card: the model 118 px on the right, the words beside it, the one line is left out. Three chapters in a row from 821 px.
 
+The end of a part, on a computer: the mentor waving takes more than half of the card, and what was done, the sums and the next step stand beside him.
+
 ## The deal file
 
 Every line says what it is for before it is filled (`src/lib/academy/deal.js`, test S52): one sentence on the line itself, "what to write here" on hover with a mouse, and when it is open also a made-up example, marked as one and without sums of money.

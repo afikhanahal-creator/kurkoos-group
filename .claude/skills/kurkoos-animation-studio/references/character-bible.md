@@ -7,7 +7,7 @@ Reference pictures: `../assets/<k>.webp` (320 px, cut from our films). Full size
 videos; `MAHe_rwI3Qc` Shlomi, full body with a helmet, on grey; `MAHe_mzffyw` Maya; `MAHe_rswfoI` Baruch.
 Films: "from plot to key" (Shlomi, Noam, Rachel) and "three people look at one house" (Maya, Baruch, Shlomi).
 
-File names: `<k>.webp` and `<k>.mp4` in `public/academy-cast/`; a new expression of the same person is `<k>-<expression>`.
+File names: `<k>.webp` and `<k>.mp4` in `public/academy-cast/`; a new expression of the same person is `<k>-<expression>`. `ok-big` is Shlomi waving, 800 px, for a picture that fills half a card on a computer (`<Face big />`); a 320 px face is never stretched.
 
 ## שלומי, the mentor (`hi`, `think`, `ok`)
 - **Real person:** Shlomi Kurkoos. Likeness allowed for the academy only as here.

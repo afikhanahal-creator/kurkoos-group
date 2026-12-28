@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { dateText, sizeText } from '../../lib/library/core.js'
 import { drawPage, openPdf, readDocx, readSheets } from '../../lib/library/readers.js'
+import SheetList from './SheetList.jsx'
 import { Btn, useFull, useKeys } from './ui.jsx'
 import './library.css'
 
@@ -28,13 +29,16 @@ function Pdf({ bytes }) {
   return <><div className={`lb-scroll${one ? ' is-one' : ''}`} ref={root} tabIndex={0} aria-label="המסמך">{err ? <p className="lb-msg" role="alert">{err}</p> : !doc ? <p className="lb-msg" role="status">פותח את המסמך…</p> : one ? <Page key={`one-${cur}`} pdf={doc.pdf} n={cur} width={width} ratio={doc.ratio} onSeen={() => {}} root={root} /> : Array.from({ length: doc.n }, (_, i) => <Page key={i} pdf={doc.pdf} n={i + 1} width={width} ratio={doc.ratio} onSeen={seen} root={root} />)}</div>
     {doc && <div className="lb-pager"><Btn icon="prev" label="העמוד הקודם" onClick={() => flip(-1)} disabled={cur === 1} /><label><span className="lb-sr">עמוד</span><input type="number" min="1" max={doc.n} value={cur} onChange={(e) => e.target.value && jump(+e.target.value)} /></label><span>מתוך {doc.n}</span><Btn icon="next" label="העמוד הבא" onClick={() => flip(1)} disabled={cur === doc.n} />{!one && <><Btn icon="zout" label="הקטנה" onClick={() => setZoom(zoom - 1)} disabled={zoom === 0} /><Btn icon="zin" label="הגדלה" onClick={() => setZoom(zoom + 1)} disabled={zoom === ZOOM.length - 1} /></>}<Btn icon="screen" text={one ? 'כל העמודים' : 'עמוד על כל המסך'} onClick={() => setOne(!one)} /></div>}</>
 }
+/* a phone held upright. Turned on its side there is room, and the table itself comes back */
+function useSmall() { const q = '(max-width: 640px)', [on, set] = useState(() => window.matchMedia(q).matches); useEffect(() => { const m = window.matchMedia(q), f = () => set(m.matches); m.addEventListener('change', f); return () => m.removeEventListener('change', f) }, []); return on }
 function Sheets({ bytes }) {
-  const [d, setD] = useState(null), [i, setI] = useState(0)
+  const [d, setD] = useState(null), [i, setI] = useState(0), small = useSmall(), [wide, setWide] = useState(false), top = useRef(null), list = small && !wide
+  useEffect(() => { if (top.current) { top.current.scrollTop = 0; top.current.scrollLeft = 0 } }, [i, list])
   useEffect(() => { readSheets(bytes.buffer.slice(0)).then(setD).catch(() => setD([])) }, [bytes])
   if (!d) return <p className="lb-msg" role="status">פותח את הטבלה…</p>
   if (!d.length) return <p className="lb-msg">הטבלה לא נפתחה כאן. אפשר להוריד אותה ולפתוח ב-Excel.</p>
-  return <><div className="lb-scroll" tabIndex={0} aria-label={d[i].name}><div className="lb-sheet"><table style={{ width: d[i].widths.reduce((a, b) => a + b, 0) }}><colgroup>{d[i].widths.map((w, k) => <col key={k} style={{ width: w }} />)}</colgroup><tbody>{d[i].rows.map((r, k) => <tr key={k}>{r.map((c, j) => <td key={j} rowSpan={c.h} colSpan={c.x} className={c.num ? 'is-num' : ''} style={c.look && { background: c.look.bg || undefined, color: c.look.ink || undefined, fontWeight: c.look.bold ? 700 : undefined, fontSize: c.look.size > 12 ? `${c.look.size / 12}rem` : undefined, textAlign: c.look.mid ? 'center' : undefined }}>{c.num ? <bdi>{c.v}</bdi> : c.v}</td>)}</tr>)}</tbody></table></div></div>
-    <div className="lb-pager" role="group" aria-label="גיליונות">{d.map((s, k) => <Btn key={s.name} text={s.name} on={k === i} onClick={() => setI(k)} />)}<span className="lb-dim">הגרפים והעריכה: מורידים ופותחים ב-Excel</span></div></>
+  return <><div className="lb-scroll" ref={top} tabIndex={0} aria-label={d[i].name}>{small && <p className="sl-note">כאן קוראים. כדי לשנות מספרים, לבחור תרחיש ולראות גרפים, מורידים ופותחים ב-Excel.</p>}{list ? <SheetList rows={d[i].rows} /> : <div className="lb-sheet"><table style={{ width: d[i].widths.reduce((a, b) => a + b, 0) }}><colgroup>{d[i].widths.map((w, k) => <col key={k} style={{ width: w }} />)}</colgroup><tbody>{d[i].rows.map((r, k) => <tr key={k}>{r.map((c, j) => <td key={j} rowSpan={c.h} colSpan={c.x} className={c.num ? 'is-num' : ''} style={c.look && { background: c.look.bg || undefined, color: c.look.ink || undefined, fontWeight: c.look.bold ? 700 : undefined, fontSize: c.look.size > 12 ? `${c.look.size / 12}rem` : undefined, textAlign: c.look.mid ? 'center' : undefined }}>{c.num ? <bdi>{c.v}</bdi> : c.v}</td>)}</tr>)}</tbody></table></div>}</div>
+    <div className="lb-pager is-tabs" role="group" aria-label="גיליונות">{small && <Btn icon={wide ? 'list' : 'screen'} text={wide ? 'כרשימה' : 'כטבלה'} onClick={() => setWide(!wide)} />}{d.map((s, k) => <Btn key={s.name} text={s.name} on={k === i} onClick={() => setI(k)} />)}<span className="lb-dim">הגרפים והעריכה: מורידים ופותחים ב-Excel</span></div></>
 }
 function Word({ bytes }) {
   const [d, setD] = useState(null)

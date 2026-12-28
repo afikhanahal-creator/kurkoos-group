@@ -7,6 +7,7 @@ import Scene from './Scene.jsx'
 import { TeachBack, Warm } from './Memory.jsx'
 import Play, { gameTitle, PlayFirst } from './Play.jsx'
 import { IdeaGame, OrderGame, PartDone, SortGame, Verdict, WordGame } from './Game.jsx'
+import Cover, { TYPE } from '../library/Cover.jsx'
 import { feel, setSound, soundOn } from './sound.js'
 import { device } from './offline.js'
 import { useSheet, useSwipe } from './touch.js'
@@ -40,7 +41,7 @@ export function Clock({ minutes }) {
   useEffect(() => { if (!on) return undefined; const end = Date.now() + left * 1000, t = setInterval(() => { const x = Math.max(0, Math.round((end - Date.now()) / 1000)); setLeft(x); if (!x) setOn(false) }, 250); return () => clearInterval(t) }, [on]) // eslint-disable-line react-hooks/exhaustive-deps
   return <div className={`ac-clock${left ? '' : ' is-over'}`} role="timer" aria-label="זמן לתרגול"><bdi dir="ltr">{String(Math.floor(left / 60)).padStart(2, '0')}:{String(left % 60).padStart(2, '0')}</bdi><button type="button" className="ac-ic" aria-label={on ? 'עצירה' : 'הפעלה'} onClick={() => { if (!left) setLeft(minutes * 60); setOn(!on) }}><Icon n={on ? 'pause' : 'play'} /></button><button type="button" className="ac-ic" aria-label="מההתחלה" onClick={() => { setOn(false); setLeft(minutes * 60) }}><Icon n="reset" /></button></div>
 }
-export function FileRow({ f, cx }) { return <li className="ac-file"><span className={`ac-ext is-${f.kind}`} aria-hidden="true">{f.ext}</span><div><b>{f.title}</b><small>{[f.cat, f.pages && `${f.pages} עמודים`].filter(Boolean).join(' · ')}</small></div><button type="button" className="ac-btn is-small" onClick={() => cx.view(f)}>צפייה</button><button type="button" className="ac-ic" disabled={!cx.rights.download} aria-label={`הורדת ${f.title}`} title={cx.rights.download ? 'הורדה' : 'תקופת ההורדות הסתיימה'} onClick={() => cx.download(f)}><Icon n="down" /></button></li> }
+export function FileRow({ f, cx }) { return <li className="ac-file"><Cover item={f} small /><div><b>{f.title}</b><small>{[TYPE[f.kind], f.cat, f.pages && `${f.pages} עמודים`].filter(Boolean).join(' · ')}</small></div><button type="button" className="ac-btn is-small" onClick={() => cx.view(f)}>צפייה</button><button type="button" className="ac-ic" disabled={!cx.rights.download} aria-label={`הורדת ${f.title}`} title={cx.rights.download ? 'הורדה' : 'תקופת ההורדות הסתיימה'} onClick={() => cx.download(f)}><Icon n="down" /></button></li> }
 function Send({ l, cx }) {
   const key = `acad-draft-${l.n}`, [t, setT] = useState(() => { try { return localStorage.getItem(key) || '' } catch { return '' } }), [st, setSt] = useState(''), mine = cx.data.messages.filter((m) => m.kind === 'work' && m.module === l.n)
   const put = (v) => { setT(v); try { if (v) localStorage.setItem(key, v); else localStorage.removeItem(key) } catch { /* חלון פרטי */ } }

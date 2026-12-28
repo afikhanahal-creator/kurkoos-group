@@ -21,6 +21,10 @@ advice, the points, the week, the journeys and the achievements. Rules: `src/lib
 The questions live in the course file (`course.bank`), never in this repository. The office edits them in the admin, "Kurkoos Academy", "שאלות": a question without
 an answer, an explanation, a subject or an aim can be saved only as a draft.
 
+## How the levels look (`Floors.jsx`, 2026-12-28)
+
+The owner could not tell the levels apart: three cards of one shape, and every button said "מתחילים", which is also the name of the first level. Now a level is a floor of one house. The same mark goes with it on every screen, each card is a step higher and a shade deeper, and each shows a question on the same subject (a land registry extract): to know it, to use it, to decide with it. A button says what it opens and never the name of a level (S66).
+
 ## Inside the chapters, and what is really known (2026-12-28)
 
 - **In every chapter**: its three levels (`Levels.jsx`) on the page of the chapters and before the end of the lesson, three marks on its card, and the journey of its stage at the end of every part.

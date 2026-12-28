@@ -1,5 +1,6 @@
 import { levelOf, LEVELS, questsOf, taught } from '../../lib/academy/bank.js'
 import Measure from './Measure.jsx'
+import { LevelMark } from './Floors.jsx'
 import './train.css'
 
 /* the three levels and the journeys, inside the chapters themselves and not only on the page of the practice */
@@ -8,7 +9,7 @@ const on = (cx) => (cx.data.course.bank || []).length > 0
 export function ChapterLevels({ cx, n }) {
   const c = cx.data.course, p = cx.data.progress; if (!on(cx)) return null
   const open = taught(c, p, cx.order).includes(n), rows = LEVELS.map((l) => ({ ...l, ...levelOf(c, p, cx.order, l.lv, [n]) })).filter((x) => x.all); if (!rows.length) return null
-  return <div className="cl"><p className="cl-h"><b>תרגול בשלוש רמות</b><span>{open ? 'שאלות מהפרק הזה בלבד' : 'נפתח אחרי החלק הראשון'}</span></p><ul>{rows.map((x) => { const got = x.right + x.self, full = got >= x.all, body = <><b>{x.name}</b><Measure small v={got / x.all} n={x.all} name={`רמת ${x.name}`} text={`${got} מתוך ${x.all}`} /><em>{full ? 'הושלם' : `${got} מתוך ${x.all}`}</em></>; return <li key={x.lv} className={`is-${x.key}${full ? ' is-full' : ''}`}>{open ? <a href={`#/train/${x.lv}-${n}`}>{body}</a> : <span>{body}</span>}</li> })}</ul></div>
+  return <div className="cl"><p className="cl-h"><b>תרגול בשלוש רמות</b><span>{open ? 'שאלות מהפרק הזה בלבד' : 'נפתח אחרי החלק הראשון'}</span></p><ul>{rows.map((x) => { const got = x.right + x.self, full = got >= x.all, body = <><b><LevelMark lv={x.lv} /> {x.name}</b><Measure small v={got / x.all} n={x.all} name={`רמת ${x.name}`} text={`${got} מתוך ${x.all}`} /><em>{full ? 'הושלם' : `${got} מתוך ${x.all}`}</em></>; return <li key={x.lv} className={`is-${x.key}${full ? ' is-full' : ''}`}>{open ? <a href={`#/train/${x.lv}-${n}`}>{body}</a> : <span>{body}</span>}</li> })}</ul></div>
 }
 /** The three levels as three marks on the card of a chapter: how much of each was answered right */
 export function LevelMarks({ cx, n }) {

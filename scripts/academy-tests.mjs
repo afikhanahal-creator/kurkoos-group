@@ -285,4 +285,9 @@ await t('S65 the negotiation: questions open answers, a limit that was told stay
   const c = C.cleanCourse({ lessons: [{ title: 'א' }, { title: 'ב' }], talk: raw }), may = { modules: [0, 1], tools: true }, keep = (x, m = may) => C.cleanPatch({ talk: x }, c, m).patch.talk; assert.deepEqual(keep({ now: '00', best: '000' }), { now: '00', best: '000' }); assert.equal(keep({ best: '20' }), undefined); assert.equal(keep({ now: '0' }, { ...may, tools: false }), undefined); assert.equal(keep({ now: '0' }, { ...may, modules: [0] }), undefined, 'its chapter is closed'); assert.equal(C.pointsOf({ talk: { best: '000' } }), 40)
 })
 
-console.log(`${n}/65 passed`)
+await t('S66 the three levels are told apart: each has its own question, and no button carries the name of a level', async () => {
+  const { LEVELS } = await import('../src/lib/academy/bank.js'), src = readFileSync(new URL('../src/pages/academy/Train.jsx', import.meta.url), 'utf8'), one = src.slice(src.indexOf('function Level('), src.indexOf('const Way ='))
+  assert.equal(new Set(LEVELS.map((l) => l.ask)).size, 3); assert.ok(LEVELS.every((l) => l.ask.endsWith('?'))); assert.ok(LEVELS[0].pts < LEVELS[1].pts && LEVELS[1].pts < LEVELS[2].pts); for (const l of LEVELS) assert.ok(!one.includes(`>${l.name}<`), `a button that says ${l.name}`); assert.ok(one.includes('<Floors lv={x.lv} />'))
+})
+
+console.log(`${n}/66 passed`)

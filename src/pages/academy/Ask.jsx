@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { LevelMark } from './Floors.jsx'
 import { KINDS, LEVELS } from '../../lib/academy/bank.js'
 import { Icon } from '../library/ui.jsx'
 import './train.css'
@@ -17,7 +18,7 @@ export default function Ask({ q, send, onNext, last, was, say }) {
   const flip = (x) => setA(a.includes(x) ? a.filter((y) => y !== x) : [...a, x]), of = (x) => (!r ? '' : q.k === 'many' ? (r.right.includes(x) ? (a.includes(x) ? 'ok' : 'miss') : a.includes(x) ? 'bad' : '') : r.right === x ? 'ok' : a === x ? 'bad' : '')
   const [pre, post] = q.k === 'gap' ? q.q.split('___') : []
   return <article className={`qa is-${lv.key}`} ref={box} tabIndex={-1} aria-label={`שאלה, רמת ${lv.name}`}>
-    <header className="qa-h"><span className="qa-lv">{lv.name}</span><span>{q.t}</span></header>
+    <header className="qa-h"><span className="qa-lv"><LevelMark lv={q.lv} /> {lv.name}</span><span>{q.t}</span></header>
     <h2 className="qa-q">{q.k === 'gap' ? <>{pre}<mark>{a || '\u00a0'}</mark>{post}</> : q.q}</h2>{q.doc && <Doc d={q.doc} />}<p className="qa-hint">{HINT[q.k]}</p>
     {['one', 'gap'].includes(q.k) && <div className={`qa-l${q.k === 'gap' ? ' is-chips' : ''}`} role="group" aria-label="התשובות">{q.o.map((x, i) => <Row key={x} n={'אבגדהוזח'[i]} on={a === x} st={of(x)} dis={!!r || busy} onClick={() => setA(x)}>{x}</Row>)}</div>}
     {q.k === 'many' && <div className="qa-l" role="group" aria-label="התשובות">{q.o.map((x) => <Row key={x} multi n={a.includes(x) ? <Icon n="check" size={14} /> : ''} on={a.includes(x)} st={of(x)} dis={!!r || busy} onClick={() => flip(x)}>{x}</Row>)}</div>}

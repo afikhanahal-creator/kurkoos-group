@@ -3,9 +3,9 @@
    Every answer travels as the words that were chosen, never as a place in a list: the options are mixed each time, so nothing sent to the page hints at the right one */
 import { summary, UNITS } from './core.js'
 export const LEVELS = [
-  { lv: 1, name: 'מתחילים', key: 'base', say: 'בונים בסיס', what: 'מושגים, תפקידים וסדר הדברים', pts: 6 },
-  { lv: 2, name: 'בינוני', key: 'work', say: 'משתמשים במה שלמדתם', what: 'מקרים, טבלאות וחישובים קצרים', pts: 10 },
-  { lv: 3, name: 'מתקדמים', key: 'judge', say: 'מחליטים כמו יזם', what: 'תרחישים שחסר בהם מידע', pts: 16 },
+  { lv: 1, name: 'מתחילים', key: 'base', say: 'בונים בסיס', what: 'מושגים, תפקידים וסדר הדברים', ask: 'מה כתוב בנסח?', pts: 6 },
+  { lv: 2, name: 'בינוני', key: 'work', say: 'משתמשים במה שלמדתם', what: 'מקרים, טבלאות וחישובים קצרים', ask: 'בנסח מופיע עיקול. מה זה משנה בעסקה?', pts: 10 },
+  { lv: 3, name: 'מתקדמים', key: 'judge', say: 'מחליטים כמו יזם', what: 'תרחישים שחסר בהם מידע', ask: 'העיקול יוסר רק בעוד חודש, והמוכר דורש לחתום היום. מה עושים?', pts: 16 },
 ]
 export const KINDS = { one: 'בחירה אחת', many: 'כמה תשובות', tf: 'נכון או לא נכון', match: 'התאמה', gap: 'השלמת מילה', order: 'סידור לפי הסדר', open: 'תשובה במילים שלכם' }
 export const SET = 5, STATES = { on: 'פורסמה', draft: 'טיוטה', old: 'בארכיון' }

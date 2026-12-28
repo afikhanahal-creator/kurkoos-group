@@ -14,6 +14,7 @@ import { Icon } from '../library/ui.jsx'
 import Live, { liveTitle } from './Live.jsx'
 import { Art } from './Plate.jsx'
 import { ChapterLevels, QuestLine } from './Levels.jsx'
+import { TalkCard } from './Talk.jsx'
 import Scene from './Scene.jsx'
 import { TeachBack, Warm } from './Memory.jsx'
 import Play, { gameTitle, PlayFirst } from './Play.jsx'
@@ -108,6 +109,7 @@ function partsOf({ l, u, cx, phone, tool, setTool, tell = () => {}, play }) {
     ...(u === 2 ? [
       card('words', 'מה זכרתם מהחלק הראשון?', <WordGame list={gameItems(l, 'words')} seed={l.n + 1} onDone={won('words')} />), wide('words'),
       l.live && ['live', <Section k="כלי חי" t={liveTitle(l.live)}>{cx.rights.tools ? <Live kind={l.live} data={l.data} kept={p.sim?.[l.n]} onUse={(v) => cx.save({ sim: { [l.n]: v } })} /> : <p className="ac-tip">הכלים האינטראקטיביים סגורים כרגע בחשבון שלכם.</p>}</Section>],
+      cx.data.course.talk?.ch === l.n && cx.rights.tools && ['talk', <Section k="עכשיו אתם ליד השולחן" t="משא ומתן, משפט אחרי משפט"><p>יושבים מול רחל. כל משפט משנה את האמון שלה ואת המחיר, ומה שתגלו פותח לכם תשובות חדשות.</p><TalkCard cx={cx} /></Section>],
       l.do && ['do', <Section k="תרגול במפגש" t={phone ? 'עשר דקות של עבודה' : undefined} art={art('steps')} side={phone && <Clock minutes={10} big />}><p className="ac-case__q">{l.do}</p>{!phone && <Clock minutes={10} />}</Section>],
       l.tools.length > 0 && ['tools', <Section k="נשאר אצלכם" t="הכלים של הפרק"><div className="ac-chips" role="group" aria-label="בחירת כלי">{l.tools.map((t, i) => <button type="button" key={t.title} className={i === tool ? 'is-on' : ''} aria-pressed={i === tool} onClick={() => setTool(i)}>{t.title}</button>)}</div><Tool key={tool} t={l.tools[tool]} value={p.fill?.[`${l.n}-${tool}`]} can={cx.rights.tools} onChange={(v) => cx.save({ fill: { [`${l.n}-${tool}`]: v } })} /></Section>],
       files.length > 0 && ['files', <Section k="מסמכים להורדה" art={art('check')}><ul className="ac-files">{files.map((f) => <FileRow key={f.id} f={f} cx={cx} />)}</ul></Section>],

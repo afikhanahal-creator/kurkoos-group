@@ -44,7 +44,8 @@ function Hub({ cx }) {
       <Way href="#/train/pairs" k="say" t="התאמת מילים" s="מילה, והפירוש שלה" off={terms < 4} />
       <Way href="#/train/doc" k="zero" t="מסמכים ומספרים" s="קוראים טבלה ומחליטים" />
       <Way href="#/train/mix" k="scale" t="סיבוב מסכם" s="שמונה שאלות מכל הרמות, ותמונה של מה חזק ומה לא" off={!docs} />
-      {c.run && cx.rights.tools && <Way href="#/sim" k="crane" t="סימולטור" s="פרויקט אחד, מהטלפון הראשון ועד המפתח" />}</ul></section>
+      {c.run && cx.rights.tools && <Way href="#/sim" k="crane" t="סימולטור" s="פרויקט אחד, מהטלפון הראשון ועד המפתח" />}
+      {c.talk && cx.rights.tools && <Way href="#/talk" k="nego" t="משא ומתן" s="יושבים מול רחל. כל משפט משנה את האמון ואת המחיר" />}</ul></section>
     <section className="tr-s"><h2>המשימות שלכם</h2><p className="ac-dim">כל חלק בתוכנית הוא משימה אחת. הכול נספר לבד, ממה שעשיתם באמת.</p><ul className="tr-qs">{t.quests.map((q) => <Quest key={q.i} q={q} open={q === cur} />)}</ul></section></>
 }
 

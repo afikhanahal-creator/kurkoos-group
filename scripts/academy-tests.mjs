@@ -104,4 +104,15 @@ await t('S36 the nearest goal is the same everywhere, and less motion never mean
   const m = (title, have, need) => ({ title, have, need, done: have >= need }); assert.equal(C.goalOf([m('a', 1, 1), m('b', 0, 1), m('c', 2, 3)]).title, 'c'); assert.equal(C.goalOf([m('a', 0, 1), m('b', 0, 5)]).title, 'a'); assert.equal(C.goalOf([m('a', 1, 1)]), undefined)
   const css = ['academy', 'game', 'pages'].map((f) => readFileSync(new URL(`../src/pages/academy/${f}.css`, import.meta.url), 'utf8')).join('\n'); for (const x of css.match(/[^{}]*\{[^{}]*animation-duration: 1ms[^{}]*\}/g)) assert.match(x, /animation-iteration-count: 1 !important/); assert.doesNotMatch(css, /transition: all|scale\(0\)/)
 })
-console.log(`${n}/36 passed`)
+await t('S37 the simulator: what was skipped comes back, an empty box stops the project, and only possible choices are kept', async () => {
+  const st = (o) => ({ title: 'ש', text: 'ט', opts: [{ t: 'א', good: 1, flag: 'safe', e: { cash: -1 } }, { t: 'ב', e: { profit: 2, risk: 300 } }], ...o }), run = C.cleanRun({ title: 'x', start: { cash: 2, risk: 10 }, steps: [st(), st({ event: { not: 'safe', title: 'e', text: 'רע', or: 'טוב', e: { cash: -9 } } }), st(), { title: 'ריק', opts: [] }] })
+  assert.equal(run.steps.length, 3); const good = C.runOf(run, '01'), bad = C.runOf(run, '11'); assert.equal(good.log[1].event.text, 'טוב'); assert.equal(good.cash, 1); assert.equal(bad.log[1].event.text, 'רע'); assert.equal(bad.broke, true); assert.equal(bad.over, true); assert.ok(bad.risk <= 100); assert.equal(good.score, null); assert.equal(C.runOf(run, '000').broke, true); assert.equal(C.runOf(run, '010').over, true)
+  const c = { ...C.cleanCourse({ lessons: [{ title: 'א' }] }), run }, may = { modules: [0], tools: true }, keep = (r, m = may) => C.cleanPatch({ run: r }, c, m).patch.run
+  assert.deepEqual(keep({ now: '01', best: '010' }), { now: '01', best: '010' }); assert.deepEqual(keep({ now: '09', best: '01' }), undefined); assert.deepEqual(keep({ now: '', best: '<b>' }), { now: '' }); assert.equal(keep({ now: '0' }, { ...may, tools: false }), undefined); assert.equal(C.cleanRun({ steps: [] }), null); assert.equal(C.pointsOf({ run: { best: '010' } }), 40)
+})
+await t('S38 a level is earned step by step, a film comes only from our own storage, and days away are counted in Israel', () => {
+  const c = C.cleanCourse({ lessons: [{ title: 'א', quiz: [] }, { title: 'ב', quiz: [] }] }); assert.equal(C.rankOf(c, {}, [0, 1]).k, 0); assert.ok(C.rankOf(c, {}, [0, 1]).missing[0].need === 1); assert.equal(C.RANKS.length, 5)
+  const v = (video) => C.cleanLesson({ scene: { k: 'gates', labels: ['a'], video } }, 1).scene.video, ok = 'https://res.cloudinary.com/hb7875r8/video/upload/v1/a/b.mp4'; assert.deepEqual(v({ src: ok, cuts: [0, 3, 6] }), { src: ok, cuts: [0, 3, 6] }); for (const x of [{ src: 'https://evil.test/a.mp4', cuts: [0, 3, 6] }, { src: ok, cuts: [0, 6, 3] }, { src: ok }, { src: `${ok}?x="><script>`, cuts: [0, 3, 6] }]) assert.equal(v(x), null)
+  assert.equal(C.awayOf({ '2026-12-20': 1, '2026-12-24': 1 }, '2026-12-28'), 4); assert.equal(C.awayOf({}, '2026-12-28'), null)
+})
+console.log(`${n}/38 passed`)

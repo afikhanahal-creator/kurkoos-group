@@ -1,3 +1,5 @@
+import Act from './Act.jsx'
+import { actFor } from '../../lib/academy/shlomi.js'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { chapterName, dayOf, milestonesOf, pointsOf, rankOf, weekOf } from '../../lib/academy/core.js'
 import { adviseLevel, confused, dayAsk, levelOf, LEVELS, questsOf, taught, weakOf, weekTasks } from '../../lib/academy/bank.js'
@@ -73,7 +75,7 @@ function Round({ cx, k }) {
   const q = items?.[at], top = <header className="ac-top">{!(items?.length > 1 && q) && <b className="tr-n">{title}</b>}{items?.length > 0 && <Measure small v={got.length / items.length} n={items.length} name={title} text={`${got.length} מתוך ${items.length}`} />}{items?.length > 1 && q && <b className="ac-cnt"><bdi>{at + 1}</bdi> מתוך {items.length}</b>}<a href={back} className="ac-ic" aria-label="יציאה. מה שעניתם נשמר"><Icon n="close" /></a></header>
   if (err) return <div className="tr-r">{top}<div className="em"><h1>לא נטען</h1><p role="alert">{err}</p><a className="ac-btn is-main" href="#/train">חזרה</a></div></div>
   if (!items) return <div className="tr-r">{top}<Wait label="מכינים את הסיבוב" /></div>
-  if (!items.length) return <div className="tr-r">{top}<div className="em"><h1>סיימתם כאן להיום</h1><p>{k === 'fix' ? 'אין טעויות שמחכות. טעות של היום חוזרת מחר.' : 'שאלות חדשות נפתחות עם כל פרק שלומדים, ומה שעניתם היום יחזור בזמן הנכון.'}</p><a className="ac-btn is-main" href="#/train">לתרגול אחר</a></div></div>
+  if (!items.length) return <div className="tr-r">{top}<div className="em">{actFor('fixed') && <Act id={actFor('fixed', 0)[0]} className="is-wide" />}<h1>סיימתם כאן להיום</h1><p>{k === 'fix' ? 'אין טעויות שמחכות. טעות של היום חוזרת מחר.' : 'שאלות חדשות נפתחות עם כל פרק שלומדים, ומה שעניתם היום יחזור בזמן הנכון.'}</p><a className="ac-btn is-main" href="#/train">לתרגול אחר</a></div></div>
   if (!q) return <div className="tr-r"><End cx={cx} got={got} was={was.current} title={title} lv={lv || k} again={k === 'day' ? null : () => setGo(go + 1)} /></div>
   return <div className="tr-r"><h1 className="ac-sr">{title}, שאלה {at + 1} מתוך {items.length}</h1>{top}<div ref={box}><Ask key={q.id} q={q} help={<Unclear cx={cx} n={q.n} className="ac-text" say="השאלה לא ברורה?" where={`שאלה ${q.id}: ${q.q.slice(0, 70)}`} />} chapter={cx.data.course.lessons.find((l) => l.n === q.n)?.title} with={(q.need || []).map((n) => chapterName(n))} round={items.length > 1 ? { n: items.length, got: got.map((x) => (x.r.self ? null : x.r.ok)) } : null} was={cx.data.progress.bank?.[q.id]?.tx} last={at === items.length - 1} send={(a, has) => cx.answer({ id: q.id, a, ...(has ? { has } : {}) })} say={(r) => { if (!r.self) feel(r.ok); if (!r.self || r.has) setGot((g) => [...g, { q, r }]) }} onNext={() => (at === items.length - 1 ? setAt(at + 1) : nextQuestion(box.current, false, () => setAt(at + 1)))} /></div></div>
 }

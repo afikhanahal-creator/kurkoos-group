@@ -197,3 +197,9 @@ Audit of the whole way, as a first-time student. Fixed: documents and the glossa
 - **The four parts** are one line (`Parts`) on the home page, at the beginning of a chapter and at the end of a part.
 - **Navigation:** בית, הפרקים, תרגול (שאלות ורמות, כלים, תיק עסקה), ספרייה (מסמכים, מילון, המחברת), אני. The same names on a phone and on a computer.
 - **One main button** on every screen, and it says where it leads ("לפרק 3: משא ומתן"). Test S79.
+
+## The moments of the mentor
+
+Dozens of short silent scenes of Shlomi (owner, 2026-12-28), each one a different action with a prop, shown where it belongs. The list is `src/lib/academy/shlomi.js`: id, place, chapter,
+film, what he does. `Act.jsx` shows the still picture (`public/academy-cast/act/<id>.webp`, about 12 KB) and plays the film once when it is seen. Nothing loops beside a text, nothing has sound,
+and with less motion, data saving or no connection it stays a picture. A place without a scene keeps its drawing. A new scene is one row, one picture and one film on Cloudinary; test S81 checks that some screen shows it.

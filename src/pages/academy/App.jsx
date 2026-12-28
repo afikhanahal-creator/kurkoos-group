@@ -9,6 +9,8 @@ import { Unclear } from './Today.jsx'
 import { Section } from './Lesson.jsx'
 import { play, setSound, soundOn } from './sound.js'
 import { Keep, Notify } from './Device.jsx'
+import Act from './Act.jsx'
+import { actFor } from '../../lib/academy/shlomi.js'
 import Shot, { sceneOf } from './Shot.jsx'
 import Plate from './Plate.jsx'
 
@@ -16,10 +18,10 @@ export function usePhone() { const q = '(max-width: 820px)', [on, set] = useStat
 
 /* a chapter was finished: one more floor. Shown once, and the next step is under the thumb */
 export function Finished({ n, cx, skin, lesson, onClose }) {
-  const ref = useRef(null), c = cx.data.course, order = cx.order, next = order[order.indexOf(n) + 1], l = c.lessons.find((x) => x.n === n), done = cx.sum.chapters.filter((x) => x.complete).length, score = cx.sum.chapters.find((x) => x.n === n)?.score ?? null, near = goalOf(milestonesOf(c, cx.data.progress, order))
+  const ref = useRef(null), c = cx.data.course, order = cx.order, next = order[order.indexOf(n) + 1], l = c.lessons.find((x) => x.n === n), done = cx.sum.chapters.filter((x) => x.complete).length, score = cx.sum.chapters.find((x) => x.n === n)?.score ?? null, him = actFor(next === undefined ? 'finish' : 'won', n), near = goalOf(milestonesOf(c, cx.data.progress, order))
   useEffect(() => { ref.current?.showModal(); play('win') }, [])
   const go = (h) => { onClose(); cx.go(h) }
-  return <dialog ref={ref} className="ac ac-won" dir="rtl" {...skin} aria-label="הפרק הושלם" onCancel={(e) => { e.preventDefault(); go('') }}><div><span className="won-p"><Shot k={sceneOf(n)} /></span>{Array.from({ length: 18 }, (_, i) => <span key={i} className="ac-bit" aria-hidden="true" style={{ '--i': i }} />)}<p className="ac-kick">{done} מתוך {c.lessons.length} פרקים הושלמו</p><h2>{next === undefined ? 'הבניין עומד' : 'סיימתם את הפרק'}</h2><p>{l.title}</p>{score !== null && <p className="won-s">במבחן: <b>{score}%</b> בניסיון הראשון. {score >= 60 ? 'החומר יושב.' : <>זה עוד לא יושב. <button type="button" onClick={() => go(`c/${n}/0`)}>לחזור על הפרק</button>, או להמשיך ולתרגל אותו אחר כך.</>}</p>}{near && <p className="ac-won__near">היעד הבא: <b>{near.title}</b>, {near.have} מתוך {near.need}</p>}
+  return <dialog ref={ref} className="ac ac-won" dir="rtl" {...skin} aria-label="הפרק הושלם" onCancel={(e) => { e.preventDefault(); go('') }}><div><span className="won-p">{him ? <Act id={him[0]} once /> : <Shot k={sceneOf(n)} />}</span>{Array.from({ length: 18 }, (_, i) => <span key={i} className="ac-bit" aria-hidden="true" style={{ '--i': i }} />)}<p className="ac-kick">{done} מתוך {c.lessons.length} פרקים הושלמו</p><h2>{next === undefined ? 'הבניין עומד' : 'סיימתם את הפרק'}</h2><p>{l.title}</p>{score !== null && <p className="won-s">במבחן: <b>{score}%</b> בניסיון הראשון. {score >= 60 ? 'החומר יושב.' : <>זה עוד לא יושב. <button type="button" onClick={() => go(`c/${n}/0`)}>לחזור על הפרק</button>, או להמשיך ולתרגל אותו אחר כך.</>}</p>}{near && <p className="ac-won__near">היעד הבא: <b>{near.title}</b>, {near.have} מתוך {near.need}</p>}
     <div className="ac-won__acts">{next !== undefined ? <button type="button" className="ac-btn is-white is-big" onClick={() => go(`c/${next}/0`)}>ל{chapterName(next)}: {c.lessons.find((x) => x.n === next)?.title}</button> : <button type="button" className="ac-btn is-white is-big" onClick={() => go('me')}>להישגים שלי</button>}{lesson && <a className="ac-btn is-line" href={`https://wa.me/?text=${encodeURIComponent(lessonText(c, lesson, c.lessons.find((x) => x.n === next)))}`} target="_blank" rel="noopener noreferrer" onClick={() => cx.summary(n)}>סיכום הפרק לוואטסאפ</a>}<button type="button" className="ac-text" onClick={() => go('')}>מספיק להיום</button></div></div></dialog>
 }
 
@@ -54,7 +56,7 @@ export function Remind({ cx }) {
 
 export function SetUp({ cx }) {
   const { data } = cx, [f, setF] = useState({ old: '', password: '' }), [st, setSt] = useState(''), [sound, setS] = useState(soundOn)
-  return <><h1>הגדרות וחשבון</h1><div className="st"><Install /><Section k="היעד השבועי שלי" t="כמה ימים בשבוע נוח לכם ללמוד?"><Goal cx={cx} /><p className="ac-dim">בשבילכם בלבד. שבוע שלא הסתדר לא נספר נגדכם.</p></Section><Remind cx={cx} /><Notify cx={cx} /><Section k="התצוגה שלי"><Look Choose={Choose} look={cx.look} onChange={cx.setLook} onReset={cx.resetLook} /></Section>
+  return <><h1>הגדרות וחשבון</h1><div className="st"><Install /><Section k="היעד השבועי שלי" t="כמה ימים בשבוע נוח לכם ללמוד?"><Goal cx={cx} /><p className="ac-dim">בשבילכם בלבד. שבוע שלא הסתדר לא נספר נגדכם.</p></Section><Remind cx={cx} /><Notify cx={cx} /><Section k="התצוגה שלי"><p className="ac-dim">פונט, גודל טקסט, צבעים ואנימציות. השינוי בחשבון שלכם בלבד.</p><details className="wh-d" open={!cx.phone}><summary>לשנות את התצוגה</summary><Look Choose={Choose} look={cx.look} onChange={cx.setLook} onReset={cx.resetLook} /></details></Section>
     <Section k="צלילים"><Toggle label="צליל קצר על תשובה ובסיום חלק" value={sound} on={(v) => { setSound(v); setS(v); if (v) play('ok') }} /></Section>
     <Keep cx={cx} />
     <Section k="עזרה"><p>שאלה, תקלה או רעיון. זה מגיע לצוות, והתשובה מופיעה בעמוד הבית.</p><Unclear cx={cx} where="הגדרות" /></Section>

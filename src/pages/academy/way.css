@@ -65,3 +65,8 @@
 @media (max-width: 820px) { .ac .ac-side { column-gap: 0.5rem; } .ac .ac-side > .ac-count { gap: 0 0.55rem; padding: 0; } .ac .rm-t .rm-c:not(.is-open) .wy-s.is-again > i { color: #fff; } }
 /* "אא" said nothing to a first-time student, and the points had no room beside it. On a phone the look is under אני, הגדרות */
 @media (max-width: 820px) { .ac .ac-side .ac-low { display: none; } }
+/* on a phone a title has one line and not two that say the same, and five levels are five lines */
+@media (max-width: 820px) {
+  .ac .ac-sec:not(.sp) > h3 + .ac-kick { display: none; }
+  .ac .lvl { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); align-items: center; column-gap: 0.9rem; padding: 0.7rem 0; } .ac .lvl header { flex-direction: column; gap: 0; } .ac .lvl .ms { grid-column: 2; grid-row: 1; } .ac .lvl > small { display: none; }
+}

@@ -127,7 +127,7 @@ change. The step forward (`nextQuestion()` in `motion.js`, `zoom.css`) is only f
 Progress is a measuring line (`Measure.jsx`): a mark for every step, the names of the stages above, and a point that walks from right to left. It replaced every filled bar. The idea came from "Scroll Measure Line"
 on systra.tools, which the owner chose; the code is ours.
 
-In a lesson the tools are on the right and the way out (X) on the left, as in every window. Icons: `ICONS.md`.
+In a lesson the tools are on the right and the way out (X) on the left, as in every window. Icons: `ICONS.md`. Cards, their materials and depths: `CARDS.md`.
 
 ## The chapters page (`#/map`)
 

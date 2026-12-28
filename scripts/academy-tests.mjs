@@ -183,4 +183,9 @@ await t('S49 one family of icons: every name that a screen asks for is there, no
   for (const m of text.matchAll(/<(?:Mark k|Fold [^>]*icon)="([a-z0-9]+)"/g)) assert.ok(M.MARKS[m[1]], `no mark: ${m[1]}`)
   for (const [f, s] of all) assert.ok(!/[\u2190-\u21ff\u2600-\u27bf\u25a0-\u25ff\u{1f300}-\u{1faff}]/u.test(s), `a typed sign in ${f}`)
 })
-console.log(`${n}/49 passed`)
+await t('S50 the materials of the cards: every chapter has one, every one is drawn for light and dark, and its ink can be read on its paper', async () => {
+  const T = await import('../src/lib/academy/tone.js'), css = readFileSync(new URL('../src/pages/academy/cards.css', import.meta.url), 'utf8'), lum = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)).reduce((a, c, i) => a + c * [0.2126, 0.7152, 0.0722][i], 0), ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05) }
+  for (let i = 0; i < 12; i++) assert.ok(T.TONES[T.toneOf(i)], `chapter ${i}`); assert.ok(T.TONES[T.toneOf(99)])
+  for (const k of Object.keys(T.TONES)) { const sets = [...css.matchAll(new RegExp(`\\[data-tone="${k}"\\][^{}]*\\{ --tn: (#\\w{6}); --tb: (#\\w{6}); --tc: (#\\w{6});`, 'g'))]; assert.equal(sets.length, 2, k); for (const [, ink, paper, deep] of sets) for (const under of [paper, deep]) assert.ok(ratio(ink, under) >= 4.5, `${k}: ${ink} on ${under} is ${ratio(ink, under).toFixed(2)}`) }
+})
+console.log(`${n}/50 passed`)

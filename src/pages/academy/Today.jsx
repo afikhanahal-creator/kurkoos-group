@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { dayOf, streakOf, todayOf, weekOf } from '../../lib/academy/core.js'
+import { ART } from '../../lib/academy/tone.js'
 import { Icon } from '../library/ui.jsx'
-import Mark from './Mark.jsx'
+import Spot from './film/Spot.jsx'
 import { useSheet } from './touch.js'
 import './today.css'
 
 export function Today({ cx }) {
   const { data, sum, order } = cx, p = data.progress, list = todayOf({ course: data.course, progress: p, due: data.due.length, order, sum, tools: cx.rights.tools }).slice(0, 2), week = weekOf(p.days), run = streakOf(p.days), n = week.filter((d) => d.on).length, goal = p.goal || 0, plan = p.remind, planned = plan?.days?.includes(new Date().getDay())
   return <section className="td"><header><h2>{planned ? `היום לומדים, ב-${plan.at}` : 'מה עוד היום'}</h2>{run > 0 && <span className="td-run">{run === 1 ? 'יום אחד' : `${run} ימים ברצף`}</span>}</header>
-    {list.length > 0 ? <ul>{list.map((x) => <li key={x.k}><a href={x.href}><i><Mark k={x.icon} size={26} /></i><span><b>{x.title}</b><small>{x.text}</small></span><Icon n="next" size={20} /></a></li>)}</ul> : <p>הכול סגור. ממשיכים לשיעור הבא.</p>}
+    {list.length > 0 ? <ul className="td-c">{list.map((x) => <li key={x.k} data-tone={{ review: 'plan', sim: 'build', learn: 'money', field: 'land', deal: 'people' }[x.icon]}><a href={x.href} className="cd"><span className="cd-p"><Spot k={ART[x.icon]} still /></span><span><b>{x.title}</b><small>{x.text}</small></span><Icon n="next" size={20} /></a></li>)}</ul> : <p>הכול סגור. ממשיכים לשיעור הבא.</p>}
     <a className="td-week" href="#/me/set" aria-label={goal ? `היעד השבועי: ${n} מתוך ${goal} ימים. לשינוי` : 'בחירת יעד שבועי'}><ol aria-hidden="true">{week.map((d, i) => <li key={d.day} className={`${d.on ? 'is-on' : ''}${d.today ? ' is-today' : ''}`}>{'אבגדהוש'[i]}</li>)}</ol><span>{goal ? n >= goal ? 'עמדתם ביעד השבועי' : <>השבוע <b>{n} מתוך {goal}</b></> : 'לבחור יעד לשבוע'}</span></a></section>
 }
 /** "Something is not clear?": from any lesson, two taps. It goes to the office with the questions, and says from which screen */

@@ -1,0 +1,46 @@
+# Cards of the academy
+
+A card is a sheet of paper on the table. It has a **material** (what it is about), a **depth** (how important it is now) and **one job**. Styles: `src/pages/academy/cards.css`. Which subject has which material: `src/lib/academy/tone.js`. Test S50.
+
+## Materials (`data-tone`)
+
+| Name | Subject | Chapters | Ink `--tn` | Paper `--tb` | Deep paper `--tc` | Line `--tl` |
+|---|---|---|---|---|---|---|
+| `people` | אנשים ועסקאות | פתיחה, 3, 9 | #2c4260 | #e9eef5 | #cbd7e6 | #a5b8d0 |
+| `land` | קרקע | 1, סיום | #6b4519 | #f6eee2 | #e6d2b5 | #d2b48a |
+| `money` | כסף | 2, 5, 7 | #6a4a06 | #fbf2da | #f1dba2 | #ddbf6c |
+| `plan` | תכנון וזכויות | 4, 6 | #0e4f6b | #e4f0f5 | #c4dfea | #9dc3d3 |
+| `build` | בנייה ומסירה | 8, 10 | #7d3418 | #f9ebe3 | #efcdb9 | #dba88b |
+
+Each has a dark version. Green is only "done" or "right", red only "you are here", the one main button and "wrong". The material never says a status. The name of the material is written on the card too, so colour is never the only sign.
+
+## Depth
+
+| | When | Shadow |
+|---|---|---|
+| `--e1` lies on the table | Secondary and tertiary: chapters, tools, today, answers | 8 px down, 20 px soft, 28% |
+| `--e2` in the hand | Hover, the open chapter, the card of a game | 20 px down, 34 px soft, 40% |
+| `--e3` the one to take now | Primary: the card of the lesson | 28 px down, 50 px soft, 45% |
+
+Corner 3 px (`--r`), border 1 px in the line of the material, 2 px red only for "you are here". Hover: 3 px up in 200 ms, the model grows 5% in 320 ms. Press: 0.985. Less motion: none of it.
+
+## The kinds, and what comes first on each
+
+| Card | Level | From top to bottom |
+|---|---|---|
+| Lesson, idea or step | Primary | The model on deep paper (up to 46% of the height) with "idea 1 of 4" on it · the idea, 34 px · one paragraph |
+| Lesson, a sentence to take to a meeting | Primary | The same, on the ink of the material, white words |
+| Opening of a chapter | Primary | The model · the name · why it matters · what you will know, 3 ticks |
+| "A mistake, or the way it is done?" | Primary | The question · steps and count · a pack of cards, the front one with the model and the statement, 27 px · two buttons |
+| "Which word is it?" | Primary | The question · steps and count · the meaning on the paper of the material · the words |
+| Test question | Primary | The model with "question 1 of 3" · the question, 27 px · answers with א ב ג in a square |
+| Chapter | Secondary | The model, a green tick when done · chapter and subject · name · one line · four parts and the state. Open: takes the row, the four parts beside it |
+| Live tool | Secondary | The model · name · kind and chapter |
+| "What else today" | Secondary | The model at the side · name · one line · arrow |
+| Working sheet, document, part of the deal | Tertiary | A sign on the paper of the material · name · when to use · state |
+
+On a phone a chapter is a lying card: the model 118 px on the right, the words beside it, the one line is left out. Three chapters in a row from 821 px.
+
+## To add a card
+
+Take `cd` for the sheet and `cd-p` for the place of the model, put `data-tone={toneOf(chapter)}` on it, choose the depth by the level, and draw a model from the parts in `film/iso.jsx`. No new colours and no new shadows. If a list is only to be read, it is rows and not cards.

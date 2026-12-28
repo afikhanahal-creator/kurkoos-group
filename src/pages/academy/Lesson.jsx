@@ -8,6 +8,7 @@ import { Note } from './Mine.jsx'
 import { chapterMark, UNIT } from '../../lib/academy/marks.js'
 import Measure from './Measure.jsx'
 import { nextQuestion } from './motion.js'
+import { modelOf } from '../../lib/academy/tone.js'
 import { Icon } from '../library/ui.jsx'
 import Live, { liveTitle } from './Live.jsx'
 import Spot from './film/Spot.jsx'
@@ -75,7 +76,7 @@ function useTime(n, cx) {
 function partsOf({ l, u, cx, phone, tool, setTool, tell = () => {}, play }) {
   const p = cx.data.progress, by = cx.data.course.by || 'שלומי', files = cx.data.files.filter((f) => f.module === l.n || f.module === -1), quizDone = l.quiz.length > 0 && l.quiz.every((_, i) => p.quiz?.[l.n]?.[i]), done = !!p.units?.[`${l.n}-${u}`]?.d, ask = (q, a) => cx.quiz(l.n, q, a)
   const idea = ([h, t], i) => <li key={h} className="rise"><i>{i + 1}</i><div><Spot k={l.spots?.[i]} /><h4>{h}</h4><p>{t}</p></div></li>
-  const kept = (k) => p.play?.[`${l.n}-${k}`], can = (k) => gameItems(l, k).length > 0, won = (k) => (r, of) => play(k, r, of), wide = (k) => !phone && can(k) && [`play-${k}`, <Section k="משחק קצר" t={gameTitle(k)} className="is-play"><Play key={`${l.n}-${k}`} kind={k} l={l} saved={kept(k)} onDone={won(k)} /></Section>], card = (k, t, G) => phone && can(k) && [`play-${k}`, <Section k="משחק" t={t} className="is-game">{G}</Section>, { wait: true }]
+  const kept = (k) => p.play?.[`${l.n}-${k}`], can = (k) => gameItems(l, k).length > 0, won = (k) => (r, of) => play(k, r, of), wide = (k) => !phone && can(k) && [`play-${k}`, <Section k="משחק קצר" t={gameTitle(k)} className="is-play"><Play key={`${l.n}-${k}`} kind={k} l={l} saved={kept(k)} onDone={won(k)} /></Section>], card = (k, t, G) => phone && can(k) && [`play-${k}`, <Section t={t} className="is-game">{G}</Section>, { wait: true }]
   const ideas = l.ideas.map((x, i) => [`idea${i}`, <Section k={`רעיון ${i + 1} מתוך ${l.ideas.length}`} className="is-idea"><Spot k={l.spots?.[i]} /><h3>{x[0]}</h3><p>{x[1]}</p></Section>]), steps = l.field.steps
   return [
     ...(u === 0 ? [
@@ -96,7 +97,7 @@ function partsOf({ l, u, cx, phone, tool, setTool, tell = () => {}, play }) {
       l.field.say && ['say', <Section k="לקחת לפגישה" className="is-idea is-line"><Spot k="say" /><h3>"{l.field.say}"</h3><p>משפט אחד שעושה עבודה. אומרים אותו בקול פעם אחת, עכשיו.</p></Section>],
       ...(l.told || []).map((t, i) => [`told${i}`, <Section className="is-told" k={`${by} מספר`}>{t.split('\n').filter(Boolean).map((x, k) => <p key={k}>{x}</p>)}</Section>]),
       l.study.title && ['study', <Section k="חושבים כמו יזם" t="מקרה בוחן"><Study s={l.study} /></Section>],
-      card('traps', 'טעות, או ככה עושים?', <SortGame traps={gameItems(l, 'traps')} seed={l.n + 1} onDone={won('traps')} />),
+      card('traps', 'טעות, או ככה עושים?', <SortGame traps={gameItems(l, 'traps')} art={modelOf(l.scene.film)} seed={l.n + 1} onDone={won('traps')} />),
       l.traps.length > 0 && ['traps', <Section k="ללמוד מטעויות של אחרים" t="טעויות נפוצות">{phone ? <ul className="ac-traps">{l.traps.map(([a, b, c]) => <li key={a}><h4>{a}</h4><p>{b}</p><p className="ac-good"><b>במקום:</b> {c}</p></li>)}</ul> : <PlayFirst key={l.n} kind="traps" l={l} saved={kept('traps')} onDone={won('traps')} open={done} more="להראות לי את כל הטעויות"><ul className="ac-traps">{l.traps.map(([a, b, c]) => <li key={a}><h4>{a}</h4><p>{b}</p><p className="ac-good"><b>במקום:</b> {c}</p></li>)}</ul></PlayFirst>}</Section>],
       l.qa.length > 0 && ['qa', <Section k="שאלות ששואלים">{l.qa.map(([q, a]) => <details key={q} className="ac-deep"><summary>{q}</summary><div><p>{a}</p></div></details>)}</Section>],
     ] : []),
@@ -110,7 +111,7 @@ function partsOf({ l, u, cx, phone, tool, setTool, tell = () => {}, play }) {
     ...(u === 3 ? [
       wide('ideas'),
       ['take', <Section k="מה לוקחים מהפרק" t={l.take}><ul className="ac-take">{l.ideas.slice(0, 5).map(([h]) => <li key={h}><Icon n="check" size={18} /> {h}</li>)}</ul></Section>],
-      ...(phone ? l.quiz.map((_, i) => [`quiz${i}`, <Section k={`שאלה ${i + 1} מתוך ${l.quiz.length}`} className="is-quiz"><Quiz list={l.quiz} saved={p.quiz?.[l.n]} ask={ask} only={i} tell={(q, r) => tell({ ok: r.ok, text: r.why, points: r.ok && r.first ? 10 : 0, again: !r.ok, seed: q })} /></Section>, { q: i, wait: !p.quiz?.[l.n]?.[i] }]) : [l.quiz.length > 0 && ['quiz', <Section k="בדיקת הבנה" t={`${l.quiz.length} שאלות קצרות`}><Quiz list={l.quiz} saved={p.quiz?.[l.n]} ask={ask} /></Section>]]),
+      ...(phone ? l.quiz.map((_, i) => [`quiz${i}`, <Section k={`שאלה ${i + 1} מתוך ${l.quiz.length}`} className="is-quiz"><Spot k={modelOf(l.scene.film)} still /><Quiz list={l.quiz} saved={p.quiz?.[l.n]} ask={ask} only={i} tell={(q, r) => tell({ ok: r.ok, text: r.why, points: r.ok && r.first ? 10 : 0, again: !r.ok, seed: q })} /></Section>, { q: i, wait: !p.quiz?.[l.n]?.[i] }]) : [l.quiz.length > 0 && ['quiz', <Section k="בדיקת הבנה" t={`${l.quiz.length} שאלות קצרות`}><Quiz list={l.quiz} saved={p.quiz?.[l.n]} ask={ask} /></Section>]]),
       l.ideas.length > 0 && ['teach', <TeachBack l={l} cx={cx} />],
       l.home && ['send', <Section k="מהכיתה לשטח" t="המשימה שלכם"><Send l={l} cx={cx} /></Section>],
       l.links.length > 0 && ['links', <Section k="מקורות וקריאת המשך"><ul className="ac-links">{l.links.map(([t, h]) => <li key={h}><a href={h} target="_blank" rel="noopener noreferrer">{t}</a></li>)}</ul></Section>],

@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { PLAIN } from '../../lib/look.js'
 import { dayOf, DEAL, nextUnit, pointsOf, reconcile, streakOf, summary } from '../../lib/academy/core.js'
 import Look from '../library/Look.jsx'
+import { toneOf } from '../../lib/academy/tone.js'
 import { Icon } from '../library/ui.jsx'
 import Mark from './Mark.jsx'
 import Plot from './Plot.jsx'
@@ -18,6 +19,7 @@ import { dropQueue, forget, keepLesson, keepMe, keepQueue, readLesson, readQueue
 import { Deal, Review } from './Memory.jsx'
 import { About, Files, Home, Me, Roadmap, Toolkit, Words } from './Views.jsx'
 import './academy.css'
+import './cards.css' // last: it dresses what the others lay out
 const Viewer = lazy(() => import('../library/Viewer.jsx'))
 const TABS = [['', 'home', 'בית'], ['map', 'chapters', 'הפרקים'], ['deal', 'deal', 'תיק עסקה'], ['tools', 'tools', 'כלים'], ['files', 'library', 'ספרייה'], ['words', 'words', 'מילון'], ['me', 'me', 'הדרך שלי']]
 /* the phone: five places under the thumb, the middle one is always the next step. Everything else is inside "הארגז" and "אני" */
@@ -78,7 +80,7 @@ export default function Portal({ data: first, api, onLeave, teacher = false }) {
   const drag = useRef(null), touch = phone && !focus && !teacher ? {
     onTouchStart: (e) => { drag.current = document.scrollingElement.scrollTop <= 0 && !document.querySelector('dialog[open]') ? e.touches[0].clientY : null }, onTouchMove: (e) => { if (drag.current !== null) setPull(Math.max(0, Math.min(90, (e.touches[0].clientY - drag.current) / 2.4))) },
     onTouchEnd: () => { if (pull > 62) { setPull(62); flush().then(refresh).then(() => setPull(0)) } else setPull(0); drag.current = null }, onTouchCancel: () => { setPull(0); drag.current = null } } : {}
-  return <div className={`ac${focus ? ' is-focus' : ''}`} dir="rtl" {...skin} {...touch}><a className="ac-skip" href="#ac-main" onClick={(e) => { e.preventDefault(); main.current?.focus() }}>דילוג לתוכן</a>
+  return <div className={`ac${focus ? ' is-focus' : ''}`} data-tone={a === 'c' && focus ? toneOf(+b) : undefined} dir="rtl" {...skin} {...touch}><a className="ac-skip" href="#ac-main" onClick={(e) => { e.preventDefault(); main.current?.focus() }}>דילוג לתוכן</a>
     <aside className="ac-side"><a href="#/" className="ac-logo"><img src="/kurkoos-logo-h-white.svg" alt="קבוצת קורקוס" /><b>ACADEMY</b></a>{sum && <a href="#/me" className="ac-count" aria-label={`${streakOf(data.progress.days)} ימים ברצף, ${pointsOf(data.progress)} נקודות`}><span><b>{streakOf(data.progress.days)}</b>ברצף</span><span><b>{pointsOf(data.progress)}</b>נקודות</span></a>}<a href="#/find" className="ac-find" aria-label="חיפוש" aria-current={a === 'find' ? 'page' : undefined}><Icon n="find" size={22} /><span>חיפוש</span></a>{!phone && <nav aria-label="ניווט">{TABS.map(([h, i, t]) => <a key={h} href={`#/${h}`} className={here === h ? 'is-on' : ''} aria-current={here === h ? 'page' : undefined}><Mark k={i} size={26} /><span>{t}</span></a>)}</nav>}{a === 'c' && !phone && <ol className="ac-chapters" aria-label="הפרקים">{order.map((k) => { const s = sum.chapters.find((x) => x.n === k); return <li key={k}><a href={`#/c/${k}/0`} className={k === +b ? 'is-on' : ''}><i>{s.complete ? <Icon n="check" size={14} /> : k}</i><span>{c.lessons.find((l) => l.n === k).title}</span></a></li> })}</ol>}<div className="ac-low"><button type="button" className="ac-aa" onClick={() => looks.current.showModal()} aria-label="התצוגה שלי: פונט, גודל וצבעים"><b aria-hidden="true">אא</b><span>התצוגה שלי</span></button><a href="#/about" className="ac-about">על התוכנית וזכויות</a></div></aside>
     <dialog ref={looks} className="ac-looks" aria-label="התצוגה שלי" onClick={(e) => e.target === looks.current && looks.current.close()}><header {...sheet}><h2>התצוגה שלי</h2><button type="button" className="ac-ic" aria-label="סגירה" onClick={() => looks.current.close()}><Icon n="close" /></button></header><Look look={look} onChange={cx.setLook} onReset={cx.resetLook} /><p className="ac-dim">נשמר בחשבון שלכם, ומופיע בכל מכשיר שתיכנסו ממנו.</p></dialog>
     <div className="ac-main" id="ac-main" ref={main} tabIndex={-1} role="main">{off && !focus && <p className="ac-off" role="status"><b>אין חיבור לאינטרנט.</b> אפשר להמשיך בפרקים שכבר פתחתם. מה שתכתבו נשמר ויעלה לבד.</p>}{phone && hub && !(a === 'tools' && b) && <nav className="ac-seg" aria-label="הארגז">{HUB.map(([h, t]) => <a key={h} href={`#/${h}`} aria-current={a === h ? 'page' : undefined}>{t}</a>)}</nav>}{a === 'me' && <nav className="ac-seg is-me" aria-label="אני">{ME.map(([h, t, i]) => <a key={h} href={`#/${h}`} aria-current={h === (['set', 'notes', 'know'].includes(b) ? `me/${b}` : 'me') ? 'page' : undefined}><Mark k={i} size={22} />{t}</a>)}</nav>}<div className="ac-page" key={a === 'c' ? 'c' : route}>{view}</div><footer className="ac-foot"><span>© {new Date().getFullYear()} קבוצת קורקוס | כל הזכויות שמורות</span></footer></div>

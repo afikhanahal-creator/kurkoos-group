@@ -60,8 +60,8 @@ The owner: "everything looks very generic". One blue tile opened every page and 
 | What | Where | How |
 |---|---|---|
 | Scene, `Shot.jsx` | The head of every page, the poster of every chapter, small frames in rows | A frame of our own films: 320 px webp in `public/academy-scenes/`, and 1000 px on Cloudinary (`BIG` in `Shot.jsx`), because the deploy has a budget. In colour: learned, or here now. A blue drawing: still to come |
-| Drawing, `Plate.jsx` | Live tools, every idea and step of a lesson, questions, working sheets, achievements, the simulator's decisions | 44 flat technical sheets, one subject each. No words, no numbers, one red mark. Time, steps and written pages run from right to left. `Art` fills a panel of a lesson |
-| Scale model, `film/Spot.jsx` | Only the building at home, the simulator's site and the drawn covers of the library | Isometric. Never in a lesson and never the head of a page |
+| Drawing, `Plate.jsx` | Live tools, every idea and step of a lesson, questions, working sheets, achievements, the simulator's decisions | 74 flat technical sheets, one subject each. Every working sheet has its own (`sheetArt` in tone.js), and no drawing is in more than three lesson cards of the whole course. No words, no numbers, one red mark. Time, steps and written pages run from right to left. `Art` fills a panel of a lesson |
+| Scale model, `film/Spot.jsx` | Only the building at home, and the simulator's site while it is played | Isometric. Never in a lesson and never the head of a page |
 | Sign, `Mark` and `Icon` | Menus and buttons | One family, see ICONS.md |
 
 Two heads, not one: `wide` (edge to edge) and the window with a roof. **In a lesson the paper says where you are:** white paper for an idea (part 1), a blueprint for what is done on the site (part 2, `on-blue`), and the scene of the chapter behind the sentence to take and the summary. The colours of a drawing are names in `plate.css`, so one drawing serves both papers. A new idea needs a drawing of its own before it is added (test S54).

@@ -13,6 +13,7 @@ import { UNIT_ART } from '../../lib/academy/tone.js'
 import { Icon } from '../library/ui.jsx'
 import Live, { liveTitle } from './Live.jsx'
 import { Art } from './Plate.jsx'
+import { ChapterLevels, QuestLine } from './Levels.jsx'
 import Scene from './Scene.jsx'
 import { TeachBack, Warm } from './Memory.jsx'
 import Play, { gameTitle, PlayFirst } from './Play.jsx'
@@ -115,6 +116,7 @@ function partsOf({ l, u, cx, phone, tool, setTool, tell = () => {}, play }) {
       wide('ideas'),
       ['take', <Section k="מה לוקחים מהפרק" t={phone ? 'מה נשאר איתכם' : l.take} className={phone ? 'is-poster' : ''} art={art(`@${sceneOf(l.n)}`)} side={phone && <p>{l.take}</p>}><ul className="ac-take">{l.ideas.slice(0, 5).map(([h]) => <li key={h}><Icon n="check" size={18} /> {h}</li>)}</ul></Section>],
       ...(phone ? l.quiz.map((_, i) => [`quiz${i}`, <Section k={`שאלה ${i + 1} מתוך ${l.quiz.length}`} className="is-quiz"><Art k={l.spots?.[i % Math.max(1, l.spots.length)] || 'ask'} /><Quiz list={l.quiz} saved={p.quiz?.[l.n]} ask={ask} only={i} tell={(q, r) => tell({ ok: r.ok, text: r.why, points: r.ok && r.first ? 10 : 0, again: !r.ok, seed: q })} /></Section>, { q: i, wait: !p.quiz?.[l.n]?.[i] }]) : [l.quiz.length > 0 && ['quiz', <Section k="בדיקת הבנה" t={`${l.quiz.length} שאלות קצרות`}><Quiz list={l.quiz} saved={p.quiz?.[l.n]} ask={ask} /></Section>]]),
+      (cx.data.course.bank || []).some((q) => q.n === l.n) && ['levels', <Section k="עוד סיבוב" t="עד כמה זה יושב?" art={art('lever')}><ChapterLevels cx={cx} n={l.n} /></Section>],
       l.ideas.length > 0 && ['teach', <TeachBack l={l} cx={cx} art={art('say')} />],
       l.home && ['send', <Section k="מהכיתה לשטח" t="המשימה שלכם" art={art('map')}><Send l={l} cx={cx} /></Section>],
       l.links.length > 0 && ['links', <Section k="מקורות וקריאת המשך" art={art('roads')}><ul className="ac-links">{l.links.map(([t, h]) => <li key={h}><a href={h} target="_blank" rel="noopener noreferrer">{t}</a></li>)}</ul></Section>],
@@ -149,7 +151,7 @@ function Cards({ l, u, cx, step, key0, done, quizDone, nextCh, star, mark, close
   const next = () => { if (stuck) { to(parts.findIndex((y) => y[2]?.q === open)); return } if (!last) { to(at + 1); return } close(); if (u < 3) setEnd(true); else if (!done) cx.finished(l.n); else cx.go(nextCh !== undefined ? `c/${nextCh}/0` : 'me') }
   /* the card moves with the finger. Sliders, tables, games and the edge of the screen keep their own gesture */
   const swipe = useSwipe({ can: (d) => !v && (d > 0 ? at < N - 1 : at > 0 || u > 0), go: (d) => to(at + d), blocked: (t) => t.closest('input, textarea, select') || slides(t) }), sheet = useSheet(menu)
-  if (end) return <article className="ac-cards"><PartDone title={`${l.title}: ${UNITS[u][0]}`} score={score.current} points={Math.max(0, pointsOf(p) - before.current[0])} minutes={Math.max(0, minutesOf(p, l.n) - before.current[1])} streak={streakOf({ ...p.days, [dayOf()]: 1 })} next={`הלאה: ${UNITS[u + 1][0]}`} onNext={() => cx.turn(`c/${l.n}/${u + 1}/0`)} onHome={() => cx.go('')} /></article>
+  if (end) return <article className="ac-cards"><PartDone title={`${l.title}: ${UNITS[u][0]}`} score={score.current} points={Math.max(0, pointsOf(p) - before.current[0])} minutes={Math.max(0, minutesOf(p, l.n) - before.current[1])} streak={streakOf({ ...p.days, [dayOf()]: 1 })} next={`הלאה: ${UNITS[u + 1][0]}`} onNext={() => cx.turn(`c/${l.n}/${u + 1}/0`)} onHome={() => cx.go('')}><QuestLine cx={cx} n={l.n} />{u === 0 && <a className="ac-text" href={`#/train/1-${l.n}`}>קודם כמה שאלות על מה שלמדתי</a>}</PartDone></article>
   return <article className="ac-cards">
     <header className="ac-top"><button type="button" className="ac-ic" aria-label="חלקי הפרק" onClick={() => menu.current.showModal()}><Icon n="list" /></button><Note cx={cx} k={key0} title={`${l.title}, ${UNITS[u][0]}`} /><Measure small v={(at + 1) / N} n={N} name={UNITS[u][0]} text={`${at + 1} מתוך ${N}`} /><a href="#/map" className="ac-ic" aria-label="יציאה למסלול"><Icon n="close" /></a></header>
     <p className="ac-where"><Tile scene={sceneOf(l.n)} full size={44} /><span>{chapter(l.n)} · {l.title}<b>{UNITS[u][0]}</b></span></p>

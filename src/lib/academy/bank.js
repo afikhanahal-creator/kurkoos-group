@@ -1,6 +1,7 @@
 /* The question bank with three levels (owner, 2026-12-28). Rules shared by the server, the portal and the admin. The questions themselves are in the course file, never here.
    A level is a different kind of thinking, not a harder wording: 1 know the word, 2 use it on a case, 3 decide when something is missing.
    Every answer travels as the words that were chosen, never as a place in a list: the options are mixed each time, so nothing sent to the page hints at the right one */
+import { summary, UNITS } from './core.js'
 export const LEVELS = [
   { lv: 1, name: 'מתחילים', key: 'base', say: 'בונים בסיס', what: 'מושגים, תפקידים וסדר הדברים', pts: 6 },
   { lv: 2, name: 'בינוני', key: 'work', say: 'משתמשים במה שלמדתם', what: 'מקרים, טבלאות וחישובים קצרים', pts: 10 },
@@ -117,4 +118,29 @@ export function weekTasks(course, progress, modules, week, on) {
 export function bankStats(course, people) {
   const rows = (course.bank || []).map((q) => { const a = people.map((s) => s.progress?.bank?.[q.id]).filter((x) => x && !x.self); return { id: q.id, n: q.n, lv: q.lv, q: q.q, asked: a.length, wrong: a.filter((x) => !x.first).length } })
   return { levels: LEVELS.map(({ lv, name }) => { const r = rows.filter((x) => x.lv === lv), asked = r.reduce((a, x) => a + x.asked, 0); return { lv, name, all: r.length, asked, right: asked ? Math.round((1 - r.reduce((a, x) => a + x.wrong, 0) / asked) * 100) : null } }), hard: rows.filter((x) => x.asked >= 3 && x.wrong * 2 >= x.asked).sort((x, y) => y.wrong / y.asked - x.wrong / x.asked).slice(0, 12) }
+}
+
+/* ---------- what is really known ---------- */
+/** Six steps for a chapter. Only the first one is given for reading: the others ask for answers, and the last one for an answer that was right again on another day and for work that was done */
+export const MASTERY = ['טרם נלמד', 'הכרתם', 'מתרגלים', 'מתקדמים', 'שולטים', 'מבוסס']
+export function masteryOf(course, progress, modules) {
+  const p = progress || {}
+  return summary(course, p, modules).chapters.map((c) => {
+    const [a, b, d] = [1, 2, 3].map((lv) => levelOf(course, p, modules, lv, [c.n])), asked = a.asked + b.asked + d.asked, sure = a.sure + b.sure + d.sure, bank = a.all + b.all > 0, pass = c.score !== null && c.score >= 60, most = (x, k) => Math.min(x.all, k)
+    const need = [[!!p.units?.[`${c.n}-0`]?.d, 'ללמוד את החלק הראשון', `#/c/${c.n}/0`], [asked >= 3 || c.answered > 0, 'לענות על שאלות ברמת מתחילים', bank ? `#/train/1-${c.n}` : `#/c/${c.n}/3`], [pass || (a.right >= most(a, 2) && b.right >= most(b, 1) && bank), 'לפתור מקרה ברמה בינונית', bank ? `#/train/2-${c.n}` : `#/c/${c.n}/3`], [pass && a.right >= most(a, 2) && b.right >= most(b, 2), pass ? 'להשלים את השאלות שעוד לא יושבות' : 'לעבור את מבחן הפרק', pass ? `#/train/2-${c.n}` : `#/c/${c.n}/3`], [(sure >= 3 || !bank) && c.used, c.used ? 'לענות נכון שוב, ביום אחר' : 'למלא כלי או להגיש את המשימה', c.used ? '#/review' : `#/c/${c.n}/2`]]
+    let k = 0; while (k < need.length && need[k][0]) k++
+    return { n: c.n, k, name: MASTERY[k], next: need[k] ? { t: need[k][1], href: need[k][2] } : null }
+  })
+}
+/** Everything that comes back, words and questions together: today, in the coming week, later, and what already sits well */
+export function reviewState(course, progress, modules, now = Date.now()) {
+  const b = progress?.bank || {}, on = new Set(live(course, modules).map((q) => q.id)), all = [...Object.entries(progress?.mem || {}).filter(([k]) => modules.includes(+k.split('-')[1])).map(([, m]) => m), ...Object.entries(b).filter(([k, x]) => on.has(k) && !x.self).map(([, x]) => x)], in7 = now + 7 * DAY, at = (m) => Date.parse(m.due), n = (f) => all.filter(f).length
+  return { all: all.length, now: n((m) => at(m) <= now), week: n((m) => at(m) > now && at(m) <= in7), later: n((m) => at(m) > in7), kept: n((m) => m.box >= 2 && at(m) > now), weak: n((m) => m.miss > 0 && !m.box) }
+}
+/** A plan for this week, on the days that the student chose. It is made again every time from what is left, so nothing piles up after a missed day */
+export function planOf(course, progress, modules, week, advice) {
+  const p = progress || {}, chosen = p.remind?.days?.length ? p.remind.days : { 1: [2], 2: [1, 4], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 3, 4] }[p.goal || 3], order = course.tracks.flatMap((t) => t.ch).filter((n) => modules.includes(n)), left = order.flatMap((n) => UNITS.map((_, u) => [n, u])).filter(([n, u]) => !p.units?.[`${n}-${u}`]?.d), title = (n) => course.lessons.find((l) => l.n === n)?.title || '', bank = live(course, modules).length > 0
+  const at = left.findIndex(([n, u]) => `${n}-${u}` === p.last), go = at > 0 ? [...left.slice(at), ...left.slice(0, at)] : left, own = p.remind?.days?.length > 0; let i = 0
+  const extra = [(n) => ({ t: 'חזרות של היום', href: '#/review', n }), () => (bank ? { t: `סיבוב ברמת ${LEVELS[advice.lv - 1].name}`, href: `#/train/${advice.lv}` } : null), () => ({ t: 'כלי אחד, על מקום אמיתי', href: '#/tools' }), () => (bank ? { t: 'אתגר היום', href: '#/train/day' } : null)]
+  return { own, days: week.map((d, w) => { if (!chosen.includes(w) || d.past) return { ...d, w, plan: chosen.includes(w), tasks: [] }; const u = go[i], x = extra[i % extra.length](); i++; return { ...d, w, plan: true, tasks: [u && { t: `${UNITS[u[1]][0]}: ${title(u[0])}`, href: `#/c/${u[0]}/${u[1]}`, min: UNITS[u[1]][1] }, x].filter(Boolean) } }) }
 }

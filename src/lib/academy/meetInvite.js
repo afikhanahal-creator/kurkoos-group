@@ -1,0 +1,54 @@
+/* The ten meetings of the course with Shlomi, as invites that are ready to send (admin tab "זימונים לקורס").
+   The office types the student once; every invite already has the course, the chapter, the office address and Shlomi as a guest.
+   Each invite opens in Google Calendar under the Afik Hanahal account (authuser), so saving it there sends the invitations from that mail.
+   Times are Israel's: the link carries the local time with ctz=Asia/Jerusalem, the .ics file carries UTC worked out for that date (DST included). */
+export const SENDER = 'afik.hanahal@gmail.com', MENTOR = 'skurkoos@gmail.com', MENTOR_NAME = 'שלומי קורקוס', COUNT = 10, TZ = 'Asia/Jerusalem'
+export const PLACE = 'הנגר 24, הוד השרון, מגדלי Amy, קומה 2, משרד בסוף המסדרון, קבוצת קורקוס'
+export const MEETINGS_PAGE = 'https://claude.ai/artifact/PXa9WxJ85pWnn36a1NJFQo', ACADEMY = 'https://www.kurkoos-group.co.il/academy'
+export const OFFICE_CALENDAR = `https://calendar.google.com/calendar/r?authuser=${encodeURIComponent(SENDER)}`
+
+export const isMail = (x) => /^[^\s@<>",;]+@[^\s@<>",;]+\.[^\s@<>",;]{2,}$/.test(String(x || '').trim())
+const pad = (n) => String(n).padStart(2, '0')
+const isDay = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d || '') && !Number.isNaN(Date.parse(`${d}T00:00:00Z`))
+const isTime = (t) => /^([01]\d|2[0-3]):[0-5]\d$/.test(t || '')
+
+/** a calendar day plus n days, on the calendar itself (never through local time, so a DST night does not move it) */
+export function addDays(day, n) { const d = new Date(`${day}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10) }
+
+/** the ten dates: from the first one, every `every` days. A date changed by hand stays as it is */
+export function planDays(first, every = 7, count = COUNT) { return isDay(first) ? Array.from({ length: count }, (_, i) => addDays(first, i * Math.max(1, Math.round(every) || 7))) : Array(count).fill('') }
+
+/** Israel's offset from UTC, in minutes, at that moment */
+function offsetAt(ms) { const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: TZ, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(ms)).map((x) => [x.type, x.value])); return (Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute) - Math.floor(ms / 60e3) * 60e3) / 60e3 }
+/** a day and an hour in Israel, as a moment */
+export function israelToUtc(day, time) { const [y, m, d] = day.split('-').map(Number), [h, mi] = time.split(':').map(Number), guess = Date.UTC(y, m - 1, d, h, mi); let t = guess - offsetAt(guess) * 60e3; t = guess - offsetAt(t) * 60e3; return new Date(t) }
+
+const local = (day, time, plus = 0) => { const [h, m] = time.split(':').map(Number), all = h * 60 + m + plus, d = addDays(day, Math.floor(all / 1440)), r = ((all % 1440) + 1440) % 1440; return `${d.replace(/-/g, '')}T${pad(Math.floor(r / 60))}${pad(r % 60)}00` }
+const stamp = (date) => date.toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '')
+
+/** what one invite says. `lesson` is the chapter of the course this meeting teaches */
+export function inviteOf({ i, lesson, course, student, day, time, minutes = 90, note = '' }) {
+  const first = String(student?.name || '').trim().split(/\s+/)[0] || ''
+  const title = `מפגש ${i} מתוך ${COUNT}: ${lesson?.title || 'מפגש ליווי'} | ${course} עם ${MENTOR_NAME}`
+  const details = [first && `שלום ${first},`, `מפגש ${i} מתוך ${COUNT} ב${course}, עם ${MENTOR_NAME}.`, lesson?.title && `הנושא: ${lesson.title}.`, note && note.trim(), '', `איפה: ${PLACE}.`, `לפני המפגש כדאי לעבור על הפרק באקדמיה: ${ACADEMY}`, '', 'קבוצת קורקוס'].filter((x) => x !== false && x !== undefined && x !== null).join('\n')
+  const guests = [String(student?.email || '').trim(), MENTOR].filter(isMail)
+  return { i, title, details, guests, day, time, minutes, ready: isDay(day) && isTime(time) && isMail(student?.email) }
+}
+
+/** the link that opens the invite, filled in, in the Afik Hanahal account. Saving it there sends it to every guest */
+export function calendarLink(inv) {
+  if (!isDay(inv.day) || !isTime(inv.time)) return ''
+  const q = new URLSearchParams({ action: 'TEMPLATE', authuser: SENDER, text: inv.title, dates: `${local(inv.day, inv.time)}/${local(inv.day, inv.time, inv.minutes)}`, ctz: TZ, location: PLACE, details: inv.details, add: inv.guests.join(','), crm: 'BUSY', trp: 'true' })
+  return `https://calendar.google.com/calendar/render?${q}`
+}
+
+const esc = (s) => String(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n')
+const fold = (line) => { const out = []; let rest = line; while (new TextEncoder().encode(rest).length > 74) { let k = 74; while (new TextEncoder().encode(rest.slice(0, k)).length > 74) k--; out.push(rest.slice(0, k)); rest = ` ${rest.slice(k)}` } out.push(rest); return out.join('\r\n') }
+/** all the ready invites as one .ics file, for any other calendar (the student's, Outlook) */
+export function icsOf(invites, now = new Date()) {
+  const ev = invites.filter((x) => x.ready).flatMap((x) => { const a = israelToUtc(x.day, x.time), b = new Date(a.getTime() + x.minutes * 60e3); return ['BEGIN:VEVENT', `UID:kurkoos-course-${x.day}-${x.time.replace(':', '')}-${x.i}@kurkoos-group.co.il`, `DTSTAMP:${stamp(now)}`, `DTSTART:${stamp(a)}`, `DTEND:${stamp(b)}`, `SUMMARY:${esc(x.title)}`, `LOCATION:${esc(PLACE)}`, `DESCRIPTION:${esc(x.details)}`, `ORGANIZER;CN=אפיק הנחל:mailto:${SENDER}`, ...x.guests.map((g) => `ATTENDEE;ROLE=REQ-PARTICIPANT;RSVP=TRUE:mailto:${g}`), 'END:VEVENT'] })
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Kurkoos Group//Course invites//HE', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', ...ev, 'END:VCALENDAR'].map(fold).join('\r\n') + '\r\n'
+}
+
+/** the chapters in the order the course teaches them (its tracks), so meeting k is the k-th chapter */
+export function lessonOrder(course) { const all = course?.lessons || [], seen = new Set(), out = []; for (const n of (course?.tracks || []).flatMap((t) => t.ch || [])) { const l = all.find((x) => x.n === n); if (l && !seen.has(n)) { seen.add(n); out.push(l) } } for (const l of all) if (!seen.has(l.n)) out.push(l); return out }

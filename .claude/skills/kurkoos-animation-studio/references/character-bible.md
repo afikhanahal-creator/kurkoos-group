@@ -1,6 +1,7 @@
 # Character bible
 
-Status of every person: **in use, waiting for the owner's approval of the design** (2026-12-28). After a yes, write the date here. No new scene is made before it.
+Status of the five people below: **design approved by the owner, 2026-12-28.** From here on nothing under "never changes" is changed without a new approval. A person who is not on this page is not
+put in a scene.
 
 Reference pictures: `../assets/<k>.webp` (320 px, cut from our films). Full size sources: frames of the two films below. In Canva: `MAHdyuwQYww` Shlomi, approved earlier for company
 videos; `MAHe_rwI3Qc` Shlomi, full body with a helmet, on grey; `MAHe_mzffyw` Maya; `MAHe_rswfoI` Baruch.

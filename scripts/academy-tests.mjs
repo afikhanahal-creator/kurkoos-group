@@ -330,4 +330,10 @@ await t('S70 the editor tells what makes a question easy to guess, and the offic
   const app = readFileSync(new URL('../academy-app.html', import.meta.url), 'utf8'); assert.ok(app.includes('word-white.webp') && app.includes('viewBox="0 0 434 1251"'), 'the logo is on the screen before any code arrived')
 })
 
-console.log(`${n}/70 passed`)
+const { readdirSync } = await import('node:fs')
+await t('S71 a lesson never stretches over a wide screen: only the simulator and the negotiation may open the page', () => {
+  const dir = new URL('../src/pages/academy/', import.meta.url), wide = readdirSync(dir).filter((f) => f.endsWith('.css')).flatMap((f) => [...readFileSync(new URL(f, dir), 'utf8').matchAll(/\.is-focus \.ac-main:has\(\.([\w-]+)\)[^{]*\{[^}]*max-width: none/g)].map((m) => m[1]))
+  assert.deepEqual(wide.sort(), ['sm-open', 'tlk']); const src = readdirSync(dir).filter((f) => f.endsWith('.jsx') && !['Talk.jsx', 'Sim.jsx'].includes(f)).map((f) => readFileSync(new URL(f, dir), 'utf8')).join('\n'); for (const k of wide) assert.ok(!new RegExp(`["'\` ]${k}["'\` $]`).test(src), `another screen uses the name ${k}`)
+})
+
+console.log(`${n}/71 passed`)

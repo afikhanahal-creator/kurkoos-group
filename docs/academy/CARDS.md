@@ -60,8 +60,10 @@ The owner: "everything looks very generic". One blue tile opened every page and 
 | What | Where | How |
 |---|---|---|
 | Scene, `Shot.jsx` | The head of every page, the poster of every chapter, small frames in rows | A frame of our own films: 320 px webp in `public/academy-scenes/`, and 1000 px on Cloudinary (`BIG` in `Shot.jsx`), because the deploy has a budget. In colour: learned, or here now. A blue drawing: still to come |
-| Drawing, `Plate.jsx` | The live tools only | A flat technical sheet that shows what the tool does. No words, no numbers, one red mark. Time and steps run from right to left |
-| Scale model, `film/Spot.jsx` | The building at home, the simulator, the working sheets | Isometric. Never the head of a page |
+| Drawing, `Plate.jsx` | Live tools, every idea and step of a lesson, questions, working sheets, achievements, the simulator's decisions | 44 flat technical sheets, one subject each. No words, no numbers, one red mark. Time, steps and written pages run from right to left. `Art` fills a panel of a lesson |
+| Scale model, `film/Spot.jsx` | Only the building at home, the simulator's site and the drawn covers of the library | Isometric. Never in a lesson and never the head of a page |
 | Sign, `Mark` and `Icon` | Menus and buttons | One family, see ICONS.md |
 
-Two heads, not one: `wide` (edge to edge) and the window with a roof. A new chapter film: cut its best frame, upload the large one, and replace the id and `c<n>-s.webp`. Test S59.
+Two heads, not one: `wide` (edge to edge) and the window with a roof. **In a lesson the paper says where you are:** white paper for an idea (part 1), a blueprint for what is done on the site (part 2, `on-blue`), and the scene of the chapter behind the sentence to take and the summary. The colours of a drawing are names in `plate.css`, so one drawing serves both papers. A new idea needs a drawing of its own before it is added (test S54).
+
+A new chapter film: cut its best frame, upload the large one, and replace the id and `c<n>-s.webp`. Test S59.

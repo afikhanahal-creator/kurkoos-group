@@ -9,7 +9,7 @@ import { Section } from './Lesson.jsx'
 import { play, setSound, soundOn } from './sound.js'
 import { keptLessons, offlineOn, setOffline } from './offline.js'
 import { Site } from './film/Site.jsx'
-import Spot from './film/Spot.jsx'
+import Plate from './Plate.jsx'
 
 export function usePhone() { const q = '(max-width: 820px)', [on, set] = useState(() => window.matchMedia(q).matches); useEffect(() => { const m = window.matchMedia(q), f = () => set(m.matches); m.addEventListener('change', f); return () => m.removeEventListener('change', f) }, []); return on }
 
@@ -25,8 +25,8 @@ export function Finished({ n, cx, skin, lesson, onClose }) {
 const BADGE = ['crane', 'check', 'learn', 'map', 'owner', 'shield', 'ask', 'works', 'steps', 'key']
 export function Milestones({ cx }) {
   const list = milestonesOf(cx.data.course, cx.data.progress, cx.order).map((m, i) => ({ ...m, spot: BADGE[i] })), won = list.filter((m) => m.done), wait = list.filter((m) => !m.done), next = goalOf(list), rest = wait.filter((m) => m !== next)
-  return <>{next && <section className="md-next" data-tone="money"><Spot k={next.spot} /><div><small>היעד הבא</small><h2>{next.title}</h2><p>{next.text}</p>{next.need > 1 && <><Measure small v={next.have / next.need} n={next.need <= 12 ? next.need : 10} name={next.title} text={`${next.have} מתוך ${next.need}`} /><small>{next.have} מתוך {next.need}</small></>}</div></section>}
-    {won.length > 0 && <><h2>כבר שלכם</h2><ul className="md" data-tone="money">{won.map((m) => <li key={m.title}><Spot k={m.spot} still /><b>{m.title}</b><small>{m.text}</small></li>)}</ul></>}
+  return <>{next && <section className="md-next" data-tone="money"><Plate k={next.spot} idea className="ac-spot" /><div><small>היעד הבא</small><h2>{next.title}</h2><p>{next.text}</p>{next.need > 1 && <><Measure small v={next.have / next.need} n={next.need <= 12 ? next.need : 10} name={next.title} text={`${next.have} מתוך ${next.need}`} /><small>{next.have} מתוך {next.need}</small></>}</div></section>}
+    {won.length > 0 && <><h2>כבר שלכם</h2><ul className="md" data-tone="money">{won.map((m) => <li key={m.title}><Plate k={m.spot} idea className="ac-spot" /><b>{m.title}</b><small>{m.text}</small></li>)}</ul></>}
     {rest.length > 0 && <><h2>עוד בדרך</h2><ul className="md-rest" data-tone="money">{rest.map((m) => <li key={m.title}><Tile k={m.spot} size={52} /><span><b>{m.title}</b><small>{m.text}</small></span>{m.need > 1 && <em><bdi>{m.have}</bdi> מתוך {m.need}</em>}</li>)}</ul></>}</>
 }
 

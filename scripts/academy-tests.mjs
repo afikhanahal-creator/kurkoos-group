@@ -203,8 +203,9 @@ await t('S53 the big picture of the mentor is there, light, and only for a compu
   assert.match(readFileSync(new URL('../src/pages/academy/Game.jsx', import.meta.url), 'utf8'), /wide \? <Face big/)
 })
 await t('S54 every kind of lesson card has a picture, by a name that exists', async () => {
-  const src = readFileSync(new URL('../src/pages/academy/Lesson.jsx', import.meta.url), 'utf8'), art = [...src.matchAll(/art\('(\w+)'\)/g)].map((m) => m[1]), spots = readFileSync(new URL('../src/pages/academy/film/Spot.jsx', import.meta.url), 'utf8')
-  assert.ok(art.length >= 9, String(art.length)); for (const k of art) assert.ok(k === 'mentor' || new RegExp(`^  ${k}: `, 'm').test(spots), k)
+  const read = (f) => readFileSync(new URL(`../src/pages/academy/${f}`, import.meta.url), 'utf8'), src = read('Lesson.jsx'), art = [...src.matchAll(/art\('(@?\w+)'\)/g)].map((m) => m[1]), plates = read('Plate.jsx'), shots = read('Shot.jsx'), drawn = (k) => new RegExp(`^  ${k}: <>`, 'm').test(plates) || new RegExp(`\\b${k}: '[a-z]+'`).test(plates)
+  assert.ok(art.length >= 9, String(art.length)); for (const k of art) assert.ok(k === 'mentor' || (k[0] === '@' ? new RegExp(`\\b${k.slice(1)}: 'v`).test(shots) : drawn(k)), k)
+  for (const [, k] of read('film/Spot.jsx').matchAll(/^  ([a-z]+): <>/gm)) assert.ok(drawn(k), `the course may ask for ${k}, and it has no drawing`)
   assert.ok(readFileSync(new URL('../public/academy-cast/think-big.webp', import.meta.url)).length < 90e3)
 })
 await t('S55 a saved document is kept by its number only, and the student library manages nothing', () => {
@@ -225,10 +226,11 @@ await t('S58 a document that is read: page, marks and note only, and an archived
   const src = readFileSync(new URL('../server/academy.js', import.meta.url), 'utf8'); assert.match(src, /const given = [^\n]*!d\.trashed && !d\.archived && !d\.pending/); assert.match(src, /100 - Object\.keys\(have\)\.length/)
 })
 await t('S59 every chapter and every page has its own scene, every live tool its own drawing, and no page opens with a model again', async () => {
-  const { existsSync, statSync } = await import('node:fs'), at = (p) => new URL(`../${p}`, import.meta.url), names = [...Array.from({ length: 12 }, (_, i) => `c${i}`), 'deal', 'tools', 'files', 'words', 'me', 'know']
+  const { existsSync, statSync } = await import('node:fs'), at = (p) => new URL(`../${p}`, import.meta.url), names = [...Array.from({ length: 12 }, (_, i) => `c${i}`), 'deal', 'tools', 'files', 'words', 'me', 'know', 'notes', 'rev']
   const shot = readFileSync(at('src/pages/academy/Shot.jsx'), 'utf8'), ids = names.map((k) => new RegExp(`\\b${k}: '(v\\d+/[a-z0-9]+)'`).exec(shot)?.[1]); assert.ok(ids.every(Boolean)); assert.equal(new Set(ids).size, names.length)
   for (const k of names) { const f = at(`public/academy-scenes/${k}-s.webp`); assert.ok(existsSync(f), k); assert.ok(statSync(f).size < 20_000, k); assert.ok(!existsSync(at(`public/academy-scenes/${k}.webp`)), k) }
   const p = readFileSync(at('src/pages/academy/Plate.jsx'), 'utf8'); for (const k of [...C.LIVE.filter((x) => x !== 'plan'), 'ahead', 'plot', 'gate']) assert.match(p, new RegExp(`\\n  ${k}: <>`), k); assert.ok(!/[\u20aa$]\d|<text/.test(p))
-  assert.ok(!/Spot/.test(readFileSync(at('src/pages/academy/Banner.jsx'), 'utf8')))
+  for (const f of ['Banner', 'Lesson', 'Game', 'Tile', 'App', 'Views', 'Sim']) assert.ok(!/<Spot/.test(readFileSync(at(`src/pages/academy/${f}.jsx`), 'utf8')), f)
+  const has = (k) => new RegExp(`\\n  ${k}: <>`).test(p) || new RegExp(`\\b${k}: '[a-z]+'`).test(p); for (const k of C.SPOTS || []) assert.ok(has(k), `no drawing: ${k}`)
 })
 console.log(`${n}/59 passed`)

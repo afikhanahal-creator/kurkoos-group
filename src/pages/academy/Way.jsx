@@ -1,3 +1,5 @@
+import Act from './Act.jsx'
+import { actFor } from '../../lib/academy/shlomi.js'
 import { chapterName, UNITS } from '../../lib/academy/core.js'
 import { around, partsState, stateOf } from '../../lib/academy/way.js'
 import { toneOf } from '../../lib/academy/tone.js'
@@ -20,4 +22,4 @@ export function HomeWay({ cx }) {
     <ol className="wy-l">{row(a.before, null, 'האחרון שסיימתם')}{row(a.now, u, 'עכשיו')}{row(a.after, null, 'הבא')}</ol><a className="ac-btn wy-all" href="#/map">לכל {all.length} הפרקים</a></section>
 }
 /** A first visit: what a chapter is made of, before the first press */
-export const HowItGoes = () => <section className="wy is-how"><header><h2>כך נראה כל פרק</h2><p>ארבעה חלקים קצרים. אפשר לעצור בכל רגע, והכול נשמר.</p></header><ol className="wy-h">{UNITS.map(([t, m], i) => <li key={t}><i aria-hidden="true">{i + 1}</i><b>{t}</b><span>{['סיפור קצר, רעיונות ומילים חדשות', 'הדרך צעד אחר צעד, וטעויות נפוצות', 'כלי אמיתי ותרגיל', 'מבחן קצר, ומשימה מהשטח'][i]}</span><em>בערך {m} דקות</em></li>)}</ol></section>
+export const HowItGoes = () => <section className="wy is-how">{actFor('welcome') && <Act id={actFor('welcome')[0]} className="is-wide" once />}<header><h2>כך נראה כל פרק</h2><p>ארבעה חלקים קצרים. אפשר לעצור בכל רגע, והכול נשמר.</p></header><ol className="wy-h">{UNITS.map(([t, m], i) => <li key={t}><i aria-hidden="true">{i + 1}</i><b>{t}</b><span>{['סיפור קצר, רעיונות ומילים חדשות', 'הדרך צעד אחר צעד, וטעויות נפוצות', 'כלי אמיתי ותרגיל', 'מבחן קצר, ומשימה מהשטח'][i]}</span><em>בערך {m} דקות</em></li>)}</ol></section>

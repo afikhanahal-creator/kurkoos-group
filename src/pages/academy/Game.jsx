@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Icon } from '../library/ui.jsx'
+import Act from './Act.jsx'
+import { actFor } from '../../lib/academy/shlomi.js'
 import Face from './Face.jsx'
 import { Art } from './Plate.jsx'
 import { C } from './film/kit.jsx'
@@ -47,18 +49,21 @@ export function SortGame({ traps, seed = 1, art, onDone }) {
 /** The mentor beside the student: 'hi', 'think', 'ok', and 'no' (which is a kind look, never a sad one) */
 export const Buddy = ({ pose = 'hi', size = 84, turns }) => <Face k={pose === 'no' ? 'think' : pose} size={size} turns={turns} />
 const GOOD = ['יפה!', 'בדיוק.', 'נכון.', 'ככה חושב יזם.', 'מצוין.'], HMM = ['עוד לא.', 'כמעט.', 'לא הפעם.']
+let turn = 0
 /** The answer of the app, from the bottom of the screen: what happened, why, and the next step under the thumb */
 export function Verdict({ v, onNext, onAgain }) {
   const ref = useRef(null); useEffect(() => { ref.current?.focus({ preventScroll: true }) }, [])
+  const [him] = useState(() => { turn += 1; return actFor(v.ok ? 'ok' : 'no', turn) })
   /* the next card comes at once; a picture of the answer slides down over it, so nobody waits for the motion */
   const box = useRef(null), leave = (then) => { const el = box.current; if (el && !window.matchMedia('(prefers-reduced-motion: reduce)').matches && !el.closest('[data-calm="1"]')) { const g = el.cloneNode(true); g.removeAttribute('role'); g.setAttribute('aria-hidden', 'true'); g.inert = true; g.style.animation = 'none'; el.parentElement.append(g); g.animate([{ transform: 'none' }, { transform: 'translateY(100%)' }], { duration: 200, easing: 'cubic-bezier(0.23, 1, 0.32, 1)', fill: 'forwards' }).onfinish = () => g.remove() } then() }
-  return <div ref={box} className={`gm-verdict ${v.ok ? 'is-ok' : 'is-hmm'}`} role="status"><Buddy pose={v.ok ? 'ok' : 'no'} /><div><b>{v.title || (v.ok ? GOOD : HMM)[(v.seed || 0) % (v.ok ? 5 : 3)]}{v.points > 0 && <em dir="ltr">+{v.points}</em>}</b>{v.text && <p>{v.text}</p>}<div className="gm-acts">{onAgain && <button type="button" className="ac-btn" onClick={() => leave(onAgain)}>לנסות שוב</button>}<button type="button" ref={ref} className="ac-btn is-main is-big" onClick={() => leave(onNext)}>{v.label || 'הבא'}</button></div></div></div>
+  return <div ref={box} className={`gm-verdict ${v.ok ? 'is-ok' : 'is-hmm'}`} role="status">{him ? <Act id={him[0]} className="is-round" /> : <Buddy pose={v.ok ? 'ok' : 'no'} />}<div><b>{v.title || (v.ok ? GOOD : HMM)[(v.seed || 0) % (v.ok ? 5 : 3)]}{v.points > 0 && <em dir="ltr">+{v.points}</em>}</b>{v.text && <p>{v.text}</p>}<div className="gm-acts">{onAgain && <button type="button" className="ac-btn" onClick={() => leave(onAgain)}>לנסות שוב</button>}<button type="button" ref={ref} className="ac-btn is-main is-big" onClick={() => leave(onNext)}>{v.label || 'הבא'}</button></div></div></div>
 }
 /* numbers that climb, once */
 function Climb({ to, tail = '' }) { const [n, setN] = useState(0); useEffect(() => { if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || document.querySelector('.ac[data-calm="1"]')) { setN(to); return undefined } let f = 0; const t0 = performance.now(), go = (t) => { const p = Math.min(1, (t - t0) / 800); setN(Math.round(to * (1 - (1 - p) ** 3))); if (p < 1) f = requestAnimationFrame(go) }; f = requestAnimationFrame(go); return () => cancelAnimationFrame(f) }, [to]); return <b>{n}{tail}</b> }
 /** The end of a part: what was done, and straight on */
 export function PartDone({ head = 'סיימתם חלק', title, score, points, minutes, streak, next, onNext, onHome, children }) {
   const [wide] = useState(() => window.matchMedia('(min-width: 1000px)').matches)
+  const [him] = useState(() => actFor(streak >= 3 && Math.random() < 0.34 ? 'streak' : 'part', points + minutes) || actFor('part', points + minutes))
   useEffect(() => { play('win') }, [])
-  return <div className="gm-end">{wide ? <Face big turns={2} /> : <Buddy pose="ok" size={150} />}{Array.from({ length: 16 }, (_, i) => <span key={i} className="ac-bit" aria-hidden="true" style={{ '--i': i }} />)}<div className="gm-end__t"><h2>{score.t && score.r === score.t ? `${head}, בלי אף טעות` : head}</h2><p>{title}</p><ul>{score.t > 0 && <li className="is-a"><Climb to={Math.round((score.r / score.t) * 100)} tail="%" /><small>דיוק</small></li>}<li className="is-b"><Climb to={points} /><small>נקודות</small></li>{streak > 0 && <li className="is-c"><Climb to={streak} /><small>{streak === 1 ? 'יום לימוד' : 'ימים ברצף'}</small></li>}{minutes > 0 && <li className="is-d"><Climb to={minutes} /><small>{minutes === 1 ? 'דקה' : 'דקות'}</small></li>}</ul>{children}<button type="button" className="ac-btn is-main is-big" onClick={onNext}>{next}</button><button type="button" className="ac-text" onClick={onHome}>מספיק להיום</button></div></div>
+  return <div className="gm-end">{him ? <Act id={him[0]} once /> : wide ? <Face big turns={2} /> : <Buddy pose="ok" size={150} />}{Array.from({ length: 16 }, (_, i) => <span key={i} className="ac-bit" aria-hidden="true" style={{ '--i': i }} />)}<div className="gm-end__t"><h2>{score.t && score.r === score.t ? `${head}, בלי אף טעות` : head}</h2><p>{title}</p><ul>{score.t > 0 && <li className="is-a"><Climb to={Math.round((score.r / score.t) * 100)} tail="%" /><small>דיוק</small></li>}<li className="is-b"><Climb to={points} /><small>נקודות</small></li>{streak > 0 && <li className="is-c"><Climb to={streak} /><small>{streak === 1 ? 'יום לימוד' : 'ימים ברצף'}</small></li>}{minutes > 0 && <li className="is-d"><Climb to={minutes} /><small>{minutes === 1 ? 'דקה' : 'דקות'}</small></li>}</ul>{children}<button type="button" className="ac-btn is-main is-big" onClick={onNext}>{next}</button><button type="button" className="ac-text" onClick={onHome}>מספיק להיום</button></div></div>
 }

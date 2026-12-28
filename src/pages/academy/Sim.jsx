@@ -1,3 +1,5 @@
+import Act from './Act.jsx'
+import { actFor } from '../../lib/academy/shlomi.js'
 import { useEffect, useRef, useState } from 'react'
 import { RANKS, runOf } from '../../lib/academy/core.js'
 import { Icon } from '../library/ui.jsx'
@@ -24,7 +26,7 @@ export default function Sim({ cx }) {
   const next = () => { if (say?.event) { const e = say.event; setSay(null); setTimeout(() => setSay({ ev: e }), 220); if (e.hit) play('no'); return } setSay(null); if (s.over) play('win') }
   const again = () => { setPicks(''); setSay(null); setOn(true); cx.save({ run: { now: '' } }) }
   const site = <Site chapters={sim.steps.map((_, i) => ({ complete: i < s.log.length && !(s.broke && i === s.log.length - 1) }))} total={N} land={s.log.length ? s.log.length - 1 : -1} label={`הבניין: ${s.log.length} מתוך ${N}`} />
-  if (!on) return <article className="sm" ref={top} tabIndex={-1}><section className="sm-open"><div className="sm-site is-plate"><Plate k="crane" blue bare /></div><div><p className="ac-kick">סימולטור יזמות</p><h1>{sim.title}</h1><p>{sim.intro}</p>{best && <p className="sm-best">התוצאה הטובה שלכם: <b>{best.score}</b> מתוך 100, {best.good} החלטות טובות מתוך {N}</p>}<button type="button" className="ac-btn is-go is-big" onClick={() => { play('tap'); setOn(true) }}><Icon n="play" /> {best ? 'מתחילים פרויקט חדש' : 'מתחילים'}</button><a className="ac-text" href="#/">חזרה הביתה</a><small>{sim.note}</small></div></section></article>
+  if (!on) return <article className="sm" ref={top} tabIndex={-1}><section className="sm-open"><div className="sm-site is-plate">{actFor('sim') ? <Act id={actFor('sim')[0]} className="is-wide" /> : <Plate k="crane" blue bare />}</div><div><p className="ac-kick">סימולטור יזמות</p><h1>{sim.title}</h1><p>{sim.intro}</p>{best && <p className="sm-best">התוצאה הטובה שלכם: <b>{best.score}</b> מתוך 100, {best.good} החלטות טובות מתוך {N}</p>}<button type="button" className="ac-btn is-go is-big" onClick={() => { play('tap'); setOn(true) }}><Icon n="play" /> {best ? 'מתחילים פרויקט חדש' : 'מתחילים'}</button><a className="ac-text" href="#/">חזרה הביתה</a><small>{sim.note}</small></div></section></article>
   const over = s.over && !say
   return <article className="sm" ref={top} tabIndex={-1}>
     <header className="ac-top"><Measure small v={s.log.length / N} n={N} name="הפרויקט" text={`${s.log.length} מתוך ${N}`} /><b className="ac-cnt"><bdi>{Math.min(N, picks.length + (say ? 0 : over ? 0 : 1))}</bdi> מתוך {N}</b><a href="#/tools" className="ac-ic" aria-label="יציאה. ההתקדמות נשמרת"><Icon n="close" /></a></header>

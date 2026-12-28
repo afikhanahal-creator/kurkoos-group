@@ -203,7 +203,7 @@ await t('S53 the big picture of the mentor is there, light, and only for a compu
   assert.match(readFileSync(new URL('../src/pages/academy/Game.jsx', import.meta.url), 'utf8'), /wide \? <Face big/)
 })
 await t('S54 every kind of lesson card has a picture, by a name that exists', async () => {
-  const read = (f) => readFileSync(new URL(`../src/pages/academy/${f}`, import.meta.url), 'utf8'), src = read('Lesson.jsx'), art = [...src.matchAll(/art\('(@?\w+)'\)/g)].map((m) => m[1]), plates = read('Plate.jsx'), shots = read('Shot.jsx'), drawn = (k) => new RegExp(`^  ${k}: <>`, 'm').test(plates) || new RegExp(`\\b${k}: '[a-z]+'`).test(plates)
+  const read = (f) => readFileSync(new URL(`../src/pages/academy/${f}`, import.meta.url), 'utf8'), src = read('Lesson.jsx'), art = [...src.matchAll(/(?:art\(|him\('\w+', )'(@?\w+)'\)/g)].map((m) => m[1]), plates = read('Plate.jsx'), shots = read('Shot.jsx'), drawn = (k) => new RegExp(`^  ${k}: <>`, 'm').test(plates) || new RegExp(`\\b${k}: '[a-z]+'`).test(plates)
   assert.ok(art.length >= 9, String(art.length)); for (const k of art) assert.ok(k === 'mentor' || (k[0] === '@' ? new RegExp(`\\b${k.slice(1)}: 'v`).test(shots) : drawn(k)), k)
   for (const [, k] of read('film/Spot.jsx').matchAll(/^  ([a-z]+): <>/gm)) assert.ok(drawn(k), `the course may ask for ${k}, and it has no drawing`)
   assert.ok(readFileSync(new URL('../public/academy-cast/think-big.webp', import.meta.url)).length < 90e3)
@@ -409,4 +409,13 @@ await t('S80 a question says what to do: the situation, the question, what is mi
   for (const f of ['today.css', 'cards.css']) assert.ok(!/\.rv \.ac-flip/.test(at(f)), 'the card of a word looks the same everywhere')
 })
 
-console.log(`${n}/80 passed`)
+await t('S81 the moments of the mentor: each has a small picture, its own film and a known place, plays once, and a place without one keeps its drawing', async () => {
+  const { existsSync, statSync, readdirSync } = await import('node:fs'), { ACTS, actFor } = await import('../src/lib/academy/shlomi.js'), dir = new URL('../public/academy-cast/act/', import.meta.url), at = (f) => readFileSync(new URL(`../src/pages/academy/${f}`, import.meta.url), 'utf8')
+  const used = ['Lesson', 'Game', 'App', 'Memory', 'Today', 'Train', 'Files', 'Way', 'Sim', 'Mine'].map((f) => at(`${f}.jsx`)).join('\n')
+  for (const [id, place, ch, film, what] of ACTS) { const f = new URL(`${id}.webp`, dir); assert.ok(existsSync(f), id); assert.ok(statSync(f).size < 16_000, id); assert.match(film, /^v\d+\/kurkoos\/academy\/cast\/[a-z0-9]+$/, id); assert.ok(what.length > 10, id); assert.ok(new RegExp(`(actFor|him)\\([^)]*'${place}'`).test(used), `no screen shows: ${place}`); assert.ok(ch === null || (ch >= 0 && ch < 12)) }
+  assert.equal(new Set(ACTS.map((x) => x[0])).size, ACTS.length); assert.equal(new Set(ACTS.map((x) => x[3])).size, ACTS.length); if (existsSync(dir)) assert.equal(readdirSync(dir).length, ACTS.length)
+  assert.equal(actFor('nowhere', 3), null); for (let i = -3; i < 40; i++) for (const p of new Set(ACTS.filter((x) => x[2] === null).map((x) => x[1]))) assert.ok(actFor(p, i), p); assert.equal(actFor('ok', NaN)?.[1] ?? 'ok', 'ok')
+  const act = at('Act.jsx'); assert.match(act, /calm\(el\)/); assert.match(act, /saveData/); assert.match(act, /muted playsInline/); assert.ok(!/<video[^>]* loop/.test(act)); assert.match(act, /aria-hidden="true"/)
+})
+
+console.log(`${n}/81 passed`)

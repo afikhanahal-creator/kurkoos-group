@@ -25,6 +25,8 @@ import SearchTab from './SearchTab.jsx'
 import OffsiteTab from './OffsiteTab.jsx'
 import LibraryTab from './LibraryTab.jsx'
 import AcademyTab from './AcademyTab.jsx'
+import CourseInvitesTab from './CourseInvitesTab.jsx'
+import { MEETINGS_PAGE } from '../../lib/academy/meetInvite.js'
 import Look from '../library/Look.jsx'
 import { Modal } from './offsiteUi.jsx'
 import { cleanLook, fontOf, keepLook, readLook, scalePage } from '../../lib/look.js'
@@ -123,6 +125,8 @@ const TABS = [
   { id: 'videos', label: 'סרטונים לסושיאל', sub: 'כל הסרטונים של קבוצת קורקוס: צפייה בדרייב, הכיתוב, ומתי כל סרטון פורסם בכל רשת', icon: 'video', group: 'שיווק' },
   { id: 'engine', label: 'תוכן האתר ותחרות', sub: 'סוכני הכתיבה, הנושאים הבאים, פוסטים מוכנים מהכתבות, והמתחרים', icon: 'counters', group: 'שיווק' },
   { id: 'academy', label: 'Kurkoos Academy', sub: 'סטודנטים, הרשאות, התקדמות, משוב ותוכן הקורס', icon: 'yazamut', group: 'אקדמיה' },
+  { id: 'invites', label: 'זימונים לקורס', sub: 'עשרה מפגשים עם שלומי קורקוס, מוכנים לשליחה מהיומן של אפיק הנחל: מקלידים את הסטודנט פעם אחת', icon: 'yazamut', group: 'אקדמיה' },
+  { id: 'meetings', label: 'יומן הפגישות עם שלומי', sub: 'כל הפגישות והזימונים עם שלומי, הסטטוסים וההיסטוריה · נפתח בלשונית חדשה', icon: 'pages', group: 'אקדמיה', out: MEETINGS_PAGE },
   { id: 'library', label: 'מרכז הידע', sub: 'המסמכים והקורסים של הקבוצה: פתיחה על מסך מלא, שיתוף בקישור, הורדה ומחיקה', icon: 'pages', group: 'אקדמיה' },
   { id: 'fonts', label: 'פונטים וטיפוגרפיה', sub: 'פונטים, גדלים ומשקלים (H1–H5) של כל האתר', icon: 'fonts', group: 'עיצוב' },
   { id: 'quotes', label: 'הצעות מחיר', sub: 'הצעות מחיר וחשבונות עבודה, סריקת כתב יד, PDF ו-Word · נפתח במסך מלא', icon: 'pages', group: 'מערכת', href: '/admin/quotes' },
@@ -155,7 +159,7 @@ export default function Admin() {
   // ?tab=<id> opens a tab directly; ?embed=1 shows only that tab (the content engine embeds the inbox this way)
   const params = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : new URLSearchParams()
   const embed = params.get('embed') === '1'
-  const [tab, setTab] = useState(() => (TABS.some((t) => t.id === params.get('tab') && !t.ext && !t.href) ? params.get('tab') : 'overview'))
+  const [tab, setTab] = useState(() => (TABS.some((t) => t.id === params.get('tab') && !t.ext && !t.href && !t.out) ? params.get('tab') : 'overview'))
   const [navOpen, setNavOpen] = useState(false)   // מגירת ניווט במובייל
   const [theme, setTheme] = useState(() => {
     if (typeof localStorage !== 'undefined') return localStorage.getItem(THEME_KEY) || 'light'
@@ -243,12 +247,12 @@ export default function Admin() {
                     key={t.id}
                     type="button"
                     className={`adm__nav-item ${tab === t.id ? 'adm__nav-item--active' : ''}`}
-                    onClick={() => { if (t.href) { window.location.assign(t.href); return } if (t.ext) openEngine(); setTab(t.id); setNavOpen(false) }}
-                    title={t.ext ? 'נפתח בחלון משלו, על כל המסך' : t.href ? 'נפתח על כל המסך' : undefined}
+                    onClick={() => { if (t.out) { window.open(t.out, '_blank', 'noopener'); setNavOpen(false); return } if (t.href) { window.location.assign(t.href); return } if (t.ext) openEngine(); setTab(t.id); setNavOpen(false) }}
+                    title={t.out ? 'נפתח בלשונית חדשה' : t.ext ? 'נפתח בחלון משלו, על כל המסך' : t.href ? 'נפתח על כל המסך' : undefined}
                   >
                     <I width={20} height={20} />
                     <span>{t.label}</span>
-                    {(t.ext || t.href) && <Ico.external className="adm__nav-ext" width={14} height={14} aria-hidden="true" />}
+                    {(t.ext || t.href || t.out) && <Ico.external className="adm__nav-ext" width={14} height={14} aria-hidden="true" />}
                   </button>
                 )
               })}
@@ -287,7 +291,7 @@ export default function Admin() {
             <p className="adm__page-sub">{active.sub}</p>
           </div>
           <div className="adm__topbar-actions">
-            <QuickSearch tabs={TABS} onPick={(t) => { if (t.href) { window.location.assign(t.href); return } if (t.ext) openEngine(); setTab(t.id) }} />
+            <QuickSearch tabs={TABS} onPick={(t) => { if (t.out) { window.open(t.out, '_blank', 'noopener'); return } if (t.href) { window.location.assign(t.href); return } if (t.ext) openEngine(); setTab(t.id) }} />
             <button type="button" className="adm__theme-toggle" onClick={() => setLooks(true)} aria-label="התצוגה שלי: פונט וגודל טקסט" title="התצוגה שלי: פונט וגודל טקסט"><b aria-hidden="true">אא</b></button>
             <button
               type="button"
@@ -323,6 +327,7 @@ export default function Admin() {
           {tab === 'videos' && <SocialVideosTab />}
           {tab === 'engine' && <ContentEngineTab onNavigate={setTab} />}
           {tab === 'academy' && <AcademyTab />}
+          {tab === 'invites' && <CourseInvitesTab />}
           {tab === 'library' && <LibraryTab onNavigate={setTab} />}
           {tab === 'fonts' && <FontsTab />}
           {tab === 'ai' && <AiControlTab />}

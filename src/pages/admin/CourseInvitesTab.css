@@ -1,0 +1,17 @@
+/* זימונים לקורס: עשרת המפגשים עם שלומי */
+.cin .rk-card select, .rk.cin :is(.cin-when, .cin-body, .acd-two) :is(input:not([type="checkbox"]), select) { width: 100%; padding: 0.55rem 0.8rem; border: 1px solid var(--rk-edge); border-radius: 9px; background: var(--rk-card); color: var(--rk-ink); font: inherit; }
+.cin-when { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); gap: 0.8rem; }
+.cin-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.cin-list { list-style: none; margin: 0; padding: 0; display: grid; }
+.cin-list > li { display: grid; grid-template-columns: 2rem 1fr auto; gap: 1rem; align-items: start; padding: 1rem 0; }
+.cin-list > li + li { border-top: 1px solid var(--rk-line); }
+.cin-list > li.is-sent .cin-n { color: var(--rk-ok, #1f7a4d); }
+.cin-n { font-size: 1.3rem; color: var(--rk-acc); line-height: 2.4rem; }
+.cin-body { display: grid; gap: 0.5rem; min-width: 0; }
+.cin-row { display: flex; align-items: center; gap: 0.8rem; flex-wrap: wrap; }
+.rk.cin .cin-row input { width: auto; }
+.cin-body details summary { cursor: pointer; color: var(--rk-acc); font-size: 0.9rem; }
+.cin-body pre { white-space: pre-wrap; font: inherit; margin: 0.4rem 0; padding: 0.7rem 0.9rem; border: 1px solid var(--rk-line); border-radius: 9px; }
+.cin-act { display: grid; gap: 0.5rem; justify-items: start; min-width: 8.5rem; }
+.cin-act [aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; }
+@media (max-width: 760px) { .cin-list > li { grid-template-columns: 1.6rem 1fr; } .cin-act { grid-column: 2; } }

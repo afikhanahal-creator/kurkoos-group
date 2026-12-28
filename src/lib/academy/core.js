@@ -10,11 +10,13 @@ const str = (v, n) => String(v ?? '').slice(0, n), arr = (v, n) => (Array.isArra
 const link = (u) => (/^https:\/\/[^\s"'<>]+$/.test(String(u)) ? String(u).slice(0, 400) : '')
 const block = (b) => { const k = str(b?.[0], 8), v = b?.[1]; return ['p', 'tip', 'say'].includes(k) ? [k, str(v, 3000)] : ['ul', 'ol'].includes(k) ? [k, list(v, 40, 1500)] : k === 'table' ? [k, rows(v, 40, 8, 800)] : null }
 /* the question in the middle of a film: what will happen? { at: after which beat, q, a: options, ok: the right one, why } */
+/* a real film in place of the drawn one: from our own video storage only, with the second in which each of the five beats begins */
+const videoOf = (x) => { const cuts = arr(x?.cuts, 6).map(Number); return /^https:\/\/res\.cloudinary\.com\/hb7875r8\/video\/upload\/[\w/.-]+\.mp4$/.test(String(x?.src)) && cuts.length > 2 && cuts.every((c, i) => c >= 0 && c <= 60 && (!i || c > cuts[i - 1])) ? { src: x.src, cuts } : null }
 const askOf = (x) => { const a = list(x?.a, 4, 160), at = Math.round(+x?.at), ok = Math.round(+x?.ok); return x?.q && a.length > 1 && at >= 0 && at < 4 && ok >= 0 && ok < a.length ? { at, q: str(x.q, 240), a, ok, why: str(x.why, 300) } : null }
 export function cleanLesson(l, n) {
   return {
     n, title: str(l?.title, 120), sub: str(l?.sub, 200), goal: str(l?.goal, 500), level: str(l?.level, 30), aims: list(l?.aims, 6, 240), open: str(l?.open, 1200), ideas: rows(l?.ideas, 8, 2, 1600), ex: str(l?.ex, 1500),
-    scene: { k: SCENES.includes(l?.scene?.k) ? l.scene.k : '', labels: list(l?.scene?.labels, 9, 60), nums: arr(l?.scene?.nums, 12).map((x) => +x || 0), film: FILMS.includes(l?.scene?.film) ? l.scene.film : '', lines: list(l?.scene?.lines, 5, 240), ask: askOf(l?.scene?.ask) }, spots: arr(l?.spots, 8).map((x) => (/^[a-z]{2,12}$/.test(x) ? x : '')), stepSpots: arr(l?.stepSpots, 12).map((x) => (/^[a-z]{2,12}$/.test(x) ? x : '')), terms: rows(l?.terms, 12, 2, 500),
+    scene: { k: SCENES.includes(l?.scene?.k) ? l.scene.k : '', labels: list(l?.scene?.labels, 9, 60), nums: arr(l?.scene?.nums, 12).map((x) => +x || 0), film: FILMS.includes(l?.scene?.film) ? l.scene.film : '', lines: list(l?.scene?.lines, 5, 240), ask: askOf(l?.scene?.ask), video: videoOf(l?.scene?.video) }, spots: arr(l?.spots, 8).map((x) => (/^[a-z]{2,12}$/.test(x) ? x : '')), stepSpots: arr(l?.stepSpots, 12).map((x) => (/^[a-z]{2,12}$/.test(x) ? x : '')), terms: rows(l?.terms, 12, 2, 500),
     deep: arr(l?.deep, 20).map((d) => [str(d?.[0], 160), arr(d?.[1], 30).map(block).filter(Boolean)]), qa: rows(l?.qa, 12, 2, 1200),
     field: { title: str(l?.field?.title, 160), steps: rows(l?.field?.steps, 10, 2, 600), say: str(l?.field?.say, 300) },
     case: { q: str(l?.case?.q, 700), opts: arr(l?.case?.opts, 5).map((o) => [str(o?.[0], 300), str(o?.[1], 700), o?.[2] ? 1 : 0]) },
@@ -26,6 +28,25 @@ export function cleanLesson(l, n) {
   }
 }
 /** Only what the portal knows, whatever was in the file. null when it is not a course. A chapter keeps its number: permissions are by number */
+/* ---------- the simulator ---------- one project from the first call to the key. Its words and numbers are in the course file; here is only how it is counted.
+   A choice changes the money, the months, the risk and the expected profit, and may leave a mark. An event later in the way looks for that mark: what was skipped comes back */
+const EFF = ['cash', 'months', 'risk', 'profit'], eff = (e) => Object.fromEntries(EFF.map((k) => [k, Math.max(-100, Math.min(100, Number(e?.[k]) || 0))]).filter(([, v]) => v)), mark = (x) => (/^[a-z]{2,16}$/.test(String(x || '')) ? x : '')
+export function cleanRun(r) {
+  const steps = arr(r?.steps, 14).map((s) => ({ ch: Number.isInteger(s?.ch) ? s.ch : null, title: str(s?.title, 80), text: str(s?.text, 500), art: mark(s?.art), opts: arr(s?.opts, 4).map((o) => ({ t: str(o?.t, 160), say: str(o?.say, 400), good: !!o?.good, e: eff(o?.e), flag: mark(o?.flag) })).filter((o) => o.t), event: s?.event?.text ? { if: mark(s.event.if), not: mark(s.event.not), title: str(s.event.title, 80), text: str(s.event.text, 400), e: eff(s.event.e), or: str(s.event.or, 400), art: mark(s.event.art) } : null })).filter((s) => s.title && s.opts.length > 1)
+  return steps.length > 2 ? { title: str(r.title, 100), intro: str(r.intro, 600), note: str(r.note, 300), start: { cash: 2.5, months: 0, risk: 40, profit: 0, ...eff(r.start) }, steps } : null
+}
+const r3 = (x) => Math.round(x * 100) / 100
+/** Where a project stands after these choices ('021…', one digit for a step). An event comes after the choice of its own step */
+export function runOf(sim, picks) {
+  const s = { ...sim.start }, flags = new Set(), log = [], add = (e) => { for (const k of EFF) s[k] = r3(s[k] + (e[k] || 0)); s.risk = Math.max(0, Math.min(100, s.risk)) }
+  for (const [i, c] of [...String(picks || '')].entries()) {
+    const step = sim.steps[i], o = step?.opts[+c]; if (!o) break
+    add(o.e); if (o.flag) flags.add(o.flag); const ev = step.event, hit = ev && (ev.if ? flags.has(ev.if) : true) && !(ev.not && flags.has(ev.not)); if (hit) add(ev.e)
+    log.push({ i, o, good: o.good, event: ev && (hit || ev.or) ? { ...ev, hit, text: hit ? ev.text : ev.or } : null, after: { ...s } }); if (s.cash < 0) break
+  }
+  const broke = s.cash < 0, over = broke || log.length === sim.steps.length, good = log.filter((x) => x.good).length
+  return { ...s, log, broke, over, good, score: over ? Math.round((good / sim.steps.length) * 70 + (broke ? 0 : 10) + Math.max(0, 20 - s.risk / 5)) : null }
+}
 export function cleanCourse(c) {
   if (!c || !Array.isArray(c.lessons) || !c.lessons.length) return null
   const seen = new Set(), lessons = []
@@ -33,7 +54,7 @@ export function cleanCourse(c) {
   const has = (n) => seen.has(n), a = c.about || {}
   const tracks = arr(c.tracks, 12).map((t) => ({ title: str(t?.title, 60), sub: str(t?.sub, 160), ch: arr(t?.ch, 60).filter(has) })), placed = new Set(tracks.flatMap((t) => t.ch)), rest = lessons.map((l) => l.n).filter((n) => !placed.has(n))
   if (rest.length) tracks.push({ title: tracks.length ? 'עוד פרקים' : 'הפרקים', sub: '', ch: rest })
-  return { title: str(c.title, 120), name: str(c.name, 160), sub: str(c.sub, 200), by: str(c.by, 80), lessons, tracks, about: { get: list(a.get, 10, 200), how: list(a.how, 10, 400), terms: list(a.terms, 14, 600), updated: str(a.updated, 40) } }
+  return { title: str(c.title, 120), name: str(c.name, 160), sub: str(c.sub, 200), by: str(c.by, 80), lessons, tracks, run: cleanRun(c.run), about: { get: list(a.get, 10, 200), how: list(a.how, 10, 400), terms: list(a.terms, 14, 600), updated: str(a.updated, 40) } }
 }
 /** A chapter as a student gets it: without the answers of the test, which the server checks, and without the questions for the teacher.
     Words in the mentor's name are shown only after the mentor approved them (the office marks it in the editor), and only stories that were really written */
@@ -84,6 +105,8 @@ export function cleanPatch(p, course, may) {
   each('play', (k, v) => { const m = /^(\d{1,3})-([a-z]{4,6})$/.exec(k), l = m && ok(+m[1]), of = !l ? 0 : m[2] === 'film' ? (l.scene.ask ? 1 : 0) : gameItems(l, m[2]).length; return of && Number.isFinite(+v?.r) ? { r: Math.min(of, Math.max(0, Math.round(+v.r))), of } : undefined })
   each('deal', (k, v) => (DEAL.some((d) => String(d[0]) === k) && may.modules.includes(+k) ? { ...(v?.t !== undefined ? { t: str(v.t, 3000) } : {}), ...(['go', 'stop', 'wait', ''].includes(v?.go) ? { go: v.go } : {}) } : undefined))
   each('pos', (k, v) => { const m = KEY.exec(k); return m && +m[2] < UNITS.length && ok(+m[1]) ? Math.min(100, Math.max(0, Math.round(+v) || 0)) : undefined })
+  /* the simulator: only the choices are kept. The result is always counted again from them */
+  if (p?.run && course.run && may.tools) { const y = {}, n = course.run.steps, okay = (x, full) => typeof x === 'string' && x.length <= n.length && [...x].every((c, i) => /\d/.test(c) && n[i].opts[+c]) && (!full || runOf(course.run, x).over); if (okay(p.run.now)) y.now = p.run.now; if (p.run.best && okay(p.run.best, true)) y.best = p.run.best; if (Object.keys(y).length) out.run = y }
   if (p?.look) out.look = cleanLook(p.look)
   each('time', (k, v) => { const m = /^(\d{1,3})-\d{1,2}$/.exec(k); return m && ok(+m[1]) && Number.isFinite(+v) ? Math.min(360000, Math.max(0, Math.round(+v))) : undefined })
   if (p?.remind && typeof p.remind === 'object') out.remind = { days: [...new Set((Array.isArray(p.remind.days) ? p.remind.days : []).map(Number))].filter((d) => Number.isInteger(d) && d >= 0 && d < 7).sort(), at: /^([01]\d|2[0-3]):[0-5]\d$/.test(p.remind.at) ? p.remind.at : '20:00' }
@@ -112,12 +135,23 @@ export function streakOf(days, today = dayOf()) {
   for (let i = 0; i < 400; i++) { if (d[at]) { n++; run++; if (run >= 6) free = 1 } else if (free && n && d[shift(at, -1)]) { free = 0; run = 0 } else break; at = shift(at, -1) }
   return n
 }
+/** How far the learning got. A level in the programme and never a licence. Each one says what is still missing for the next */
+export const RANKS = ['מתחילים', 'לומדים', 'מתרגלים', 'מתקדמים', 'יזמים בהכשרה']
+export function rankOf(course, progress, modules) {
+  const p = progress || {}, sum = summary(course, p, modules), full = sum.chapters.filter((c) => c.complete).length, tools = sum.chapters.reduce((a, c) => a + c.tools, 0), deal = Object.values(p.deal || {}).filter((d) => (d?.t || '').trim()).length, run = p.run?.best ? 1 : 0, N = sum.chapters.length
+  const need = [[[full, 1, 'פרק אחד עד הסוף']], [[full, Math.min(3, N), 'שלושה פרקים'], [tools, 3, 'שלושה כלים']], [[full, Math.min(6, N), 'שישה פרקים'], ...(course.run ? [[run, 1, 'סימולטור היזמות']] : [])], [[full, Math.min(10, N), 'עשרה פרקים'], [deal, 8, 'שמונה חלקים בתיק העסקה']]]
+  let k = 0; while (k < need.length && need[k].every(([h, n]) => h >= n)) k++
+  return { k, name: RANKS[k], next: RANKS[k + 1] || null, missing: (need[k] || []).filter(([h, n]) => h < n).map(([h, n, t]) => ({ t, have: h, need: n })) }
+}
+export const chapterName = (n) => (n === 0 ? 'פתיחה' : n === 11 ? 'סיום' : `פרק ${n}`)
+/** How many whole days since the last day of learning, or null */
+export const awayOf = (days, today = dayOf()) => { const l = Object.keys(days || {}).filter((d) => d <= today).sort().at(-1); return l ? Math.round((Date.parse(today) - Date.parse(l)) / 86400e3) : null }
 /** This week, from Sunday: [{ day, on, today, past }] */
 export const weekOf = (days, today = dayOf()) => { const w = new Date(`${today}T12:00:00Z`).getUTCDay(); return Array.from({ length: 7 }, (_, i) => { const day = shift(today, i - w); return { day, on: !!days?.[day], today: i === w, past: i < w } }) }
 /** Points: for doing, never for time or for opening a page. The same work is counted once */
 export function pointsOf(progress) {
   const p = progress || {}, sum = (o, f) => Object.values(o || {}).reduce((a, x) => a + f(x), 0), text = (x) => (String(x?.t ?? '').trim() ? 1 : 0)
-  return sum(p.units, (u) => (u.d ? 10 : 0)) + sum(p.quiz, (q) => sum(q, (x) => (x.first ? 10 : 3))) + sum(p.play, (x) => 2 * x.r) + Object.keys(p.case || {}).length * 2 + sum(p.fill, (f) => (Object.values(f).some((x) => String(x).trim()) ? 5 : 0)) + sum(p.deal, (x) => 10 * text(x)) + Object.keys(p.sent || {}).length * 20 + sum(p.mem, (m) => (m.n > 1 && m.ok ? 2 : 0))
+  return sum(p.units, (u) => (u.d ? 10 : 0)) + sum(p.quiz, (q) => sum(q, (x) => (x.first ? 10 : 3))) + sum(p.play, (x) => 2 * x.r) + Object.keys(p.case || {}).length * 2 + sum(p.fill, (f) => (Object.values(f).some((x) => String(x).trim()) ? 5 : 0)) + sum(p.deal, (x) => 10 * text(x)) + Object.keys(p.sent || {}).length * 20 + (p.run?.best ? 40 : 0) + sum(p.mem, (m) => (m.n > 1 && m.ok ? 2 : 0))
 }
 /** What to do now, the most useful first. Only from what the student really did */
 export function adviceOf(course, progress, modules, due = 0) {

@@ -120,7 +120,7 @@ const STUDENT = {
     const { s, may } = cx, me = { name: s.name, email: s.email, key: sha(`device:${s.id}`).slice(0, 16), course: null, rights: { view: may.view, tools: may.tools, download: may.download, view_until: s.view_until, tools_until: s.tools_until, download_from: s.download_access_start_at, download_until: s.download_access_expires_at } }
     if (!may.view) return { me }
     const c = await courseOf(s.course_id), open = c.lessons.filter((l) => may.modules.includes(l.n)), msgs = (await db(`acad_messages?student_id=eq.${s.id}&select=id,kind,module,body,reply,created_at,replied_at&order=created_at.desc&limit=150`)) || []
-    return { me, course: { title: c.title, name: c.name, sub: c.sub, by: c.by, about: c.about, tracks: c.tracks, lessons: open.map(outlineOf), closed: c.lessons.filter((l) => !may.modules.includes(l.n)).map((l) => ({ n: l.n, title: l.title })) }, progress: mine(s), files: (await docs()).filter((x) => given(x.data, s, may)).map(fileView), messages: msgs, meets: meetsOf(await rowOf(s.course_id), may), due: dueItems(c, s.progress, may.modules), ai: aiOf(await rowOf(s.course_id)).on, look: cleanLook((await rowOf(s.course_id)).look) }
+    return { me, course: { title: c.title, name: c.name, sub: c.sub, by: c.by, about: c.about, tracks: c.tracks, run: may.tools ? c.run : null, lessons: open.map(outlineOf), closed: c.lessons.filter((l) => !may.modules.includes(l.n)).map((l) => ({ n: l.n, title: l.title })) }, progress: mine(s), files: (await docs()).filter((x) => given(x.data, s, may)).map(fileView), messages: msgs, meets: meetsOf(await rowOf(s.course_id), may), due: dueItems(c, s.progress, may.modules), ai: aiOf(await rowOf(s.course_id)).on, look: cleanLook((await rowOf(s.course_id)).look) }
   },
   async chapter({ n }, cx) {
     if (!cx.may.modules.includes(n)) throw await denied(cx, 'chapter', n)
@@ -140,7 +140,7 @@ const STUDENT = {
     /* the words of a chapter that was finished come back tomorrow */
     for (const [t, m, k] of ev) if (t === 'lesson_done' && k.endsWith('-0')) for (const i of c.lessons.find((l) => l.n === m).terms.keys()) if (!was.mem?.[`t-${m}-${i}`]) (r.patch.mem ||= {})[`t-${m}-${i}`] = { box: 0, due: new Date(Date.now() + GAPS[0] * DAY).toISOString(), n: 0, miss: 0 }
     /* the day is written by the server's clock, and only for something that was done */
-    if (['case', 'fill', 'sim', 'teach', 'deal', 'play'].some((k) => r.patch[k]) || Object.values(r.patch.units || {}).some((v) => v.d)) r.patch.days = { [dayOf()]: 1 }
+    if (['case', 'fill', 'sim', 'teach', 'deal', 'play', 'run'].some((k) => r.patch[k]) || Object.values(r.patch.units || {}).some((v) => v.d)) r.patch.days = { [dayOf()]: 1 }
     r.patch.at = new Date().toISOString() // a device that comes back later sees by this that something changed since
     await db('rpc/acad_progress', post({ p_student: cx.s.id, p_patch: r.patch }, 'return=representation'))
     for (const [type, module, resource] of ev.slice(0, 20)) await log(cx, type, { module, resource }); return { at: r.patch.at }

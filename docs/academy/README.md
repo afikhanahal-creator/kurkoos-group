@@ -86,6 +86,26 @@ or turned back. The words are in the course file (`scene.film`, `scene.lines`, `
 - `cards` is the way a lesson is shown on every screen. On a computer "all on one page" (`Wide`) can be chosen in the lesson menu.
 - `game.css` is written inside `.ac`, because the general reset there is stronger than one class.
 
+## The simulator
+
+"My first project" (`#/sim`, `Sim.jsx`): eleven decisions from the first call to the key. Its words and numbers are `run` in the course file, cleaned by `cleanRun`; the
+counting is `runOf(run, picks)` in `core.js`. A choice may leave a `flag`, and a later `event` looks for it (`if`) or for its absence (`not`): what was skipped comes back.
+Only the choices are saved (`progress.run`: `now`, `best`), and the result is counted again from them. It is a lesson and says so on every screen: no forecast, no advice.
+
+## Filmed stories
+
+`scene.video` (`src` in our Cloudinary only, `cuts` in seconds for the five beats) puts a real film in place of the drawn one (`film/Reel.jsx`), with the same captions and
+the same question. Without a connection the drawn film takes its place. The films carry no words: captions stay in the course file.
+
+## Where am I
+
+`Where.jsx`: percent, what is done and when, where they stand, what is left and the next step, from the progress itself. Opening a lesson never counts. `rankOf()` gives a
+level of learning, never a certificate, and says what is missing for the next one.
+
+## Contrast
+
+White text only on colours that carry it (4.5 to 1, 3 to 1 for large text). The office preview has style rules of its own, so labels on a colour set their colour in `game.css`.
+
 ## The pages around the lesson, and motion
 
 - Every page starts with `Banner.jsx`: one colour, one picture that moves, one number that is the student's. Pictures in lists are still (`<Spot still />`).

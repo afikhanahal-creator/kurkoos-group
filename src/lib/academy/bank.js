@@ -16,6 +16,17 @@ export function cleanQuestion(q) {
   return { id: isId(q?.id) ? q.id : '', n: Number.isInteger(q?.n) ? q.n : -1, lv: [1, 2, 3].includes(q?.lv) ? q.lv : 1, k, t: str(q?.t, 80), goal: str(q?.goal, 200), q: str(q?.q, 1200), o: ['one', 'many', 'gap', 'order'].includes(k) ? o : [], ok: k === 'tf' ? !!q?.ok : k === 'many' ? [...new Set(arr(q?.ok, 8).map(int))].filter((x) => x >= 0).sort() : ['one', 'gap'].includes(k) ? int(q?.ok) : null,
     no: k === 'one' ? o.map((_, i) => str(q?.no?.[i], 400)) : [], pairs: k === 'match' ? arr(q?.pairs, 6).map((p) => list(p, 2, 240)).filter((p) => p.length === 2) : [], crit: k === 'open' ? list(q?.crit, 8, 240).filter((x) => x.trim()) : [], why: str(q?.why, 1200), more: str(q?.more, 800), doc: rows.length > 1 ? { title: str(q.doc.title, 80), rows } : null, st: Object.hasOwn(STATES, q?.st) ? q.st : 'on' }
 }
+/** What makes a question easy to guess or hard to understand. It does not stop anybody: the teacher decides (the audit of 2026-12-28, docs/academy/PRACTICE.md) */
+export function hintsOf(q, all = []) {
+  const out = [], len = q.o.map((x) => x.trim().length)
+  if (['one', 'gap'].includes(q.k) && q.o.length === 2) out.push('שתי תשובות בלבד: חצי סיכוי בניחוש. כדאי להוסיף שלישית')
+  if (q.k === 'one' && q.ok >= 0 && len.length > 2 && len[q.ok] >= 1.25 * Math.max(...len.filter((_, i) => i !== q.ok)) && len[q.ok] > 14) out.push('התשובה הנכונה ארוכה בהרבה מהאחרות, ואפשר לנחש אותה בלי לקרוא')
+  if (all.some((x) => x.id !== q.id && x.st !== 'old' && x.q.trim() === q.q.trim())) out.push('יש כבר שאלה עם אותו ניסוח בדיוק')
+  if (q.k === 'tf') { const t = all.filter((x) => x.k === 'tf' && x.st !== 'old' && x.id !== q.id && x.n >= 0), same = t.filter((x) => x.ok === q.ok).length; if (t.length >= 4 && same / t.length >= 0.75) out.push(`כמעט כל שאלות הנכון או לא נכון הן "${q.ok ? 'נכון' : 'לא נכון'}". כדאי לנסח את הטענה להפך`) }
+  if (q.q.replace(/תרחיש לתרגול[:.]/, '').length > 260) out.push('השאלה ארוכה. כדאי להעביר נתונים לטבלה')
+  if (q.o.some((x) => /^(כל התשובות|אף תשובה)/.test(x.trim()))) out.push('"כל התשובות נכונות" בודק תחבולה ולא ידע')
+  return out
+}
 /** What stops a question from being published, in words. Empty when it is whole */
 export function problemOf(q) {
   const same = (a) => new Set(a.map((x) => x.trim())).size !== a.length || a.some((x) => !x.trim())
@@ -115,8 +126,10 @@ export function weekTasks(course, progress, modules, week, on) {
   return [{ k: 'days', title: 'ימי לימוד', have: Math.min(week.filter((d) => d.on).length, goal), need: goal, href: '#/me/set' }, ...(live(course, modules).length ? [{ k: 'ask', title: 'שאלות תרגול', have: Math.min(n, 10), need: 10, href: '#/train' }] : []), wrong + fixed >= 2 ? { k: 'fix', title: 'לתקן טעויות קודמות', have: Math.min(fixed, 2), need: 2, href: '#/train' } : { k: 'part', title: 'חלקים בשיעור', have: Math.min(parts, 2), need: 2, href: '#/map' }].map((x) => ({ ...x, done: x.have >= x.need }))
 }
 /** For the office: how each question does. Only what was answered, and never who */
+/** The wrong answer that most students gave last. When one of them collects most of the mistakes, the wording is looked at before the students are */
+const topWrong = (a) => { const m = new Map(); for (const x of a) if (!x.ok && x.a) m.set(x.a, (m.get(x.a) || 0) + 1); const [t, n] = [...m].sort((x, y) => y[1] - x[1])[0] || []; return n > 1 ? { t, n } : null }
 export function bankStats(course, people) {
-  const rows = (course.bank || []).map((q) => { const a = people.map((s) => s.progress?.bank?.[q.id]).filter((x) => x && !x.self); return { id: q.id, n: q.n, lv: q.lv, q: q.q, asked: a.length, wrong: a.filter((x) => !x.first).length } })
+  const rows = (course.bank || []).map((q) => { const a = people.map((s) => s.progress?.bank?.[q.id]).filter((x) => x && !x.self); return { id: q.id, n: q.n, lv: q.lv, q: q.q, asked: a.length, wrong: a.filter((x) => !x.first).length, top: topWrong(a) } })
   return { levels: LEVELS.map(({ lv, name }) => { const r = rows.filter((x) => x.lv === lv), asked = r.reduce((a, x) => a + x.asked, 0); return { lv, name, all: r.length, asked, right: asked ? Math.round((1 - r.reduce((a, x) => a + x.wrong, 0) / asked) * 100) : null } }), hard: rows.filter((x) => x.asked >= 3 && x.wrong * 2 >= x.asked).sort((x, y) => y.wrong / y.asked - x.wrong / x.asked).slice(0, 12) }
 }
 

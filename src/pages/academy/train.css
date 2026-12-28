@@ -54,3 +54,4 @@
 .ac .rm-in { display: flex; flex-direction: column; justify-content: center; min-width: 0; padding: 0.4rem 1.4rem 1.1rem; } .ac .rm-c.is-open .rm-in > .rm-u { padding: 0; border: 0; } .ac .rm-t ol.rm-g { grid-auto-flow: dense; }
 .ac .gm-end .ql .ms { height: auto; } .ac .gm-end .ql .ms > div { height: 20px; } .ac .gm-end .ql .ms s { width: 1.5px; height: 7px; min-height: 0; } .ac .ql { max-width: 460px; }
 @media (max-width: 820px) { .ac .rm-in { padding: 0.2rem 0.9rem 1rem; } }
+.ac .qa-help { margin: 1rem 0 0; }

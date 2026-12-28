@@ -7,11 +7,13 @@ import { Cards } from './Memory.jsx'
 import { WordGame } from './Game.jsx'
 import { Section } from './Lesson.jsx'
 import Measure from './Measure.jsx'
+import { Tower, Wait } from './Moments.jsx'
 import Plate from './Plate.jsx'
 import Floors, { LevelMark } from './Floors.jsx'
 import Shot, { sceneOf } from './Shot.jsx'
 import { nextQuestion } from './motion.js'
 import { feel, play } from './sound.js'
+import { Unclear } from './Today.jsx'
 
 const WAY = { day: 'אתגר היום', fix: 'מתקנים טעויות', doc: 'מסמכים ומספרים', mix: 'סיבוב מסכם', cards: 'כרטיסיות', pairs: 'התאמת מילים' }
 const mix = (a, seed) => { const o = [...a]; let s = seed || 1; for (let i = o.length - 1; i > 0; i--) { s = (s * 16807) % 2147483647; const j = s % (i + 1); [o[i], o[j]] = [o[j], o[i]] } return o }
@@ -58,7 +60,7 @@ function Hub({ cx }) {
 function End({ cx, got, was, title, again, lv }) {
   const p = cx.data.progress, t = useTrain(cx), now = milestonesOf(cx.data.course, p, cx.order).filter((m) => m.done && !was.won.includes(m.title)), rank = rankOf(cx.data.course, p, cx.order), up = rank.k > was.rank, real = got.filter((x) => !x.r.self), ok = real.filter((x) => x.r.ok).length, pts = got.reduce((a, x) => a + (x.r.pts || 0), 0), by = (f, n) => [...new Set(real.map(f))].map((k) => { const l = real.filter((x) => f(x) === k); return [n(k), l.filter((x) => x.r.ok).length, l.length] }), mixd = lv === 'mix', next = mixd || typeof lv !== 'number' ? null : t.advice.lv !== lv && !t.advice.few ? t.advice : null
   useEffect(() => { play(up || now.length ? 'win' : 'ok') }, []) // eslint-disable-line react-hooks/exhaustive-deps
-  return <section className="tr-end" role="status"><p className="ac-kick">{title}</p><h1>{!real.length ? 'התשובה נשמרה' : real.length === 1 ? (ok ? 'החלטה נכונה' : 'הפעם לא, והיא תחזור') : <><bdi>{ok}</bdi> מתוך {real.length} נכונות</>}</h1>{pts > 0 && <p className="tr-end__p">קיבלתם {pts} נקודות. ביחד {pointsOf(p)}.</p>}
+  return <section className="tr-end" role="status"><div className="tr-end__h"><div><p className="ac-kick">{title}</p><h1>{!real.length ? 'התשובה נשמרה' : real.length === 1 ? (ok ? 'החלטה נכונה' : 'הפעם לא, והיא תחזור') : <><bdi>{ok}</bdi> מתוך {real.length} נכונות</>}</h1>{pts > 0 && <p className="tr-end__p">קיבלתם {pts} נקודות. ביחד {pointsOf(p)}.</p>}</div>{real.length > 1 && <Tower big n={real.length} got={real.map((x) => x.r.ok)} />}</div>
     {up && <div className="tr-new"><Plate k="key" idea bare /><div><small>עליתם דרגה</small><b>{rank.name}</b></div></div>}{now.map((m) => <div className="tr-new" key={m.title}><Plate k="shield" idea bare /><div><small>הישג חדש</small><b>{m.title}</b><span>{m.text}</span></div></div>)}
     {mixd && <div className="tr-by"><div><h2>לפי רמה</h2><ul>{by((x) => x.q.lv, (k) => LEVELS[k - 1].name).map(([n, a, b]) => <li key={n}><span>{n}</span><b>{a} מתוך {b}</b></li>)}</ul></div><div><h2>לפי פרק</h2><ul>{by((x) => x.q.n, (k) => cx.data.course.lessons.find((l) => l.n === k)?.title || chapterName(k)).map(([n, a, b]) => <li key={n} className={a < b ? 'is-low' : ''}><span>{n}</span><b>{a} מתוך {b}</b></li>)}</ul></div></div>}
     {!mixd && real.length > 0 && <ul className="tr-list">{got.map((x) => <li key={x.q.id} className={x.r.self ? '' : x.r.ok ? 'is-ok' : 'is-no'}><i>{x.r.self ? '' : <Icon n={x.r.ok ? 'check' : 'reset'} size={14} />}</i><span>{x.q.t}</span><em>{x.r.self ? 'בדיקה עצמית' : x.r.ok ? 'נכון' : 'חוזרת מחר'}</em></li>)}</ul>}
@@ -70,10 +72,10 @@ function Round({ cx, k }) {
   useEffect(() => { let off = false; was.current = snap(); setItems(null); setAt(0); setGot([]); cx.train(lv ? { lv, ...(ch === null ? {} : { ch }) } : { way: k }).then((r) => !off && setItems(r.items)).catch((e) => !off && setErr(e.code === 0 ? 'התרגול צריך חיבור לאינטרנט, כי התשובות נבדקות בשרת.' : e.message)); return () => { off = true } }, [k, go]) // eslint-disable-line react-hooks/exhaustive-deps
   const q = items?.[at], top = <header className="ac-top"><span className="sm-of">{items?.length > 1 && q ? <><bdi>{at + 1}</bdi> מתוך {items.length}</> : ''}</span>{!(items?.length > 1 && q) && <b className="tr-n">{title}</b>}{items?.length > 0 && <Measure small v={got.length / items.length} n={items.length} name={title} text={`${got.length} מתוך ${items.length}`} />}<a href={back} className="ac-ic" aria-label="יציאה. מה שעניתם נשמר"><Icon n="close" /></a></header>
   if (err) return <div className="tr-r">{top}<div className="em"><h1>לא נטען</h1><p role="alert">{err}</p><a className="ac-btn is-main" href="#/train">חזרה</a></div></div>
-  if (!items) return <div className="tr-r">{top}<p role="status">טוען…</p></div>
+  if (!items) return <div className="tr-r">{top}<Wait label="מכינים את הסיבוב" /></div>
   if (!items.length) return <div className="tr-r">{top}<div className="em"><h1>סיימתם כאן להיום</h1><p>{k === 'fix' ? 'אין טעויות שמחכות. טעות של היום חוזרת מחר.' : 'שאלות חדשות נפתחות עם כל פרק שלומדים, ומה שעניתם היום יחזור בזמן הנכון.'}</p><a className="ac-btn is-main" href="#/train">לתרגול אחר</a></div></div>
   if (!q) return <div className="tr-r"><End cx={cx} got={got} was={was.current} title={title} lv={lv || k} again={k === 'day' ? null : () => setGo(go + 1)} /></div>
-  return <div className="tr-r">{top}<div ref={box}><Ask key={q.id} q={q} was={cx.data.progress.bank?.[q.id]?.tx} last={at === items.length - 1} send={(a, has) => cx.answer({ id: q.id, a, ...(has ? { has } : {}) })} say={(r) => { if (!r.self) feel(r.ok); if (!r.self || r.has) setGot((g) => [...g, { q, r }]) }} onNext={() => (at === items.length - 1 ? setAt(at + 1) : nextQuestion(box.current, false, () => setAt(at + 1)))} /></div></div>
+  return <div className="tr-r">{top}<div ref={box}><Ask key={q.id} q={q} help={<Unclear cx={cx} n={q.n} className="ac-text" say="השאלה לא ברורה?" where={`שאלה ${q.id}: ${q.q.slice(0, 70)}`} />} round={items.length > 1 ? { n: items.length, got: got.map((x) => (x.r.self ? null : x.r.ok)) } : null} was={cx.data.progress.bank?.[q.id]?.tx} last={at === items.length - 1} send={(a, has) => cx.answer({ id: q.id, a, ...(has ? { has } : {}) })} say={(r) => { if (!r.self) feel(r.ok); if (!r.self || r.has) setGot((g) => [...g, { q, r }]) }} onNext={() => (at === items.length - 1 ? setAt(at + 1) : nextQuestion(box.current, false, () => setAt(at + 1)))} /></div></div>
 }
 /* cards of words. Knowing a word early changes nothing; not knowing it brings it back tomorrow */
 function Deck({ cx, k }) {

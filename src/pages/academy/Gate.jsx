@@ -1,3 +1,4 @@
+import LogoLoad from './LogoLoad.jsx'
 import { useEffect, useState } from 'react'
 import { call } from './api.js'
 import { readLook } from '../../lib/look.js'
@@ -21,7 +22,7 @@ export default function Gate() {
   const load = () => call('me').then((d) => { setData(d); keepMe(d) }).catch(async (e) => { const kept = e.code === 0 || e.code >= 500 ? await readMe() : null; if (e.code === 401) wipe(); if (kept) { setData(kept); return } setData(null); if (e.code !== 401) setMsg(e.message) })
   useEffect(() => { if (taken) setData(null); else load() }, [])
   useEffect(() => { document.title = data ? 'Kurkoos Academy' : 'כניסה | Kurkoos Academy' }, [data])
-  if (data === undefined) return <Skin className="ac ac-gate" role="status" aria-label="טוען"><span className="ac-load" /></Skin>
+  if (data === undefined) return <Skin className="ac ac-gate" ><LogoLoad dark /></Skin>
   if (data) return <Portal data={data} api={call} onLeave={(m) => { setData(null); setMode('in'); setMsg(m); window.location.hash = '' }} />
   const go = async (e) => {
     e.preventDefault(); setMsg(''); if (mode === 'set' && f.password !== f.again) { setMsg('הסיסמאות לא זהות'); return } setBusy(true)

@@ -23,5 +23,5 @@ export default function Rise({ floors, phone, label }) {
     <g transform={put(78, 24)}><House s={0.52} /></g><g transform={put(24, 80)}><Fig c="gold" hat="gold" s={0.9} /></g><g transform={put(44, 74)}><Fig c="red" s={0.9} /></g><g transform={put(84, 74)}><Tree s={0.85} /></g></g>
     {f && <g className="rs-l"><path d={`M${CX - 76} ${y}H176`} /><circle cx={CX - 76} cy={y} r="3.200" /></g>}</svg>
   return <div className="rs">{phone ? <a href="#/map" aria-label={`${label}. לכל הפרקים`}>{scene}</a> : scene}
-    {f && <p className={`rs-t${hot === null ? ' is-here' : ''}`} style={{ top: `${(y / 436) * 100}%` }} aria-hidden="true">{hot === null ? 'אתם כאן' : <><small>{chapterName(f.n)} · {f.state}</small>{f.title}</>}</p>}</div>
+    {f && <p className={`rs-t${hot === null ? ' is-here' : ''}`} style={{ top: `${(y / 436) * 100}%` }} aria-hidden="true">{hot === null ? 'אתם כאן' : <><small>{chapterName(f.n)}, {f.state}</small>{f.title}</>}</p>}</div>
 }

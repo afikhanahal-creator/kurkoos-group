@@ -322,4 +322,12 @@ await t('S69 a notification that arrives is shown in Hebrew, and a tap opens onl
   self.clients.list = [{ url: 'https://site.test/academy', focus: async () => {}, postMessage: (m) => told.push(m.go) }]; await tap(shown[0][1]); assert.deepEqual(told, ['#/review']); assert.equal(opened.length, 1, 'an open app is used, not opened twice')
 })
 
-console.log(`${n}/69 passed`)
+await t('S70 the editor tells what makes a question easy to guess, and the office sees the wrong answer that most people chose', async () => {
+  const K = await import('../src/lib/academy/bank.js'), Q = (x) => K.cleanQuestion({ id: 'z-1', n: 0, lv: 1, k: 'one', t: 'א', goal: 'ב', q: 'מה זה?', o: ['קצר', 'גם קצר', 'קצר מאוד'], ok: 0, why: 'כי', ...x })
+  assert.deepEqual(K.hintsOf(Q({})), []); assert.match(K.hintsOf(Q({ o: ['א', 'ב'] }))[0], /שתי תשובות/); assert.match(K.hintsOf(Q({ o: ['תשובה ארוכה מאוד שמסבירה הכול בפירוט', 'קצר', 'קצר מאוד'] }))[0], /ארוכה/); assert.match(K.hintsOf(Q({}), [Q({ id: 'z-2' })])[0], /אותו ניסוח/)
+  const tf = (id, ok) => Q({ id, k: 'tf', q: `ש${id}`, ok }), five = ['a', 'b', 'c', 'd'].map((x) => tf(`t-${x}`, false)); assert.match(K.hintsOf(tf('t-e', false), five)[0], /להפך/); assert.deepEqual(K.hintsOf(tf('t-e', true), five), [])
+  const st = K.bankStats({ bank: [Q({})] }, ['גם קצר', 'גם קצר', 'קצר מאוד'].map((a) => ({ progress: { bank: { 'z-1': { ok: false, first: false, a } } } }))); assert.deepEqual(st.hard[0].top, { t: 'גם קצר', n: 2 })
+  const app = readFileSync(new URL('../academy-app.html', import.meta.url), 'utf8'); assert.ok(app.includes('word-white.webp') && app.includes('viewBox="0 0 434 1251"'), 'the logo is on the screen before any code arrived')
+})
+
+console.log(`${n}/70 passed`)

@@ -24,6 +24,7 @@ import Train from './Train.jsx'
 import State from './State.jsx'
 import Talk from './Talk.jsx'
 import { pushOff } from './notify.js'
+import LogoLoad from './LogoLoad.jsx'
 import './academy.css'
 import './cards.css' // last: it dresses what the others lay out
 import './phone.css'
@@ -102,7 +103,7 @@ export default function Portal({ data: first, api, onLeave, teacher = false }) {
   </div>
 }
 /* the shape of a chapter, while it is on its way */
-const Bones = () => <div className="ac-bones" role="status" aria-label="פותחים את הפרק"><i /><i /><i /><i /></div>
+const Bones = () => <LogoLoad page label="פותחים את הפרק" dark={document.querySelector('.ac')?.dataset.theme === 'dark'} />
 const Closed = () => <div className="ac-card"><h1>הפרק הזה סגור</h1><p>הוא לא נפתח בחשבון שלכם. אם זו טעות, כתבו למנטור.</p><a className="ac-btn is-main" href="#/map">למפת התוכנית</a></div>
 function Paper({ kind, all, data, order, skin }) {
   const c = data.course, today = new Intl.DateTimeFormat('he-IL', { timeZone: 'Asia/Jerusalem', dateStyle: 'long' }).format(new Date()), foot = <footer>© {new Date().getFullYear()} קבוצת קורקוס. כל הזכויות שמורות</footer>

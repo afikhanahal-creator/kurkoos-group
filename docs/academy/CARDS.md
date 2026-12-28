@@ -39,7 +39,11 @@ Corner 3 px (`--r`), border 1 px in the line of the material, 2 px red only for 
 | "What else today" | Secondary | The model at the side · name · one line · arrow |
 | Working sheet, document, part of the deal | Tertiary | A sign on the paper of the material · name · when to use · state |
 
-On a phone a chapter is a lying card: the model 118 px on the right, the words beside it, the one line is left out. Three chapters in a row from 821 px.
+On a computer (from 1000 px) the card of the lesson and of daily practice is large and in the middle (owner, 2026-12-28), up to 1120 px and 600 px high: the model on the right, the words on the left. On a phone a chapter is a lying card: the model 118 px on the right, the words beside it, the one line is left out. Three chapters in a row from 821 px.
+
+## The deal file
+
+Every line says what it is for before it is filled (`src/lib/academy/deal.js`, test S52): one sentence on the line itself, "what to write here" on hover with a mouse, and when it is open also a made-up example, marked as one and without sums of money.
 
 ## To add a card
 

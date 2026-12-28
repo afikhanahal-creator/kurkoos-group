@@ -194,4 +194,8 @@ await t('S51 only the floor where they are is red, and an open screen takes a ne
   assert.equal(a.length, 2); assert.ok(F.isNew(a, b)); assert.ok(!F.isNew(a, a)); assert.ok(!F.isNew(a, F.filesOf('<h1>error</h1>'))); assert.ok(!F.isNew([], b))
   for (const h of ['', '#/', '#/map', '#/me', '#/tools']) assert.ok(F.isQuiet(h), h); for (const h of ['#/c/2/3/1', '#/tools/2-0', '#/deal', '#/review', '#/sim', '#/me/notes']) assert.ok(!F.isQuiet(h), h)
 })
-console.log(`${n}/51 passed`)
+await t('S52 every line of the deal says what it is for, what to write, and gives an example without a sum of money', async () => {
+  const { DEAL_HELP: H, GO_HELP: G } = await import('../src/lib/academy/deal.js'); for (const [n] of C.DEAL) { const h = H[n]; assert.ok(h?.why.length > 20 && h.why.length < 70 && h.eg, `line ${n}`); assert.equal(h.ask.length, 3); assert.ok(!/\d{3}|₪|שקל/.test(JSON.stringify(h)), `a sum in line ${n}`) }
+  for (const k of ['', 'go', 'wait', 'stop']) assert.ok(G[k])
+})
+console.log(`${n}/52 passed`)

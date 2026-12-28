@@ -29,10 +29,19 @@ export const shelfOf = (i) => {
 const SAYS = [[/סילבוס/, 'מה לומדים בכל מפגש, ולמה. קוראים לפני שמתחילים'], [/ארגז כלים/, 'כל הדפים שממלאים בדרך לעסקה, במקום אחד. מדפיסים וממלאים'], [/תשובות/, 'התשובות הנכונות לדפי המבחן, לבדיקה אחרי המפגש'], [/מדריך למנחה.*לעריכה/, 'אותו מדריך בקובץ Word, למי שרוצה לשנות ולהתאים'], [/מדריך מלא/, 'הסבר רחב על כל נושא, למי שמתכונן למפגש ורוצה רקע'], [/מדריך למנחה/, 'שלושה עמודים לכל שיעור: מה אומרים, מה עושים ועל מה מדברים'],
   [/חוברת לימוד/, 'כל המפגשים במקום אחד: סיפור, רעיונות, מילים ותרגול'], [/מילון/, 'מילים של אנשי מקצוע, בהסבר פשוט'], [/תיק העסקה/, 'עסקה אחת, דף לכל שלב, והחלטה בסוף כל דף'], [/דפי מבחן/, 'דף קצר לכל מפגש, כדי לראות מה נשאר'], [/מהלך מפגש/, 'דף אחד לכל מפגש: מה אומרים, מה מראים וכמה זמן'], [/משחקי כיתה/, 'משחקים קצרים להדפסה, לפתיחה או לסיום של מפגש'], [/דוח אפס.*ריק/, 'ממלאים את התאים הצהובים, והשאר מחושב לבד'], [/דוח אפס.*דוגמה/, 'דוח מלא של פרויקט בדוי, כדי לראות איך זה נראה בסוף']]
 export const descOf = (i) => String(i.desc || '').trim() || (i.folder === 'course' && i.kind !== 'course' ? (SAYS.find(([r]) => r.test(String(i.title || ''))) || [0, ''])[1] : '')
+/* words that help to find a document. Up to six, short, each one once */
+export const cleanTags = (v) => [...new Set((Array.isArray(v) ? v : String(v || '').split(',')).map((x) => cleanTitle(x, 24)).filter(Boolean))].slice(0, 6)
+/** a word inside a document: [{ page, a, m, z }], the text around it, up to sixty. Quotes and vowels do not count, and a space may be any space */
+export function hitsIn(pages, q) {
+  const esc = q.trim().replace(/["'״׳\u0591-\u05c7]/g, '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); if (esc.length < 2) return []
+  const re = new RegExp([...esc.replace(/\s+/g, ' ').matchAll(/\\?./gsu)].map(([c]) => (c === ' ' ? '\\s+' : c)).join('["\'״׳\\u0591-\\u05c7]*'), 'gi'), out = []
+  pages.forEach((t, i) => { for (const m of t.matchAll(re)) { if (out.length >= 60) return; const a = t.slice(Math.max(0, m.index - 34), m.index), e = m.index + m[0].length; out.push({ page: i + 1, a: `${m.index > 34 ? '…' : ''}${a.replace(/^\S*\s/, m.index > 34 ? '' : '$&')}`, m: m[0], z: `${t.slice(e, e + 46)}${e + 46 < t.length ? '…' : ''}` }) } })
+  return out
+}
 export const isFresh = (i, now = Date.now()) => now - Date.parse(i.updated || i.uploaded || 0) < 14 * 86400e3
 const HE = { xlsx: 'אקסל טבלה גיליון', docx: 'וורד מסמך', pdf: 'פידיאף פי די אף', pptx: 'פאוורפוינט מצגת שקפים', mp4: 'סרטון וידאו' }
 /** Every word of the search has to be somewhere: the name, the description, the shelf, the type, the chapter */
-export const matches = (i, q, more = '') => { const all = [i.title, i.name, descOf(i), i.cat, shelfInfo(shelfOf(i))[1], typeOf(`a.${i.ext}`)?.label, HE[i.ext], more].join(' ').toLowerCase().replace(/["'״׳]/g, ''); return String(q || '').toLowerCase().replace(/["'״׳]/g, '').split(/\s+/).filter(Boolean).every((w) => all.includes(w)) }
+export const matches = (i, q, more = '') => { const all = [i.title, i.name, descOf(i), ...(i.tags || []), i.must === true ? 'חובה' : i.must === false ? 'רשות' : '', i.cat, shelfInfo(shelfOf(i))[1], typeOf(`a.${i.ext}`)?.label, HE[i.ext], more].join(' ').toLowerCase().replace(/["'״׳]/g, ''); return String(q || '').toLowerCase().replace(/["'״׳]/g, '').split(/\s+/).filter(Boolean).every((w) => all.includes(w)) }
 /* ---------- order ---------- a new document comes first. One that was dragged keeps its own place, half way between its new neighbours, so one row is written */
 export const posOf = (i) => (Number.isFinite(i.pos) ? i.pos : -Date.parse(i.uploaded) || 0)
 export const byPos = (a, b) => posOf(a) - posOf(b) || (a.id < b.id ? -1 : 1)
@@ -53,7 +62,7 @@ export function coverOf(i) {
 export const HASH = /^[0-9a-f]{64}$/
 /** The copies to put away: one of every group stays, first the one that is in use (given to students, shared), then the oldest */
 export function copiesOf(items) {
-  const g = new Map(); for (const i of items) { if (i.trashed || i.pending || i.kind === 'course') continue; const k = HASH.test(i.hash || '') ? i.hash : `${i.ext}:${i.size}:${i.pages || 0}:${cleanTitle(i.title)}`; g.set(k, [...(g.get(k) || []), i]) }
+  const g = new Map(); for (const i of items) { if (i.trashed || i.archived || i.pending || i.kind === 'course') continue; const k = HASH.test(i.hash || '') ? i.hash : `${i.ext}:${i.size}:${i.pages || 0}:${cleanTitle(i.title)}`; g.set(k, [...(g.get(k) || []), i]) }
   const use = (i) => (Number.isInteger(i.module) && !i.internal ? 2 : 0) + (i.share ? 1 : 0)
   return [...g.values()].flatMap((l) => (l.length < 2 ? [] : [...l].sort((a, b) => use(b) - use(a) || a.uploaded.localeCompare(b.uploaded)).slice(1)))
 }

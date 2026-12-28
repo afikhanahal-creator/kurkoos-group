@@ -219,4 +219,9 @@ await t('S57 no icon is cut: every joined path starts with an absolute move, and
   for (const [k, m] of [...Object.entries(MARKS), ...Object.entries(ACTIONS)]) for (const d of [m.l, m.s, m.f, m.d].filter(Boolean)) assert.match(d, /^M/, k)
   for (const k of FULL) assert.ok(MARKS[k].f, k)
 })
-console.log(`${n}/57 passed`)
+await t('S58 a document that is read: page, marks and note only, and an archived document is closed on the server', () => {
+  const id = '0a1b2c3d-0000-4000-8000-0123456789ab', C0 = { lessons: [] }, may = { modules: [], tools: true }, f = (v, k = id) => C.cleanPatch({ read: { [k]: v } }, C0, may).patch.read?.[k]
+  const r = f({ p: 3, of: 9, m: [5, 2, 5, 'x', -1, 1.5], t: 'הערה', admin: 1 }); assert.deepEqual([r.p, r.of, r.m, r.t, r.admin], [3, 9, [2, 5], 'הערה', undefined]); assert.equal(f({ p: 10, of: 9 }), undefined); assert.equal(f({ t: 'x' }, '../x'), undefined); assert.equal(f({ t: 'א'.repeat(9000) }).t.length, 4000)
+  const src = readFileSync(new URL('../server/academy.js', import.meta.url), 'utf8'); assert.match(src, /const given = [^\n]*!d\.trashed && !d\.archived && !d\.pending/); assert.match(src, /100 - Object\.keys\(have\)\.length/)
+})
+console.log(`${n}/58 passed`)

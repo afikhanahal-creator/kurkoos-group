@@ -16,3 +16,5 @@ export const layoutOf = (k) => shelfInfo(k)[3]
 export const byShelf = (list) => { const g = new Map(); for (const i of list) { const k = shelfOf(i); g.set(k, [...(g.get(k) || []), i]) } return [...g].sort((a, b) => ORDER.indexOf(a[0]) - ORDER.indexOf(b[0])) }
 const ORDER = ['study', 'guide', 'work', 'sheet', 'exam', 'teach', 'deck', 'doc']
 export const ShelfHead = ({ k, n }) => <header className="sh-h"><h3>{shelfInfo(k)[1]}</h3><p>{shelfInfo(k)[2]}</p><span aria-label={`${n} מסמכים`}>{n}</span></header>
+/** must it be read? Said only when the office decided */
+export const Must = ({ i }) => (typeof i.must === 'boolean' ? <b className={i.must ? 'mu is-must' : 'mu'}>{i.must ? 'חובה' : 'רשות'}</b> : null)

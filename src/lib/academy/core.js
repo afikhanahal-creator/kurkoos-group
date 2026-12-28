@@ -54,7 +54,7 @@ export function cleanCourse(c) {
   const has = (n) => seen.has(n), a = c.about || {}
   const tracks = arr(c.tracks, 12).map((t) => ({ title: str(t?.title, 60), sub: str(t?.sub, 160), ch: arr(t?.ch, 60).filter(has) })), placed = new Set(tracks.flatMap((t) => t.ch)), rest = lessons.map((l) => l.n).filter((n) => !placed.has(n))
   if (rest.length) tracks.push({ title: tracks.length ? 'עוד פרקים' : 'הפרקים', sub: '', ch: rest })
-  return { title: str(c.title, 120), name: str(c.name, 160), sub: str(c.sub, 200), by: str(c.by, 80), lessons, tracks, run: cleanRun(c.run), about: { get: list(a.get, 10, 200), how: list(a.how, 10, 400), terms: list(a.terms, 14, 600), updated: str(a.updated, 40) } }
+  return { title: str(c.title, 120), name: str(c.name, 160), sub: str(c.sub, 200), by: str(c.by, 80), lessons, tracks, run: cleanRun(c.run), web: arr(c.web, 200).map((x) => list(x, 3, 200)).filter((x) => x.length === 3 && x[0] !== x[1]), about: { get: list(a.get, 10, 200), how: list(a.how, 10, 400), terms: list(a.terms, 14, 600), updated: str(a.updated, 40) } }
 }
 /** A chapter as a student gets it: without the answers of the test, which the server checks, and without the questions for the teacher.
     Words in the mentor's name are shown only after the mentor approved them (the office marks it in the editor), and only stories that were really written */
@@ -107,6 +107,8 @@ export function cleanPatch(p, course, may) {
   each('pos', (k, v) => { const m = KEY.exec(k); return m && +m[2] < UNITS.length && ok(+m[1]) ? Math.min(100, Math.max(0, Math.round(+v) || 0)) : undefined })
   /* the simulator: only the choices are kept. The result is always counted again from them */
   if (p?.run && course.run && may.tools) { const y = {}, n = course.run.steps, okay = (x, full) => typeof x === 'string' && x.length <= n.length && [...x].every((c, i) => /\d/.test(c) && n[i].opts[+c]) && (!full || runOf(course.run, x).over); if (okay(p.run.now)) y.now = p.run.now; if (p.run.best && okay(p.run.best, true)) y.best = p.run.best; if (Object.keys(y).length) out.run = y }
+  each('notes', (k, v) => { const m = KEY.exec(k); return m && +m[2] < UNITS.length && ok(+m[1]) && typeof v?.t === 'string' ? { t: str(v.t, 4000) } : undefined })
+  if (Number.isInteger(p?.goal) && p.goal >= 0 && p.goal <= 5) out.goal = p.goal
   if (p?.look) out.look = cleanLook(p.look)
   each('time', (k, v) => { const m = /^(\d{1,3})-\d{1,2}$/.exec(k); return m && ok(+m[1]) && Number.isFinite(+v) ? Math.min(360000, Math.max(0, Math.round(+v))) : undefined })
   if (p?.remind && typeof p.remind === 'object') out.remind = { days: [...new Set((Array.isArray(p.remind.days) ? p.remind.days : []).map(Number))].filter((d) => Number.isInteger(d) && d >= 0 && d < 7).sort(), at: /^([01]\d|2[0-3]):[0-5]\d$/.test(p.remind.at) ? p.remind.at : '20:00' }
@@ -143,6 +145,14 @@ export function rankOf(course, progress, modules) {
   let k = 0; while (k < need.length && need[k].every(([h, n]) => h >= n)) k++
   return { k, name: RANKS[k], next: RANKS[k + 1] || null, missing: (need[k] || []).filter(([h, n]) => h < n).map(([h, n, t]) => ({ t, have: h, need: n })) }
 }
+/** The ties between words that a student may see: both words are in chapters that are open */
+export const webOf = (course, modules) => { const w = new Set(course.lessons.filter((l) => modules.includes(l.n)).flatMap((l) => l.terms.map((t) => t[0]))); return (course.web || []).filter(([a, b]) => w.has(a) && w.has(b)) }
+/** Every word of the open chapters, how well it is known and what it is tied to. Reading gives "met"; only right answers in a review give more, and time or a mistake takes back */
+export function conceptsOf(course, progress, modules, now = Date.now()) {
+  const p = progress || {}, all = modules.flatMap((n) => { const l = course.lessons.find((x) => x.n === n); return (l?.terms || []).map(([w, d], i) => { const m = p.mem?.[`t-${n}-${i}`], met = !!p.units?.[`${n}-0`]?.d; return { key: `${n}-${i}`, n, w, d, ties: [], state: !m ? (met ? 'met' : 'new') : Date.parse(m.due) <= now || (m.miss > 0 && !m.box) ? 'back' : m.box >= 2 ? 'kept' : m.box === 1 ? 'used' : 'met' } }) }), at = new Map(all.map((x) => [x.w, x]))
+  for (const [a, b, why] of course.web || []) { const x = at.get(a), y = at.get(b); if (x && y) { x.ties.push([y.key, why]); y.ties.push([x.key, why]) } }
+  return all
+}
 export const chapterName = (n) => (n === 0 ? 'פתיחה' : n === 11 ? 'סיום' : `פרק ${n}`)
 /** How many whole days since the last day of learning, or null */
 export const awayOf = (days, today = dayOf()) => { const l = Object.keys(days || {}).filter((d) => d <= today).sort().at(-1); return l ? Math.round((Date.parse(today) - Date.parse(l)) / 86400e3) : null }
@@ -176,7 +186,7 @@ export function reconcile(server, patch, sameBase) {
   if (sameBase) return patch
   const out = {}, two = (a, b) => { const x = String(a ?? ''), y = String(b ?? ''); return !y.trim() || x.includes(y) ? undefined : !x.trim() || y.includes(x) ? y : `${x}\n\n(נכתב במכשיר אחר)\n${y}` }
   for (const [k, v] of Object.entries(patch || {})) {
-    if (['last', 'pos', 'look', 'remind', 'sim'].includes(k)) continue
+    if (['last', 'pos', 'look', 'remind', 'sim', 'goal'].includes(k)) continue
     if (k === 'units') { out.units = v; continue }
     if (k === 'time') { const t = Object.fromEntries(Object.entries(v).filter(([i, x]) => x > (server?.time?.[i] || 0))); if (Object.keys(t).length) out.time = t; continue }
     for (const [i, w] of Object.entries(v || {})) {

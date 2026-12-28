@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { academyFake, hit } from './academy-fake.mjs'
 import * as C from '../src/lib/academy/core.js'
+import * as Look4 from '../src/lib/academy/find.js'
 import * as M from '../src/lib/academy/marks.js'
 Object.assign(process.env, { SUPABASE_URL: 'https://db.test', SUPABASE_SERVICE_ROLE_KEY: 'service', SUPABASE_ANON_KEY: 'anon', ACAD_FLOOR_MS: '0' })
 const w = academyFake(); globalThis.fetch = w.fetch
@@ -122,10 +123,27 @@ await t('S39 a student who learns every week stays signed in; two weeks away, or
   row2.expires_at = new Date(Date.now() - 1000).toISOString(); assert.equal((await as(d.cookie, { type: 'me' })).code, 401); const src = readFileSync(new URL('../server/academy.js', import.meta.url), 'utf8'); assert.match(src, /setCookie\(res, token, LONGEST \/ 1000\)/); assert.match(src, /HttpOnly; Secure; SameSite=Strict/)
 })
 await t('S40 the signs: every one is different, every one is used, and a tool gets the sign of what it is for', () => {
-  const all = Object.entries(M.MARKS), src = ['Portal', 'Views', 'App', 'Lesson', 'Where', 'Sim'].map((f) => readFileSync(new URL(`../src/pages/academy/${f}.jsx`, import.meta.url), 'utf8')).join('') + readFileSync(new URL('../src/lib/academy/core.js', import.meta.url), 'utf8') + readFileSync(new URL('../src/lib/academy/marks.js', import.meta.url), 'utf8').split('/* a tool finds')[1]
+  const all = Object.entries(M.MARKS), src = ['Portal', 'Views', 'App', 'Lesson', 'Where', 'Sim', 'Mine'].map((f) => readFileSync(new URL(`../src/pages/academy/${f}.jsx`, import.meta.url), 'utf8')).join('') + readFileSync(new URL('../src/lib/academy/core.js', import.meta.url), 'utf8') + readFileSync(new URL('../src/lib/academy/marks.js', import.meta.url), 'utf8').split('/* a tool finds')[1]
   assert.equal(new Set(all.map(([, m]) => m.l)).size, all.length); assert.equal(new Set(all.map(([, m]) => m.s)).size, all.length)
   for (const [k, m] of all) { assert.match(m.l + m.s, /^[MLHVAZCSQTmlhvazcsqt\d\s.,-]+$/, k); assert.ok(/^c\d+$/.test(k) || src.includes(`'${k}'`), `${k} is not used`) }
   for (const [title, k] of [['משווים בין הצעות מימון', 'compare'], ['שאלות לאדריכל', 'ask'], ['הסכם בין שותפים', 'contract'], ['יומן משא ומתן', 'diary'], ['משהו אחר', 'checks'], ['', 'checks']]) assert.equal(M.markOf(title), k, title)
   for (let i = 0; i < 12; i++) assert.equal(M.chapterMark(i), `c${i}`); assert.equal(M.chapterMark(40), 'chapters')
 })
-console.log(`${n}/40 passed`)
+await t('S41 notes and the weekly goal: kept only for open chapters, never lost between devices, and never shown to the office', async () => {
+  const c = C.cleanCourse({ lessons: [{ title: 'א' }, { title: 'ב' }] }), may = { modules: [0], tools: true }, keep = (p) => C.cleanPatch(p, c, may)
+  assert.deepEqual(keep({ notes: { '0-1': { t: 'לזכור', x: 1 } } }).patch.notes, { '0-1': { t: 'לזכור' } }); assert.deepEqual(keep({ notes: { '1-0': { t: 'סגור' } } }).denied, [1]); assert.equal(keep({ notes: { '0-9': { t: 'x' }, '0-0': 'x' } }).patch.notes, undefined); assert.equal(keep({ notes: { '0-0': { t: 'א'.repeat(9000) } } }).patch.notes['0-0'].t.length, 4000)
+  assert.equal(keep({ goal: 3 }).patch.goal, 3); for (const g of [-1, 6, 2.5, '3', null]) assert.equal(keep({ goal: g }).patch.goal, undefined)
+  const two = C.reconcile({ notes: { '0-0': { t: 'מהמחשב' } } }, { notes: { '0-0': { t: 'מהטלפון' } }, goal: 2 }, false); assert.match(two.notes['0-0'].t, /מהמחשב[\s\S]*מהטלפון/); assert.equal(two.goal, undefined)
+  const d = await make('note@x.test', [1]), id = Object.values(w.t.acad_students).find((x) => x.email === 'note@x.test').id; assert.equal((await as(d.cookie, { type: 'save', patch: { notes: { '1-0': { t: 'סוד-אישי-שלי' } } } })).code, 200); assert.match(JSON.stringify((await as(d.cookie, { type: 'me' })).body), /סוד-אישי-שלי/)
+  for (const b of [{ type: 's-report', id }, { type: 's-list' }]) { const r = await staff(b); assert.equal(r.code, 200); assert.ok(!JSON.stringify(r.body).includes('סוד-אישי-שלי'), b.type) }
+})
+await t('S42 the map of what is known: reading is not knowing, time takes back, and a tie to a closed chapter is not sent', () => {
+  const c = C.cleanCourse({ web: [['נסח', 'הערה', 'רשומה בנסח'], ['נסח', 'סגור', 'x'], ['נסח', 'נסח', 'x'], ['חצי']], lessons: [{ title: 'א', terms: [['נסח', 'd'], ['הערה', 'd']] }, { title: 'ב', terms: [['סגור', 'd']] }] }), now = Date.parse('2026-12-28T10:00:00Z'), far = '2027-01-28T10:00:00Z', st = (p) => C.conceptsOf(c, p, [0], now)[0].state
+  assert.equal(c.web.length, 2); assert.equal(C.webOf(c, [0]).length, 1); assert.equal(C.webOf(c, [0, 1]).length, 2); assert.deepEqual(C.conceptsOf(c, {}, [0], now)[0].ties, [['0-1', 'רשומה בנסח']])
+  const m = (x) => ({ units: { '0-0': { d: 1 } }, mem: { 't-0-0': x } }); assert.equal(st({}), 'new'); assert.equal(st({ units: { '0-0': { o: 1 } } }), 'new'); assert.equal(st({ units: { '0-0': { d: 1 } } }), 'met'); assert.equal(st(m({ box: 1, due: far, n: 1, miss: 0 })), 'used'); assert.equal(st(m({ box: 2, due: far, n: 2, miss: 0 })), 'kept'); assert.equal(st(m({ box: 3, due: '2026-12-27T10:00:00Z', n: 3, miss: 0 })), 'back'); assert.equal(st(m({ box: 0, due: far, n: 1, miss: 1 })), 'back')
+})
+await t('S43 the search: Hebrew as people type it, and only what is open', () => {
+  const c = C.cleanCourse({ lessons: [{ title: 'ליווי משפטי', sub: 'מה לשאול', terms: [['נסח טאבו', 'מי הבעלים'], ['תב"ע', 'מה מותר לבנות']], tools: [{ title: 'בוחרים קבלן', when: 'לפני חוזה', items: ['x'] }] }] }), lessons = c.lessons.map(C.outlineOf), items = Look4.shelf({ course: { ...c, lessons }, progress: { notes: { '0-1': { t: 'לשאול את דנה על הגינה' }, '7-0': { t: 'גינה סגורה' } } }, files: [{ id: 'f', title: 'מילון כיס' }] }), top = (q) => Look4.find(q, items)[0]
+  assert.equal(top('נסח').title, 'נסח טאבו'); assert.equal(top('הנסח').title, 'נסח טאבו'); assert.equal(top('תבע').title, 'תב"ע'); assert.equal(top('תב״ע').title, 'תב"ע'); assert.equal(top('קבלנ').title, 'בוחרים קבלן'); assert.equal(top('קבלם').title, 'בוחרים קבלן'); assert.equal(top('מילון').kind, 'file'); assert.equal(top('גינה').kind, 'note'); assert.equal(Look4.find('גינה', items).length, 1); assert.equal(Look4.find('א', items).length, 0); assert.equal(Look4.find('<script>', items).length, 0); assert.equal(Look4.find('פיצוחים', items).length, 0); assert.equal(top('מחברת').href, '#/me/notes')
+})
+console.log(`${n}/43 passed`)

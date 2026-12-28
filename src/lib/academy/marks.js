@@ -12,6 +12,8 @@ export const MARKS = {
   me: { l: 'M7 14a9 9 0 0 1 18 0M3 14h26M9 14v5a7 7 0 0 0 14 0v-5', s: 'M13.5 4h5v10h-5z' },
   settings: { l: 'M3 9h26M3 23h26', s: 'M8 5h6v8H8zM18 19h6v8h-6z' },
   sim: { l: 'M16 29V18L7 9M16 18l9-9M22 3h7v7h-7z', s: 'M3 3h7v7H3z' },
+  know: { l: 'M16 16 7 7M16 16l9-9M16 16v9M4 4h6v6H4zM22 4h6v6h-6zM13 23h6v6h-6z', s: 'M12 12h8v8h-8z' },
+  note: { l: 'M20 28H5V4h22v9M10 10h12M10 16h7', s: 'M26.5 15l3.5 3.5L22 26.5l-4.5 1 1-4.5z' },
   review: { l: 'M27 16a11 11 0 1 1-4-8.5M23 2v6h6', s: 'M14.5 10h3v6h5v3h-8z' },
   /* the four parts of a chapter */
   learn: { l: 'M3 6h10a3 3 0 0 1 3 3v19a3 3 0 0 0-3-3H3zM29 6H19a3 3 0 0 0-3 3v19a3 3 0 0 1 3-3h10z', s: 'M6.5 10h6v6h-6z' },

@@ -202,4 +202,9 @@ await t('S53 the big picture of the mentor is there, light, and only for a compu
   const at = (f) => readFileSync(new URL(`../public/academy-cast/ok-big.${f}`, import.meta.url)).length; assert.ok(at('webp') < 90e3 && at('mp4') < 600e3, 'too heavy')
   assert.match(readFileSync(new URL('../src/pages/academy/Game.jsx', import.meta.url), 'utf8'), /wide \? <Face big/)
 })
-console.log(`${n}/53 passed`)
+await t('S54 every kind of lesson card has a picture, by a name that exists', async () => {
+  const src = readFileSync(new URL('../src/pages/academy/Lesson.jsx', import.meta.url), 'utf8'), art = [...src.matchAll(/art\('(\w+)'\)/g)].map((m) => m[1]), spots = readFileSync(new URL('../src/pages/academy/film/Spot.jsx', import.meta.url), 'utf8')
+  assert.ok(art.length >= 9, String(art.length)); for (const k of art) assert.ok(k === 'mentor' || new RegExp(`^  ${k}: `, 'm').test(spots), k)
+  assert.ok(readFileSync(new URL('../public/academy-cast/think-big.webp', import.meta.url)).length < 90e3)
+})
+console.log(`${n}/54 passed`)

@@ -34,6 +34,8 @@ Corner 3 px (`--r`), border 1 px in the line of the material, 2 px red only for 
 | "A mistake, or the way it is done?" | Primary | The question · steps and count · a pack of cards, the front one with the model and the statement, 27 px · two buttons |
 | "Which word is it?" | Primary | The question · steps and count · the meaning on the paper of the material · the words |
 | Test question | Primary | The model with "question 1 of 3" · the question, 27 px · answers with א ב ג in a square |
+| Everything else in a lesson (a decision, words, a case, practice, documents, summary, the task, sources) | Primary | A spread, `<Section art="…">`: the picture and the label on the paper of the chapter, the content beside it. A decision has the mentor thinking, the summary has its one sentence on the ink of the chapter, practice has a large clock |
+| Common mistakes | Primary | The mistake and the right way in one line, side by side |
 | Chapter | Secondary | The model, a green tick when done · chapter and subject · name · one line · four parts and the state. Open: takes the row, the four parts beside it |
 | Live tool | Secondary | The model · name · kind and chapter |
 | "What else today" | Secondary | The model at the side · name · one line · arrow |

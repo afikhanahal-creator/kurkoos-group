@@ -1,6 +1,12 @@
 import { cleanCourse } from '../academy/core.js'
 /* מרכז הידע (/admin?tab=library): כללים משותפים לשרת, למסך ולעמוד השיתוף. בדיקות: scripts/library-tests.mjs */
 export const FOLDERS = [['course', 'קורסים והדרכה'], ['company', 'מסמכי חברה'], ['projects', 'פרויקטים'], ['marketing', 'שיווק'], ['other', 'אחר']]
+/* the tabs of the screen. The documents of the course are shown in two: what a student may hold, and what is for the teacher only.
+   It follows the "internal" mark of the document, so nothing has to be moved and one mark decides both */
+export const GROUPS = [['course', 'הקורס'], ['student', 'לסטודנט'], ['teacher', 'למנחה בלבד'], ...FOLDERS.slice(1)]
+export const groupOf = (i) => (i.folder !== 'course' || i.kind === 'course' ? i.folder : i.internal ? 'teacher' : 'student')
+/** Where a file goes when it is uploaded from a tab */
+export const placeOf = (tab) => (tab === 'student' || tab === 'course' ? { folder: 'course', internal: false } : tab === 'teacher' ? { folder: 'course', internal: true } : { folder: FOLDERS.some((f) => f[0] === tab) ? tab : 'other' })
 export const folderLabel = (k) => (FOLDERS.find((f) => f[0] === k) || FOLDERS.at(-1))[1]
 /* סוג לפי הסיומת, ולא לפי מה שהדפדפן אומר. html ו-svg לא מתקבלים: הם יכולים להריץ קוד */
 const TYPES = {

@@ -24,6 +24,9 @@
   margin-inline: auto;
 }
 
+.mentor-film { padding-block: clamp(1.5rem, 4vw, 3.5rem) 0; background: #fff; }
+.mentor-film .container { max-width: 1120px; }
+
 /* ================================================================
    SHLOMI INTRO — white background + palette decor
    ================================================================ */

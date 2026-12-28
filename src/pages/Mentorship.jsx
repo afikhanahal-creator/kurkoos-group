@@ -5,6 +5,7 @@ import PageHeader from '../components/ui/PageHeader.jsx'
 import Reveal from '../components/ui/Reveal.jsx'
 import Icon from '../components/ui/Icon.jsx'
 import KineticText from '../components/ui/KineticText.jsx'
+import PageFilm from '../components/ui/PageFilm.jsx'
 import { stages, pillars, faqs } from '../data/mentorship.js'
 import { track } from '../lib/track.js'
 import DEF from '../lib/pageBuilder/defs/mentorship.js'
@@ -56,6 +57,18 @@ const LOCAL = {
       imagePos="center 62%"
       imageFlip
     />
+  ),
+  /* ---- הסרטון: מגרש ריק למפתח, בחמישה שלבים ---- */
+  film: () => (
+    <section className="mentor-film">
+      <div className="container">
+        <PageFilm
+          src="https://res.cloudinary.com/hb7875r8/video/upload/v1798435118/kurkoos/site/video/kxtagxizpiiugo8wgukm.mp4"
+          poster="/livy-yazamim-film.webp"
+          label="סרטון מאויר בלי קול: שלומי ויזם צעיר מוצאים בית ישן, בודקים, סוגרים עסקה, בונים ומוסרים מפתח"
+        />
+      </div>
+    </section>
   ),
   /* ---- היכרות עם שלומי ---- */
   intro: () => (

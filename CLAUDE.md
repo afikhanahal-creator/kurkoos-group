@@ -113,7 +113,7 @@ answers show in its chats; the line is used directly only when that system refus
 The office's documents and live courses: screen `src/pages/admin/LibraryTab.jsx`, viewer and course player `src/pages/library/`, server
 `server/library.js`, rules `src/lib/library/core.js`, tests `node scripts/library-tests.mjs`. Files are in the PRIVATE bucket `library` (made by the
 first upload, no browser policy opens it) and rows in `engine_docs`, collection `library`; every read is a ten minute signed address. A share link
-`/k/<token>` opens one document, never a course. Never accept html or svg there. Course
+`/k/<token>` opens one document, never a course. The course documents show in two tabs, "לסטודנט" and "למנחה בלבד": `groupOf()` follows the internal mark, and who it is for is written in the name only, never on the document (owner, 2026-12-28). Never accept html or svg there. Course
 material and internal documents never enter this repository: it is public.
 
 ## Kurkoos Academy (`/academy`, admin tab `academy`)

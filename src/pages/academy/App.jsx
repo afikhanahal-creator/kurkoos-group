@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { goalOf, lessonText, milestonesOf } from '../../lib/academy/core.js'
 import Look from '../library/Look.jsx'
 import Mark from './Mark.jsx'
+import { Goal } from './Mine.jsx'
 import { Section } from './Lesson.jsx'
 import { play, setSound, soundOn } from './sound.js'
 import { keptLessons, offlineOn, setOffline } from './offline.js'
@@ -52,7 +53,7 @@ export function Remind({ cx }) {
 export function SetUp({ cx }) {
   const { data } = cx, [f, setF] = useState({ old: '', password: '' }), [st, setSt] = useState(''), [sound, setS] = useState(soundOn), [on, setOn] = useState(offlineOn), [kept, setKept] = useState([])
   useEffect(() => { keptLessons().then(setKept) }, [on])
-  return <><h1>הגדרות וחשבון</h1><Install /><Remind cx={cx} /><Section k="התצוגה שלי"><Look look={cx.look} onChange={cx.setLook} onReset={cx.resetLook} /></Section>
+  return <><h1>הגדרות וחשבון</h1><Install /><Section k="היעד השבועי שלי" t="כמה ימים בשבוע נוח לכם ללמוד?"><Goal cx={cx} /><p className="ac-dim">בשבילכם בלבד. שבוע שלא הסתדר לא נספר נגדכם.</p></Section><Remind cx={cx} /><Section k="התצוגה שלי"><Look look={cx.look} onChange={cx.setLook} onReset={cx.resetLook} /></Section>
     <Section k="צלילים"><label className="lv-check"><input type="checkbox" checked={sound} onChange={(e) => { setSound(e.target.checked); setS(e.target.checked); if (e.target.checked) play('ok') }} /> צליל קצר על תשובה ובסיום חלק</label></Section>
     <Section k="למידה בלי אינטרנט"><label className="lv-check"><input type="checkbox" checked={on} onChange={(e) => { setOffline(e.target.checked); setOn(e.target.checked) }} /> לשמור במכשיר הזה את הפרקים שנפתחו</label><p className="ac-dim">{on ? `${kept.length ? `${kept.length === 1 ? 'פרק אחד זמין' : `${kept.length} פרקים זמינים`} בלי חיבור.` : 'הפרק הבא שתפתחו יישמר.'} השמירה לשבוע, ונמחקת ביציאה מהחשבון. מבחנים, הגשות ומסמכים צריכים חיבור.` : 'במחשב משותף עדיף להשאיר כבוי.'}</p></Section>
     <Section k="החשבון שלי"><p><b>{data.me.name}</b><br /><bdi dir="ltr">{data.me.email}</bdi></p><details className="ac-deep"><summary>החלפת סיסמה</summary><form onSubmit={async (e) => { e.preventDefault(); setSt('שומר…'); try { await cx.call('password', f); setF({ old: '', password: '' }); setSt('הסיסמה הוחלפה. שאר המכשירים נותקו') } catch (x) { setSt(x.message) } }}><label className="ac-field"><span>הסיסמה הנוכחית</span><input type="password" autoComplete="current-password" required value={f.old} onChange={(e) => setF({ ...f, old: e.target.value })} /></label><label className="ac-field"><span>סיסמה חדשה, לפחות 10 תווים</span><input type="password" autoComplete="new-password" minLength={10} required value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} /></label><button type="submit" className="ac-btn is-main">שמירה</button></form></details><p role="status" className="ac-dim">{st}</p><div className="ac-row"><button type="button" className="ac-btn" onClick={() => cx.leave('logout')}>יציאה</button><button type="button" className="ac-text" onClick={() => window.confirm('להתנתק מכל המכשירים?') && cx.leave('logout-all')}>יציאה מכל המכשירים</button></div><p><a href="#/about">על התוכנית, כללי שימוש וזכויות</a></p></Section></>

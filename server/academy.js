@@ -11,7 +11,7 @@ import { promisify } from 'node:util'
 import { adminUser, bearer } from './_auth.js'
 import { cleanLook } from '../src/lib/look.js'
 import { withJob, trackFetch } from './_ai-usage.js'
-import { cleanCourse, cleanLesson, cleanPatch, dayOf, dueItems, EMAIL, forStudent, GAPS, outlineOf, passwordProblem, remember, rightsOf, statsOf, summary, yearLater } from '../src/lib/academy/core.js'
+import { cleanCourse, cleanLesson, cleanPatch, dayOf, dueItems, EMAIL, forStudent, GAPS, outlineOf, passwordProblem, remember, rightsOf, statsOf, summary, webOf, yearLater } from '../src/lib/academy/core.js'
 
 const scrypt = promisify(crypto.scrypt), SC = { N: 32768, r: 8, p: 1, maxmem: 80 * 1048576 }, DAY = 86400e3
 const COOKIE = '__Secure-acad', IDLE = 14 * DAY, LONGEST = 60 * DAY, UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/, TOKEN = /^[A-Za-z0-9_-]{43}$/
@@ -121,7 +121,7 @@ const STUDENT = {
     const { s, may } = cx, me = { name: s.name, email: s.email, key: sha(`device:${s.id}`).slice(0, 16), course: null, rights: { view: may.view, tools: may.tools, download: may.download, view_until: s.view_until, tools_until: s.tools_until, download_from: s.download_access_start_at, download_until: s.download_access_expires_at } }
     if (!may.view) return { me }
     const c = await courseOf(s.course_id), open = c.lessons.filter((l) => may.modules.includes(l.n)), msgs = (await db(`acad_messages?student_id=eq.${s.id}&select=id,kind,module,body,reply,created_at,replied_at&order=created_at.desc&limit=150`)) || []
-    return { me, course: { title: c.title, name: c.name, sub: c.sub, by: c.by, about: c.about, tracks: c.tracks, run: may.tools ? c.run : null, lessons: open.map(outlineOf), closed: c.lessons.filter((l) => !may.modules.includes(l.n)).map((l) => ({ n: l.n, title: l.title })) }, progress: mine(s), files: (await docs()).filter((x) => given(x.data, s, may)).map(fileView), messages: msgs, meets: meetsOf(await rowOf(s.course_id), may), due: dueItems(c, s.progress, may.modules), ai: aiOf(await rowOf(s.course_id)).on, look: cleanLook((await rowOf(s.course_id)).look) }
+    return { me, course: { title: c.title, name: c.name, sub: c.sub, by: c.by, about: c.about, tracks: c.tracks, run: may.tools ? c.run : null, web: webOf(c, may.modules), lessons: open.map(outlineOf), closed: c.lessons.filter((l) => !may.modules.includes(l.n)).map((l) => ({ n: l.n, title: l.title })) }, progress: mine(s), files: (await docs()).filter((x) => given(x.data, s, may)).map(fileView), messages: msgs, meets: meetsOf(await rowOf(s.course_id), may), due: dueItems(c, s.progress, may.modules), ai: aiOf(await rowOf(s.course_id)).on, look: cleanLook((await rowOf(s.course_id)).look) }
   },
   async chapter({ n }, cx) {
     if (!cx.may.modules.includes(n)) throw await denied(cx, 'chapter', n)

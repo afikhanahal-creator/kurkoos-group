@@ -30,6 +30,6 @@ export function shelf({ course, progress, files = [], tools = true, liveTitle = 
   }
   for (const f of files) out.push({ kind: 'file', title: f.title, text: f.note || '', show: '', n: null, file: f })
   for (const [k, v] of Object.entries(notes)) if ((v?.t || '').trim() && name[+k.split('-')[0]]) out.push({ kind: 'note', title: v.t.slice(0, 70), text: v.t, show: '', n: +k.split('-')[0], href: `#/c/${k.replace('-', '/')}` })
-  for (const [title, text, href] of [['סימולטור יזמות', 'פרויקט החלטות תרגול', '#/sim'], ['תיק העסקה שלי', 'עסקה', '#/deal'], ['המחברת שלי', 'הערות סימניות היסטוריה', '#/me/notes'], ['מפת הידע', 'מושגים קשרים', '#/me/know'], ['הגדרות וחשבון', 'סיסמה פונט צליל תזכורת יעד יציאה', '#/me/set'], ['אימון יומי', 'חזרה תרגול מילים', '#/review'], ['ההתקדמות שלי', 'דרגה הישגים', '#/me']]) if (href !== '#/sim' || (course.run && tools)) out.push({ kind: 'page', title, text, show: '', n: null, href })
+  for (const [title, text, href] of [['סימולטור יזמות', 'פרויקט החלטות תרגול', '#/sim'], ['משא ומתן', 'רחל שולחן מחיר פגישה סימולטור', '#/talk'], ['תיק העסקה שלי', 'עסקה', '#/deal'], ['המחברת שלי', 'הערות סימניות היסטוריה', '#/me/notes'], ['מפת הידע', 'מושגים קשרים', '#/me/know'], ['הגדרות וחשבון', 'סיסמה פונט צליל תזכורת יעד יציאה', '#/me/set'], ['אימון יומי', 'חזרה תרגול מילים', '#/review'], ['ההתקדמות שלי', 'דרגה הישגים', '#/me']]) if ((href !== '#/talk' || (course.talk && tools)) && (href !== '#/sim' || (course.run && tools))) out.push({ kind: 'page', title, text, show: '', n: null, href })
   return out
 }

@@ -22,7 +22,7 @@ export function Finished({ n, cx, skin, lesson, onClose }) {
     <div className="ac-won__acts">{next !== undefined ? <button type="button" className="ac-btn is-white is-big" onClick={() => go(`c/${next}/0`)}>לפרק הבא</button> : <button type="button" className="ac-btn is-white is-big" onClick={() => go('me')}>להישגים שלי</button>}{lesson && <a className="ac-btn is-line" href={`https://wa.me/?text=${encodeURIComponent(lessonText(c, lesson, c.lessons.find((x) => x.n === next)))}`} target="_blank" rel="noopener noreferrer" onClick={() => cx.summary(n)}>סיכום הפרק לוואטסאפ</a>}<button type="button" className="ac-text" onClick={() => go('')}>מספיק להיום</button></div></div></dialog>
 }
 
-const BADGE = ['crane', 'check', 'learn', 'map', 'owner', 'shield', 'ask', 'works', 'steps', 'key', 'say', 'comps', 'roads', 'learn', 'map']
+const BADGE = ['crane', 'check', 'learn', 'map', 'owner', 'shield', 'ask', 'works', 'steps', 'key', 'say', 'comps', 'roads', 'learn', 'map', 'nego']
 export function Milestones({ cx }) {
   const list = milestonesOf(cx.data.course, cx.data.progress, cx.order).map((m, i) => ({ ...m, spot: BADGE[i] })), won = list.filter((m) => m.done), wait = list.filter((m) => !m.done), next = goalOf(list), rest = wait.filter((m) => m !== next)
   return <>{next && <section className="md-next" data-tone="money"><Plate k={next.spot} idea className="ac-spot" /><div><small>היעד הבא</small><h2>{next.title}</h2><p>{next.text}</p>{next.need > 1 && <><Measure small v={next.have / next.need} n={next.need <= 12 ? next.need : 10} name={next.title} text={`${next.have} מתוך ${next.need}`} /><small>{next.have} מתוך {next.need}</small></>}</div></section>}

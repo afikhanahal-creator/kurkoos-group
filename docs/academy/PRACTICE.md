@@ -29,6 +29,13 @@ an answer, an explanation, a subject or an aim can be saved only as a draft.
 - **Mistakes** come from the server (`mistakes`). A question of the chapter's test that was not solved yet comes without its answer (S63).
 - **The week** (`planOf`): made again every time from the days that were chosen and from what is left. A day that passed is not a debt (S64).
 
+## The negotiation (`talk.js`, `Talk.jsx`, 2026-12-28)
+
+The words are in the course file (`talk`), and belong to a chapter: closed with it, and with the tools. Three things move: her trust, her price and what was found out.
+A question that was asked in time opens an answer later. Under 40 of trust she moves half the way; at 15 the meeting ends; a limit that was told is never passed again.
+Only the choices are kept (`progress.talk`), and the result is counted from them, so a page cannot send a result (S65). Her three faces are frames of the film of chapter 3.
+The office cannot edit it in the admin yet: a change is made in the course file.
+
 ## What was taken from the learning apps, and what was not
 
 | Idea | Here | Decision |
@@ -46,7 +53,8 @@ an answer, an explanation, a subject or an aim can be saved only as a draft.
 | Notifications from the app | The phone's own calendar reminds | Not built |
 | Tasks written by the office for one student | A note or a task from the student's card | Existed |
 | Six steps of mastery, a list of mistakes, a plan for the week | "מה אני יודע", "הדרך שלי" | Built |
-| More simulations: a negotiation, a check of a plot, a budget | | Not built yet. One simulator exists; the engine reads one scenario |
+| A negotiation | `#/talk`: seven sentences across Rachel's table | Built |
+| More simulations: a check of a plot, a building budget | | Not built yet |
 | Editing points, ranks and achievements in the admin | | Not built: they are in the code |
 
 ## Phone

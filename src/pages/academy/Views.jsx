@@ -16,6 +16,7 @@ import Measure, { stagesOf } from './Measure.jsx'
 import Plate from './Plate.jsx'
 import Tile from './Tile.jsx'
 import Rise from './Rise.jsx'
+import { TalkCard } from './Talk.jsx'
 import { Today } from './Today.jsx'
 import Face from './Face.jsx'
 import { ChapterLevels, LevelMarks } from './Levels.jsx'
@@ -59,7 +60,7 @@ export function Toolkit({ cx, open }) {
   const hit = all.filter((x) => !q || `${x.t.title} ${x.t.when} ${x.l.title}`.includes(q.trim())), live = data.course.lessons.filter((l) => l.live && (!q || liveTitle(l.live).includes(q.trim())))
   const begun = all.filter((h) => used(h.key)).length
   return <><Banner title="ארגז הכלים של היזם" sub="מה שממלאים נשמר, ומצטבר לתיק היזם שלכם." scene="tools" wide have={begun} of={all.length} unit="כלים בשימוש"><button type="button" className="ac-btn is-white is-small" onClick={cx.printFolder}><Icon n="print" size={20} /> הדפסת תיק היזם</button></Banner><label className="ac-search is-wide"><Icon n="find" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="חיפוש כלי" aria-label="חיפוש כלי" /></label>
-    {!q && cx.rights.tools && <SimCard cx={cx} />}{live.length > 0 && <><h2>כלים חיים</h2><ul className="ac-grid">{!q && data.course.lessons.some((l) => l.show === 'plot') && <li data-tone="land"><a href="#/plot" className="is-live cd"><Plate k="plot" /><b>המגרש נבנה מולכם</b><small>המחשה · כמה אפשר לבנות</small></a></li>}{live.map((l) => <li key={l.n} data-tone={toneOf(l.n)}><a href={`#/c/${l.n}/2`} className="is-live cd"><Plate k={picOf(l)} /><b>{liveTitle(l.live)}</b><small>{MONEY.includes(l.live) ? 'מחשבון' : 'סימולציה'} · {chName(l.n)}</small></a></li>)}</ul></>}
+    {!q && cx.rights.tools && <><SimCard cx={cx} /><TalkCard cx={cx} /></>}{live.length > 0 && <><h2>כלים חיים</h2><ul className="ac-grid">{!q && data.course.lessons.some((l) => l.show === 'plot') && <li data-tone="land"><a href="#/plot" className="is-live cd"><Plate k="plot" /><b>המגרש נבנה מולכם</b><small>המחשה · כמה אפשר לבנות</small></a></li>}{live.map((l) => <li key={l.n} data-tone={toneOf(l.n)}><a href={`#/c/${l.n}/2`} className="is-live cd"><Plate k={picOf(l)} /><b>{liveTitle(l.live)}</b><small>{MONEY.includes(l.live) ? 'מחשבון' : 'סימולציה'} · {chName(l.n)}</small></a></li>)}</ul></>}
     {data.course.tracks.map((t) => { const x = hit.filter((h) => t.ch.includes(h.l.n)); return x.length ? <section key={t.title} className="tk"><h2>{t.title} <small>{x.length === 1 ? 'כלי אחד' : `${x.length} כלים`}</small></h2><ul>{x.map((h) => { const n = Math.min(used(h.key), h.t.n || 0), p = h.t.n ? Math.round((n / h.t.n) * 100) : 0; return <li key={h.key} data-tone={toneOf(h.l.n)}><a href={`#/tools/${h.key}`}><Tile k={sheetArt(markOf(h.t.title), h.t.title)} ok={n > 0 && n >= h.t.n} size={54} /><span><b>{h.t.title}</b><small>{h.t.when}</small><span className="ac-sr">{n ? `מולאו ${n} מתוך ${h.t.n}` : 'עוד לא מולא'}</span></span>{n > 0 && <em className={`tk-n${p === 100 ? ' is-full' : ''}`} aria-hidden="true">{p === 100 ? 'מלא' : `${n} מתוך ${h.t.n}`}</em>}<Icon n="next" size={20} /></a></li> })}</ul></section> : null })}{!hit.length && !live.length && <p>לא נמצא כלי כזה. מנסים מילה אחרת.</p>}</>
 }
 /* a search in the course itself: every answer is a line that is really there, with a link to its chapter */

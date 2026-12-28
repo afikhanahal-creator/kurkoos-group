@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, lazy, Suspense } from 'react'
 import { supabase, hasSupabase } from '../../lib/supabase.js'
 import { useAuth } from '../../lib/useAuth.js'
 import { loadSaveFile } from '../../lib/saveFile.js'
@@ -24,7 +24,6 @@ import AnalyticsTab from './AnalyticsTab.jsx'
 import SearchTab from './SearchTab.jsx'
 import OffsiteTab from './OffsiteTab.jsx'
 import LibraryTab from './LibraryTab.jsx'
-import AcademyTab from './AcademyTab.jsx'
 import CourseInvitesTab from './CourseInvitesTab.jsx'
 import { MEETINGS_PAGE } from '../../lib/academy/meetInvite.js'
 import Look from '../library/Look.jsx'
@@ -37,6 +36,8 @@ import QuickSearch from './QuickSearch.jsx'
 import Toaster from '../../components/ui/Toaster.jsx'
 import './admin.css'
 import './mobileNative.css' // phones only (max-width 599px): the approved mobile native layer, kept last
+/* it brings its own components (Astryx), so it is downloaded when the tab opens */
+const AcademyTab = lazy(() => import('./AcademyTab.jsx'))
 
 /* אייקונים מינימליים (inline — ללא תלות חיצונית) */
 const Ico = {
@@ -326,7 +327,7 @@ export default function Admin() {
           {tab === 'social' && <SocialEngineTab />}
           {tab === 'videos' && <SocialVideosTab />}
           {tab === 'engine' && <ContentEngineTab onNavigate={setTab} />}
-          {tab === 'academy' && <AcademyTab />}
+          {tab === 'academy' && <Suspense fallback={<p role="status">טוען…</p>}><AcademyTab /></Suspense>}
           {tab === 'invites' && <CourseInvitesTab />}
           {tab === 'library' && <LibraryTab onNavigate={setTab} />}
           {tab === 'fonts' && <FontsTab />}

@@ -1,3 +1,4 @@
+import { Choose } from './Controls.jsx'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { chapterName, conceptsOf, UNITS } from '../../lib/academy/core.js'
 import { find, KINDS, shelf } from '../../lib/academy/find.js'
@@ -76,4 +77,4 @@ export function Find({ cx }) {
 }
 
 /* ---------- a goal for the week: days, chosen by the student. A week that was missed is not counted against anyone ---------- */
-export function Goal({ cx }) { const g = cx.data.progress.goal || 0; return <div className="ac-chips" role="group" aria-label="כמה ימים בשבוע">{[0, 1, 2, 3, 4, 5].map((n) => <button type="button" key={n} className={g === n ? 'is-on' : ''} aria-pressed={g === n} onClick={() => cx.save({ goal: n })}>{n === 0 ? 'בלי יעד' : n === 1 ? 'יום אחד' : n === 2 ? 'יומיים' : `${n} ימים`}</button>)}</div> }
+export function Goal({ cx }) { const g = cx.data.progress.goal || 0; return <Choose label="כמה ימים בשבוע" value={g} on={(goal) => cx.save({ goal })} list={[[0, 'בלי'], [1, '1'], [2, '2'], [3, '3'], [4, '4'], [5, '5']]} /> }

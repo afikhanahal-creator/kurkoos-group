@@ -36,7 +36,7 @@
 /* ---- Miriam Libre (כותרות/גוף) — SIL OFL · variable wght 400–700 ---- */
 @font-face {
   font-family: 'Miriam Libre';
-  src: url('/fonts/miriam-libre/MiriamLibre-VariableFont_wght.ttf') format('truetype-variations');
+  src: url('/fonts/miriam-libre/MiriamLibre-VariableFont_wght.woff2') format('woff2');
   font-weight: 400 700;
   font-style: normal;
   font-display: swap;

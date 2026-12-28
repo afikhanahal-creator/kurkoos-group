@@ -10,7 +10,7 @@ Claude does not read `.env` files, because they hold live keys (denied in `.clau
 ## React 19 and Astryx
 
 The site, the admin and the finance system run on React 19 (owner, 2026-12-28). `inert` takes a boolean there: `inert=""` is ignored without a word, so write `inert={closed}`. Attributes are in camel case (`fetchPriority`).
-Astryx (`@astryxdesign/core`, Beta, pinned) is installed and works, and no screen uses it yet: the academy and the site keep their own design. Use it only on a screen the owner asks for, and import one component at a time.
+Astryx (`@astryxdesign/core`, Beta, pinned) draws the management of the academy and the controls of its settings (owner, 2026-12-28): `docs/academy/ASTRYX.md`. Import it only through `src/components/astryx/`, never its `<Theme>`, `reset.css` or `astryx.css`, which would repaint the whole site (test S72). Other screens use it only when the owner asks.
 
 ## Supabase free plan — storage budget (the project was restricted on 2026-11-06)
 

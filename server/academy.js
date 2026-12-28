@@ -4,7 +4,7 @@
 // and every action below asks again who it is, that the account is open, and that the chapter or the file was given to this student.
 // Nothing sent by the browser says who the student is: student, course and role come from the session row alone.
 //   public   login · forgot · setpass
-//   student  me · chapter · save · quiz · train · answer · mistakes · file · parcel · send · summary · recall · review · ask · history · password · logout · logout-all
+//   student  me · chapter · save · quiz · train · answer · mistakes · push-key · push-on · push-off · push-test · file · parcel · send · summary · recall · review · ask · history · password · logout · logout-all
 //   staff    s-* with the office's own sign-in (site staff). The cookie never opens these, and a staff token never opens the student ones
 import crypto from 'node:crypto'
 import { promisify } from 'node:util'
@@ -12,7 +12,8 @@ import { adminUser, bearer } from './_auth.js'
 import { cleanLook } from '../src/lib/look.js'
 import { withJob, trackFetch } from './_ai-usage.js'
 import { findParcel } from './_parcel.js'
-import { cleanCourse, cleanLesson, cleanPatch, dayOf, dueItems, EMAIL, forStudent, GAPS, outlineOf, passwordProblem, remember, rightsOf, statsOf, summary, webOf, yearLater } from '../src/lib/academy/core.js'
+import { cleanCourse, cleanLesson, cleanPatch, dayOf, dueItems, EMAIL, forStudent, GAPS, outlineOf, passwordProblem, remember, remindNow, rightsOf, statsOf, summary, tells, webOf, yearLater } from '../src/lib/academy/core.js'
+import { cleanSub, keysOf, sendPush, subId } from './_academy-push.js'
 import { bankStats, cleanQuestion, grade, indexBank, keep, masteryOf, pickSet, pickWay, problemOf, ptsOf, taught, WAYS, wordsIn } from '../src/lib/academy/bank.js'
 import { byPos } from '../src/lib/library/core.js'
 
@@ -119,7 +120,26 @@ const PUBLIC = {
   },
 }
 const denied = async (cx, what, module = null) => { await log(cx, 'denied', { resource: line(what, 120), module: Number.isInteger(module) && Math.abs(module) < 1e6 ? module : null, result: 'denied' }); return fail('אין הרשאה', 403) }
-const mine = (s) => { const { sent, ...p } = s.progress || {}; return { ...p, sent: sent || {} } }, aiOf = (d) => ({ on: !!d.ai?.on && !!process.env.ANTHROPIC_API_KEY, day: Math.min(Math.max(+d.ai?.day || 15, 1), 50) })
+/* a device's address for notifications is the server's business: it never goes back to a page */
+const mine = (s) => { const { sent, push, pushed, ...p } = s.progress || {}; void push; void pushed; return { ...p, sent: sent || {} } }, devices = (push) => Object.entries(push || {}).filter(([, x]) => x?.e)
+const keepFor = (id, p) => db('rpc/acad_progress', post({ p_student: id, p_patch: p }, 'return=representation'))
+/** To all the devices of one student. A device that was removed is forgotten. A failure here never stops what the office or the student did */
+async function tell(id, push, msg) { const out = await Promise.all(devices(push).map(async ([k, x]) => [k, await sendPush(x, msg, secret())])), gone = out.filter(([, r]) => r === 'gone'); if (gone.length) await keepFor(id, { push: Object.fromEntries(gone.map(([k]) => [k, null])) }); return out.filter(([, r]) => r === 'ok').length }
+async function tellAbout(id, k, msg) { try { const s = (await db(`acad_students?id=eq.${id}&status=eq.active&select=id,progress`))?.[0]; if (s && devices(s.progress?.push).length && tells(s.progress.remind, k)) await tell(id, s.progress.push, msg) } catch { /* the message itself is already in the app */ } }
+const same = (a, b) => { const x = Buffer.from(a), y = Buffer.from(b); return x.length === y.length && crypto.timingSafeEqual(x, y) }
+const isAgent = (req) => { const want = String(process.env.AI_CONTROL_SECRET || ''); return want.length >= 16 && same(String(req.headers?.authorization || '').replace(/^Bearer /, ''), want) }
+/* every half hour (.github/workflows/academy-reminders.yml): who chose this day and this time. Its answer is numbers only, that log is public */
+async function remindAll() {
+  const rows = (await db('acad_students?status=eq.active&progress->push=not.is.null&select=id,status,course_id,modules,view_until,tools_until,tools_on,download_access_expires_at,push:progress->push,remind:progress->remind,days:progress->days,pushed:progress->pushed,mem:progress->mem&limit=1000')) || []; let due = 0, sent = 0
+  for (const s of rows) {
+    if (!devices(s.push).length || !rightsOf(s).view || !remindNow(s)) continue; due++
+    await keepFor(s.id, { pushed: { day: dayOf() } }) /* the turn is taken before the message goes, so two runs never send twice */
+    const n = Object.entries(s.mem || {}).filter(([k, m]) => s.modules.includes(+k.split('-')[1]) && Date.parse(m.due) <= Date.now()).length
+    if (await tell(s.id, s.push, { title: 'הזמן שקבעתם ללמוד', body: n ? `${n === 1 ? 'דבר אחד חוזר' : `${n} דברים חוזרים`} היום. חמש דקות מספיקות.` : 'ממשיכים בדיוק מהמקום שבו עצרתם.', go: n ? '#/review' : '#/', tag: 'learn' })) sent++
+  }
+  return { due, sent }
+}
+const aiOf = (d) => ({ on: !!d.ai?.on && !!process.env.ANTHROPIC_API_KEY, day: Math.min(Math.max(+d.ai?.day || 15, 1), 50) })
 const STUDENT = {
   async me(b, cx) {
     const { s, may } = cx, me = { name: s.name, email: s.email, key: sha(`device:${s.id}`).slice(0, 16), course: null, rights: { view: may.view, tools: may.tools, download: may.download, view_until: s.view_until, tools_until: s.tools_until, download_from: s.download_access_start_at, download_until: s.download_access_expires_at } }
@@ -127,11 +147,16 @@ const STUDENT = {
     const c = await courseOf(s.course_id), open = c.lessons.filter((l) => may.modules.includes(l.n)), msgs = (await db(`acad_messages?student_id=eq.${s.id}&select=id,kind,module,body,reply,created_at,replied_at&order=created_at.desc&limit=150`)) || []
     return { me, course: { title: c.title, name: c.name, sub: c.sub, by: c.by, about: { ...c.about, updated: '' }, tracks: c.tracks, run: may.tools ? c.run : null, talk: may.tools && c.talk && may.modules.includes(c.talk.ch) ? c.talk : null, web: webOf(c, may.modules), bank: indexBank(c, may.modules), lessons: open.map(outlineOf), closed: c.lessons.filter((l) => !may.modules.includes(l.n)).map((l) => ({ n: l.n, title: l.title })) }, progress: mine(s), files: (await docs()).filter((x) => given(x.data, s, may)).sort((x, y) => byPos({ id: x.id, ...x.data }, { id: y.id, ...y.data })).map(fileView), messages: msgs, meets: meetsOf(await rowOf(s.course_id), may), due: dueItems(c, s.progress, may.modules), ai: aiOf(await rowOf(s.course_id)).on, look: cleanLook((await rowOf(s.course_id)).look) }
   },
-  async chapter({ n }, cx) {
+  async chapter({ n, keep: hold }, cx) {
     if (!cx.may.modules.includes(n)) throw await denied(cx, 'chapter', n)
     const l = (await courseOf(cx.s.course_id)).lessons.find((x) => x.n === n); if (!l) throw fail('הפרק לא נמצא', 404)
-    await log(cx, 'module_open', { module: n }); return { lesson: forStudent(l) }
+    await log(cx, hold ? 'offline_save' : 'module_open', { module: n }); return { lesson: forStudent(l) }
   },
+  /* notifications: the key to sign up with, this device on or off, and one to try. Only the four services of the browsers are accepted */
+  async 'push-key'(b, cx) { return { key: keysOf(secret()).pub, on: devices(cx.s.progress?.push).map(([k]) => k) } },
+  async 'push-on'({ sub }, cx) { const x = cleanSub(sub); if (!x) throw fail('הדפדפן הזה לא תומך בהתראות'); const id = subId(x.e), have = cx.s.progress?.push || {}; if (!have[id] && (devices(have).length >= 6 || Object.keys(have).length >= 40)) throw fail('יש כבר התראות בשישה מכשירים. מכבים באחד מהם ומנסים שוב'); await keepFor(cx.s.id, { push: { [id]: { ...x, at: dayOf() } } }); await log(cx, 'push_on'); return { id } },
+  async 'push-off'({ endpoint }, cx) { const id = subId(endpoint); if (cx.s.progress?.push?.[id]) { await keepFor(cx.s.id, { push: { [id]: null } }); await log(cx, 'push_off') } return {} },
+  async 'push-test'(b, cx) { if (await count(`type=eq.push_test&student_id=eq.${cx.s.id}&${since(60)}`) >= 5) throw fail('נשלחו כבר כמה התראות לניסיון. מנסים שוב בעוד שעה', 429); await log(cx, 'push_test'); return { sent: await tell(cx.s.id, cx.s.progress?.push, { title: 'ככה זה ייראה', body: 'התזכורות יגיעו בימים ובשעה שבחרתם.', go: '#/me/set', tag: 'test' }) } },
   async save({ patch: p }, cx) {
     if (!cx.may.view) throw await denied(cx, 'save')
     const c = await courseOf(cx.s.course_id), r = cleanPatch(p, c, cx.may); if (r.denied.length) throw await denied(cx, 'save', r.denied[0])
@@ -272,7 +297,7 @@ const STAFF = {
     if (course !== undefined && course !== s.course_id) { p.course_id = course; p.modules = numbers(modules, c) } else if (modules !== undefined) p.modules = numbers(modules, c)
     if (view_until !== undefined) p.view_until = when(view_until); if (tools_until !== undefined) p.tools_until = when(tools_until); if (tools_on !== undefined) p.tools_on = !!tools_on
     if (!Object.keys(p).length) return {}
-    await db(`acad_students?id=eq.${s.id}`, patch(p)); const was = Object.fromEntries(Object.keys(p).filter((k) => !['name', 'phone'].includes(k)).map((k) => [k, { from: s[k], to: p[k] }])); await log({ ...cx, s }, Object.keys(was).length ? 'rights' : 'details', { resource: Object.keys(was).length ? 'שינוי הרשאות' : 'עדכון פרטים', meta: was }); return {}
+    await db(`acad_students?id=eq.${s.id}`, patch(p)); const was = Object.fromEntries(Object.keys(p).filter((k) => !['name', 'phone'].includes(k)).map((k) => [k, { from: s[k], to: p[k] }])); await log({ ...cx, s }, Object.keys(was).length ? 'rights' : 'details', { resource: Object.keys(was).length ? 'שינוי הרשאות' : 'עדכון פרטים', meta: was }); const more = (p.modules || []).filter((n) => !(s.modules || []).includes(n)).length; if (more && s.course_id === cid) await tellAbout(s.id, 'open', { title: more === 1 ? 'נפתח לכם פרק חדש' : `נפתחו לכם ${more} פרקים חדשים`, body: 'אפשר להתחיל מתי שנוח.', go: '#/map', tag: 'open' }); return {}
   },
   async 's-downloads'({ id, until, why }, cx) { const s = await student(id), t = when(until), reason = line(why, 200); if (!t) throw fail('בוחרים תאריך'); if (reason.length < 2) throw fail('כותבים למה משנים את התוקף'); await db(`acad_students?id=eq.${s.id}`, patch({ download_access_expires_at: t })); await log({ ...cx, s }, 'rights', { resource: 'שינוי תוקף ההורדות', meta: { from: s.download_access_expires_at, to: t, why: reason } }); return {} },
   async 's-status'({ id, status }, cx) { const s = await student(id); if (!['active', 'frozen', 'blocked'].includes(status)) throw fail('מצב לא מוכר'); const has = (await db(`acad_students?id=eq.${s.id}&pass_hash=not.is.null&select=id`))?.length, next = status === 'active' && !has ? 'invited' : status; await db(`acad_students?id=eq.${s.id}`, patch({ status: next })); if (next !== 'active') await endAll(s.id); await log({ ...cx, s }, 'rights', { resource: { active: 'החשבון נפתח', invited: 'החשבון נפתח', frozen: 'החשבון הוקפא', blocked: 'החשבון נחסם' }[next] }); return {} },
@@ -282,9 +307,9 @@ const STAFF = {
     const s = await student(id), c = s.course_id ? await courseOf(s.course_id).catch(() => null) : null, [events, messages] = await Promise.all([db(`acad_events?student_id=eq.${s.id}&select=at,actor,type,module,resource,result,meta&order=at.desc&limit=400`), db(`acad_messages?student_id=eq.${s.id}&select=*&order=created_at.desc&limit=200`)])
     await log({ ...cx, s }, 'report_view'); return { student: slim(s, c && summary(c, s.progress, s.modules)), titles: c ? c.lessons.map((l) => ({ n: l.n, title: l.title })) : [], mastery: c ? masteryOf(c, s.progress, s.modules).map(({ n, k, name }) => ({ n, k, name })) : [], events, messages }
   },
-  async 's-reply'({ id, reply }, cx) { const t = String(reply ?? '').trim().slice(0, 8000); if (!UUID.test(String(id)) || t.length < 2) throw fail('כותבים משוב לפני ששולחים'); const m = (await db(`acad_messages?id=eq.${id}`, patch({ reply: t, reply_by: cx.staff, replied_at: new Date().toISOString() })))?.[0]; if (!m) throw fail('ההודעה לא נמצאה', 404); await log({ ...cx, s: { id: m.student_id } }, 'reply', { module: m.module }); return {} },
+  async 's-reply'({ id, reply }, cx) { const t = String(reply ?? '').trim().slice(0, 8000); if (!UUID.test(String(id)) || t.length < 2) throw fail('כותבים משוב לפני ששולחים'); const m = (await db(`acad_messages?id=eq.${id}`, patch({ reply: t, reply_by: cx.staff, replied_at: new Date().toISOString() })))?.[0]; if (!m) throw fail('ההודעה לא נמצאה', 404); await log({ ...cx, s: { id: m.student_id } }, 'reply', { module: m.module }); await tellAbout(m.student_id, 'reply', { title: 'יש לכם תשובה מהמנטור', body: 'היא מחכה בעמוד הבית.', go: '#/', tag: 'reply' }); return {} },
   /* a personal word from the mentor: a note, a task or a chapter to go over again */
-  async 's-note'({ id, kind, module, body }, cx) { const s = await student(id), t = String(body ?? '').trim().slice(0, 8000), c = s.course_id ? await courseOf(s.course_id) : null; if (!['note', 'task'].includes(kind) || t.length < 2) throw fail('כותבים הודעה לפני ששולחים'); const m = c && numbers([module], c)[0]; await db('acad_messages', post({ student_id: s.id, kind, module: m ?? null, body: t, reply_by: cx.staff, replied_at: new Date().toISOString() })); await log({ ...cx, s }, kind === 'task' ? 'task_given' : 'note_given', { module: m ?? null }); return {} },
+  async 's-note'({ id, kind, module, body }, cx) { const s = await student(id), t = String(body ?? '').trim().slice(0, 8000), c = s.course_id ? await courseOf(s.course_id) : null; if (!['note', 'task'].includes(kind) || t.length < 2) throw fail('כותבים הודעה לפני ששולחים'); const m = c && numbers([module], c)[0]; await db('acad_messages', post({ student_id: s.id, kind, module: m ?? null, body: t, reply_by: cx.staff, replied_at: new Date().toISOString() })); await log({ ...cx, s }, kind === 'task' ? 'task_given' : 'note_given', { module: m ?? null }); await tellAbout(s.id, 'reply', { title: kind === 'task' ? 'קיבלתם משימה אישית' : 'יש לכם הודעה מהמנטור', body: 'היא מחכה בעמוד הבית.', go: '#/', tag: 'reply' }); return {} },
   /* visits, meetings and questions with the mentor. A student sees only what was marked as confirmed */
   async 's-meets'({ id, meets }, cx) { const d = await rowOf(id), c = await courseOf(id); if (!Array.isArray(meets)) return { meets: d.meets || [] }; const next = meets.slice(0, 60).map((m) => ({ title: line(m.title, 120), at: when(m.at), place: line(m.place, 160), note: line(m.note, 600), link: /^https:\/\/[^\s"'<>]+$/.test(String(m.link)) ? String(m.link).slice(0, 400) : '', module: numbers([m.module], c)[0] ?? -1, ok: !!m.ok })).filter((m) => m.title && m.at); await db(`engine_docs?collection=eq.library&id=eq.${id}`, patch({ data: { ...d, meets: next } })); await log(cx, 'content', { resource: 'עדכון מפגשים' }); return { meets: next } },
   async 's-stats'({ id }) { const c = await courseOf(id), people = await db(`acad_students?course_id=eq.${id}&select=modules,progress&limit=1000`), asks = (await db(`acad_events?type=eq.ask&course_id=eq.${id}&${since(30 * 1440)}&select=id&limit=2000`)) || [], days = {}; for (const e of (await db(`acad_events?type=eq.module_open&course_id=eq.${id}&${since(90 * 1440)}&select=student_id,at&order=at.asc&limit=5000`)) || []) (days[e.student_id] ||= []).push(Date.parse(e.at)); const back = Object.values(days).filter((d) => d.some((t, i) => i && t - d[i - 1] > 7 * DAY)).length; return { ...statsOf(c, people), bank: bankStats(c, people), back, people: people.length, asks: asks.length, ai: { ...(await rowOf(id)).ai, key: !!process.env.ANTHROPIC_API_KEY } } },
@@ -317,6 +342,7 @@ export default async function handler(req, res) {
   const type = String(b.type || ''), cx = { net: netOf(String(req.headers?.['x-real-ip'] || req.headers?.['x-forwarded-for'] || '').split(',')[0].trim()), device: req.headers?.['user-agent'] }
   try {
     if (!base() || !secret()) throw fail('השרת לא מוגדר', 503)
+    if (type === 'remind-tick') { if (!isAgent(req)) { res.status(401).json({ error: 'unauthorized' }); return } res.status(200).json(await remindAll()); return }
     if (Object.hasOwn(PUBLIC, type)) { res.status(200).json(await PUBLIC[type](b, cx, req, res)); return }
     if (Object.hasOwn(STUDENT, type)) {
       const x = await sessionOf(req); if (!x) { setCookie(res, '', 0); res.status(401).json({ error: 'צריך להתחבר' }); return }

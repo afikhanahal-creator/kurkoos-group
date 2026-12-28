@@ -22,9 +22,13 @@ export async function keepMe(data) {
 export async function readMe() {
   try { const x = await tx('readonly', (s) => s.get('me')); if (!x || !offlineOn()) return null; const age = Date.now() - x.at, end = x.data.me.rights.view_until; if (age < 0 || age > DAYS * 86400e3 || (end && Date.parse(end) < Date.now())) { await wipe(); return null } return { ...x.data, saved: x.at } } catch { return null }
 }
-export const keepLesson = (key, n, lesson) => (offlineOn() ? tx('readwrite', (s) => s.put({ key, lesson }, `l-${n}`)).catch(() => {}) : null)
+/** true when it is really on the device: a full disk or a private window must not look like a success */
+export const keepLesson = (key, n, lesson) => (offlineOn() ? tx('readwrite', (s) => s.put({ key, lesson }, `l-${n}`)).then(() => true, () => false) : Promise.resolve(false))
 export const readLesson = async (key, n) => { try { const x = await tx('readonly', (s) => s.get(`l-${n}`)); return x?.key === key ? x.lesson : null } catch { return null } }
 export const keptLessons = async () => { try { return ((await tx('readonly', (s) => s.getAllKeys())) || []).filter((k) => k !== 'me').map((k) => +k.slice(2)) } catch { return [] } }
+/** What is on this device now: which chapters, and how much room each one takes */
+export const keptInfo = async (key) => { try { const all = (await tx('readonly', (s) => s.getAll())) || []; return all.filter((x) => x.lesson && x.key === key).map((x) => ({ n: x.lesson.n, kb: Math.max(1, Math.round(new Blob([JSON.stringify(x.lesson)]).size / 1024)) })) } catch { return [] } }
+export const dropLesson = (n) => tx('readwrite', (s) => s.delete(`l-${n}`)).catch(() => {})
 /* what was written and did not reach the server yet. It survives a closed page, a dead battery and a session that ended */
 export const keepQueue = (key, patch, base) => put(Q, Object.keys(patch).length ? JSON.stringify({ key, patch, base }) : null)
 export const readQueue = (key) => { try { const q = JSON.parse(get(Q)); return q?.key === key ? q : null } catch { return null } }

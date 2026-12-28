@@ -23,6 +23,7 @@ import { About, Home, Me, Roadmap, Toolkit, Words } from './Views.jsx'
 import Train from './Train.jsx'
 import State from './State.jsx'
 import Talk from './Talk.jsx'
+import { pushOff } from './notify.js'
 import './academy.css'
 import './cards.css' // last: it dresses what the others lay out
 import './phone.css'
@@ -58,8 +59,9 @@ export default function Portal({ data: first, api, onLeave, teacher = false }) {
   useEffect(() => {
     if (teacher) return undefined
     const q = readQueue(key); if (q) { const p = reconcile(first.progress, q.patch, q.base === (first.progress?.at || null)); if (Object.keys(p).length) save(p); else dropQueue() }
+    const told = (e) => { if (/^#\/[\w/-]*$/.test(e.data?.go)) { window.location.hash = e.data.go; refresh() } }; navigator.serviceWorker?.addEventListener('message', told)
     let away = 0; const on = () => { slow.current = 0; flush().then(refresh) }, gone = () => setOff(true), seen = () => { if (document.visibilityState === 'hidden') away = Date.now(); else if (away && Date.now() - away > 30 * 60e3) refresh() }
-    window.addEventListener('online', on); window.addEventListener('offline', gone); document.addEventListener('visibilitychange', seen); return () => { window.removeEventListener('online', on); window.removeEventListener('offline', gone); document.removeEventListener('visibilitychange', seen) }
+    window.addEventListener('online', on); window.addEventListener('offline', gone); document.addEventListener('visibilitychange', seen); return () => { navigator.serviceWorker?.removeEventListener('message', told); window.removeEventListener('online', on); window.removeEventListener('offline', gone); document.removeEventListener('visibilitychange', seen) }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const f = () => { if (document.visibilityState === 'hidden') flush(true) }; document.addEventListener('visibilitychange', f); window.addEventListener('pagehide', f); return () => { f(); flush(true); document.removeEventListener('visibilitychange', f); window.removeEventListener('pagehide', f) } }, [flush])
   const [a, b, d, e4] = route.split('/'), n = a === 'c' ? +b : a === 'tools' && b ? +b.split('-')[0] : deck, need = Number.isInteger(n) && order.includes(n) && !lessons[n]
@@ -78,7 +80,7 @@ export default function Portal({ data: first, api, onLeave, teacher = false }) {
     send: async (kind, module, body) => { const r = await api('send', { kind, module, body }).catch((e) => { throw out(e) }); setData((o) => ({ ...o, messages: [r.message, ...o.messages], progress: kind === 'work' ? { ...o.progress, sent: { ...o.progress.sent, [module]: r.message.created_at } } : o.progress })) },
     view: async (f, page) => { setFile({ f, page }); try { const url = await getFile(f, 'view'); setFile((x) => (x?.f.id === f.id ? { f, page, url } : x)) } catch (e) { setFile((x) => (x ? { f, error: out(e).message } : x)) } },
     download: async (f) => { try { const x = document.createElement('a'); x.href = await getFile(f, 'download'); x.rel = 'noopener'; document.body.append(x); x.click(); x.remove(); setNote(`"${f.title}" יורד`) } catch (e) { setNote(out(e).message) } },
-    leave: async (t) => { await flush(); if (off && !window.confirm('אין חיבור. מה שעוד לא עלה לשרת יימחק מהמכשיר. לצאת בכל זאת?')) return; await api(t).catch(() => {}); await forget(); onLeave('') }, printFolder: () => print('folder'), printPaper: () => print('paper'),
+    leave: async (t) => { await flush(); await pushOff(api).catch(() => {}); if (off && !window.confirm('אין חיבור. מה שעוד לא עלה לשרת יימחק מהמכשיר. לצאת בכל זאת?')) return; await api(t).catch(() => {}); await forget(); onLeave('') }, printFolder: () => print('folder'), printPaper: () => print('paper'),
   }
   if (!c) return <div className="ac ac-gate"><div className="ac-card"><img src="/kurkoos-logo-h.svg" alt="קבוצת קורקוס" /><h1>אין כרגע קורס פתוח</h1><p>שלום {data.me.name}. הגישה לקורס הסתיימה, או שעוד לא נפתחה. פונים למנהל התוכנית.</p><button type="button" className="ac-btn" onClick={() => cx.leave('logout')}>יציאה</button></div></div>
   const view = a === 'c' ? (!order.includes(+b) ? <Closed /> : lessons[+b] ? <Lesson l={lessons[+b]} u={Math.min(3, Math.max(0, +d || 0))} step={/^\d+$/.test(e4 || '') ? +e4 : null} cx={cx} /> : err ? <div className="ac-card is-in" role="alert"><h1>הפרק לא נפתח</h1><p>{err}</p><a className="ac-btn is-main" href="#/map">למסלול</a></div> : <Bones />) : a === 'map' ? <Roadmap cx={cx} /> : a === 'tools' ? <Toolkit cx={cx} open={b} /> : a === 'files' ? <Files cx={cx} /> : a === 'words' ? <Words cx={cx} /> : a === 'me' ? (b === 'set' ? <SetUp cx={cx} /> : b === 'notes' ? <Notebook cx={cx} /> : b === 'know' ? <Know cx={cx} at={d} /> : b === 'state' ? <State cx={cx} /> : <Me cx={cx} />) : a === 'find' ? <Find cx={cx} /> : a === 'plot' && c.lessons.some((l) => l.show === 'plot') ? <><a className="ac-back" href="#/tools"><Icon n="prev" size={18} /> לארגז הכלים</a><Plot /></> : a === 'deal' ? <Deal cx={cx} /> : a === 'review' ? <Review cx={cx} /> : a === 'train' ? <Train cx={cx} at={b} /> : a === 'about' ? <About cx={cx} /> : a === 'talk' && c.talk && cx.rights.tools ? <Talk cx={cx} /> : a === 'sim' && c.run && cx.rights.tools ? <Sim cx={cx} /> : <Home cx={cx} />

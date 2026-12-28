@@ -25,10 +25,14 @@ export const shelfOf = (i) => {
   const t = String(i.title || ''); if (i.kind === 'xlsx') return 'sheet'; if (i.ext === 'pptx' || /מצגת/.test(t)) return 'deck'
   return /מבחן|בוחן|תשובות/.test(t) ? 'exam' : /מהלך|משחק/.test(t) ? 'teach' : /סילבוס|חוברת|מילון|מושגים|סיכום/.test(t) ? 'study' : /מדריך/.test(t) ? 'guide' : /ארגז|תיק|צ'?קליסט|תבנית|טופס|תרגיל|דף עבודה/.test(t) ? 'work' : i.folder === 'course' ? 'study' : 'doc'
 }
+/* what it is for, in one plain sentence. The office's own words always win; a document of the course that has none gets these, by its name. Anything else stays without a sentence rather than with a guess */
+const SAYS = [[/סילבוס/, 'מה לומדים בכל מפגש, ולמה. קוראים לפני שמתחילים'], [/ארגז כלים/, 'כל הדפים שממלאים בדרך לעסקה, במקום אחד. מדפיסים וממלאים'], [/תשובות/, 'התשובות הנכונות לדפי המבחן, לבדיקה אחרי המפגש'], [/מדריך למנחה.*לעריכה/, 'אותו מדריך בקובץ Word, למי שרוצה לשנות ולהתאים'], [/מדריך מלא/, 'הסבר רחב על כל נושא, למי שמתכונן למפגש ורוצה רקע'], [/מדריך למנחה/, 'שלושה עמודים לכל שיעור: מה אומרים, מה עושים ועל מה מדברים'],
+  [/חוברת לימוד/, 'כל המפגשים במקום אחד: סיפור, רעיונות, מילים ותרגול'], [/מילון/, 'מילים של אנשי מקצוע, בהסבר פשוט'], [/תיק העסקה/, 'עסקה אחת, דף לכל שלב, והחלטה בסוף כל דף'], [/דפי מבחן/, 'דף קצר לכל מפגש, כדי לראות מה נשאר'], [/מהלך מפגש/, 'דף אחד לכל מפגש: מה אומרים, מה מראים וכמה זמן'], [/משחקי כיתה/, 'משחקים קצרים להדפסה, לפתיחה או לסיום של מפגש'], [/דוח אפס.*ריק/, 'ממלאים את התאים הצהובים, והשאר מחושב לבד'], [/דוח אפס.*דוגמה/, 'דוח מלא של פרויקט בדוי, כדי לראות איך זה נראה בסוף']]
+export const descOf = (i) => String(i.desc || '').trim() || (i.folder === 'course' && i.kind !== 'course' ? (SAYS.find(([r]) => r.test(String(i.title || ''))) || [0, ''])[1] : '')
 export const isFresh = (i, now = Date.now()) => now - Date.parse(i.updated || i.uploaded || 0) < 14 * 86400e3
 const HE = { xlsx: 'אקסל טבלה גיליון', docx: 'וורד מסמך', pdf: 'פידיאף פי די אף', pptx: 'פאוורפוינט מצגת שקפים', mp4: 'סרטון וידאו' }
 /** Every word of the search has to be somewhere: the name, the description, the shelf, the type, the chapter */
-export const matches = (i, q, more = '') => { const all = [i.title, i.name, i.desc, i.cat, shelfInfo(shelfOf(i))[1], typeOf(`a.${i.ext}`)?.label, HE[i.ext], more].join(' ').toLowerCase().replace(/["'״׳]/g, ''); return String(q || '').toLowerCase().replace(/["'״׳]/g, '').split(/\s+/).filter(Boolean).every((w) => all.includes(w)) }
+export const matches = (i, q, more = '') => { const all = [i.title, i.name, descOf(i), i.cat, shelfInfo(shelfOf(i))[1], typeOf(`a.${i.ext}`)?.label, HE[i.ext], more].join(' ').toLowerCase().replace(/["'״׳]/g, ''); return String(q || '').toLowerCase().replace(/["'״׳]/g, '').split(/\s+/).filter(Boolean).every((w) => all.includes(w)) }
 /* ---------- order ---------- a new document comes first. One that was dragged keeps its own place, half way between its new neighbours, so one row is written */
 export const posOf = (i) => (Number.isFinite(i.pos) ? i.pos : -Date.parse(i.uploaded) || 0)
 export const byPos = (a, b) => posOf(a) - posOf(b) || (a.id < b.id ? -1 : 1)

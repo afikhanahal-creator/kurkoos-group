@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { clockText, daysLeft } from '../../lib/academy/core.js'
 import { toneOf } from '../../lib/academy/tone.js'
-import { matches, shelfInfo, shelfOf, shortTitle, SHELVES } from '../../lib/library/core.js'
+import { descOf, matches, shelfInfo, shelfOf, shortTitle, SHELVES } from '../../lib/library/core.js'
 import { byShelf, factsOf, layoutOf, Preview, ShelfHead, Type } from '../library/Doc.jsx'
 import { Icon } from '../library/ui.jsx'
 import { readAt } from '../library/reading.js'
@@ -18,7 +18,7 @@ export default function Files({ cx }) {
   const list = all.filter((f) => (k === 'saved' ? saved(f) : !k || shelfOf(f) === k) && (ch === '' || f.module === +ch) && matches(f, q, name(f.module))), quiet = !q.trim() && !k && ch === ''
   const mine = quiet ? all.filter((f) => f.module === now) : [], open = quiet ? all.filter((f) => mid[f.id] && mid[f.id][0] > 1 && mid[f.id][0] < mid[f.id][1] && !mine.includes(f)).sort((a, b) => mid[b.id][2] - mid[a.id][2]).slice(0, 2) : [], top = quiet ? all.filter((f) => f.pin && !mine.includes(f) && !open.includes(f)) : [], first = [...mine, ...open, ...top], rest = list.filter((f) => !first.includes(f))
   const card = (f) => { const p = mid[f.id]; return <li key={f.id} className="it" data-tone={toneOf(f.module >= 0 ? f.module : 0)}><button type="button" className="it-o" aria-label={`פתיחת ${f.title}`} onClick={() => cx.view(f)}><Preview i={f} /></button>
-    <div className="it-t"><p className="it-k"><Type i={f} />{f.pin && <b>חשוב</b>}</p><h4>{shortTitle({ ...f, internal: false })}</h4>{f.desc && <p className="it-d">{f.desc}</p>}<p className="it-f">{name(f.module)}{factsOf(f) && <> · {factsOf(f)}</>}{p && p[0] > 1 && p[0] < p[1] && <b className="it-at">הגעתם לעמוד {p[0]} מתוך {p[1]}</b>}</p></div>
+    <div className="it-t"><p className="it-k"><Type i={f} />{f.pin && <b>חשוב</b>}</p><h4>{shortTitle({ ...f, internal: false })}</h4>{descOf(f) && <p className="it-d">{descOf(f)}</p>}<p className="it-f">{name(f.module)}{factsOf(f) && <> · {factsOf(f)}</>}{p && p[0] > 1 && p[0] < p[1] && <b className="it-at">הגעתם לעמוד {p[0]} מתוך {p[1]}</b>}</p></div>
     <div className="it-a"><button type="button" className="ac-btn is-small" onClick={() => cx.view(f)}>{p && p[0] > 1 && p[0] < p[1] ? 'ממשיכים לקרוא' : 'פתיחה'}</button><button type="button" className="ac-ic" disabled={!cx.rights.download} aria-label={`הורדת ${f.title}`} title={cx.rights.download ? 'הורדה' : 'תקופת ההורדות הסתיימה'} onClick={() => cx.download(f)}><Icon n="down" /></button><button type="button" className="ac-ic" aria-pressed={saved(f)} aria-label={`שמירה: ${f.title}`} title="שמירה" onClick={() => cx.save({ marks: { [`f-${f.id}`]: !saved(f) } })}><Icon n={saved(f) ? 'marked' : 'mark'} /></button></div></li> }
   const block = (t, s, l, lay = 'slab') => l.length > 0 && <section className="sh"><header className="sh-h"><h3>{t}</h3><p>{s}</p></header><ul className={`is-${lay}`}>{l.map(card)}</ul></section>
   return <><Banner title="הספרייה שלי" spot="learn" sub={r.download ? 'כל מה שקיבלתם לקורס, לפי מה שעושים איתו.' : 'תקופת ההורדות הסתיימה. אפשר עדיין לקרוא הכול כאן. לחידוש פונים למנהל התוכנית.'}>{r.download && <div className="bn-n"><b>{clockText(r.download_until)}</b> <span>להורדת החומרים</span><Measure v={Math.min(1, left / total)} n={12} name="הזמן שנשאר להורדה" text={clockText(r.download_until)} /></div>}{r.download_from && <p><small>מ-{day(r.download_from)} עד {day(r.download_until)}</small></p>}</Banner>

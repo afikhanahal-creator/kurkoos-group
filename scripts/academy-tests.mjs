@@ -390,4 +390,14 @@ await t('S78 a card of a lesson fills the phone with its picture, facts never li
   assert.match(css, /\.ac-one > \.sp > \.sp-a \{ flex: 1 1 auto/); assert.match(css, /\.is-shot > \.sp-a > \.sp-side \{ order: 1; \}/); assert.match(css, /\.lv-fig \{ order: -2; position: sticky/); assert.match(live, /className=\{`lv-fig/); assert.match(live, /className="lv-say"/)
 })
 
-console.log(`${n}/78 passed`)
+await t('S79 where am I, what is behind, what is next: one set of words on every screen, true to what was really done', async () => {
+  const W = await import('../src/lib/academy/way.js'), at = (f) => readFileSync(new URL(`../src/pages/academy/${f}`, import.meta.url), 'utf8'), ch = (o) => ({ n: 2, done: 0, questions: 3, answered: 0, complete: false, ...o })
+  assert.equal(W.stateOf(null).k, 'shut'); assert.ok(W.stateOf(null).why); assert.equal(W.stateOf(ch({})).t, 'עוד לא התחיל'); assert.equal(W.stateOf(ch({ done: 2 })).t, 'באמצע'); assert.match(W.stateOf(ch({ done: 2 }), 2).why, /חלק 3 מתוך 4/)
+  assert.notEqual(W.stateOf(ch({ done: 4, answered: 2 })).k, 'done'); assert.match(W.stateOf(ch({ done: 4, answered: 2 })).why, /שאלה אחת/); assert.equal(W.stateOf(ch({ done: 4, answered: 3, complete: true })).k, 'done')
+  assert.deepEqual(W.partsState({ units: { '2-0': { o: 1, d: 1 }, '2-1': { o: 1 } } }, 2, 1).map((x) => x.k), ['done', 'now', 'new', 'new'])
+  assert.deepEqual(W.around([0, 1, 2, 3], { chapters: [{ n: 0, complete: true }, { n: 1, complete: true }, { n: 2 }, { n: 3 }] }, 2), { before: 1, now: 2, after: 3 })
+  for (const f of ['Views.jsx', 'Where.jsx']) assert.match(at(f), /stateOf\(/, f)
+  const nav = at('Portal.jsx'); assert.match(nav, /files: \[\['files', 'library', 'מסמכים'\], \['words'/); assert.match(nav, /\['files', 'library', 'ספרייה'\], \['me', 'me', 'אני'\]\]\.map/); assert.match(at('Lesson.jsx'), /חלק \{u \+ 1\} מתוך/); assert.match(at('Lesson.jsx'), /className="ac-cnt"/)
+})
+
+console.log(`${n}/79 passed`)

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Icon } from '../library/ui.jsx'
-import { C, Hero } from './film/kit.jsx'
+import Face from './Face.jsx'
+import { C } from './film/kit.jsx'
 import { feel, play } from './sound.js'
 import './game.css'
 /* The games. They are made from the material of the chapter itself: its words, the steps of the work and the common mistakes. Nothing is invented here.
@@ -11,16 +12,21 @@ const Pips = ({ at, of, bad }) => <div className="gm-pips" role="img" aria-label
 /** A shake that starts again on every mistake */
 function useShake() { const [bad, setBad] = useState(null), n = useRef(0); return [bad, (k) => { n.current += 1; setBad({ k, n: n.current }) }, () => setBad(null)] }
 
+/* what is left on the board when a game ends: the ones to remember first, then the rest */
+const Sum = ({ rows }) => { const miss = rows.filter((r) => r.miss), show = miss.length ? miss : rows.slice(0, 3); return <div className="gm-sum"><h3>{miss.length === 0 ? 'הכול נכון בפעם הראשונה' : miss.length === 1 ? 'אחד שכדאי לזכור' : 'אלה שכדאי לזכור'}</h3><ul>{show.map((r, i) => <li key={i} className={r.miss ? 'is-miss' : ''}><Icon n={r.miss ? 'mark' : 'check'} size={22} /><span>{r.b && <b>{r.b}</b>}{r.t}</span></li>)}</ul></div> }
+
 /* "which word is it?": the meaning is on the card, the words are the answers */
 export function WordGame({ list, seed = 1, onDone }) {
   const rounds = useMemo(() => mix(list, seed).slice(0, 5).map(([w, d], i) => ({ w, d, a: mix([w, ...mix(list.filter((x) => x[0] !== w), seed + i).slice(0, 3).map((x) => x[0])], seed * 3 + i) })), [list, seed]), [at, setAt] = useState(0), [miss, setMiss] = useState([]), [hit, setHit] = useState(''), [bad, shake, calm] = useShake(), r = rounds[Math.min(at, rounds.length - 1)], over = at >= rounds.length
   const pick = (w) => { if (hit || over) return; if (w !== r.w) { feel(false); shake(w); if (!miss.includes(at)) setMiss([...miss, at]); return } feel(true); calm(); setHit(w); setTimeout(() => { setHit(''); const n = at + 1; setAt(n); if (n === rounds.length) onDone(n - miss.length, n) }, 620) }
+  if (over) return <div className="gm"><Pips at={at} of={rounds.length} bad={miss} /><Sum rows={rounds.map((x, i) => ({ b: x.w, t: x.d, miss: miss.includes(i) }))} /></div>
   return <div className="gm"><Pips at={at} of={rounds.length} bad={miss} /><div className={`gm-card${hit ? ' is-hit' : ''}`} key={Math.min(at, rounds.length - 1)} aria-live="polite"><small>איזו מילה זו?</small><p>{r.d}</p></div><div className="gm-two">{r.a.map((w) => <button type="button" key={w + (bad?.k === w ? bad.n : '')} className={`gm-btn${hit === w || (over && w === r.w) ? ' is-ok' : bad?.k === w ? ' is-bad' : ''}`} onClick={() => pick(w)}>{w}</button>)}</div></div>
 }
 /* the idea in its own words, and its name to find */
 export function IdeaGame({ list, seed = 1, onDone }) {
   const rounds = useMemo(() => mix(list, seed + 5).slice(0, 5).map(([h, t], i) => ({ h, t, a: mix([h, ...mix(list.filter((x) => x[0] !== h), seed + i).slice(0, 2).map((x) => x[0])], seed * 5 + i) })), [list, seed]), [at, setAt] = useState(0), [miss, setMiss] = useState([]), [hit, setHit] = useState(''), [bad, shake, calm] = useShake(), r = rounds[Math.min(at, rounds.length - 1)], over = at >= rounds.length
   const pick = (h) => { if (hit || over) return; if (h !== r.h) { feel(false); shake(h); if (!miss.includes(at)) setMiss([...miss, at]); return } feel(true); calm(); setHit(h); setTimeout(() => { setHit(''); const n = at + 1; setAt(n); if (n === rounds.length) onDone(n - miss.length, n) }, 620) }
+  if (over) return <div className="gm"><Pips at={at} of={rounds.length} bad={miss} /><Sum rows={rounds.map((x, i) => ({ b: x.h, t: x.t, miss: miss.includes(i) }))} /></div>
   return <div className="gm"><Pips at={at} of={rounds.length} bad={miss} /><div className={`gm-card is-text${hit ? ' is-hit' : ''}`} key={Math.min(at, rounds.length - 1)} aria-live="polite"><p>{r.t}</p></div><div className="gm-list">{r.a.map((h) => <button type="button" key={h + (bad?.k === h ? bad.n : '')} className={`gm-btn is-mid${hit === h || (over && h === r.h) ? ' is-ok' : bad?.k === h ? ' is-bad' : ''}`} onClick={() => pick(h)}>{h}</button>)}</div></div>
 }
 /* the steps of the work, mixed. Touch them in the order they happen */
@@ -33,12 +39,12 @@ export function OrderGame({ list, seed = 1, onDone }) {
 export function SortGame({ traps, seed = 1, onDone }) {
   const cards = useMemo(() => mix(traps.flatMap(([a, , c], i) => [{ t: a, ok: false, fix: c, i }, { t: c, ok: true, i }]), seed + 11).slice(0, 6), [traps, seed]), [at, setAt] = useState(0), [miss, setMiss] = useState([]), [out, setOut] = useState(''), x = cards[Math.min(at, cards.length - 1)], over = at >= cards.length
   const pick = (ok) => { if (out || over) return; const right = ok === x.ok; feel(right); const m = right ? miss : [...miss, at]; if (!right) setMiss(m); setOut(right ? (x.ok ? 'yes' : 'no') : 'wrong'); setTimeout(() => { setOut(''); const n = at + 1; setAt(n); if (n === cards.length) onDone(n - m.length, n) }, right ? 520 : 1500) }
+  if (over) return <div className="gm"><Pips at={at} of={cards.length} bad={miss} /><Sum rows={cards.map((x, i) => (x.ok ? { b: 'ככה עושים', t: x.t, miss: miss.includes(i) } : { b: 'טעות נפוצה', t: <>{x.t} <b>במקום זה:</b>{x.fix}</>, miss: miss.includes(i) }))} /></div>
   return <div className="gm"><Pips at={at} of={cards.length} bad={miss} /><div className="gm-deck">{!over && cards[at + 1] && <div className="gm-card is-under" aria-hidden="true" />}<div className={`gm-card is-big${out ? ` is-${out}` : ''}${over ? ' is-over' : ''}`} key={Math.min(at, cards.length - 1)} aria-live="polite">{over ? <Icon n="check" size={64} /> : <p>{x.t}</p>}{out === 'wrong' && <small>{x.ok ? 'דווקא ככה עושים.' : 'זו טעות נפוצה.'}</small>}</div></div><div className="gm-two"><button type="button" className="gm-btn is-yes" disabled={over} onClick={() => pick(true)}><Icon n="check" size={22} /> ככה עושים</button><button type="button" className="gm-btn is-no" disabled={over} onClick={() => pick(false)}><Icon n="close" size={22} /> טעות</button></div></div>
 }
 
-/* the developer of the films, now next to the student */
-const POSE = { hi: { mood: 'happy', R: [140, 18] }, ok: { mood: 'happy', R: [150, 14], L: [150, 14], jump: 1 }, no: { mood: 'flat', R: [120, 110] }, think: { mood: 'ok', R: [130, 100] }, idle: { mood: 'happy', R: [20, 40] } }
-export const Buddy = ({ pose = 'hi', talk, className = '' }) => <svg className={`film gm-buddy ${className}`} viewBox="-52 -158 104 164" aria-hidden="true"><Hero x={0} y={0} talk={talk} {...POSE[pose]} /></svg>
+/** The mentor beside the student: 'hi', 'think', 'ok', and 'no' (which is a kind look, never a sad one) */
+export const Buddy = ({ pose = 'hi', size = 84, turns }) => <Face k={pose === 'no' ? 'think' : pose} size={size} turns={turns} />
 const GOOD = ['יפה!', 'בדיוק.', 'נכון.', 'ככה חושב יזם.', 'מצוין.'], HMM = ['עוד לא.', 'כמעט.', 'לא הפעם.']
 /** The answer of the app, from the bottom of the screen: what happened, why, and the next step under the thumb */
 export function Verdict({ v, onNext, onAgain }) {
@@ -52,7 +58,7 @@ function Climb({ to, tail = '' }) { const [n, setN] = useState(0); useEffect(() 
 /** The end of a part: what was done, and straight on */
 export function PartDone({ title, score, points, minutes, streak, next, onNext, onHome }) {
   useEffect(() => { play('win') }, [])
-  return <div className="gm-end"><Buddy pose="ok" />{Array.from({ length: 16 }, (_, i) => <span key={i} className="ac-bit" aria-hidden="true" style={{ '--i': i }} />)}<h2>{score.t && score.r === score.t ? 'בלי אף טעות!' : 'סיימתם חלק'}</h2><p>{title}</p><ul>{score.t > 0 && <li className="is-a"><Climb to={Math.round((score.r / score.t) * 100)} tail="%" /><small>דיוק</small></li>}<li className="is-b"><Climb to={points} /><small>נקודות</small></li>{streak > 0 && <li className="is-c"><Climb to={streak} /><small>{streak === 1 ? 'יום לימוד' : 'ימים ברצף'}</small></li>}{minutes > 0 && <li className="is-d"><Climb to={minutes} /><small>{minutes === 1 ? 'דקה' : 'דקות'}</small></li>}</ul><button type="button" className="ac-btn is-main is-big" onClick={onNext}>{next}</button><button type="button" className="ac-text" onClick={onHome}>מספיק להיום</button></div>
+  return <div className="gm-end"><Buddy pose="ok" size={150} />{Array.from({ length: 16 }, (_, i) => <span key={i} className="ac-bit" aria-hidden="true" style={{ '--i': i }} />)}<h2>{score.t && score.r === score.t ? 'בלי אף טעות!' : 'סיימתם חלק'}</h2><p>{title}</p><ul>{score.t > 0 && <li className="is-a"><Climb to={Math.round((score.r / score.t) * 100)} tail="%" /><small>דיוק</small></li>}<li className="is-b"><Climb to={points} /><small>נקודות</small></li>{streak > 0 && <li className="is-c"><Climb to={streak} /><small>{streak === 1 ? 'יום לימוד' : 'ימים ברצף'}</small></li>}{minutes > 0 && <li className="is-d"><Climb to={minutes} /><small>{minutes === 1 ? 'דקה' : 'דקות'}</small></li>}</ul><button type="button" className="ac-btn is-main is-big" onClick={onNext}>{next}</button><button type="button" className="ac-text" onClick={onHome}>מספיק להיום</button></div>
 }
 export const Flame = ({ on = true, size = 24 }) => <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5c1 4-5.8 6.4-5.8 12.7A6 6 0 0 0 12 22.5a6 6 0 0 0 5.8-6.3c0-2.7-1.4-4.3-2-6.6-.9 1-1.2 1.7-1.7 2.8C13.6 8 14.3 4.5 12 1.5z" fill={on ? '#ea7a1c' : '#9fb0ba'} /><path d="M12 12.5c.3 2-2.6 2.8-2.6 5.5A2.6 2.6 0 0 0 12 20.7a2.6 2.6 0 0 0 2.6-2.7c0-1.8-1.7-2.9-2.6-5.5z" fill={on ? '#f8d264' : '#dfe6ea'} /></svg>
 export const Star = ({ size = 24 }) => <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8l3.1 6.5 7.1.9-5.2 4.9 1.3 7.1L12 17.7l-6.3 3.5L7 14.1 1.8 9.2l7.1-.9z" fill={C.gold} stroke={C.gold2} strokeWidth="1" /></svg>

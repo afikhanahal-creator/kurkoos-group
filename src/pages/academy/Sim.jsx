@@ -4,6 +4,7 @@ import { Icon } from '../library/ui.jsx'
 import { Buddy, Verdict } from './Game.jsx'
 import Spot from './film/Spot.jsx'
 import { Site } from './film/Site.jsx'
+import { useWalk } from './motion.js'
 import { play } from './sound.js'
 import Mark from './Mark.jsx'
 import './sim.css'
@@ -11,12 +12,7 @@ import './sim.css'
 /* "My first project": one deal from the first call to the key, played by decisions. The words and the numbers are in the course file (run), the counting in core.js */
 const num = (x) => new Intl.NumberFormat('he-IL', { maximumFractionDigits: 2 }).format(x)
 const G = [['cash', 'קופה', 'מיליון', 1], ['profit', 'רווח צפוי', 'מיליון', 1], ['months', 'זמן', 'חודשים', -1], ['risk', 'סיכון', 'מתוך 100', -1]]
-/* a number that walks to its new value, so the eye sees what the decision did */
-function Walk({ to }) {
-  const [n, setN] = useState(to), was = useRef(to)
-  useEffect(() => { const from = was.current; was.current = to; if (from === to) return undefined; if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || document.querySelector('.ac[data-calm="1"]')) { setN(to); return undefined } let f = 0; const t0 = performance.now(), go = (t) => { const p = Math.min(1, (t - t0) / 650); setN(from + (to - from) * (1 - (1 - p) ** 3)); if (p < 1) f = requestAnimationFrame(go) }; f = requestAnimationFrame(go); return () => cancelAnimationFrame(f) }, [to])
-  return <bdi>{num(Math.round(n * 100) / 100)}</bdi>
-}
+const Walk = ({ to }) => <bdi>{num(Math.round(useWalk({ n: to }).n * 100) / 100)}</bdi>
 const Gauges = ({ s, was }) => <dl className="sm-g" aria-live="polite">{G.map(([k, l, u, good]) => { const d = was ? Math.round((s[k] - was[k]) * 100) / 100 : 0; return <div key={k} className={`is-${k}${s[k] < 0 || (k === 'risk' && s[k] >= 70) ? ' is-bad' : ''}`}><dt>{l}</dt><dd><Walk to={s[k]} />{d !== 0 && <i key={`${s.log.length}${k}`} className={d * good > 0 ? 'is-up' : 'is-down'}><bdi dir="ltr">{d > 0 ? '+' : '−'}{num(Math.abs(d))}</bdi></i>}</dd><small>{u}</small>{k === 'risk' && <span aria-hidden="true"><b style={{ transform: `scaleX(${s.risk / 100})` }} /></span>}</div> })}</dl>
 
 export default function Sim({ cx }) {

@@ -1,6 +1,8 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { dayOf, gameItems, lessonText, minutesOf, pointsOf, streakOf, UNITS } from '../../lib/academy/core.js'
 import Mark from './Mark.jsx'
+import Face from './Face.jsx'
+import Plot from './Plot.jsx'
 import { Note } from './Mine.jsx'
 import { chapterMark, UNIT } from '../../lib/academy/marks.js'
 import { Icon } from '../library/ui.jsx'
@@ -21,7 +23,7 @@ const B = ({ t }) => String(t).split('**').map((x, i) => (i % 2 ? <b key={i}>{x}
 export const Section = ({ k, t, children, className = '' }) => <section className={`ac-sec ${className}`}>{k && <p className="ac-kick">{k}</p>}{t && <h3>{t}</h3>}{children}</section>
 /* the mentor's corner: built from the chapter. His name is on it only when he approved the words */
 function Mentor({ l, by }) {
-  return <aside className="ac-mentor"><div className="ac-mentor__head"><span aria-hidden="true">{l.approved ? 'ש' : <Icon n="play" size={20} />}</span><div><b>{l.approved ? `${by} מסביר מהשטח` : 'מה מחכה לכם כאן'}</b><small>{l.level}</small></div></div>{l.approved && l.open && <blockquote>{l.open}</blockquote>}<dl><div><dt>למה זה חשוב</dt><dd>{l.goal}</dd></div>{l.field.steps[0] && <div><dt>איפה זה פוגש אתכם</dt><dd>{l.field.title}. מתחילים כך: {l.field.steps[0][0]}.</dd></div>}{l.traps[0] && <div className="is-risk"><dt>טעות שכדאי להכיר</dt><dd><b>{l.traps[0][0]}.</b> {l.traps[0][1]}</dd></div>}</dl>{l.aims.length > 0 && <><b className="ac-mentor__t">בסוף הפרק תדעו</b><ul>{l.aims.map((a) => <li key={a}><Icon n="check" size={18} /> {a}</li>)}</ul></>}</aside>
+  return <aside className="ac-mentor"><div className="ac-mentor__head"><Face k={l.approved ? 'hi' : 'trainee'} size={64} /><div><b>{l.approved ? `${by} מסביר מהשטח` : 'מה מחכה לכם כאן'}</b><small>{l.level}</small></div></div>{l.approved && l.open && <blockquote>{l.open}</blockquote>}<dl><div><dt>למה זה חשוב</dt><dd>{l.goal}</dd></div>{l.field.steps[0] && <div><dt>איפה זה פוגש אתכם</dt><dd>{l.field.title}. מתחילים כך: {l.field.steps[0][0]}.</dd></div>}{l.traps[0] && <div className="is-risk"><dt>טעות שכדאי להכיר</dt><dd><b>{l.traps[0][0]}.</b> {l.traps[0][1]}</dd></div>}</dl>{l.aims.length > 0 && <><b className="ac-mentor__t">בסוף הפרק תדעו</b><ul>{l.aims.map((a) => <li key={a}><Icon n="check" size={18} /> {a}</li>)}</ul></>}</aside>
 }
 export function Case({ c, picked, onPick, tell }) {
   const [at, setAt] = useState(picked ?? null)
@@ -79,6 +81,7 @@ function partsOf({ l, u, cx, phone, tool, setTool, tell = () => {}, play }) {
       ['scene', <Section k={l.scene.film ? 'הסיפור של הפרק' : 'התמונה הגדולה'}><Scene scene={l.scene} label={l.title} answered={p.play?.[`${l.n}-film`] ? l.scene.ask?.ok : undefined} outside={phone} onAnswer={(ok, go) => { play('film', ok ? 1 : 0, 1, true); if (phone) tell({ ok, text: l.scene.ask.why, points: ok ? 2 : 0, label: 'רואים מה קרה', go, counted: true }) }} /></Section>],
       ...(phone ? ideas.slice(0, 2) : [['ideas', <Section k="מה צריך לדעת" t={`${l.ideas.length} רעיונות, וזהו`}><ol className="ac-ideas">{l.ideas.map(idea)}</ol></Section>]]),
       l.terms.length > 0 && ['terms', <Section k="מילים של אנשי מקצוע" t={phone ? 'לוחצים על מילה, ומגלים' : undefined}>{phone ? <Flips list={l.terms} /> : <dl className="ac-terms">{l.terms.map(([t, d]) => <div key={t}><dt>{t}</dt><dd>{d}</dd></div>)}</dl>}</Section>],
+      l.show === 'plot' && ['plot', <Plot />],
       ...(phone ? ideas.slice(2) : []),
       card('ideas', 'איזה רעיון מסתתר כאן?', <IdeaGame list={gameItems(l, 'ideas')} seed={l.n + 1} onDone={won('ideas')} />),
       l.ex && !l.scene.film && ['ex', <Section className="is-ex" k="דוגמה להמחשה"><p>{l.ex}</p></Section>],

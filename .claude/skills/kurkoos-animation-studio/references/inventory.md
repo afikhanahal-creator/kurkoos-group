@@ -1,0 +1,16 @@
+# What moves in the academy (2026-12-28)
+
+| Where | What | State | Next |
+|---|---|---|---|
+| Sign-in | Our film, silent | New | |
+| Answers, daily practice, end of a part, levels, beginning of a lesson | Faces of the cast | New, replaced the flat man with the helmet | More expressions after approval |
+| Building rules | `Plot.jsx`, built by the student | New | Same pattern for: money that enters and leaves, layers of a wall, order of a permit |
+| Chapter 0 story | Filmed | Good | |
+| Chapters 1 to 11 stories | Drawn, flat people, five beats | Clear but generic. They still teach, so they stay until a film passes the gate | Order: 3, 8, 1, 10, 9, 4, 7, 5, 6, 2, 11 |
+| Home, simulator | The building that grows floor by floor | Good, shows real progress. The flat people were removed | |
+| 36 spot illustrations | Flat, some with people | Things are fine, people are generic | Redraw the ones with people as things, or as faces |
+| 12 live tools | Charts and sliders | Good | Use `useWalk` in all of them |
+| Signs | `marks.js` | Good | |
+
+Chapter by chapter, who and where: 1 Maya and Rachel, the street. 2 Shlomi and Noam, the plan room. 3 Rachel and Noam, the orange tree. 4 Noam, the old house. 5 Noam and Shlomi, the plan room.
+6 Shlomi, `Plot.jsx`. 7 Baruch and Noam, the site. 8 Baruch, the site. 9 Maya, the new building. 10 Noam, the new building. 11 everybody, the plan room.

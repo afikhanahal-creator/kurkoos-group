@@ -4,6 +4,8 @@ import { readFileSync } from 'node:fs'
 import { academyFake, hit } from './academy-fake.mjs'
 import * as C from '../src/lib/academy/core.js'
 import * as Look4 from '../src/lib/academy/find.js'
+import { plotOf } from '../src/lib/academy/plot.js'
+import { CAST, FACES } from '../src/lib/academy/cast.js'
 import * as M from '../src/lib/academy/marks.js'
 Object.assign(process.env, { SUPABASE_URL: 'https://db.test', SUPABASE_SERVICE_ROLE_KEY: 'service', SUPABASE_ANON_KEY: 'anon', ACAD_FLOOR_MS: '0' })
 const w = academyFake(); globalThis.fetch = w.fetch
@@ -146,4 +148,12 @@ await t('S43 the search: Hebrew as people type it, and only what is open', () =>
   const c = C.cleanCourse({ lessons: [{ title: 'ליווי משפטי', sub: 'מה לשאול', terms: [['נסח טאבו', 'מי הבעלים'], ['תב"ע', 'מה מותר לבנות']], tools: [{ title: 'בוחרים קבלן', when: 'לפני חוזה', items: ['x'] }] }] }), lessons = c.lessons.map(C.outlineOf), items = Look4.shelf({ course: { ...c, lessons }, progress: { notes: { '0-1': { t: 'לשאול את דנה על הגינה' }, '7-0': { t: 'גינה סגורה' } } }, files: [{ id: 'f', title: 'מילון כיס' }] }), top = (q) => Look4.find(q, items)[0]
   assert.equal(top('נסח').title, 'נסח טאבו'); assert.equal(top('הנסח').title, 'נסח טאבו'); assert.equal(top('תבע').title, 'תב"ע'); assert.equal(top('תב״ע').title, 'תב"ע'); assert.equal(top('קבלנ').title, 'בוחרים קבלן'); assert.equal(top('קבלם').title, 'בוחרים קבלן'); assert.equal(top('מילון').kind, 'file'); assert.equal(top('גינה').kind, 'note'); assert.equal(Look4.find('גינה', items).length, 1); assert.equal(Look4.find('א', items).length, 0); assert.equal(Look4.find('<script>', items).length, 0); assert.equal(Look4.find('פיצוחים', items).length, 0); assert.equal(top('מחברת').href, '#/me/notes')
 })
-console.log(`${n}/43 passed`)
+await t('S44 the plot that is built: the smaller limit decides, and nothing is built where the lines meet', () => {
+  const v = { w: 20, d: 30, front: 5, side: 3, back: 6, cover: 40, floors: 3 }, r = plotOf(v); assert.equal(r.area, 600); assert.equal(r.inside, 14 * 19); assert.equal(r.allowed, 240); assert.equal(r.foot, 240); assert.equal(r.stop, 'cover'); assert.equal(r.total, 720)
+  const s = plotOf({ ...v, cover: 60 }); assert.equal(s.foot, 266); assert.equal(s.stop, 'lines'); assert.ok(s.footD <= s.inD + 1e-9); assert.equal(plotOf({ ...v, side: 10 }).total, 0); assert.equal(C.cleanLesson({ show: 'plot' }, 1).show, 'plot'); assert.equal(C.cleanLesson({ show: '<b>' }, 1).show, '')
+})
+await t('S45 the people: a picture and a short silent loop for each, small enough for a phone, and one place that names them', () => {
+  for (const k of FACES) { const img = readFileSync(new URL(`../public/academy-cast/${k}.webp`, import.meta.url)), mp4 = readFileSync(new URL(`../public/academy-cast/${k}.mp4`, import.meta.url)); assert.ok(img.length < 20e3 && mp4.length < 90e3, k); assert.ok(!mp4.includes('mp4a'), `${k} has sound`) }
+  const book = readFileSync(new URL('../.claude/skills/kurkoos-animation-studio/references/character-bible.md', import.meta.url), 'utf8'); assert.ok(CAST.every((x) => FACES.includes(x.k) && book.includes(`## ${x.name}`))); assert.equal(new Set(CAST.map((x) => x.name)).size, CAST.length)
+})
+console.log(`${n}/45 passed`)

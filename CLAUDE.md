@@ -151,6 +151,12 @@ motion with `.claude/skills/animation-12-principles/SKILL.md` (owner, 2026-12-07
 its acceptance checklist (section 5.3) on the render before delivery. It serves the brief: it never adds an effect, gesture or
 movement the owner did not ask for, and the rules below still win.
 
+## Academy animation: people first, then scenes
+
+Every character, film, illustration or moving explanation of the academy follows `.claude/skills/kurkoos-animation-studio/SKILL.md` (owner, 2026-12-28): the cast and
+their reference pictures are approved before any new scene, a film is generated only after the owner saw its five beats, and an animation must teach something the
+student could not read. Pictures of the cast are in `public/academy-cast/`. Tests S44 and S45.
+
 ## Videos: lips move with the voice
 
 When a character speaks on a voice recorded apart from the picture (ElevenLabs, a client recording, an AI clip whose sound

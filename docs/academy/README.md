@@ -107,6 +107,11 @@ It answers three questions in this order: where am I (one card on top), where do
 `Where.jsx`: percent, what is done and when, where they stand, what is left and the next step, from the progress itself. Opening a lesson never counts. `rankOf()` gives a
 level of learning, never a certificate, and says what is missing for the next one.
 
+## People and explanations that are built
+
+The cast (`cast.js`, `Face.jsx`), the shared motion values (`motion.js`) and the plot that is built step by step (`Plot.jsx`, counted in `plot.js`, asked for with `"show": "plot"` in the course
+file) follow `.claude/skills/kurkoos-animation-studio`. A game that ends shows what to remember, never an empty board with buttons that do nothing.
+
 ## Signs
 
 The academy has its own icons: `src/lib/academy/marks.js` (drawings) and `Mark.jsx` (component). The idea comes from the group's logo: thin lines are the drawing, one solid

@@ -13,7 +13,7 @@ export function Site({ chapters, total, label, land = -1, calm, bare }) {
     {all && <path d={`M${X - 8} ${top(N - 1) - 8}h${W + 16}v8h${-W - 16}z`} fill={C.navy} />}
     {!bare && <Crane x={392} y={292} h={262} reach={152} drop={land >= 0 || next < 0 ? 26 : Math.max(20, 262 - 292 + top(next) - 40)} swing load={land < 0 && next >= 0 && <g><path d="M0 6L-40 24M0 6L40 24" stroke={C.navy} strokeWidth="1.6" /><path d="M-52 24h104v10h-104z" fill={C.red} /></g>} />}
     {land >= 0 && <g className="hoist" style={{ '--to': `${top(land)}px` }}><path d="M240 -26V-400M240 -26L182 0M240 -26L298 0" /></g>}
-    <Hero x={96} y={298} s={0.94} mood="happy" jump={land >= 0 && !calm} R={[128, 22]} /><Man x={352} y={302} s={0.8} face={-1} hat="#f0b429" top="#d9822b" R={[60, 60]} />{done > 0 && <g transform="translate(134 300) scale(.8)"><Coins n={Math.min(9, done + 1)} /></g>}</svg>
+    {done > 0 && <g transform="translate(134 300) scale(.8)"><Coins n={Math.min(9, done + 1)} /></g>}</svg>
 }
 /* one still picture from the film of a chapter: it does not move, so a page of twelve stays light */
 const FACE = { glance: 3, twoplots: 2, zero: 3, table: 2, brother: 2, partners: 2, permit: 2, wedding: 1, wall: 2, honest: 1, tworoads: 2, answer: 2 }

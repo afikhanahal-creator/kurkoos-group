@@ -19,7 +19,7 @@ export function Finished({ n, cx, skin, lesson, onClose }) {
     <div className="ac-won__acts">{next !== undefined ? <button type="button" className="ac-btn is-white is-big" onClick={() => go(`c/${next}/0`)}>לפרק הבא</button> : <button type="button" className="ac-btn is-white is-big" onClick={() => go('me')}>להישגים שלי</button>}{lesson && <a className="ac-btn is-line" href={`https://wa.me/?text=${encodeURIComponent(lessonText(c, lesson, c.lessons.find((x) => x.n === next)))}`} target="_blank" rel="noopener noreferrer" onClick={() => cx.summary(n)}>סיכום הפרק לוואטסאפ</a>}<button type="button" className="ac-text" onClick={() => go('')}>מספיק להיום</button></div></div></dialog>
 }
 
-const BADGE = ['crane', 'check', 'learn', 'map', 'owner', 'shield', 'works', 'steps', 'key']
+const BADGE = ['crane', 'check', 'learn', 'map', 'owner', 'shield', 'ask', 'works', 'steps', 'key']
 export function Milestones({ cx }) {
   const list = milestonesOf(cx.data.course, cx.data.progress, cx.order)
   return <ul className="ac-miles">{list.map((m, i) => <li key={m.title} className={m.done ? 'is-done' : ''}><Spot k={BADGE[i]} />{m.done && <i aria-hidden="true"><Icon n="check" size={18} /></i>}<b>{m.title}</b><small>{m.text}</small>{!m.done && m.need > 1 && <span>{m.have} מתוך {m.need}</span>}<em className="ac-sr">{m.done ? 'הושג' : 'עוד לא'}</em></li>)}</ul>

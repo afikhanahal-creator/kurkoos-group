@@ -136,6 +136,7 @@ const STUDENT = {
     for (const k of Object.keys(r.patch.case || {})) if (was.case?.[k] === undefined) ev.push(['exercise', +k, 'case'])
     for (const k of Object.keys(r.patch.fill || {})) if (!was.fill?.[k]) ev.push(['tool_use', +k.split('-')[0], k])
     for (const k of Object.keys(r.patch.sim || {})) if (was.sim?.[k] === undefined) ev.push(['simulation', +k, 'live'])
+    for (const k of Object.keys(r.patch.play || {})) if (was.play?.[k] === undefined) ev.push(['exercise', +k.split('-')[0], `play-${k.split('-')[1]}`])
     /* the words of a chapter that was finished come back tomorrow */
     for (const [t, m, k] of ev) if (t === 'lesson_done' && k.endsWith('-0')) for (const i of c.lessons.find((l) => l.n === m).terms.keys()) if (!was.mem?.[`t-${m}-${i}`]) (r.patch.mem ||= {})[`t-${m}-${i}`] = { box: 0, due: new Date(Date.now() + GAPS[0] * DAY).toISOString(), n: 0, miss: 0 }
     /* the day is written by the server's clock, and only for something that was done */

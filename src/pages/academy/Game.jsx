@@ -17,6 +17,12 @@ export function WordGame({ list, seed = 1, onDone }) {
   const pick = (w) => { if (hit || over) return; if (w !== r.w) { feel(false); shake(w); if (!miss.includes(at)) setMiss([...miss, at]); return } feel(true); calm(); setHit(w); setTimeout(() => { setHit(''); const n = at + 1; setAt(n); if (n === rounds.length) onDone(n - miss.length, n) }, 620) }
   return <div className="gm"><Pips at={at} of={rounds.length} bad={miss} /><div className={`gm-card${hit ? ' is-hit' : ''}`} key={Math.min(at, rounds.length - 1)} aria-live="polite"><small>איזו מילה זו?</small><p>{r.d}</p></div><div className="gm-two">{r.a.map((w) => <button type="button" key={w + (bad?.k === w ? bad.n : '')} className={`gm-btn${hit === w || (over && w === r.w) ? ' is-ok' : bad?.k === w ? ' is-bad' : ''}`} onClick={() => pick(w)}>{w}</button>)}</div></div>
 }
+/* the idea in its own words, and its name to find */
+export function IdeaGame({ list, seed = 1, onDone }) {
+  const rounds = useMemo(() => mix(list, seed + 5).slice(0, 5).map(([h, t], i) => ({ h, t, a: mix([h, ...mix(list.filter((x) => x[0] !== h), seed + i).slice(0, 2).map((x) => x[0])], seed * 5 + i) })), [list, seed]), [at, setAt] = useState(0), [miss, setMiss] = useState([]), [hit, setHit] = useState(''), [bad, shake, calm] = useShake(), r = rounds[Math.min(at, rounds.length - 1)], over = at >= rounds.length
+  const pick = (h) => { if (hit || over) return; if (h !== r.h) { feel(false); shake(h); if (!miss.includes(at)) setMiss([...miss, at]); return } feel(true); calm(); setHit(h); setTimeout(() => { setHit(''); const n = at + 1; setAt(n); if (n === rounds.length) onDone(n - miss.length, n) }, 620) }
+  return <div className="gm"><Pips at={at} of={rounds.length} bad={miss} /><div className={`gm-card is-text${hit ? ' is-hit' : ''}`} key={Math.min(at, rounds.length - 1)} aria-live="polite"><p>{r.t}</p></div><div className="gm-list">{r.a.map((h) => <button type="button" key={h + (bad?.k === h ? bad.n : '')} className={`gm-btn is-mid${hit === h || (over && h === r.h) ? ' is-ok' : bad?.k === h ? ' is-bad' : ''}`} onClick={() => pick(h)}>{h}</button>)}</div></div>
+}
 /* the steps of the work, mixed. Touch them in the order they happen */
 export function OrderGame({ list, seed = 1, onDone }) {
   const all = useMemo(() => mix(list.map((t, i) => ({ t, i })), seed + 3), [list, seed]), [got, setGot] = useState(0), [miss, setMiss] = useState([]), [bad, shake, calm] = useShake()

@@ -40,6 +40,21 @@ export function cleanCourse(c) {
 export const forStudent = (l) => ({ ...l, open: l.approved ? l.open : '', told: l.approved ? l.told.filter((x) => x.trim()) : [], story: [], quiz: l.quiz.map(([q, a]) => [q, a]) })
 export const outlineOf = (l) => ({ n: l.n, title: l.title, sub: l.sub, goal: l.goal, level: l.level, aims: l.aims, terms: l.terms, tools: l.tools.map((t) => ({ title: t.title, when: t.when, n: t.items.length })), quiz: l.quiz.length, live: l.live, home: l.home, take: l.take, film: l.scene.film, nums: l.scene.nums })
 
+/* ---------- games: made from the chapter's own words (src/pages/academy/Play.jsx) ---------- */
+export const GAMES = ['ideas', 'words', 'steps', 'traps']
+const LEAST = { ideas: 3, words: 3, steps: 3, traps: 3 }, full = (r, ...at) => at.every((i) => String(r?.[i] || '').trim())
+/** What a game is made of. Empty when the chapter has too little for it, and then the game is not shown */
+export function gameItems(l, kind) {
+  const rows = kind === 'ideas' ? l?.ideas?.filter((r) => full(r, 0, 1)) : kind === 'words' ? l?.terms?.filter((r) => full(r, 0, 1)) : kind === 'steps' ? l?.field?.steps?.filter((r) => full(r, 0)) : kind === 'traps' ? l?.traps?.filter((r) => full(r, 0, 1, 2)) : null
+  return rows && rows.length >= LEAST[kind] ? rows : []
+}
+/** The same mix for everyone and on every device, and never the original order */
+export function mixed(n, seed = 0) {
+  const a = Array.from({ length: n }, (_, i) => i); let x = (Math.abs(seed) + 1) * 7919
+  for (let i = n - 1; i > 0; i--) { x = (x * 1103515245 + 12345) % 2147483648; const j = x % (i + 1); [a[i], a[j]] = [a[j], a[i]] }
+  return n > 1 && a.every((v, i) => v === i) ? [...a.slice(1), a[0]] : a
+}
+
 /* ---------- permissions: everything is closed unless it was opened ---------- */
 const before = (t, now) => !t || Date.parse(t) > now
 export function rightsOf(s, now = Date.now()) {
@@ -66,10 +81,10 @@ export function cleanPatch(p, course, may) {
   each('fill', (k, v) => { const m = KEY.exec(k), l = m && ok(+m[1]); if (!l || !l.tools[+m[2]] || !may.tools || typeof v !== 'object') return undefined; return Object.fromEntries(Object.entries(v || {}).filter(([i]) => /^\d{1,2}$/.test(i) && +i < l.tools[+m[2]].items.length).map(([i, t]) => [i, str(t, 2000)])) })
   each('sim', (k, v) => { const l = /^\d{1,3}$/.test(k) && may.tools && ok(+k), s = JSON.stringify(v ?? null); return l && s.length < 4000 ? JSON.parse(s) : undefined })
   each('teach', (k, v) => { const l = /^\d{1,3}$/.test(k) && ok(+k); return l && v && typeof v === 'object' ? { ...(v.t !== undefined ? { t: str(v.t, 3000) } : {}), ...(Array.isArray(v.has) ? { has: [...new Set(v.has.map(Number))].filter((i) => i >= 0 && i < l.ideas.length) } : {}) } : undefined })
+  each('play', (k, v) => { const m = /^(\d{1,3})-([a-z]{4,6})$/.exec(k), l = m && ok(+m[1]), of = !l ? 0 : m[2] === 'film' ? (l.scene.ask ? 1 : 0) : gameItems(l, m[2]).length; return of && Number.isFinite(+v?.r) ? { r: Math.min(of, Math.max(0, Math.round(+v.r))), of } : undefined })
   each('deal', (k, v) => (DEAL.some((d) => String(d[0]) === k) && may.modules.includes(+k) ? { ...(v?.t !== undefined ? { t: str(v.t, 3000) } : {}), ...(['go', 'stop', 'wait', ''].includes(v?.go) ? { go: v.go } : {}) } : undefined))
   each('pos', (k, v) => { const m = KEY.exec(k); return m && +m[2] < UNITS.length && ok(+m[1]) ? Math.min(100, Math.max(0, Math.round(+v) || 0)) : undefined })
   if (p?.look) out.look = cleanLook(p.look)
-  each('play', (k, v) => { const m = /^(\d{1,3})-(match|order|sort|film)$/.exec(k), t = Math.round(+v?.t), r = Math.round(+v?.r); return m && ok(+m[1]) && t >= 1 && t <= 20 && r >= 0 && r <= t ? { r, t } : undefined })
   each('time', (k, v) => { const m = /^(\d{1,3})-\d{1,2}$/.exec(k); return m && ok(+m[1]) && Number.isFinite(+v) ? Math.min(360000, Math.max(0, Math.round(+v))) : undefined })
   if (p?.remind && typeof p.remind === 'object') out.remind = { days: [...new Set((Array.isArray(p.remind.days) ? p.remind.days : []).map(Number))].filter((d) => Number.isInteger(d) && d >= 0 && d < 7).sort(), at: /^([01]\d|2[0-3]):[0-5]\d$/.test(p.remind.at) ? p.remind.at : '20:00' }
   each('marks', (k, v) => (/^(u|t|w)-\d{1,3}-\d{1,2}$/.test(k) && ok(+k.split('-')[1]) ? !!v : undefined))
@@ -116,7 +131,7 @@ export function adviceOf(course, progress, modules, due = 0) {
 /** Milestones: each is something that was done, never time that was spent */
 export function milestonesOf(course, progress, modules) {
   const p = progress || {}, sum = summary(course, p, modules), full = sum.chapters.filter((c) => c.complete).length, N = sum.chapters.length, passed = sum.chapters.filter((c) => c.score !== null && c.score >= 60).length, tools = sum.chapters.reduce((a, c) => a + c.tools, 0), sent = sum.chapters.filter((c) => c.sent).length, deals = Object.values(p.deal || {}).filter((d) => (d?.t || '').trim()).length, kept = Object.values(p.mem || {}).filter((m) => m.n > 1 && m.ok).length
-  return [['קומה ראשונה', 'מסיימים פרק אחד', full, 1], ['עוברים מבחן', 'ציון 60 ומעלה', passed, 1], ['כלי ראשון ביד', 'ממלאים כלי עבודה', tools, 1], ['יצאתם לשטח', 'מגישים משימה', sent, 1], ['תיק נפתח', 'שלושה חלקים בתיק העסקה', deals, 3], ['זיכרון חזק', '20 חזרות נכונות', kept, 20], ['חצי בניין', `${Math.ceil(N / 2)} פרקים`, full, Math.ceil(N / 2)], ['ארגז מלא', '15 כלים מולאו', tools, 15], ['הבניין עומד', 'כל הפרקים', full, N]]
+  return [['קומה ראשונה', 'מסיימים פרק אחד', full, 1], ['עוברים מבחן', 'ציון 60 ומעלה', passed, 1], ['כלי ראשון ביד', 'ממלאים כלי עבודה', tools, 1], ['יצאתם לשטח', 'מגישים משימה', sent, 1], ['תיק נפתח', 'שלושה חלקים בתיק העסקה', deals, 3], ['זיכרון חזק', '20 חזרות נכונות', kept, 20], ['לומדים במשחק', '10 משחקים קצרים', Object.keys(p.play || {}).filter((k) => modules.includes(+k.split('-')[0])).length, 10], ['חצי בניין', `${Math.ceil(N / 2)} פרקים`, full, Math.ceil(N / 2)], ['ארגז מלא', '15 כלים מולאו', tools, 15], ['הבניין עומד', 'כל הפרקים', full, N]]
     .filter(([, , , need]) => need > 0).map(([title, text, have, need]) => ({ title, text, have: Math.min(have, need), need, done: have >= need }))
 }
 /** What was written on this device and maybe did not arrive, against what the server has now (another device may have been used since).

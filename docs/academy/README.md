@@ -62,6 +62,13 @@ different setting, in the tab "פונטים וטיפוגרפיה". Colours in `a
 The link to send is `/academy`; its cover is `public/academy-icons/cover.jpg` (after a new picture, raise `?v=` in `academy-app.html` and `src/lib/academy/invite.js`).
 The page is kept out of search by the `X-Robots-Tag` header, not by robots.txt, because a preview robot must be able to read it.
 
+## Games
+
+`Play.jsx`: four short games made from the chapter's own fields, so an edited chapter gets them by itself: `ideas` (which idea is it), `words` (a term and its
+meaning), `steps` (the order of the work in the field) and `traps` (a mistake or a right step). `gameItems()` in `core.js` decides if a chapter has enough for a game.
+On the one-page view the words come back in "practise" and the ideas in "check", away from the page that gives the answer, and in "in the field" the game comes first and the list opens after it, or with one tap: a game never blocks. The result (`progress.play`, right the first time) is
+only for the student, never a grade. The same games are in teaching mode, where nothing is saved.
+
 ## Films and pictures
 
 `src/pages/academy/film/`: `kit.jsx` is the cast and the props, `films.jsx` one film of five beats per chapter, `Film.jsx` the player, `Spot.jsx` a small picture for
@@ -70,8 +77,9 @@ or turned back. The words are in the course file (`scene.film`, `scene.lines`, `
 
 ## The game
 
-- Something to do every two or three cards. `Game.jsx`: which word is it (from `terms`), put the steps in order (`field.steps`), a mistake or the way it is done
-  (`traps`). They are built from the chapter, so a chapter that is edited changes its games. In the film, `scene.ask` stops before the turn and asks what will happen.
+- Something to do every two or three cards, and a game in every part: ideas in "learn", the order of the steps and mistakes in "in the field", words in "practise".
+  The rules of what a game is made of, and the saved result (`progress.play`, right the first time), are under "Games". `Game.jsx` is how they look one card at a
+  time; `Play.jsx` is how they look on the one-page view and in teaching mode. In the film, `scene.ask` stops before the turn and asks what will happen.
 - An answer comes from the bottom of the screen at once (`Verdict`), with a soft note made in the browser (`sound.js`, can be turned off).
 - Points (`pointsOf`) are for doing, never for time or for opening a page, and are computed from the progress. Days in a row (`streakOf`) are written by the
   server's clock in Israel's time, only for something that was done; one day off after six does not break the row. The browser can send neither.

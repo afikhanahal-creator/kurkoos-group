@@ -78,12 +78,27 @@ export async function drawPage(page, canvas, width) {
   canvas.width = Math.round(vp.width); canvas.height = Math.round(vp.height)
   const task = page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }); return task
 }
+/* the top of the first sheet, and the first page of a Word file: their own words, numbers and colours, small */
+function drawSheet(c, s) {
+  const g = c.getContext('2d'), W = 480, H = 300, all = s.widths.slice(0, 9).reduce((a, b) => a + b, 0) || 1, k = Math.min(1, W / all), rh = 24 * Math.max(0.62, k); c.width = W; c.height = H; g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.direction = 'rtl'; g.textBaseline = 'middle'
+  const x = s.widths.reduce((a, w) => [...a, a.at(-1) + w * k], [0])
+  s.rows.slice(0, Math.ceil(H / rh)).forEach((r, i) => r.forEach((d) => {
+    const at = d.c === undefined ? 0 : Math.min(d.c, x.length - 1), w = (x[Math.min(at + d.x, x.length - 1)] || W) - x[at], right = W - x[at], h = rh * d.h; if (right < 0) return
+    if (d.look?.bg) { g.fillStyle = d.look.bg; g.fillRect(right - w, i * rh, w, h) } else { g.strokeStyle = '#e3e9ee'; g.lineWidth = 0.5; g.strokeRect(right - w, i * rh, w, h) }
+    if (d.v) { g.save(); g.beginPath(); g.rect(right - w, i * rh, w, h); g.clip(); g.fillStyle = d.look?.ink || '#1a1f2b'; g.font = `${d.look?.bold ? 700 : 400} ${Math.max(7, Math.min(20, (d.look?.size || 11) * 1.2 * Math.max(0.62, k)))}px Almoni, Arial, sans-serif`; g.textAlign = d.look?.mid ? 'center' : 'right'; g.fillText(String(d.v), d.look?.mid ? right - w / 2 : right - 5, i * rh + h / 2); g.restore() }
+  }))
+}
+function drawText(c, blocks) {
+  const g = c.getContext('2d'), W = 320, H = 452, S = { h1: [22, 700], h2: [17, 700], h3: [14, 700] }; c.width = W; c.height = H; g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.direction = 'rtl'; g.textAlign = 'right'; g.textBaseline = 'top'; let y = 26
+  for (const b of blocks) { if (y > H - 20) break; const [size, weight] = S[b.t] || [10.5, 400], text = b.t === 'table' ? b.rows.slice(0, 6).map((r) => r.join('   ')).join('\n') : b.runs.map((r) => r[0]).join(''); g.font = `${weight} ${size}px Almoni, Arial, sans-serif`; g.fillStyle = S[b.t] ? '#07293a' : '#333b47'
+    for (const part of text.split('\n')) { let line = ''; for (const w of [...part.split(/\s+/), null]) { if (w !== null && g.measureText(`${line} ${w}`).width < W - 52) { line = line ? `${line} ${w}` : w; continue } if (line) { g.fillText(line, W - 26, y); y += size * 1.45 } line = w || ''; if (y > H - 20) break } } y += size * 0.5 }
+}
 /** a small picture of the first page, kept with the row: the list shows it without downloading the file */
 export async function thumbFor(file, kind) {
   try {
     const c = document.createElement('canvas'); let pages = null
     if (kind === 'pdf') { const pdf = await openPdf(new Uint8Array(await file.arrayBuffer())); pages = pdf.numPages; const p = await pdf.getPage(1), vp = p.getViewport({ scale: 320 / p.getViewport({ scale: 1 }).width }); c.width = vp.width; c.height = vp.height; await p.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise; pdf.destroy() }
-    else if (kind === 'image') { const im = await createImageBitmap(file); c.width = 320; c.height = Math.round(320 * im.height / im.width); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height) } else return {}
+    else if (kind === 'image') { const im = await createImageBitmap(file); c.width = 320; c.height = Math.round(320 * im.height / im.width); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height) } else if (kind === 'xlsx') drawSheet(c, (await readSheets(await file.arrayBuffer()))[0]); else if (kind === 'docx') drawText(c, await readDocx(await file.arrayBuffer())); else return {}
     for (const q of [0.78, 0.55, 0.35]) { const d = c.toDataURL('image/webp', q); if (d.length < 58_000) return { thumb: d, pages } }
     return { pages }
   } catch { return {} }

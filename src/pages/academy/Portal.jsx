@@ -16,8 +16,9 @@ import Deck from './Deck.jsx'
 import Lesson from './Lesson.jsx'
 import { Finished, SetUp, usePhone } from './App.jsx'
 import { dropQueue, forget, keepLesson, keepMe, keepQueue, readLesson, readQueue } from './offline.js'
+import Files from './Files.jsx'
 import { Deal, Review } from './Memory.jsx'
-import { About, Files, Home, Me, Roadmap, Toolkit, Words } from './Views.jsx'
+import { About, Home, Me, Roadmap, Toolkit, Words } from './Views.jsx'
 import './academy.css'
 import './cards.css' // last: it dresses what the others lay out
 const Viewer = lazy(() => import('../library/Viewer.jsx'))

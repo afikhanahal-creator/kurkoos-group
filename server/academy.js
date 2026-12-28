@@ -52,7 +52,7 @@ const given = (d, s, may) => d.kind !== 'course' && !d.internal && !d.trashed &&
 const meetsOf = (d, may) => (d.meets || []).filter((m) => m.ok && Date.parse(m.at) > Date.now() - DAY && (m.module === -1 || may.modules.includes(m.module))).sort((a, b) => a.at.localeCompare(b.at)).map(({ ok, ...m }) => m)
 const docs = async () => (await db('engine_docs?collection=eq.library&select=id,data&limit=400')) || []
 /* when a document or the course was made, uploaded or changed is the office's business: a student is never sent a date of it (owner, 2026-12-28, test S46) */
-const fileView = ({ id, data: d }) => ({ id, title: d.title, desc: d.desc || '', kind: d.kind, ext: d.ext, size: d.size, pages: d.pages || null, thumb: d.thumb || '', art: d.art || null, hue: d.hue || null, folder: 'course', module: d.module, cat: d.cat || 'חומר לימוד' })
+const fileView = ({ id, data: d }) => ({ id, title: d.title, desc: d.desc || '', kind: d.kind, ext: d.ext, size: d.size, pages: d.pages || null, thumb: d.thumb || '', art: d.art || null, hue: d.hue || null, shelf: d.shelf || null, pin: !!d.pin, folder: 'course', module: d.module, cat: d.cat || 'חומר לימוד' })
 
 /* ---------- sessions ---------- */
 const cookieOf = (req) => { const m = new RegExp(`(?:^|;\\s*)${COOKIE}=([^;]+)`).exec(String(req.headers?.cookie || '')); return m && TOKEN.test(m[1]) ? m[1] : '' }

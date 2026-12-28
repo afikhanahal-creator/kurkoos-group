@@ -11,7 +11,7 @@ import { promisify } from 'node:util'
 import { adminUser, bearer } from './_auth.js'
 import { cleanLook } from '../src/lib/look.js'
 import { withJob, trackFetch } from './_ai-usage.js'
-import { cleanCourse, cleanLesson, cleanPatch, dueItems, EMAIL, forStudent, GAPS, outlineOf, passwordProblem, remember, rightsOf, statsOf, summary, yearLater } from '../src/lib/academy/core.js'
+import { cleanCourse, cleanLesson, cleanPatch, dayOf, dueItems, EMAIL, forStudent, GAPS, outlineOf, passwordProblem, remember, rightsOf, statsOf, summary, yearLater } from '../src/lib/academy/core.js'
 
 const scrypt = promisify(crypto.scrypt), SC = { N: 32768, r: 8, p: 1, maxmem: 80 * 1048576 }, DAY = 86400e3
 const COOKIE = '__Secure-acad', IDLE = 14 * DAY, LONGEST = 60 * DAY, UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/, TOKEN = /^[A-Za-z0-9_-]{43}$/
@@ -139,6 +139,8 @@ const STUDENT = {
     for (const k of Object.keys(r.patch.play || {})) if (was.play?.[k] === undefined) ev.push(['exercise', +k.split('-')[0], `play-${k.split('-')[1]}`])
     /* the words of a chapter that was finished come back tomorrow */
     for (const [t, m, k] of ev) if (t === 'lesson_done' && k.endsWith('-0')) for (const i of c.lessons.find((l) => l.n === m).terms.keys()) if (!was.mem?.[`t-${m}-${i}`]) (r.patch.mem ||= {})[`t-${m}-${i}`] = { box: 0, due: new Date(Date.now() + GAPS[0] * DAY).toISOString(), n: 0, miss: 0 }
+    /* the day is written by the server's clock, and only for something that was done */
+    if (['case', 'fill', 'sim', 'teach', 'deal', 'play'].some((k) => r.patch[k]) || Object.values(r.patch.units || {}).some((v) => v.d)) r.patch.days = { [dayOf()]: 1 }
     r.patch.at = new Date().toISOString() // a device that comes back later sees by this that something changed since
     await db('rpc/acad_progress', post({ p_student: cx.s.id, p_patch: r.patch }, 'return=representation'))
     for (const [type, module, resource] of ev.slice(0, 20)) await log(cx, type, { module, resource }); return { at: r.patch.at }
@@ -148,7 +150,7 @@ const STUDENT = {
     if (!cx.may.modules.includes(n)) throw await denied(cx, 'quiz', n)
     const l = (await courseOf(cx.s.course_id)).lessons.find((x) => x.n === n), x = Number.isInteger(q) && l?.quiz[q]; if (!x || !Number.isInteger(a) || !(a >= 0 && a < x[1].length)) throw fail('השאלה לא נמצאה', 404)
     const old = cx.s.progress?.quiz?.[n]?.[q], ok = a === x[2], next = { a, ok, first: old ? !!old.first : ok, tries: Math.min((old?.tries || 0) + 1, 99) }
-    await db('rpc/acad_progress', post({ p_student: cx.s.id, p_patch: { quiz: { [n]: { [q]: next } }, ...(old ? {} : { mem: { [`q-${n}-${q}`]: remember(null, ok) } }) } }, 'return=representation'))
+    await db('rpc/acad_progress', post({ p_student: cx.s.id, p_patch: { days: { [dayOf()]: 1 }, quiz: { [n]: { [q]: next } }, ...(old ? {} : { mem: { [`q-${n}-${q}`]: remember(null, ok) } }) } }, 'return=representation'))
     const all = { ...cx.s.progress?.quiz?.[n], [q]: next }; if (!old && Object.keys(all).length === l.quiz.length) await log(cx, 'test_done', { module: n, meta: { score: Math.round((Object.values(all).filter((y) => y.first).length / l.quiz.length) * 100) } })
     return { ...next, why: x[3], right: ok ? a : undefined }
   },
@@ -158,7 +160,7 @@ const STUDENT = {
     const m = /^([qt])-(\d{1,3})-(\d{1,2})$/.exec(String(k)), n = m && +m[2]; if (!m || !cx.may.modules.includes(n)) throw await denied(cx, 'review', n)
     const l = (await courseOf(cx.s.course_id)).lessons.find((x) => x.n === n), old = cx.s.progress?.mem?.[k], x = m[1] === 'q' ? l?.quiz[+m[3]] : l?.terms[+m[3]]; if (!x || !old) throw fail('השאלה לא נמצאה', 404)
     if (m[1] === 'q' && !(Number.isInteger(a) && a >= 0 && a < x[1].length)) throw fail('בוחרים תשובה')
-    const ok = m[1] === 'q' ? a === x[2] : !!knew, next = remember(old, ok); await db('rpc/acad_progress', post({ p_student: cx.s.id, p_patch: { mem: { [k]: next } } }, 'return=representation')); await log(cx, 'review', { module: n, resource: k, meta: { right: ok } })
+    const ok = m[1] === 'q' ? a === x[2] : !!knew, next = remember(old, ok); await db('rpc/acad_progress', post({ p_student: cx.s.id, p_patch: { days: { [dayOf()]: 1 }, mem: { [k]: next } } }, 'return=representation')); await log(cx, 'review', { module: n, resource: k, meta: { right: ok } })
     return { ok, days: Math.round((Date.parse(next.due) - Date.now()) / DAY), ...(m[1] === 'q' ? { why: x[3], right: x[2] } : {}) }
   },
   /* the study helper: answers from the student's own chapters only, with the chapter it came from. Off until a manager turns it on */

@@ -3,24 +3,23 @@ import { lessonText, milestonesOf } from '../../lib/academy/core.js'
 import Look from '../library/Look.jsx'
 import { Icon } from '../library/ui.jsx'
 import { Section } from './Lesson.jsx'
+import { play, setSound, soundOn } from './sound.js'
 import { keptLessons, offlineOn, setOffline } from './offline.js'
 import { Site } from './film/Site.jsx'
 import Spot from './film/Spot.jsx'
 
 export function usePhone() { const q = '(max-width: 820px)', [on, set] = useState(() => window.matchMedia(q).matches); useEffect(() => { const m = window.matchMedia(q), f = () => set(m.matches); m.addEventListener('change', f); return () => m.removeEventListener('change', f) }, []); return on }
-/* a touch that is felt, on phones that allow it (Android). An iPhone does not give this to a web app */
-export const buzz = (ok) => { try { navigator.vibrate?.(ok ? 14 : [18, 50, 18]) } catch { /* not allowed */ } }
 
 /* a chapter was finished: one more floor. Shown once, and the next step is under the thumb */
 export function Finished({ n, cx, skin, lesson, onClose }) {
   const ref = useRef(null), c = cx.data.course, order = cx.order, next = order[order.indexOf(n) + 1], l = c.lessons.find((x) => x.n === n), done = cx.sum.chapters.filter((x) => x.complete).length, near = milestonesOf(c, cx.data.progress, order).find((m) => !m.done)
-  useEffect(() => { ref.current?.showModal(); buzz(true) }, [])
+  useEffect(() => { ref.current?.showModal(); play('win') }, [])
   const go = (h) => { onClose(); cx.go(h) }
   return <dialog ref={ref} className="ac ac-won" dir="rtl" {...skin} aria-label="הפרק הושלם" onCancel={(e) => { e.preventDefault(); go('') }}><div><Site chapters={c.tracks.flatMap((t) => t.ch).map((k) => cx.sum.chapters.find((x) => x.n === k)).filter(Boolean)} total={c.lessons.length} label={`${done} קומות מתוך ${c.lessons.length}`} land={order.indexOf(n)} />{Array.from({ length: 18 }, (_, i) => <span key={i} className="ac-bit" aria-hidden="true" style={{ '--i': i }} />)}<p className="ac-kick">קומה {done} מתוך {c.lessons.length}</p><h2>{next === undefined ? 'הבניין עומד' : 'סיימתם את הפרק'}</h2><p>{l.title}</p>{near && <p className="ac-won__near">היעד הבא: <b>{near.title}</b>, {near.have} מתוך {near.need}</p>}
     <div className="ac-won__acts">{next !== undefined ? <button type="button" className="ac-btn is-white is-big" onClick={() => go(`c/${next}/0`)}>לפרק הבא</button> : <button type="button" className="ac-btn is-white is-big" onClick={() => go('me')}>להישגים שלי</button>}{lesson && <a className="ac-btn is-line" href={`https://wa.me/?text=${encodeURIComponent(lessonText(c, lesson, c.lessons.find((x) => x.n === next)))}`} target="_blank" rel="noopener noreferrer" onClick={() => cx.summary(n)}>סיכום הפרק לוואטסאפ</a>}<button type="button" className="ac-text" onClick={() => go('')}>מספיק להיום</button></div></div></dialog>
 }
 
-const BADGE = ['crane', 'check', 'learn', 'map', 'owner', 'shield', 'works', 'steps', 'key']
+const BADGE = ['crane', 'check', 'learn', 'map', 'owner', 'shield', 'ask', 'works', 'steps', 'key']
 export function Milestones({ cx }) {
   const list = milestonesOf(cx.data.course, cx.data.progress, cx.order)
   return <ul className="ac-miles">{list.map((m, i) => <li key={m.title} className={m.done ? 'is-done' : ''}><Spot k={BADGE[i]} />{m.done && <i aria-hidden="true"><Icon n="check" size={18} /></i>}<b>{m.title}</b><small>{m.text}</small>{!m.done && m.need > 1 && <span>{m.have} מתוך {m.need}</span>}<em className="ac-sr">{m.done ? 'הושג' : 'עוד לא'}</em></li>)}</ul>
@@ -48,9 +47,10 @@ export function Remind({ cx }) {
 }
 
 export function SetUp({ cx }) {
-  const { data } = cx, [f, setF] = useState({ old: '', password: '' }), [st, setSt] = useState(''), [on, setOn] = useState(offlineOn), [kept, setKept] = useState([])
+  const { data } = cx, [f, setF] = useState({ old: '', password: '' }), [st, setSt] = useState(''), [sound, setS] = useState(soundOn), [on, setOn] = useState(offlineOn), [kept, setKept] = useState([])
   useEffect(() => { keptLessons().then(setKept) }, [on])
   return <><h1>הגדרות וחשבון</h1><Install /><Remind cx={cx} /><Section k="התצוגה שלי"><Look look={cx.look} onChange={cx.setLook} onReset={cx.resetLook} /></Section>
+    <Section k="צלילים"><label className="lv-check"><input type="checkbox" checked={sound} onChange={(e) => { setSound(e.target.checked); setS(e.target.checked); if (e.target.checked) play('ok') }} /> צליל קצר על תשובה ובסיום חלק</label></Section>
     <Section k="למידה בלי אינטרנט"><label className="lv-check"><input type="checkbox" checked={on} onChange={(e) => { setOffline(e.target.checked); setOn(e.target.checked) }} /> לשמור במכשיר הזה את הפרקים שנפתחו</label><p className="ac-dim">{on ? `${kept.length ? `${kept.length === 1 ? 'פרק אחד זמין' : `${kept.length} פרקים זמינים`} בלי חיבור.` : 'הפרק הבא שתפתחו יישמר.'} השמירה לשבוע, ונמחקת ביציאה מהחשבון. מבחנים, הגשות ומסמכים צריכים חיבור.` : 'במחשב משותף עדיף להשאיר כבוי.'}</p></Section>
     <Section k="החשבון שלי"><p><b>{data.me.name}</b><br /><bdi dir="ltr">{data.me.email}</bdi></p><details className="ac-deep"><summary>החלפת סיסמה</summary><form onSubmit={async (e) => { e.preventDefault(); setSt('שומר…'); try { await cx.call('password', f); setF({ old: '', password: '' }); setSt('הסיסמה הוחלפה. שאר המכשירים נותקו') } catch (x) { setSt(x.message) } }}><label className="ac-field"><span>הסיסמה הנוכחית</span><input type="password" autoComplete="current-password" required value={f.old} onChange={(e) => setF({ ...f, old: e.target.value })} /></label><label className="ac-field"><span>סיסמה חדשה, לפחות 10 תווים</span><input type="password" autoComplete="new-password" minLength={10} required value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} /></label><button type="submit" className="ac-btn is-main">שמירה</button></form></details><p role="status" className="ac-dim">{st}</p><div className="ac-row"><button type="button" className="ac-btn" onClick={() => cx.leave('logout')}>יציאה</button><button type="button" className="ac-text" onClick={() => window.confirm('להתנתק מכל המכשירים?') && cx.leave('logout-all')}>יציאה מכל המכשירים</button></div><p><a href="#/about">על התוכנית, כללי שימוש וזכויות</a></p></Section></>
 }

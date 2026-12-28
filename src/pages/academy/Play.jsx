@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { GAMES, gameItems, mixed } from '../../lib/academy/core.js'
 import { Icon } from '../library/ui.jsx'
-import { buzz } from './App.jsx'
+import { feel as buzz } from './sound.js'
 
 /* Short games made from the chapter itself, so a chapter that is edited in the admin gets its games with it and nothing is written here.
    ideas: which idea is it · words: a word and its meaning · steps: put them in order · traps: a mistake or a right step.

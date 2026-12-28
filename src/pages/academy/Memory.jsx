@@ -2,12 +2,14 @@ import { useEffect, useState } from 'react'
 import { DEAL } from '../../lib/academy/core.js'
 import { Icon } from '../library/ui.jsx'
 import { Section } from './Lesson.jsx'
+import { mix, Verdict, WordGame } from './Game.jsx'
+import { feel } from './sound.js'
 
 /* a few cards from earlier chapters. The server checks a question; the student marks a word */
 export function Cards({ items, cx, onEnd, endText = 'סיימנו את הסיבוב' }) {
   const [at, setAt] = useState(0), [res, setRes] = useState(null), [flip, setFlip] = useState(false), [err, setErr] = useState(''), [busy, setBusy] = useState(false), [good, setGood] = useState(0), x = items[at]
   if (!x) return <div className="ac-card is-in" role="status"><h3>{endText}</h3><p>{good} מתוך {items.length} ידעתם. מה שהיה קשה יחזור מחר, ומה שהיה קל יחזור בעוד זמן.</p>{onEnd && <button type="button" className="ac-btn" onClick={onEnd}>סגירה</button>}</div>
-  const go = async (p) => { setBusy(true); setErr(''); try { const r = await cx.call('review', { k: x.k, ...p }); setRes({ ...r, a: p.a }); if (r.ok) setGood(good + 1); if (x.term) { setAt(at + 1); setRes(null); setFlip(false) } } catch (e) { setErr(e.message) } finally { setBusy(false) } }
+  const go = async (p) => { setBusy(true); setErr(''); try { const r = await cx.call('review', { k: x.k, ...p }); setRes({ ...r, a: p.a }); feel(r.ok); if (r.ok) setGood(good + 1); if (x.term) { setAt(at + 1); setRes(null); setFlip(false) } } catch (e) { setErr(e.message) } finally { setBusy(false) } }
   return <div className="ac-cardbox"><small>{at + 1} מתוך {items.length} · {x.title}</small>
     {x.term ? <><button type="button" className={`ac-flip${flip ? ' is-back' : ''}`} onClick={() => setFlip(true)} aria-expanded={flip}><b>{x.term}</b><span>{flip ? x.means : 'מה זה אומר? חושבים, ואז לוחצים'}</span></button>{flip && <div className="ac-row"><button type="button" className="ac-btn" disabled={busy} onClick={() => go({ knew: false })}>עוד לא יושב לי</button><button type="button" className="ac-btn is-main" disabled={busy} onClick={() => go({ knew: true })}>ידעתי</button></div>}</>
       : <fieldset className="ac-q"><legend>{x.q}</legend>{x.a.map((t, i) => <button type="button" key={t} disabled={busy || !!res} className={res ? (i === res.right ? 'is-good' : i === res.a ? 'is-bad' : '') : ''} onClick={() => go({ a: i })}>{t}</button>)}{res && <div role="status"><p className={res.ok ? 'ac-good' : 'ac-tip'}>{res.ok ? 'נכון. ' : 'עוד לא. '}{res.why}</p><div className="ac-row"><button type="button" className="ac-btn is-main" onClick={() => { setAt(at + 1); setRes(null) }}>הבא</button>{!res.ok && <a href={`#/c/${x.n}/0`}>לחזור לפרק</a>}</div></div>}</fieldset>}
@@ -20,11 +22,12 @@ export function Warm({ n, cx }) {
   if (seen || !items?.length) return null
   return <Section k="חימום קצר" t="מה זוכרים מהפרקים הקודמים?" className="is-warm">{open ? <Cards items={items} cx={cx} endText="חיממנו. עכשיו לפרק החדש" onEnd={() => setItems([])} /> : <div className="ac-row"><button type="button" className="ac-btn is-main" onClick={() => setOpen(true)}>{items.length === 1 ? 'שאלה אחת' : `${items.length} שאלות`}</button><button type="button" className="ac-text" onClick={() => setItems([])}>בפעם אחרת</button></div>}</Section>
 }
+/* the daily practice: what is due today, and then a round of words from the chapters that were learned. Three minutes */
 export function Review({ cx }) {
-  const [items, setItems] = useState(null), [err, setErr] = useState('')
-  const load = () => { setItems(null); cx.call('recall').then((r) => setItems(r.items)).catch((e) => setErr(e.message)) }
-  useEffect(load, []) // eslint-disable-line react-hooks/exhaustive-deps
-  return <><h1>מרעננים את הזיכרון</h1><p className="ac-lead">שאלות ומילים שכבר למדתם. מה שקשה חוזר מהר, ומה שקל חוזר בעוד שבוע, שבועיים וחודש.</p>{err ? <p className="ac-err" role="alert">{err}</p> : !items ? <p role="status">טוען…</p> : items.length ? <Cards key={items[0].k} items={items} cx={cx} onEnd={load} /> : <div className="ac-card is-in"><h3>אין כרגע מה לרענן</h3><p>אחרי כל פרק, השאלות והמילים שלו חוזרות לכאן בזמן הנכון.</p><a className="ac-btn is-main" href="#/map">למסלול</a></div>}</>
+  const [items, setItems] = useState(null), [err, setErr] = useState(''), [stage, setStage] = useState(0), [v, setV] = useState(null), day = Math.floor(Date.now() / 86400e3)
+  useEffect(() => { cx.call('recall').then((r) => setItems(r.items.slice(0, 6))).catch((e) => (e.code === 0 ? setItems([]) : setErr(e.message))) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  const [words] = useState(() => mix(cx.data.course.lessons.filter((l) => cx.data.progress.units?.[`${l.n}-0`]?.d).flatMap((l) => l.terms), day).slice(0, 8)), at = items && !items.length && stage === 0 ? 1 : stage
+  return <><h1>אימון יומי</h1>{err ? <p className="ac-err" role="alert">{err}</p> : !items ? <p role="status">טוען…</p> : at === 0 ? <><p className="ac-lead">מתחילים במה שחוזר היום. מה שקשה חוזר מהר, ומה שקל חוזר בעוד שבוע, שבועיים וחודש.</p><Cards items={items} cx={cx} endText="החזרות של היום מאחוריכם" onEnd={() => setStage(1)} /></> : at === 1 && words.length > 3 ? <><p className="ac-lead">סיבוב מילים מהפרקים שלמדתם.</p><Section className="is-game"><WordGame list={words} seed={day} onDone={(r, t) => setV({ ok: r * 2 >= t, title: r === t ? 'בלי אף טעות!' : `${r} מתוך ${t} בפעם הראשונה` })} /></Section></> : <div className="ac-card is-in"><h3>{at > 1 ? 'זהו להיום' : 'האימון ייפתח אחרי הפרק הראשון'}</h3><p>{at > 1 ? 'מחר מחכה סיבוב חדש.' : 'שאלות ומילים מהפרקים שלכם יחזרו לכאן בזמן הנכון.'}</p><a className="ac-btn is-main" href="#/map">למסלול</a></div>}{v && <Verdict v={v} onNext={() => { setV(null); setStage(2) }} />}</>
 }
 /* explaining in your own words, and then checking against the ideas of the chapter */
 export function TeachBack({ l, cx }) {

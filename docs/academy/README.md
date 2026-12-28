@@ -66,7 +66,7 @@ The page is kept out of search by the `X-Robots-Tag` header, not by robots.txt, 
 
 `Play.jsx`: four short games made from the chapter's own fields, so an edited chapter gets them by itself: `ideas` (which idea is it), `words` (a term and its
 meaning), `steps` (the order of the work in the field) and `traps` (a mistake or a right step). `gameItems()` in `core.js` decides if a chapter has enough for a game.
-The words come back in "practise" and the ideas in "check", away from the page that gives the answer. In "in the field" the game comes first and the list opens after it, or with one tap: a game never blocks. The result (`progress.play`, right the first time) is
+On the one-page view the words come back in "practise" and the ideas in "check", away from the page that gives the answer, and in "in the field" the game comes first and the list opens after it, or with one tap: a game never blocks. The result (`progress.play`, right the first time) is
 only for the student, never a grade. The same games are in teaching mode, where nothing is saved.
 
 ## Films and pictures
@@ -74,6 +74,17 @@ only for the student, never a grade. The same games are in teaching mode, where 
 `src/pages/academy/film/`: `kit.jsx` is the cast and the props, `films.jsx` one film of five beats per chapter, `Film.jsx` the player, `Spot.jsx` a small picture for
 one idea. A film is a list of poses: `b` is the beat and `k(b, ...)` picks the value, and the parts move between poses by CSS transitions, so it can be stopped
 or turned back. The words are in the course file (`scene.film`, `scene.lines`, `spots`), never in the code. No sound. With "less motion" nothing plays by itself.
+
+## The game
+
+- Something to do every two or three cards, and a game in every part: ideas in "learn", the order of the steps and mistakes in "in the field", words in "practise".
+  The rules of what a game is made of, and the saved result (`progress.play`, right the first time), are under "Games". `Game.jsx` is how they look one card at a
+  time; `Play.jsx` is how they look on the one-page view and in teaching mode. In the film, `scene.ask` stops before the turn and asks what will happen.
+- An answer comes from the bottom of the screen at once (`Verdict`), with a soft note made in the browser (`sound.js`, can be turned off).
+- Points (`pointsOf`) are for doing, never for time or for opening a page, and are computed from the progress. Days in a row (`streakOf`) are written by the
+  server's clock in Israel's time, only for something that was done; one day off after six does not break the row. The browser can send neither.
+- `cards` is the way a lesson is shown on every screen. On a computer "all on one page" (`Wide`) can be chosen in the lesson menu.
+- `game.css` is written inside `.ac`, because the general reset there is stronger than one class.
 
 ## On a phone (up to 820px)
 

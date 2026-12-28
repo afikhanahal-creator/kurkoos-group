@@ -89,4 +89,15 @@ await t('S33 games: only from what the chapter has, the result is bounded, and a
   for (let n = 2; n < 13; n++) for (let s = 0; s < 30; s++) { const m = C.mixed(n, s); assert.equal(new Set(m).size, n); assert.ok(m.some((v, i) => v !== i)); assert.deepEqual(m, C.mixed(n, s)) }
 })
 await t('S32 films: known names only, exactly the five lines, every name has a film, and no course words in the code', () => { const l = C.cleanLesson({ title: 'x', scene: { k: 'gates', labels: ['a'], film: 'evil"', lines: ['1', '2'] }, spots: ['team', '<b>', 7] }, 1); assert.equal(l.scene.film, ''); assert.deepEqual(l.spots, ['team', '', '']); const src = readFileSync(new URL('../src/pages/academy/film/films.jsx', import.meta.url), 'utf8'); for (const f of C.FILMS) { assert.ok(new RegExp(`^  ${f}: \\(b`, 'm').test(src), f); assert.equal(C.cleanLesson({ scene: { k: 'gates', labels: ['a'], film: f, lines: ['1', '2', '3', '4', '5'] } }, 1).scene.lines.length, 5) } assert.ok(!/[\u05d0-\u05ea]/.test(src)) })
-console.log(`${n}/33 passed`)
+await t('S34 days in a row: today is not lost before it ends, one day off after six, and Israel decides what a day is', () => {
+  const D = (...a) => Object.fromEntries(a.map((d) => [d, 1])), T = '2026-12-28'; assert.equal(C.streakOf({}, T), 0); assert.equal(C.streakOf(D('2026-12-28'), T), 1); assert.equal(C.streakOf(D('2026-12-26', '2026-12-27'), T), 2); assert.equal(C.streakOf(D('2026-12-25'), T), 0)
+  assert.equal(C.streakOf(D('2026-12-28', '2026-12-26', '2026-12-25'), T), 3); assert.equal(C.streakOf(D('2026-12-28', '2026-12-26', '2026-12-24'), T), 2); assert.equal(C.dayOf(Date.parse('2026-12-27T22:30:00Z')), '2026-12-28'); assert.equal(C.dayOf(Date.parse('2027-03-26T21:30:00Z')), '2027-03-27')
+  const w = C.weekOf(D('2026-12-27'), T); assert.equal(w.length, 7); assert.deepEqual([w[0].day, w[0].on, w[1].today, w[6].day], ['2026-12-27', true, true, '2027-01-02'])
+})
+await t('S35 games: the browser cannot write days or points, only a possible result of a known game in an open chapter', async () => {
+  const d = await make('h@x.test', [1]), save = (patch) => as(d.cookie, { type: 'save', patch }); await save({ days: { '2020-01-01': 1 }, points: 9999, play: { '1-hack': { r: 1 }, '1-film': { r: 1 } }, case: { 1: 0 } }); const p = row(d.id).progress
+  assert.equal(p.play, undefined); assert.equal(p.points, undefined); assert.deepEqual(p.days, { [C.dayOf()]: 1 }); assert.equal(C.pointsOf(p), 2); assert.equal(C.pointsOf({ play: { '1-words': { r: 3, of: 4 } } }), 6); assert.equal((await save({ play: { '2-words': { r: 1 } } })).code, 403)
+  const e = await make('i@x.test', [1]); await as(e.cookie, { type: 'save', patch: { units: { '1-0': { o: 1 } }, pos: { '1-0': 40 }, time: { '1-3': 60 } } }); assert.equal(row(e.id).progress.days, undefined); assert.equal(C.pointsOf(row(e.id).progress), 0)
+  const l = C.cleanLesson({ scene: { k: 'gates', labels: ['a'], ask: { at: 9, q: 'x', a: ['1', '2'], ok: 0 } } }, 1); assert.equal(l.scene.ask, null)
+})
+console.log(`${n}/35 passed`)

@@ -100,4 +100,8 @@ await t('S35 games: the browser cannot write days or points, only a possible res
   const e = await make('i@x.test', [1]); await as(e.cookie, { type: 'save', patch: { units: { '1-0': { o: 1 } }, pos: { '1-0': 40 }, time: { '1-3': 60 } } }); assert.equal(row(e.id).progress.days, undefined); assert.equal(C.pointsOf(row(e.id).progress), 0)
   const l = C.cleanLesson({ scene: { k: 'gates', labels: ['a'], ask: { at: 9, q: 'x', a: ['1', '2'], ok: 0 } } }, 1); assert.equal(l.scene.ask, null)
 })
-console.log(`${n}/35 passed`)
+await t('S36 the nearest goal is the same everywhere, and less motion never means a loop that flickers', () => {
+  const m = (title, have, need) => ({ title, have, need, done: have >= need }); assert.equal(C.goalOf([m('a', 1, 1), m('b', 0, 1), m('c', 2, 3)]).title, 'c'); assert.equal(C.goalOf([m('a', 0, 1), m('b', 0, 5)]).title, 'a'); assert.equal(C.goalOf([m('a', 1, 1)]), undefined)
+  const css = ['academy', 'game', 'pages'].map((f) => readFileSync(new URL(`../src/pages/academy/${f}.css`, import.meta.url), 'utf8')).join('\n'); for (const x of css.match(/[^{}]*\{[^{}]*animation-duration: 1ms[^{}]*\}/g)) assert.match(x, /animation-iteration-count: 1 !important/); assert.doesNotMatch(css, /transition: all|scale\(0\)/)
+})
+console.log(`${n}/36 passed`)

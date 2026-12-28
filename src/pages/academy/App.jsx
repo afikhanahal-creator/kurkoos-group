@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { lessonText, milestonesOf } from '../../lib/academy/core.js'
+import { goalOf, lessonText, milestonesOf } from '../../lib/academy/core.js'
 import Look from '../library/Look.jsx'
 import { Icon } from '../library/ui.jsx'
 import { Section } from './Lesson.jsx'
@@ -12,7 +12,7 @@ export function usePhone() { const q = '(max-width: 820px)', [on, set] = useStat
 
 /* a chapter was finished: one more floor. Shown once, and the next step is under the thumb */
 export function Finished({ n, cx, skin, lesson, onClose }) {
-  const ref = useRef(null), c = cx.data.course, order = cx.order, next = order[order.indexOf(n) + 1], l = c.lessons.find((x) => x.n === n), done = cx.sum.chapters.filter((x) => x.complete).length, near = milestonesOf(c, cx.data.progress, order).find((m) => !m.done)
+  const ref = useRef(null), c = cx.data.course, order = cx.order, next = order[order.indexOf(n) + 1], l = c.lessons.find((x) => x.n === n), done = cx.sum.chapters.filter((x) => x.complete).length, near = goalOf(milestonesOf(c, cx.data.progress, order))
   useEffect(() => { ref.current?.showModal(); play('win') }, [])
   const go = (h) => { onClose(); cx.go(h) }
   return <dialog ref={ref} className="ac ac-won" dir="rtl" {...skin} aria-label="הפרק הושלם" onCancel={(e) => { e.preventDefault(); go('') }}><div><Site chapters={c.tracks.flatMap((t) => t.ch).map((k) => cx.sum.chapters.find((x) => x.n === k)).filter(Boolean)} total={c.lessons.length} label={`${done} קומות מתוך ${c.lessons.length}`} land={order.indexOf(n)} />{Array.from({ length: 18 }, (_, i) => <span key={i} className="ac-bit" aria-hidden="true" style={{ '--i': i }} />)}<p className="ac-kick">קומה {done} מתוך {c.lessons.length}</p><h2>{next === undefined ? 'הבניין עומד' : 'סיימתם את הפרק'}</h2><p>{l.title}</p>{near && <p className="ac-won__near">היעד הבא: <b>{near.title}</b>, {near.have} מתוך {near.need}</p>}
@@ -21,8 +21,10 @@ export function Finished({ n, cx, skin, lesson, onClose }) {
 
 const BADGE = ['crane', 'check', 'learn', 'map', 'owner', 'shield', 'ask', 'works', 'steps', 'key']
 export function Milestones({ cx }) {
-  const list = milestonesOf(cx.data.course, cx.data.progress, cx.order)
-  return <ul className="ac-miles">{list.map((m, i) => <li key={m.title} className={m.done ? 'is-done' : ''}><Spot k={BADGE[i]} />{m.done && <i aria-hidden="true"><Icon n="check" size={18} /></i>}<b>{m.title}</b><small>{m.text}</small>{!m.done && m.need > 1 && <span>{m.have} מתוך {m.need}</span>}<em className="ac-sr">{m.done ? 'הושג' : 'עוד לא'}</em></li>)}</ul>
+  const list = milestonesOf(cx.data.course, cx.data.progress, cx.order).map((m, i) => ({ ...m, spot: BADGE[i] })), won = list.filter((m) => m.done), wait = list.filter((m) => !m.done), next = goalOf(list), rest = wait.filter((m) => m !== next)
+  return <>{next && <section className="md-next"><Spot k={next.spot} /><div><small>היעד הבא</small><h2>{next.title}</h2><p>{next.text}</p>{next.need > 1 && <><i aria-hidden="true"><b style={{ transform: `scaleX(${next.have / next.need})` }} /></i><small>{next.have} מתוך {next.need}</small></>}</div></section>}
+    {won.length > 0 && <><h2>כבר שלכם</h2><ul className="md">{won.map((m) => <li key={m.title}><Spot k={m.spot} still /><b>{m.title}</b><small>{m.text}</small></li>)}</ul></>}
+    {rest.length > 0 && <><h2>עוד בדרך</h2><ul className="md-rest">{rest.map((m) => <li key={m.title}><Icon n="lock" size={20} /><span><b>{m.title}</b><small>{m.text}</small></span>{m.need > 1 && <em><bdi>{m.have}</bdi> מתוך {m.need}</em>}</li>)}</ul></>}</>
 }
 
 /* installing: Android offers it through the browser, an iPhone only from the share menu. Hidden once the app is installed */

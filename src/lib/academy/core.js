@@ -129,6 +129,8 @@ export function adviceOf(course, progress, modules, due = 0) {
   return out.slice(0, 3)
 }
 /** Milestones: each is something that was done, never time that was spent */
+/** The nearest goal: the one with most of the way behind it, and the first of them when equal. The same one on every screen */
+export const goalOf = (list) => list.filter((m) => !m.done).sort((a, b) => b.have / b.need - a.have / a.need)[0]
 export function milestonesOf(course, progress, modules) {
   const p = progress || {}, sum = summary(course, p, modules), full = sum.chapters.filter((c) => c.complete).length, N = sum.chapters.length, passed = sum.chapters.filter((c) => c.score !== null && c.score >= 60).length, tools = sum.chapters.reduce((a, c) => a + c.tools, 0), sent = sum.chapters.filter((c) => c.sent).length, deals = Object.values(p.deal || {}).filter((d) => (d?.t || '').trim()).length, kept = Object.values(p.mem || {}).filter((m) => m.n > 1 && m.ok).length
   return [['קומה ראשונה', 'מסיימים פרק אחד', full, 1], ['עוברים מבחן', 'ציון 60 ומעלה', passed, 1], ['כלי ראשון ביד', 'ממלאים כלי עבודה', tools, 1], ['יצאתם לשטח', 'מגישים משימה', sent, 1], ['תיק נפתח', 'שלושה חלקים בתיק העסקה', deals, 3], ['זיכרון חזק', '20 חזרות נכונות', kept, 20], ['לומדים במשחק', '10 משחקים קצרים', Object.keys(p.play || {}).filter((k) => modules.includes(+k.split('-')[0])).length, 10], ['חצי בניין', `${Math.ceil(N / 2)} פרקים`, full, Math.ceil(N / 2)], ['ארגז מלא', '15 כלים מולאו', tools, 15], ['הבניין עומד', 'כל הפרקים', full, N]]

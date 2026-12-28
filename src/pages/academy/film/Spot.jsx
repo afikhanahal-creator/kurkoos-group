@@ -51,8 +51,8 @@ const S = {
 }
 export const SPOTS = Object.keys(S)
 /* it starts when it is seen, not when the page was opened */
-export default function Spot({ k }) {
-  const ref = useRef(null), [seen, setSeen] = useState(false)
-  useEffect(() => { if (!ref.current) return undefined; const o = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setSeen(true); o.disconnect() } }, { threshold: 0.35 }); o.observe(ref.current); return () => o.disconnect() }, [k])
-  return S[k] ? <svg ref={ref} className="film ac-spot" viewBox="0 0 320 200" aria-hidden="true">{seen && S[k]}</svg> : null
+export default function Spot({ k, still }) {
+  const ref = useRef(null), [seen, setSeen] = useState(!!still)
+  useEffect(() => { if (!ref.current || still) return undefined; const o = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setSeen(true); o.disconnect() } }, { threshold: 0.35 }); o.observe(ref.current); return () => o.disconnect() }, [k])
+  return S[k] ? <svg ref={ref} className={`film ac-spot${still ? ' is-still' : ''}`} viewBox="0 0 320 200" aria-hidden="true">{seen && S[k]}</svg> : null
 }

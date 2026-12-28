@@ -9,10 +9,12 @@ const SCENES = ['gates', 'fall', 'zone', 'chain', 'stack', 'road', 'wave', 'buil
 const str = (v, n) => String(v ?? '').slice(0, n), arr = (v, n) => (Array.isArray(v) ? v : []).slice(0, n), list = (v, n, m) => arr(v, n).map((x) => str(x, m)), rows = (v, n, w, m) => arr(v, n).map((r) => list(r, w, m))
 const link = (u) => (/^https:\/\/[^\s"'<>]+$/.test(String(u)) ? String(u).slice(0, 400) : '')
 const block = (b) => { const k = str(b?.[0], 8), v = b?.[1]; return ['p', 'tip', 'say'].includes(k) ? [k, str(v, 3000)] : ['ul', 'ol'].includes(k) ? [k, list(v, 40, 1500)] : k === 'table' ? [k, rows(v, 40, 8, 800)] : null }
+/* the question in the middle of a film: what will happen? { at: after which beat, q, a: options, ok: the right one, why } */
+const askOf = (x) => { const a = list(x?.a, 4, 160), at = Math.round(+x?.at), ok = Math.round(+x?.ok); return x?.q && a.length > 1 && at >= 0 && at < 4 && ok >= 0 && ok < a.length ? { at, q: str(x.q, 240), a, ok, why: str(x.why, 300) } : null }
 export function cleanLesson(l, n) {
   return {
     n, title: str(l?.title, 120), sub: str(l?.sub, 200), goal: str(l?.goal, 500), level: str(l?.level, 30), aims: list(l?.aims, 6, 240), open: str(l?.open, 1200), ideas: rows(l?.ideas, 8, 2, 1600), ex: str(l?.ex, 1500),
-    scene: { k: SCENES.includes(l?.scene?.k) ? l.scene.k : '', labels: list(l?.scene?.labels, 9, 60), nums: arr(l?.scene?.nums, 12).map((x) => +x || 0), film: FILMS.includes(l?.scene?.film) ? l.scene.film : '', lines: list(l?.scene?.lines, 5, 240) }, spots: arr(l?.spots, 8).map((x) => (/^[a-z]{2,12}$/.test(x) ? x : '')), terms: rows(l?.terms, 12, 2, 500),
+    scene: { k: SCENES.includes(l?.scene?.k) ? l.scene.k : '', labels: list(l?.scene?.labels, 9, 60), nums: arr(l?.scene?.nums, 12).map((x) => +x || 0), film: FILMS.includes(l?.scene?.film) ? l.scene.film : '', lines: list(l?.scene?.lines, 5, 240), ask: askOf(l?.scene?.ask) }, spots: arr(l?.spots, 8).map((x) => (/^[a-z]{2,12}$/.test(x) ? x : '')), stepSpots: arr(l?.stepSpots, 12).map((x) => (/^[a-z]{2,12}$/.test(x) ? x : '')), terms: rows(l?.terms, 12, 2, 500),
     deep: arr(l?.deep, 20).map((d) => [str(d?.[0], 160), arr(d?.[1], 30).map(block).filter(Boolean)]), qa: rows(l?.qa, 12, 2, 1200),
     field: { title: str(l?.field?.title, 160), steps: rows(l?.field?.steps, 10, 2, 600), say: str(l?.field?.say, 300) },
     case: { q: str(l?.case?.q, 700), opts: arr(l?.case?.opts, 5).map((o) => [str(o?.[0], 300), str(o?.[1], 700), o?.[2] ? 1 : 0]) },
@@ -67,6 +69,7 @@ export function cleanPatch(p, course, may) {
   each('deal', (k, v) => (DEAL.some((d) => String(d[0]) === k) && may.modules.includes(+k) ? { ...(v?.t !== undefined ? { t: str(v.t, 3000) } : {}), ...(['go', 'stop', 'wait', ''].includes(v?.go) ? { go: v.go } : {}) } : undefined))
   each('pos', (k, v) => { const m = KEY.exec(k); return m && +m[2] < UNITS.length && ok(+m[1]) ? Math.min(100, Math.max(0, Math.round(+v) || 0)) : undefined })
   if (p?.look) out.look = cleanLook(p.look)
+  each('play', (k, v) => { const m = /^(\d{1,3})-(match|order|sort|film)$/.exec(k), t = Math.round(+v?.t), r = Math.round(+v?.r); return m && ok(+m[1]) && t >= 1 && t <= 20 && r >= 0 && r <= t ? { r, t } : undefined })
   each('time', (k, v) => { const m = /^(\d{1,3})-\d{1,2}$/.exec(k); return m && ok(+m[1]) && Number.isFinite(+v) ? Math.min(360000, Math.max(0, Math.round(+v))) : undefined })
   if (p?.remind && typeof p.remind === 'object') out.remind = { days: [...new Set((Array.isArray(p.remind.days) ? p.remind.days : []).map(Number))].filter((d) => Number.isInteger(d) && d >= 0 && d < 7).sort(), at: /^([01]\d|2[0-3]):[0-5]\d$/.test(p.remind.at) ? p.remind.at : '20:00' }
   each('marks', (k, v) => (/^(u|t|w)-\d{1,3}-\d{1,2}$/.test(k) && ok(+k.split('-')[1]) ? !!v : undefined))
@@ -85,6 +88,22 @@ export function summary(course, progress = {}, modules = null) {
 }
 /** Minutes of real activity (the page is open and used), kept per chapter and device, so two devices add up and never overwrite */
 export const minutesOf = (progress, n = null) => Math.round(Object.entries(progress?.time || {}).reduce((a, [k, v]) => (n === null || k.startsWith(`${n}-`) ? a + (+v || 0) : a), 0) / 60)
+/** The day in Israel, as 2026-12-31 */
+export const dayOf = (t = Date.now()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(new Date(t))
+const shift = (day, by) => new Date(Date.parse(`${day}T12:00:00Z`) + by * 86400e3).toISOString().slice(0, 10)
+/** Days of learning in a row. Today does not break it before it is over, and one day off after at least six is allowed: people have a life */
+export function streakOf(days, today = dayOf()) {
+  const d = days || {}; let at = d[today] ? today : shift(today, -1), n = 0, run = 0, free = 1
+  for (let i = 0; i < 400; i++) { if (d[at]) { n++; run++; if (run >= 6) free = 1 } else if (free && n && d[shift(at, -1)]) { free = 0; run = 0 } else break; at = shift(at, -1) }
+  return n
+}
+/** This week, from Sunday: [{ day, on, today, past }] */
+export const weekOf = (days, today = dayOf()) => { const w = new Date(`${today}T12:00:00Z`).getUTCDay(); return Array.from({ length: 7 }, (_, i) => { const day = shift(today, i - w); return { day, on: !!days?.[day], today: i === w, past: i < w } }) }
+/** Points: for doing, never for time or for opening a page. The same work is counted once */
+export function pointsOf(progress) {
+  const p = progress || {}, sum = (o, f) => Object.values(o || {}).reduce((a, x) => a + f(x), 0), text = (x) => (String(x?.t ?? '').trim() ? 1 : 0)
+  return sum(p.units, (u) => (u.d ? 10 : 0)) + sum(p.quiz, (q) => sum(q, (x) => (x.first ? 10 : 3))) + sum(p.play, (x) => 2 * x.r) + Object.keys(p.case || {}).length * 2 + sum(p.fill, (f) => (Object.values(f).some((x) => String(x).trim()) ? 5 : 0)) + sum(p.deal, (x) => 10 * text(x)) + Object.keys(p.sent || {}).length * 20 + sum(p.mem, (m) => (m.n > 1 && m.ok ? 2 : 0))
+}
 /** What to do now, the most useful first. Only from what the student really did */
 export function adviceOf(course, progress, modules, due = 0) {
   const p = progress || {}, sum = summary(course, p, modules), of = (n) => course.lessons.find((l) => l.n === n), out = []

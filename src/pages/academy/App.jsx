@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { goalOf, lessonText, milestonesOf } from '../../lib/academy/core.js'
+import { chapterName, goalOf, lessonText, milestonesOf } from '../../lib/academy/core.js'
 import Look from '../library/Look.jsx'
 import { Choose, Toggle } from './Controls.jsx'
 import Tile from './Tile.jsx'
@@ -19,8 +19,8 @@ export function Finished({ n, cx, skin, lesson, onClose }) {
   const ref = useRef(null), c = cx.data.course, order = cx.order, next = order[order.indexOf(n) + 1], l = c.lessons.find((x) => x.n === n), done = cx.sum.chapters.filter((x) => x.complete).length, near = goalOf(milestonesOf(c, cx.data.progress, order))
   useEffect(() => { ref.current?.showModal(); play('win') }, [])
   const go = (h) => { onClose(); cx.go(h) }
-  return <dialog ref={ref} className="ac ac-won" dir="rtl" {...skin} aria-label="הפרק הושלם" onCancel={(e) => { e.preventDefault(); go('') }}><div><span className="won-p"><Shot k={sceneOf(n)} /></span>{Array.from({ length: 18 }, (_, i) => <span key={i} className="ac-bit" aria-hidden="true" style={{ '--i': i }} />)}<p className="ac-kick">קומה {done} מתוך {c.lessons.length}</p><h2>{next === undefined ? 'הבניין עומד' : 'סיימתם את הפרק'}</h2><p>{l.title}</p>{near && <p className="ac-won__near">היעד הבא: <b>{near.title}</b>, {near.have} מתוך {near.need}</p>}
-    <div className="ac-won__acts">{next !== undefined ? <button type="button" className="ac-btn is-white is-big" onClick={() => go(`c/${next}/0`)}>לפרק הבא</button> : <button type="button" className="ac-btn is-white is-big" onClick={() => go('me')}>להישגים שלי</button>}{lesson && <a className="ac-btn is-line" href={`https://wa.me/?text=${encodeURIComponent(lessonText(c, lesson, c.lessons.find((x) => x.n === next)))}`} target="_blank" rel="noopener noreferrer" onClick={() => cx.summary(n)}>סיכום הפרק לוואטסאפ</a>}<button type="button" className="ac-text" onClick={() => go('')}>מספיק להיום</button></div></div></dialog>
+  return <dialog ref={ref} className="ac ac-won" dir="rtl" {...skin} aria-label="הפרק הושלם" onCancel={(e) => { e.preventDefault(); go('') }}><div><span className="won-p"><Shot k={sceneOf(n)} /></span>{Array.from({ length: 18 }, (_, i) => <span key={i} className="ac-bit" aria-hidden="true" style={{ '--i': i }} />)}<p className="ac-kick">{done} מתוך {c.lessons.length} פרקים הושלמו</p><h2>{next === undefined ? 'הבניין עומד' : 'סיימתם את הפרק'}</h2><p>{l.title}</p>{near && <p className="ac-won__near">היעד הבא: <b>{near.title}</b>, {near.have} מתוך {near.need}</p>}
+    <div className="ac-won__acts">{next !== undefined ? <button type="button" className="ac-btn is-white is-big" onClick={() => go(`c/${next}/0`)}>ל{chapterName(next)}: {c.lessons.find((x) => x.n === next)?.title}</button> : <button type="button" className="ac-btn is-white is-big" onClick={() => go('me')}>להישגים שלי</button>}{lesson && <a className="ac-btn is-line" href={`https://wa.me/?text=${encodeURIComponent(lessonText(c, lesson, c.lessons.find((x) => x.n === next)))}`} target="_blank" rel="noopener noreferrer" onClick={() => cx.summary(n)}>סיכום הפרק לוואטסאפ</a>}<button type="button" className="ac-text" onClick={() => go('')}>מספיק להיום</button></div></div></dialog>
 }
 
 const BADGE = ['crane', 'check', 'learn', 'map', 'owner', 'shield', 'ask', 'works', 'steps', 'key', 'say', 'comps', 'roads', 'learn', 'map', 'nego']

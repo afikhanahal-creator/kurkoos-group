@@ -21,6 +21,14 @@ advice, the points, the week, the journeys and the achievements. Rules: `src/lib
 The questions live in the course file (`course.bank`), never in this repository. The office edits them in the admin, "Kurkoos Academy", "שאלות": a question without
 an answer, an explanation, a subject or an aim can be saved only as a draft.
 
+## Inside the chapters, and what is really known (2026-12-28)
+
+- **In every chapter**: its three levels (`Levels.jsx`) on the page of the chapters and before the end of the lesson, three marks on its card, and the journey of its stage at the end of every part.
+- **"מה אני יודע"** (`#/me/state`, `State.jsx`): what comes back and when, six steps of mastery for each chapter with the next thing to do, and every open mistake with the student's answer, the right one and why.
+- **Mastery** (`masteryOf`): only the first step is given for reading. The last asks for right answers on another day and for work that was done. The office sees the same step in the student's card.
+- **Mistakes** come from the server (`mistakes`). A question of the chapter's test that was not solved yet comes without its answer (S63).
+- **The week** (`planOf`): made again every time from the days that were chosen and from what is left. A day that passed is not a debt (S64).
+
 ## What was taken from the learning apps, and what was not
 
 | Idea | Here | Decision |
@@ -37,6 +45,8 @@ an answer, an explanation, a subject or an aim can be saved only as a draft.
 | Leaderboard, class challenges | | Not built: privacy, and there are no students yet |
 | Notifications from the app | The phone's own calendar reminds | Not built |
 | Tasks written by the office for one student | A note or a task from the student's card | Existed |
+| Six steps of mastery, a list of mistakes, a plan for the week | "מה אני יודע", "הדרך שלי" | Built |
+| More simulations: a negotiation, a check of a plot, a budget | | Not built yet. One simulator exists; the engine reads one scenario |
 | Editing points, ranks and achievements in the admin | | Not built: they are in the code |
 
 ## Phone

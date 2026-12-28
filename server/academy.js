@@ -4,7 +4,7 @@
 // and every action below asks again who it is, that the account is open, and that the chapter or the file was given to this student.
 // Nothing sent by the browser says who the student is: student, course and role come from the session row alone.
 //   public   login · forgot · setpass
-//   student  me · chapter · save · quiz · train · answer · file · parcel · send · summary · recall · review · ask · history · password · logout · logout-all
+//   student  me · chapter · save · quiz · train · answer · mistakes · file · parcel · send · summary · recall · review · ask · history · password · logout · logout-all
 //   staff    s-* with the office's own sign-in (site staff). The cookie never opens these, and a staff token never opens the student ones
 import crypto from 'node:crypto'
 import { promisify } from 'node:util'
@@ -13,7 +13,7 @@ import { cleanLook } from '../src/lib/look.js'
 import { withJob, trackFetch } from './_ai-usage.js'
 import { findParcel } from './_parcel.js'
 import { cleanCourse, cleanLesson, cleanPatch, dayOf, dueItems, EMAIL, forStudent, GAPS, outlineOf, passwordProblem, remember, rightsOf, statsOf, summary, webOf, yearLater } from '../src/lib/academy/core.js'
-import { bankStats, cleanQuestion, grade, indexBank, keep, pickSet, pickWay, problemOf, ptsOf, taught, WAYS, wordsIn } from '../src/lib/academy/bank.js'
+import { bankStats, cleanQuestion, grade, indexBank, keep, masteryOf, pickSet, pickWay, problemOf, ptsOf, taught, WAYS, wordsIn } from '../src/lib/academy/bank.js'
 import { byPos } from '../src/lib/library/core.js'
 
 const scrypt = promisify(crypto.scrypt), SC = { N: 32768, r: 8, p: 1, maxmem: 80 * 1048576 }, DAY = 86400e3
@@ -159,8 +159,15 @@ const STUDENT = {
     const c = await courseOf(cx.s.course_id), q = c.bank.find((x) => x.id === id && x.st === 'on'); if (!q) throw fail('השאלה לא נמצאה', 404); if (!cx.may.modules.includes(q.n)) throw await denied(cx, 'answer', q.n); if (!taught(c, cx.s.progress, cx.may.modules).includes(q.n)) throw fail('קודם לומדים את הפרק')
     const r = grade(q, a, has); if (!r) throw fail(q.k === 'open' ? 'כותבים לפחות משפט אחד' : 'עונים על השאלה'); const old = cx.s.progress?.bank?.[id], next = keep(old, r, dayOf(), Date.now(), a), pts = next && !old?.won ? ptsOf(q.lv, next) : 0
     const back = {}, terms = c.lessons.find((l) => l.n === q.n).terms; if (next && !r.self && !r.ok) for (const i of wordsIn(q, terms)) { const k = `t-${q.n}-${i}`; back[k] = remember(cx.s.progress?.mem?.[k] || null, false) }
-    if (next) { await db('rpc/acad_progress', post({ p_student: cx.s.id, p_patch: { days: { [dayOf()]: 1 }, bank: { [id]: { ...next, lv: q.lv } }, ...(Object.keys(back).length ? { mem: back } : {}), at: new Date().toISOString() } }, 'return=representation')); await log(cx, 'review', { module: q.n, resource: `b-${id}`, meta: { right: r.ok, lv: q.lv } }) }
+    if (next) { await db('rpc/acad_progress', post({ p_student: cx.s.id, p_patch: { days: { [dayOf()]: 1 }, bank: { [id]: { ...next, lv: q.lv, ...(r.self ? {} : { a: r.ok ? '' : line(Array.isArray(a) ? a.join(' · ') : a === true ? 'נכון' : a === false ? 'לא נכון' : a, 500) }) } }, ...(Object.keys(back).length ? { mem: back } : {}), at: new Date().toISOString() } }, 'return=representation')); await log(cx, 'review', { module: q.n, resource: `b-${id}`, meta: { right: r.ok, lv: q.lv } }) }
     return { ...r, pts, kept: next ? { ...next, lv: q.lv } : null, words: Object.keys(back).map((k) => terms[+k.split('-')[2]][0]) }
+  },
+  /* the mistakes that still wait. Every one of them was answered already, so its explanation was shown; a question of the chapter's test comes without its answer */
+  async mistakes(b, cx) {
+    if (!cx.may.view) throw await denied(cx, 'mistakes'); const c = await courseOf(cx.s.course_id), p = cx.s.progress || {}, okay = (n) => cx.may.modules.includes(n), title = (n) => c.lessons.find((l) => l.n === n)?.title || ''
+    const bank = c.bank.filter((q) => q.st === 'on' && okay(q.n) && p.bank?.[q.id] && !p.bank[q.id].ok && !p.bank[q.id].self).map((q) => { const right = q.k === 'tf' ? (q.ok ? 'נכון' : 'לא נכון') : q.k === 'many' ? q.ok.map((i) => q.o[i]) : q.k === 'order' ? q.o : q.k === 'match' ? q.pairs.map((x) => x.join(': ')) : q.o[q.ok]; return { id: q.id, n: q.n, title: title(q.n), lv: q.lv, t: q.t, q: q.q, mine: p.bank[q.id].a || '', right, why: q.why, at: p.bank[q.id].at, miss: p.bank[q.id].miss } })
+    const test = c.lessons.filter((l) => okay(l.n)).flatMap((l) => l.quiz.flatMap((x, i) => { const y = p.quiz?.[l.n]?.[i]; return y && !y.ok ? [{ id: `q-${l.n}-${i}`, n: l.n, title: l.title, lv: 0, t: 'מבחן הפרק', q: x[0], mine: x[1][y.a] || '' }] : [] }))
+    return { items: [...bank.sort((x, y) => y.miss - x.miss), ...test].slice(0, 100) }
   },
   /* the test is checked here: the page never holds the right answer before it was answered */
   async quiz({ n, q, a }, cx) {
@@ -273,7 +280,7 @@ const STAFF = {
   async 's-delete'({ id }, cx) { const s = await student(id); await db(`acad_students?id=eq.${s.id}`, del); await log({ ...cx, s: { id: s.id, course_id: s.course_id } }, 'student_deleted'); return {} },
   async 's-report'({ id }, cx) {
     const s = await student(id), c = s.course_id ? await courseOf(s.course_id).catch(() => null) : null, [events, messages] = await Promise.all([db(`acad_events?student_id=eq.${s.id}&select=at,actor,type,module,resource,result,meta&order=at.desc&limit=400`), db(`acad_messages?student_id=eq.${s.id}&select=*&order=created_at.desc&limit=200`)])
-    await log({ ...cx, s }, 'report_view'); return { student: slim(s, c && summary(c, s.progress, s.modules)), titles: c ? c.lessons.map((l) => ({ n: l.n, title: l.title })) : [], events, messages }
+    await log({ ...cx, s }, 'report_view'); return { student: slim(s, c && summary(c, s.progress, s.modules)), titles: c ? c.lessons.map((l) => ({ n: l.n, title: l.title })) : [], mastery: c ? masteryOf(c, s.progress, s.modules).map(({ n, k, name }) => ({ n, k, name })) : [], events, messages }
   },
   async 's-reply'({ id, reply }, cx) { const t = String(reply ?? '').trim().slice(0, 8000); if (!UUID.test(String(id)) || t.length < 2) throw fail('כותבים משוב לפני ששולחים'); const m = (await db(`acad_messages?id=eq.${id}`, patch({ reply: t, reply_by: cx.staff, replied_at: new Date().toISOString() })))?.[0]; if (!m) throw fail('ההודעה לא נמצאה', 404); await log({ ...cx, s: { id: m.student_id } }, 'reply', { module: m.module }); return {} },
   /* a personal word from the mentor: a note, a task or a chapter to go over again */

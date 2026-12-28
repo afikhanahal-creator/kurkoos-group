@@ -16,3 +16,8 @@
 /* the daily practice: the two of them, listening, are the picture of remembering */
 .ac .rv-h { position: relative; } .ac .rv-p { display: block; width: clamp(120px, 20vw, 230px); clip-path: polygon(0 24%, 50% 0, 100% 24%, 100% 100%, 0 100%); } .ac .rv-p .sc { aspect-ratio: 5 / 4; }
 .ac .ac-one .is-quiz:has(> .is-sheet) > .is-k.is-k { color: #0b3448 !important; }
+/* a drawing in a lesson is laid down line after line, once, when its card opens */
+.ac .is-sheet > g > * { animation: pl-in 380ms var(--out) both; } .ac .is-sheet > g > :nth-child(2) { animation-delay: 60ms; } .ac .is-sheet > g > :nth-child(3) { animation-delay: 120ms; } .ac .is-sheet > g > :nth-child(4) { animation-delay: 180ms; } .ac .is-sheet > g > :nth-child(5) { animation-delay: 240ms; } .ac .is-sheet > g > :nth-child(n + 6) { animation-delay: 300ms; }
+@keyframes pl-in { from { opacity: 0; translate: 0 9px; } }
+@media (prefers-reduced-motion: reduce) { .ac .is-sheet > g > * { animation: none; } } .ac[data-calm="1"] .is-sheet > g > * { animation: none; }
+.ac .sm-site.is-plate { display: grid; place-items: center; min-height: 40vh; background: #0b3a50; } .ac .sm-site.is-plate .pl { width: min(88%, 620px); height: auto; background: none; } .ac .won-p { display: block; width: min(100%, 460px); margin: 0 auto 1.1rem; aspect-ratio: 16 / 9; clip-path: polygon(0 20%, 50% 0, 100% 20%, 100% 100%, 0 100%); } .ac .won-p .sc { width: 100%; height: 100%; }

@@ -61,7 +61,7 @@ export function Know({ cx, at }) {
 export function Find({ cx }) {
   const { data } = cx, [q, setQ] = useState(''), box = useRef(null), items = useMemo(() => shelf({ course: data.course, progress: data.progress, files: data.files, tools: cx.rights.tools, liveTitle }), [data, cx.rights.tools]), hit = useMemo(() => find(q, items), [q, items])
   useEffect(() => { box.current?.focus() }, [])
-  const Pic = ({ x }) => (x.kind === 'file' ? <Cover item={x.file} small /> : <Tile scene={x.kind === 'chapter' ? sceneOf(x.n) : undefined} full k={x.kind === 'chapter' ? '' : x.kind === 'tool' ? sheetArt(markOf(x.title)) : { word: 'say', live: 'profit', note: 'ask', page: 'roads' }[x.kind]} size={50} />)
+  const Pic = ({ x }) => (x.kind === 'file' ? <Cover item={x.file} small /> : <Tile scene={x.kind === 'chapter' ? sceneOf(x.n) : undefined} full k={x.kind === 'chapter' ? '' : x.kind === 'tool' ? sheetArt(markOf(x.title), x.title) : { word: 'say', live: 'profit', note: 'ask', page: 'roads' }[x.kind]} size={50} />)
   const body = (x) => <><Pic x={x} /><span><b>{x.title}</b><small>{KINDS[x.kind]}{x.n !== null && `, ${chapterName(x.n)}`}</small>{x.show && <em>{x.show}</em>}</span><Icon n="next" size={20} /></>
   return <><h1>חיפוש</h1><label className="ac-search is-wide"><Icon n="find" /><input ref={box} type="search" enterKeyHint="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="פרק, כלי, מילה, מסמך או הערה" aria-label="חיפוש בכל האקדמיה" /></label>
     <p className="ac-dim" role="status">{q.trim().length < 2 ? '' : hit.length === 0 ? '' : hit.length === 1 ? 'תוצאה אחת' : `${hit.length} תוצאות`}</p>

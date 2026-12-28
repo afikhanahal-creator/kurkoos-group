@@ -193,7 +193,7 @@ Three levels, the question bank, journeys and the week: [PRACTICE.md](PRACTICE.m
 
 Audit of the whole way, as a first-time student. Fixed: documents and the glossary were hidden inside "תרגול"; a lesson did not say which of its four parts it was; the home page did not say how far; the same state had different words on different screens; "אחר כך" did not say that it skips.
 
-- **States** have one source, `src/lib/academy/way.js` (`stateOf`), one mark (`Stand` in `Way.jsx`: a shape, a word and a colour) and five words: עוד לא התחיל, באמצע, אתם כאן, הושלם, סגור. A closed chapter says why. A chapter with an open question is never "הושלם".
+- **States** have one source, `src/lib/academy/way.js` (`stateOf`), one mark (`Stand` in `Way.jsx`: a shape, a word and a colour) and six words: עוד לא התחיל, באמצע, אתם כאן, הושלם, הושלם כדאי לחזור (the test was under 60 at the first try), סגור. A closed chapter says why. A chapter with an open question is never "הושלם".
 - **The four parts** are one line (`Parts`) on the home page, at the beginning of a chapter and at the end of a part.
 - **Navigation:** בית, הפרקים, תרגול (שאלות ורמות, כלים, תיק עסקה), ספרייה (מסמכים, מילון, המחברת), אני. The same names on a phone and on a computer.
 - **One main button** on every screen, and it says where it leads ("לפרק 3: משא ומתן"). Test S79.

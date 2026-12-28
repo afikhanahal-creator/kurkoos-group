@@ -1,0 +1,8 @@
+/* From page to page, a step forward: the page you are on grows past the frame and thins out while the next one grows into place, both at once. Going back runs it the other way round. The bars stay where
+   they are. The browser does it with two pictures of the page (View Transitions), so nothing is mounted twice; a browser that cannot simply changes the page. In motion.js: goPage() */
+.ac:not(.ac-gate, .ac-deck) .ac-side { view-transition-name: ac-side; } .ac .ac-tabs { view-transition-name: ac-tabs; } dialog .ac-side, dialog .ac-tabs { view-transition-name: none !important; }
+html[data-zoom]::view-transition { background: var(--zoom-bg); } html[data-zoom]::view-transition-group(ac-side), html[data-zoom]::view-transition-group(ac-tabs) { z-index: 2; animation-duration: 240ms; }
+html[data-zoom]::view-transition-old(root), html[data-zoom]::view-transition-new(root) { mix-blend-mode: normal; animation: 500ms cubic-bezier(0.65, 0, 0.35, 1) both; }
+html[data-zoom="in"]::view-transition-old(root) { animation-name: zoom-past; } html[data-zoom="in"]::view-transition-new(root) { animation-name: zoom-near; } html[data-zoom="out"]::view-transition-old(root) { animation-name: zoom-far; } html[data-zoom="out"]::view-transition-new(root) { animation-name: zoom-back; }
+@keyframes zoom-past { to { transform: scale(1.2); opacity: 0; } } @keyframes zoom-near { from { transform: scale(0.8); opacity: 0; } } @keyframes zoom-far { to { transform: scale(0.8); opacity: 0; } } @keyframes zoom-back { from { transform: scale(1.2); opacity: 0; } }
+html[data-zoom] .ac .ac-page, html[data-zoom] .ac .ac-page > * { animation: none !important; }

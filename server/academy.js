@@ -4,13 +4,14 @@
 // and every action below asks again who it is, that the account is open, and that the chapter or the file was given to this student.
 // Nothing sent by the browser says who the student is: student, course and role come from the session row alone.
 //   public   login · forgot · setpass
-//   student  me · chapter · save · quiz · file · send · summary · recall · review · ask · history · password · logout · logout-all
+//   student  me · chapter · save · quiz · file · parcel · send · summary · recall · review · ask · history · password · logout · logout-all
 //   staff    s-* with the office's own sign-in (site staff). The cookie never opens these, and a staff token never opens the student ones
 import crypto from 'node:crypto'
 import { promisify } from 'node:util'
 import { adminUser, bearer } from './_auth.js'
 import { cleanLook } from '../src/lib/look.js'
 import { withJob, trackFetch } from './_ai-usage.js'
+import { findParcel } from './_parcel.js'
 import { cleanCourse, cleanLesson, cleanPatch, dayOf, dueItems, EMAIL, forStudent, GAPS, outlineOf, passwordProblem, remember, rightsOf, statsOf, summary, webOf, yearLater } from '../src/lib/academy/core.js'
 import { byPos } from '../src/lib/library/core.js'
 
@@ -185,6 +186,13 @@ const STUDENT = {
     const r = await store(`object/sign/library/${x.data.path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ expiresIn: 60 }) }), u = r.ok ? (await r.json()).signedURL : ''; if (!u) throw fail('הקובץ לא נמצא', 502)
     await log(cx, down ? 'file_download' : 'file_view', { resource: x.data.title, module: x.data.module, meta: { id, ext: x.data.ext } })
     return { url: `${base()}/storage/v1${u}${down ? `&download=${enc(`${x.data.title}.${x.data.ext}`)}` : ''}` }
+  },
+  /* the place of the deal on the government map. Two numbers go out, nothing about the student */
+  async parcel({ g, h }, cx) {
+    const x = +g, y = +h; if (!cx.may.view || !cx.may.modules.includes(1)) throw await denied(cx, 'parcel', 1)
+    if (!Number.isInteger(x) || !Number.isInteger(y) || x < 1 || x > 999999 || y < 1 || y > 99999) throw fail('ממלאים מספר גוש ומספר חלקה')
+    if (await count(`type=eq.parcel&student_id=eq.${cx.s.id}&${since(60)}`) >= 40) throw fail('חיפשתם הרבה חלקות בשעה האחרונה. מנסים שוב מאוחר יותר', 429)
+    const r = await findParcel(x, y); await log(cx, 'parcel', { module: 1 }); return r
   },
   async send({ kind, module, body }, cx) {
     const text = String(body ?? '').trim().slice(0, 8000); if (!['work', 'question'].includes(kind) || text.length < 2) throw fail('כותבים משהו לפני ששולחים')

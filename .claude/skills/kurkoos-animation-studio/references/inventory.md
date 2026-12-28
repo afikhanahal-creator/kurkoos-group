@@ -8,6 +8,7 @@
 | Chapter 0 story | Filmed | Good | |
 | Chapter 3 story | Filmed, Noam and Rachel, oranges stand for the price | Good, passed the gate 2026-12-28 | |
 | Chapter 8 story | Filmed, Noam and Baruch, one open pipe behind the wall | Good, passed the gate 2026-12-28. Shot 4 was filmed again: a repair must be seen to be finished, so look at the part itself and not only at the faces. A retake can open with a few frames of something else: cut by frame | |
+| Pictures of ideas and tools (41) | Scale models on a dark drawing board, `film/iso.jsx` | New 2026-12-28, instead of the flat people and coins | A new one is built from the same parts |
 | Chapters 1, 2, 4 to 7, 9 to 11 stories | Drawn, flat people, five beats | Clear but generic. They still teach, so they stay until a film passes the gate | Order: 1, 10, 9, 4, 7, 5, 6, 2, 11 |
 | Home, simulator | The building that grows floor by floor | Good, shows real progress. The flat people were removed | |
 | 36 spot illustrations | Flat, some with people | Things are fine, people are generic | Redraw the ones with people as things, or as faces |

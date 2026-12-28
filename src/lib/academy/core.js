@@ -156,10 +156,10 @@ export function pointsOf(progress) {
 /** What to do now, the most useful first. Only from what the student really did */
 export function adviceOf(course, progress, modules, due = 0) {
   const p = progress || {}, sum = summary(course, p, modules), of = (n) => course.lessons.find((l) => l.n === n), out = []
-  if (due) out.push({ k: 'review', icon: 'reset', title: 'מרעננים את הזיכרון', text: due === 1 ? 'פריט אחד חוזר היום' : `${due} שאלות ומילים חוזרות היום`, href: '#/review' })
-  const weak = sum.chapters.find((c) => c.score !== null && c.score < 60); if (weak) out.push({ k: 'weak', icon: 'words', title: 'חוזרים על פרק אחד', text: `${of(weak.n).title}: במבחן היה קשה`, href: `#/c/${weak.n}/0` })
-  const task = sum.chapters.find((c) => c.done > 0 && !c.sent && of(c.n).home); if (task) out.push({ k: 'task', icon: 'check', title: 'משימה פתוחה', text: of(task.n).home, href: `#/c/${task.n}/3` })
-  const deal = DEAL.find(([n]) => p.units?.[`${n}-0`]?.d && modules.includes(n) && !(p.deal?.[n]?.t || '').trim()); if (deal) out.push({ k: 'deal', icon: 'folder', title: 'ממשיכים את תיק העסקה', text: `החלק הבא: ${deal[1]}`, href: '#/deal' })
+  if (due) out.push({ k: 'review', icon: 'review', title: 'מרעננים את הזיכרון', text: due === 1 ? 'פריט אחד חוזר היום' : `${due} שאלות ומילים חוזרות היום`, href: '#/review' })
+  const weak = sum.chapters.find((c) => c.score !== null && c.score < 60); if (weak) out.push({ k: 'weak', icon: 'learn', title: 'חוזרים על פרק אחד', text: `${of(weak.n).title}: במבחן היה קשה`, href: `#/c/${weak.n}/0` })
+  const task = sum.chapters.find((c) => c.done > 0 && !c.sent && of(c.n).home); if (task) out.push({ k: 'task', icon: 'field', title: 'משימה פתוחה', text: of(task.n).home, href: `#/c/${task.n}/3` })
+  const deal = DEAL.find(([n]) => p.units?.[`${n}-0`]?.d && modules.includes(n) && !(p.deal?.[n]?.t || '').trim()); if (deal) out.push({ k: 'deal', icon: 'deal', title: 'ממשיכים את תיק העסקה', text: `החלק הבא: ${deal[1]}`, href: '#/deal' })
   return out.slice(0, 3)
 }
 /** Milestones: each is something that was done, never time that was spent */

@@ -377,4 +377,11 @@ await t('S76 on a phone the course is readable: a small size in its sheets asks 
   assert.match(readFileSync(new URL('Memory.jsx', dir), 'utf8'), /<Shot k=\{sceneOf\(x\.n\)\}/)
 })
 
-console.log(`${n}/76 passed`)
+await t('S77 on a phone the five levels stand together above the card, and the bottom bar waits for the keyboard to close', () => {
+  const at = (f) => readFileSync(new URL(`../src/pages/academy/${f}`, import.meta.url), 'utf8'), tr = at('Train.jsx'), bar = at('bar.js')
+  assert.match(tr, /className="tr-pk" role="group"/); assert.match(at('train.css'), /\.tr-pk \{ display: grid; grid-template-columns: repeat\(5/)
+  assert.match(at('Portal.jsx'), /keepBar\(main\.current\.parentElement\)/); assert.match(at('academy.css'), /\.ac\[data-typing\] \.ac-tabs \{ display: none; \}/)
+  for (const x of ["'focusout'", "'hashchange'", 'visualViewport', 'scale > 1.01']) assert.ok(bar.includes(x), x)
+})
+
+console.log(`${n}/77 passed`)

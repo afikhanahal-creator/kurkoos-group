@@ -25,6 +25,7 @@ import State from './State.jsx'
 import Talk from './Talk.jsx'
 import { pushOff } from './notify.js'
 import LogoLoad from './LogoLoad.jsx'
+import { keepBar } from './bar.js'
 import './academy.css'
 import './cards.css' // last: it dresses what the others lay out
 import './phone.css'
@@ -71,6 +72,7 @@ export default function Portal({ data: first, api, onLeave, teacher = false }) {
   const print = (kind) => { flush(); Promise.all(kind === 'folder' ? order.filter((k) => !lessons[k] && Object.keys(data.progress.fill || {}).some((x) => x.startsWith(`${k}-`))).map((k) => api('chapter', { n: k }).then((r) => [k, r.lesson])) : []).then((x) => { const all = { ...lessons, ...Object.fromEntries(x) }; setLessons(all); setPaper({ kind, all }) }).catch((e) => setNote(e.message)) }
   useEffect(() => { if (!paper) return undefined; const f = () => setPaper(null); window.addEventListener('afterprint', f, { once: true }); const t = setTimeout(() => window.print(), 250); return () => { clearTimeout(t); window.removeEventListener('afterprint', f) } }, [paper])
   useEffect(() => { if (!note || note.startsWith('לא נשמר')) return undefined; const t = setTimeout(() => setNote(''), 2600); return () => clearTimeout(t) }, [note])
+  useEffect(() => (phone && main.current ? keepBar(main.current.parentElement) : undefined), [phone, !!data.course]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (file && dlg.current && !dlg.current.open) dlg.current.showModal() }, [file])
   const cx = {
     look, setLook: (v) => save({ look: v }), resetLook: () => save({ look: { ...PLAIN, ...data.look } }),

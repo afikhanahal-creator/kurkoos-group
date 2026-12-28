@@ -400,4 +400,12 @@ await t('S79 where am I, what is behind, what is next: one set of words on every
   const nav = at('Portal.jsx'); assert.match(nav, /files: \[\['files', 'library', 'מסמכים'\], \['words'/); assert.match(nav, /\['files', 'library', 'ספרייה'\], \['me', 'me', 'אני'\]\]\.map/); assert.match(at('Lesson.jsx'), /חלק \{u \+ 1\} מתוך/); assert.match(at('Lesson.jsx'), /className="ac-cnt"/)
 })
 
-console.log(`${n}/79 passed`)
+await t('S80 a question says what to do: the situation, the question, what is missing on the button, the answer in sight, and a wide table as cards on a phone', () => {
+  const at = (f) => readFileSync(new URL(`../src/pages/academy/${f}`, import.meta.url), 'utf8'), ask = at('Ask.jsx'), css = at('way.css')
+  assert.match(ask, /<small>המצב<\/small>/); assert.match(ask, /השאלה<\/small>/); assert.match(ask, /!full\(q, a\) \? todo\(q, a\)/); assert.match(ask, /className=\{`qa-now/); assert.match(ask, /data-l=\{d\.rows\[0\]\[k\]\}/); assert.match(css, /\.qa-doc\.is-wide td::before \{ content: attr\(data-l\)/)
+  for (const k of ['many', 'gap', 'order', 'match', 'open']) assert.ok(new RegExp(`todo = [^\\n]*'${k}'`).test(ask), k)
+  assert.match(at('Lesson.jsx'), /<h1 className="ac-sr">/); assert.match(at('Train.jsx'), /<h1 className="ac-sr">/)
+  for (const f of ['today.css', 'cards.css']) assert.ok(!/\.rv \.ac-flip/.test(at(f)), 'the card of a word looks the same everywhere')
+})
+
+console.log(`${n}/80 passed`)

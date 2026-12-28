@@ -2,7 +2,7 @@
    (CSS transitions), so it can be stopped, turned back or skipped in the middle. `b` is the beat, and k(b, ...) picks the value for it */
 export const C = { navy: '#07293a', teal: '#105572', mist: '#8fb6c8', red: '#b3181b', gold: '#e6b14c', gold2: '#c98f2b', grass: '#a8c59b', grass2: '#8fb081', soil: '#c6a27c', soil2: '#a9835c', wood: '#d29a5f', wall: '#f4ece0', roof: '#c0593f', sky: '#dcecf3', paper: '#fffdf6', ink: '#12202b', stone: '#cfd9de', white: '#fff' }
 export const k = (b, ...v) => v[Math.min(b, v.length - 1)]
-const EASE = { out: 'cubic-bezier(0.23, 1, 0.32, 1)', move: 'cubic-bezier(0.65, 0, 0.35, 1)', pop: 'cubic-bezier(0.34, 1.56, 0.64, 1)', fall: 'cubic-bezier(0.55, 0, 0.9, 0.45)', land: 'cubic-bezier(0.3, 1.35, 0.5, 1)' }
+const EASE = { out: 'cubic-bezier(0.23, 1, 0.32, 1)', move: 'cubic-bezier(0.65, 0, 0.35, 1)', pop: 'cubic-bezier(0.23, 1, 0.32, 1)', fall: 'cubic-bezier(0.55, 0, 0.9, 0.45)', land: 'cubic-bezier(0.23, 1, 0.32, 1)' }
 /** One moving part. Drawn around its own 0,0, so it turns and grows from where it stands */
 export function G({ x = 0, y = 0, r = 0, s = 1, sx, sy, o = 1, t = 800, d = 0, e = 'move', children, className, style }) {
   return <g className={className} style={{ transform: `translate(${x}px, ${y}px) rotate(${r}deg) scale(${sx ?? s}, ${sy ?? s})`, opacity: o, transition: `transform ${t}ms ${EASE[e]} ${d}ms, opacity ${Math.min(t, 320)}ms ease ${o ? d : 0}ms`, ...style }}>{children}</g>

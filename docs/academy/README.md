@@ -109,6 +109,13 @@ In part 1 of the deal file the student writes gush and helka, and `server/_parce
 with the words alone often stays on the map of the whole country, so the link carries coordinates; and GovMap moves between the datums by (-48, 55, 52), so a "more exact" shift lands 80 metres away. When there is
 no such parcel we say so and offer the nearest numbers; when the map is silent we say that too. Only the two numbers go out. Test S48.
 
+## The look: a drawing sheet
+
+The owner asked that it will not look made by a machine (2026-12-28). What gives that away, and is not used here: a rounded box around everything, a small coloured label above every heading, coloured pills, hard
+shadows under buttons, a flame, a star and a progress ring, another banner colour on every page, a grid as decoration, bouncing motion, a coloured bar beside a box. What we use: one corner (`--r`, 3px), ten text
+sizes, thin lines between rows with one strong line on top, one light sheet with the scale model on it, navy for text, red only for "you are here" and the one thing to press, green only for "done". A list is
+rows, not a pile of boxes; a box is for something to work in. Before adding a new value, use one that is there. `impeccable detect --json src/pages/academy` should stay empty.
+
 ## Pictures and page changes
 
 Every idea and tool has an architect's scale model (`film/iso.jsx` holds the parts, `film/Spot.jsx` the 41 models): one light, one angle, one set of materials. A new idea gets a new model from the same parts, never

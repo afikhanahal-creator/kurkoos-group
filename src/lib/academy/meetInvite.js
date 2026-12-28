@@ -30,7 +30,8 @@ const stamp = (date) => date.toISOString().replace(/[-:]/g, '').replace(/\.\d+/,
 export function inviteOf({ i, lesson, course, student, day, time, minutes = 90, note = '' }) {
   const first = String(student?.name || '').trim().split(/\s+/)[0] || ''
   const title = `מפגש ${i} מתוך ${COUNT}: ${lesson?.title || 'מפגש ליווי'} | ${course} עם ${MENTOR_NAME}`
-  const details = [first && `שלום ${first},`, `מפגש ${i} מתוך ${COUNT} ב${course}, עם ${MENTOR_NAME}.`, lesson?.title && `הנושא: ${lesson.title}.`, note && note.trim(), '', `איפה: ${PLACE}.`, `לפני המפגש כדאי לעבור על הפרק באקדמיה: ${ACADEMY}`, '', 'קבוצת קורקוס'].filter((x) => x !== false && x !== undefined && x !== null).join('\n')
+  const top = [first && `שלום ${first},`, `מפגש ${i} מתוך ${COUNT} ב${course}, עם ${MENTOR_NAME}.`, lesson?.title && `הנושא: ${lesson.title}.`, String(note || '').trim()].filter(Boolean)
+  const details = [...top, '', `איפה: ${PLACE}.`, `לפני המפגש כדאי לעבור על הפרק באקדמיה: ${ACADEMY}`, '', 'קבוצת קורקוס'].join('\n')
   const guests = [String(student?.email || '').trim(), MENTOR].filter(isMail)
   return { i, title, details, guests, day, time, minutes, ready: isDay(day) && isTime(time) && isMail(student?.email) }
 }
@@ -52,3 +53,17 @@ export function icsOf(invites, now = new Date()) {
 
 /** the chapters in the order the course teaches them (its tracks), so meeting k is the k-th chapter */
 export function lessonOrder(course) { const all = course?.lessons || [], seen = new Set(), out = []; for (const n of (course?.tracks || []).flatMap((t) => t.ch || [])) { const l = all.find((x) => x.n === n); if (l && !seen.has(n)) { seen.add(n); out.push(l) } } for (const l of all) if (!seen.has(l.n)) out.push(l); return out }
+
+/** the end of a meeting, as a day and an hour in Israel */
+export function endOf(day, time, minutes) { const x = local(day, time, minutes); return { day: `${x.slice(0, 4)}-${x.slice(4, 6)}-${x.slice(6, 8)}`, time: `${x.slice(9, 11)}:${x.slice(11, 13)}` } }
+
+/** one meeting of one student keeps one calendar event: sending it again after a date changed moves that event (and tells the guests),
+    and a second press never makes a second invite. Google takes an id of 0-9 and a-v, so a hex digest fits as it is */
+export async function eventId(email, i) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`kurkoos-course|${String(email).trim().toLowerCase()}|${i}`)); return `kc${[...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('').slice(0, 40)}` }
+
+/** what the server sends to Google Calendar. The place and Shlomi are always there, whatever the screen sent; at most 6 guests */
+export function eventOf(inv) {
+  const e = endOf(inv.day, inv.time, inv.minutes), guests = [...[...new Set((inv.guests || []).map((g) => String(g).trim().toLowerCase()))].filter((g) => isMail(g) && g !== MENTOR).slice(0, 5), MENTOR]
+  return { summary: String(inv.title || '').slice(0, 300), description: String(inv.details || '').slice(0, 4000), location: PLACE, start: { dateTime: `${inv.day}T${inv.time}:00`, timeZone: TZ }, end: { dateTime: `${e.day}T${e.time}:00`, timeZone: TZ }, attendees: guests.map((email) => ({ email })), status: 'confirmed', guestsCanModify: false, reminders: { useDefault: true } }
+}
+export const canSend = (inv) => isDay(inv?.day) && isTime(inv?.time) && Number.isFinite(+inv?.minutes) && +inv.minutes >= 15 && +inv.minutes <= 480 && (inv.guests || []).some((g) => isMail(g) && String(g).trim().toLowerCase() !== MENTOR)

@@ -370,4 +370,11 @@ await t('S75 the editors: a right answer is marked and never typed, nothing in a
   const quiz = e.slice(e.indexOf("['quiz', 'מבחן הפרק'"), e.indexOf("['home', 'תרגול ובית'")); assert.match(quiz, /lastOnly/); assert.match(quiz, /v\.slice\(0, -1\)/)
 })
 
-console.log(`${n}/75 passed`)
+await t('S76 on a phone the course is readable: a small size in its sheets asks for the minimum of one rem, and a word to remember comes with the picture of its chapter', () => {
+  const dir = new URL('../src/pages/academy/', import.meta.url)
+  assert.match(readFileSync(new URL('cards.css', dir), 'utf8'), /@media \(max-width: 999px\) \{\s*\.ac \{ --ac-min: 1rem; \}/)
+  for (const f of readdirSync(dir).filter((x) => x.endsWith('.css'))) for (const [, sel, body] of readFileSync(new URL(f, dir), 'utf8').matchAll(/([^{}]+)\{([^{}]*)\}/g)) for (const [, v, u] of body.matchAll(/font-size: *([\d.]+)(rem|em)\b/g)) assert.ok(+v >= 1 || +v < 0.6 || /svg|\btext\b|tspan|::before|::after|logo|mark|\.num/.test(sel), `${f}: ${sel.trim().slice(0, 60)} ${v}${u}`)
+  assert.match(readFileSync(new URL('Memory.jsx', dir), 'utf8'), /<Shot k=\{sceneOf\(x\.n\)\}/)
+})
+
+console.log(`${n}/76 passed`)

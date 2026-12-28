@@ -113,3 +113,22 @@
   .ac .ac-one > .ac-intro .ac-intro__pic { flex: 1 1 auto; display: flex; } .ac .ac-one > .ac-intro .ac-intro__pic > .sc { flex: 1; min-height: 190px; aspect-ratio: auto; } .ac .ac-one > .ac-intro .ac-intro__pic > .sc img { width: 100%; height: 100%; object-fit: cover; }
 }
 @media (max-width: 999px) { .ac .ac-main :is(.sh-h, .it-d, .it-f) { font-size: 1rem; } }
+/* ---------- the cards of a lesson on a phone (owner, 2026-12-28). A card fills the screen, and what the words leave is the picture's: large, across the whole card. No strip with half of it empty, no white under the last line ---------- */
+@media (max-width: 999px) {
+  .ac .ac-one > .sp { flex: 1 0 auto; display: flex; flex-direction: column; } .ac .ac-one > .sp > .sp-b { flex: none; }
+  .ac .ac-one > .sp > .sp-a { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 176px; padding: 0; }
+  .ac .ac-one > .sp > .sp-a > .sp-k { position: absolute; z-index: 1; top: 0.8rem; inset-inline-start: 0.9rem; margin: 0; padding: 0.15rem 0.6rem; background: var(--card); color: var(--tn); }
+  .ac .ac-one > .sp > .sp-a > .ac-spot { flex: 1 1 0; width: 100%; height: 0; min-height: 150px; padding: 2.6rem 1rem 0.7rem; }
+  .ac .ac-one > .sp > .sp-a > :is(img, .sc) { flex: 1 1 0; width: 100%; height: 0; min-height: 190px; object-fit: cover; object-position: 50% 16%; } .ac .ac-one > .sp > .sp-a > .sc img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; }
+  /* the facts of a case stand under the picture, not on the faces */
+  .ac .ac-one > .sp > .sp-a > .sp-side { flex: none; margin: 0; padding: 0.7rem 1.1rem 0.8rem; } .ac .ac-one > .sp > .sp-a > .sp-side :is(ul, p) { margin: 0; } .ac .ac-one > .sp > .sp-a .ac-facts { padding: 0; } .ac .ac-one > .sp > .sp-a .ac-facts li { padding: 0.5rem 0; } .ac .ac-one > .sp.is-shot > .sp-a > .sp-side { background: #0b3a50; } .ac .ac-one > .sp.is-shot > .sp-a > .sp-side :is(li, p) { color: #fff; border-color: rgba(255, 255, 255, 0.24); } .ac .ac-one > .sp.is-shot.has-side > .sp-a::after, .ac .ac-one > .sp.is-shot.has-side > .sp-a > .sc::after { display: none; } .ac .ac-one > .sp > .sp-a .ac-facts li:first-child { border-top: 0; padding-top: 0; }
+  /* an idea, a step, a question: the drawing takes the rest */
+  .ac .ac-one .is-idea > .ac-spot, .ac .ac-one .is-quiz > .ac-spot { flex: 1 1 0; min-height: 170px; max-height: none; padding: 2.8rem 0.4rem 0.8rem; } .ac .ac-one .is-idea > :not(.ac-spot, .is-k, .sc) { flex: none; } .ac .ac-one .is-idea > p { font-size: 1.2rem; line-height: 1.5; } .ac .ac-one .is-quiz { display: flex; flex-direction: column; } .ac .ac-one .is-quiz > .ac-quiz { flex: none; }
+  .ac .ac-one :is(.is-quiz button, .ac-opts button) { font-size: 1.2rem; }
+  .ac .ac-one > .sp.is-shot > .sp-a { justify-content: flex-end; } .ac .ac-one > .sp.is-shot > .sp-a > .sc { position: relative; inset: auto; } .ac .ac-one > .sp.is-shot > .sp-a > .sp-k { position: absolute; align-self: auto; } .ac .ac-one > .sp.is-shot > .sp-a > .sp-side { order: 1; }
+  /* the figures of a live tool stand above its sliders and stay in sight while they move */
+  .ac .ac-one .lv:has(> .lv-out) { display: flex; flex-direction: column; align-items: stretch; gap: 0; } .ac .ac-one .lv > .lv-out { display: contents; } .ac .ac-one .lv-fig, .ac .ac-one .lv-say { margin-inline: -1.1rem; padding: 0.8rem 1.1rem; background: var(--n9); color: #fff; } .ac .ac-one .lv-fig { order: -2; position: sticky; top: calc(env(safe-area-inset-top) + 50px); z-index: 4; gap: 0.6rem; } .ac .ac-one .lv-say { order: -1; margin-bottom: 1.2rem; padding-top: 0.2rem; }
+  .ac .lv-fig.is-row { grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); align-items: start; } .ac .lv-fig.is-row > .lv-stack, .ac .lv-fig.is-row > .lv-line, .ac .lv-fig.is-row > .lv-chart { grid-column: 1 / -1; } .ac .lv-fig.is-row b { font-size: 1.72rem; } .ac .lv-fig.is-row span { display: block; min-height: 2.5em; font-size: 1rem; line-height: 1.25; } .ac .lv-fig .lv-stack { height: 34px; } .ac .lv-fig .lv-chart { height: 130px; margin: 0.6rem 0 1.2rem; }
+}
+.ac :is(.lv-fig, .lv-say) { display: grid; gap: 1rem; } .ac .lv-out p { margin: 0; }
+.ac .lv-line :is(.mine, .theirs) { padding-inline: 0.5rem; overflow: hidden; font-size: 1rem; font-weight: 700; line-height: 24px; white-space: nowrap; } .ac .lv-line .mine { color: #07293a; } .ac .lv-line .theirs { color: #fff; }

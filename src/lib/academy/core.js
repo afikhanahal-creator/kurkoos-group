@@ -1,6 +1,7 @@
 /* Kurkoos Academy: rules shared by the server, the portal and the admin. No course text here: the repository is public.
    Tests: scripts/academy-tests.mjs · how it is built: docs/academy/README.md */
 import { cleanLook } from '../look.js'
+import { cleanBank, levelOf, ptsOf, questsOf } from './bank.js'
 export const UNITS = [['לומדים', 12], ['איך זה עובד בשטח', 12], ['מתרגלים', 14], ['מסכמים ובודקים', 7]]
 export const LIVE = ['journey', 'comps', 'zero', 'nego', 'find', 'loan', 'order', 'cash', 'layers', 'cut', 'plan']
 /* the illustrated films (src/pages/academy/film/films.jsx). The words under each picture are in the course file */
@@ -54,7 +55,7 @@ export function cleanCourse(c) {
   const has = (n) => seen.has(n), a = c.about || {}
   const tracks = arr(c.tracks, 12).map((t) => ({ title: str(t?.title, 60), sub: str(t?.sub, 160), ch: arr(t?.ch, 60).filter(has) })), placed = new Set(tracks.flatMap((t) => t.ch)), rest = lessons.map((l) => l.n).filter((n) => !placed.has(n))
   if (rest.length) tracks.push({ title: tracks.length ? 'עוד פרקים' : 'הפרקים', sub: '', ch: rest })
-  return { title: str(c.title, 120), name: str(c.name, 160), sub: str(c.sub, 200), by: str(c.by, 80), lessons, tracks, run: cleanRun(c.run), web: arr(c.web, 200).map((x) => list(x, 3, 200)).filter((x) => x.length === 3 && x[0] !== x[1]), about: { get: list(a.get, 10, 200), how: list(a.how, 10, 400), terms: list(a.terms, 14, 600), updated: str(a.updated, 40) } }
+  return { title: str(c.title, 120), name: str(c.name, 160), sub: str(c.sub, 200), by: str(c.by, 80), lessons, tracks, run: cleanRun(c.run), bank: cleanBank(c.bank, has), web: arr(c.web, 200).map((x) => list(x, 3, 200)).filter((x) => x.length === 3 && x[0] !== x[1]), about: { get: list(a.get, 10, 200), how: list(a.how, 10, 400), terms: list(a.terms, 14, 600), updated: str(a.updated, 40) } }
 }
 /** A chapter as a student gets it: without the answers of the test, which the server checks, and without the questions for the teacher.
     Words in the mentor's name are shown only after the mentor approved them (the office marks it in the editor), and only stories that were really written */
@@ -144,8 +145,8 @@ export function streakOf(days, today = dayOf()) {
 /** How far the learning got. A level in the programme and never a licence. Each one says what is still missing for the next */
 export const RANKS = ['מתחילים', 'לומדים', 'מתרגלים', 'מתקדמים', 'יזמים בהכשרה']
 export function rankOf(course, progress, modules) {
-  const p = progress || {}, sum = summary(course, p, modules), full = sum.chapters.filter((c) => c.complete).length, tools = sum.chapters.reduce((a, c) => a + c.tools, 0), deal = Object.values(p.deal || {}).filter((d) => (d?.t || '').trim()).length, run = p.run?.best ? 1 : 0, N = sum.chapters.length
-  const need = [[[full, 1, 'פרק אחד עד הסוף']], [[full, Math.min(3, N), 'שלושה פרקים'], [tools, 3, 'שלושה כלים']], [[full, Math.min(6, N), 'שישה פרקים'], ...(course.run ? [[run, 1, 'סימולטור היזמות']] : [])], [[full, Math.min(10, N), 'עשרה פרקים'], [deal, 8, 'שמונה חלקים בתיק העסקה']]]
+  const p = progress || {}, sum = summary(course, p, modules), full = sum.chapters.filter((c) => c.complete).length, tools = sum.chapters.reduce((a, c) => a + c.tools, 0), deal = Object.values(p.deal || {}).filter((d) => (d?.t || '').trim()).length, run = p.run?.best ? 1 : 0, N = sum.chapters.length, lv = (k, n, t) => { const x = levelOf(course, p, modules, k); return x.all >= n ? [[x.right, n, t]] : [] }
+  const need = [[[full, 1, 'פרק אחד עד הסוף']], [[full, Math.min(3, N), 'שלושה פרקים'], [tools, 3, 'שלושה כלים'], ...lv(1, 12, '12 שאלות של מתחילים')], [[full, Math.min(6, N), 'שישה פרקים'], ...(course.run ? [[run, 1, 'סימולטור היזמות']] : []), ...lv(2, 14, '14 שאלות ברמה בינונית')], [[full, Math.min(10, N), 'עשרה פרקים'], [deal, 8, 'שמונה חלקים בתיק העסקה'], ...lv(3, 10, 'עשרה תרחישים של מתקדמים')]]
   let k = 0; while (k < need.length && need[k].every(([h, n]) => h >= n)) k++
   return { k, name: RANKS[k], next: RANKS[k + 1] || null, missing: (need[k] || []).filter(([h, n]) => h < n).map(([h, n, t]) => ({ t, have: h, need: n })) }
 }
@@ -163,10 +164,12 @@ export const awayOf = (days, today = dayOf()) => { const l = Object.keys(days ||
 /** This week, from Sunday: [{ day, on, today, past }] */
 export const weekOf = (days, today = dayOf()) => { const w = new Date(`${today}T12:00:00Z`).getUTCDay(); return Array.from({ length: 7 }, (_, i) => { const day = shift(today, i - w); return { day, on: !!days?.[day], today: i === w, past: i < w } }) }
 /** Points: for doing, never for time or for opening a page. The same work is counted once */
-export function pointsOf(progress) {
+/** On what the points were given: [[what, how many points]]. The same work is never counted twice, because everything is counted again from what was done */
+export function pointsBy(progress) {
   const p = progress || {}, sum = (o, f) => Object.values(o || {}).reduce((a, x) => a + f(x), 0), text = (x) => (String(x?.t ?? '').trim() ? 1 : 0)
-  return sum(p.units, (u) => (u.d ? 10 : 0)) + sum(p.quiz, (q) => sum(q, (x) => (x.first ? 10 : 3))) + sum(p.play, (x) => 2 * x.r) + Object.keys(p.case || {}).length * 2 + sum(p.fill, (f) => (Object.values(f).some((x) => String(x).trim()) ? 5 : 0)) + sum(p.deal, (x) => 10 * text(x)) + Object.keys(p.sent || {}).length * 20 + (p.run?.best ? 40 : 0) + sum(p.mem, (m) => (m.n > 1 && m.ok ? 2 : 0))
+  return [['חלקים בשיעורים', sum(p.units, (u) => (u.d ? 10 : 0))], ['תרגול בשלוש רמות', sum(p.bank, (x) => ptsOf(x.lv || 1, x))], ['מבחנים', sum(p.quiz, (q) => sum(q, (x) => (x.first ? 10 : 3)))], ['משחקים ומקרים', sum(p.play, (x) => 2 * x.r) + Object.keys(p.case || {}).length * 2], ['כלי עבודה', sum(p.fill, (f) => (Object.values(f).some((x) => String(x).trim()) ? 5 : 0))], ['תיק עסקה', sum(p.deal, (x) => 10 * text(x))], ['משימות שהוגשו', Object.keys(p.sent || {}).length * 20], ['סימולטור', p.run?.best ? 40 : 0], ['זיכרון', sum(p.mem, (m) => (m.n > 1 && m.ok ? 2 : 0))]].filter((x) => x[1] > 0)
 }
+export const pointsOf = (progress) => pointsBy(progress).reduce((a, x) => a + x[1], 0)
 /** What to do now, the most useful first. Only from what the student really did */
 export function adviceOf(course, progress, modules, due = 0) {
   const p = progress || {}, sum = summary(course, p, modules), of = (n) => course.lessons.find((l) => l.n === n), out = []
@@ -188,7 +191,7 @@ export function todayOf({ course, progress, due = 0, order, sum, tools }) {
 export const goalOf = (list) => list.filter((m) => !m.done).sort((a, b) => b.have / b.need - a.have / a.need)[0]
 export function milestonesOf(course, progress, modules) {
   const p = progress || {}, sum = summary(course, p, modules), full = sum.chapters.filter((c) => c.complete).length, N = sum.chapters.length, passed = sum.chapters.filter((c) => c.score !== null && c.score >= 60).length, tools = sum.chapters.reduce((a, c) => a + c.tools, 0), sent = sum.chapters.filter((c) => c.sent).length, deals = Object.values(p.deal || {}).filter((d) => (d?.t || '').trim()).length, kept = Object.values(p.mem || {}).filter((m) => m.n > 1 && m.ok).length
-  return [['קומה ראשונה', 'מסיימים פרק אחד', full, 1], ['עוברים מבחן', 'ציון 60 ומעלה', passed, 1], ['כלי ראשון ביד', 'ממלאים כלי עבודה', tools, 1], ['יצאתם לשטח', 'מגישים משימה', sent, 1], ['תיק נפתח', 'שלושה חלקים בתיק העסקה', deals, 3], ['זיכרון חזק', '20 חזרות נכונות', kept, 20], ['לומדים במשחק', '10 משחקים קצרים', Object.keys(p.play || {}).filter((k) => modules.includes(+k.split('-')[0])).length, 10], ['חצי בניין', `${Math.ceil(N / 2)} פרקים`, full, Math.ceil(N / 2)], ['ארגז מלא', '15 כלים מולאו', tools, 15], ['הבניין עומד', 'כל הפרקים', full, N]]
+  return [['קומה ראשונה', 'מסיימים פרק אחד', full, 1], ['עוברים מבחן', 'ציון 60 ומעלה', passed, 1], ['כלי ראשון ביד', 'ממלאים כלי עבודה', tools, 1], ['יצאתם לשטח', 'מגישים משימה', sent, 1], ['תיק נפתח', 'שלושה חלקים בתיק העסקה', deals, 3], ['זיכרון חזק', '20 חזרות נכונות', kept, 20], ['לומדים במשחק', '10 משחקים קצרים', Object.keys(p.play || {}).filter((k) => modules.includes(+k.split('-')[0])).length, 10], ['חצי בניין', `${Math.ceil(N / 2)} פרקים`, full, Math.ceil(N / 2)], ['ארגז מלא', '15 כלים מולאו', tools, 15], ['הבניין עומד', 'כל הפרקים', full, N], ...((course.bank || []).length ? [['שפת המקצוע', '20 שאלות של מתחילים', levelOf(course, p, modules, 1).right, 20], ['פותרים מקרים', '20 שאלות ברמה בינונית', levelOf(course, p, modules, 2).right, 20], ['שיקול דעת', 'עשרה תרחישים של מתקדמים', levelOf(course, p, modules, 3).right, 10], ['ידע שנשאר', '15 תשובות נכונות גם ביום אחר', [1, 2, 3].reduce((a, k) => a + levelOf(course, p, modules, k).sure, 0), 15], ['מסע שלם', 'כל המשימות של חלק אחד', questsOf(course, p, modules).filter((q) => q.done).length, 1]] : [])]
     .filter(([, , , need]) => need > 0).map(([title, text, have, need]) => ({ title, text, have: Math.min(have, need), need, done: have >= need }))
 }
 /** What was written on this device and maybe did not arrive, against what the server has now (another device may have been used since).

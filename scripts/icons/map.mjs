@@ -20,4 +20,4 @@ export const ACTIONS = {
   box: ['archive', 'ארכיון', 'מרכז הידע'], plus: ['plus', 'הוספה', 'ניהול'], gear: ['sliders-horizontal', 'סינון והגדרות', 'ניהול'], shuffle: ['shuffle', 'נוסח אחר', 'ניהול'], pen: ['pencil-simple', 'עריכה', 'ניהול'], more: ['dots-three', 'עוד פעולות', 'ניהול'], copy: ['copy', 'העתקה', 'ניהול'], out: ['arrow-square-out', 'נפתח בחלון חדש', 'ניהול'], file: ['file-text', 'מסמך', 'ניהול'], star: ['star', 'ביקורת', 'ניהול'], book: ['book-open', 'מדריך', 'ניהול'],
 }
 /* the signs of the menus. Where the student is, the sign is full (the fill weight); everywhere else it is a line */
-export const FULL = ['home', 'chapters', 'deal', 'tools', 'library', 'words', 'me', 'settings', 'know', 'note']
+export const FULL = ['home', 'chapters', 'deal', 'tools', 'library', 'words', 'me', 'settings', 'know', 'note', 'practice']

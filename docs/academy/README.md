@@ -184,3 +184,7 @@ White text only on colours that carry it (4.5 to 1, 3 to 1 for large text). The 
 ## Checks
 
 `node scripts/academy-tests.mjs` runs the real server against a database in memory (`scripts/academy-fake.mjs`).
+
+## Practice
+
+Three levels, the question bank, journeys and the week: [PRACTICE.md](PRACTICE.md).

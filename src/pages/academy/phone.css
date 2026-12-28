@@ -1,0 +1,16 @@
+/* Small screens, checked on every screen at 320, 360, 390 and 430.
+   An iPhone gives a time or a date field its own width and ignores ours, so it came out of its card (owner's photo, 2026-12-28). Without the system look it obeys */
+.ac input:is([type="time"], [type="date"], [type="datetime-local"]) { -webkit-appearance: none; appearance: none; display: block; box-sizing: border-box; min-width: 0; max-width: 100%; margin: 0; text-align: center; } .ac input::-webkit-date-and-time-value { text-align: center; margin: 0; min-height: 1.45em; }
+.ac .is-time { width: 100%; max-width: 13rem; } .ac .is-time input { font-size: 1.3rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ac .td-w3 .ms :is(i, b) { display: block; width: auto; font-size: inherit; } .ac .td-w3 .ms i { height: 2px; }
+.ac .tr-n { flex: 1; font-size: 1.14rem; color: var(--head); } .ac .ty { font-size: 0.86rem; } .ac .ac-tabs a > span { font-size: 0.86rem; }
+@media (max-width: 820px) {
+  /* a line of the deal: the decision goes under the words, not beside them */
+  .ac .dl-h { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; } .ac .dl-h > em { grid-column: 2; grid-row: 2; justify-self: start; } .ac .dl-h > svg { grid-column: 3; grid-row: 1; } .ac .dl-h small.dl-mine { white-space: normal; overflow: visible; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .ac .dl-b .ac-chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); } .ac .dl-b .ac-chips button { justify-content: center; } .ac .dl-b .ac-chips button:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .ac .kn-side button { min-height: 46px !important; min-width: 0; } .ac .rm-now, .ac .md-r { margin-bottom: 1.2rem; }
+  /* the paper of a level lies above its words, large enough to read the drawing */
+  .ac .tr-l > a { display: flex; } .ac .tr-l__p { height: 124px; border: 0; border-bottom: 1px solid var(--line); } .ac .tr-l__p .pl { width: auto; height: 112px; }
+}
+@media (max-width: 380px) { .ac .ac-days { gap: 3px; margin-inline: -0.6rem; } .ac .ac-clock.is-huge { padding-inline: 0.5rem; } .ac .ac-clock.is-huge bdi { font-size: 2rem; } }
+.ac .qa .ac-field textarea { min-height: 9.5rem; } .ac .ac-logo img { min-width: 64px; } .ac .sm-rank { margin-bottom: 1.4rem; }

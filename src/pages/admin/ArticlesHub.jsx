@@ -1,3 +1,4 @@
+import { Icon } from '../library/ui.jsx'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { fetchSettingKey, setSetting, uploadMedia, invalidate } from '../../lib/cms.js'
@@ -377,7 +378,7 @@ function ArticleDrawer({ a, onClose, onSaved }) {
       <aside className="ahd__panel" role="dialog" aria-modal="true" aria-label={`הכתבה ${a.title}`} onClick={(e) => e.stopPropagation()} style={{ '--c': c.color }}>
         <header className="ahd__head">
           <span className="ahd__kicker"><i aria-hidden="true" />{c.label}{a.category ? ` · ${a.category}` : ''}</span>
-          <button type="button" ref={closeRef} className="ahd__x" onClick={onClose} aria-label="סגירה">✕</button>
+          <button type="button" ref={closeRef} className="ahd__x" onClick={onClose} aria-label="סגירה"><Icon n="close" size={16} /></button>
         </header>
         <div className="ahd__scroll">
           <div className="ahd__hero">
@@ -443,12 +444,12 @@ function ArticleDrawer({ a, onClose, onSaved }) {
                     <img src={im.url} alt={im.alt || ''} loading="lazy" />
                     <input aria-label={`תיאור תמונה ${i + 1}`} placeholder="תיאור התמונה" defaultValue={im.alt || ''} onBlur={(e) => { if (e.target.value !== (im.alt || '')) setImg(i, { alt: e.target.value }) }} />
                     <span className="ahd__imgacts">
-                      <button type="button" onClick={() => moveImg(i, -1)} disabled={i === 0} aria-label="למעלה">↑</button>
-                      <button type="button" onClick={() => moveImg(i, 1)} disabled={i === imgs.length - 1} aria-label="למטה">↓</button>
+                      <button type="button" onClick={() => moveImg(i, -1)} disabled={i === 0} aria-label="למעלה"><Icon n="raise" size={16} /></button>
+                      <button type="button" onClick={() => moveImg(i, 1)} disabled={i === imgs.length - 1} aria-label="למטה"><span className="adm-down"><Icon n="raise" size={16} /></span></button>
                       <button type="button" onClick={() => asCover(i)}>לכריכה</button>
                       <button type="button" onClick={() => { replaceAt.current = i; replaceRef.current && replaceRef.current.click() }}>החלפה</button>
                       <button type="button" onClick={() => downloadImage(im.url, `${a.slug}-${i + 1}`)} aria-label="הורדה">הורדה</button>
-                      <button type="button" className="is-danger" onClick={() => { if (window.confirm('להסיר את התמונה מהכתבה?')) save({ images: imgs.filter((_, j) => j !== i) }, 'התמונה הוסרה') }} aria-label="הסרה">✕</button>
+                      <button type="button" className="is-danger" onClick={() => { if (window.confirm('להסיר את התמונה מהכתבה?')) save({ images: imgs.filter((_, j) => j !== i) }, 'התמונה הוסרה') }} aria-label="הסרה"><Icon n="close" size={16} /></button>
                     </span>
                   </li>
                 ))}

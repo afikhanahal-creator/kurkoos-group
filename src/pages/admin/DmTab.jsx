@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { dm } from '../../lib/dm.js'
-import { toast } from '../../lib/toast.js'
+import { plainError, toast } from '../../lib/toast.js'
 import './DmTab.css'
 
 /* ============================================================
@@ -63,7 +63,7 @@ export default function DmTab() {
   const tabRefs = useRef([])
 
   const load = useCallback(async () => {
-    try { setSt(await dm('status')); setErr('') } catch (e) { setErr(e.message) }
+    try { setSt(await dm('status')); setErr('') } catch (e) { setErr(plainError(e)) }
   }, [])
   useEffect(() => { load() }, [load])
 
@@ -233,7 +233,7 @@ function Inbox({ acc, accounts, onChanged, empty, goAccounts }) {
         {!open ? <p className="dm-muted dm-conv__none">בחרו שיחה מהרשימה.</p> : !conv ? <p className="dm-muted dm-pad">טוען את השיחה…</p> : (
           <>
             <header className="dm-conv__head">
-              <button type="button" className="dm-btn dm-btn--ghost dm-back" onClick={back} aria-label="חזרה לרשימת השיחות">→ חזרה</button>
+              <button type="button" className="dm-btn dm-btn--ghost dm-back" onClick={back} aria-label="חזרה לרשימת השיחות">חזרה</button>
               <Avatar src={t.picture} name={t.name || t.username} net={tAcc?.network} />
               <div className="dm-conv__who">
                 <h2>{t.name || (t.username ? '@' + t.username : 'פונה')}</h2>
@@ -312,7 +312,7 @@ function Rules({ accounts }) {
     <div className="dm-rules">
       <div className="dm-intro">
         <p>אוטומציות עונות רק למי שפנה אליכם קודם: הגיב על פוסט, ענה לסטורי או שלח הודעה. כל אוטומציה עונה לכל אדם פעם אחת, ולא עונה בשיחה שבה השהיתם אותה. אוטומציה של פוסט מסוים קודמת לאוטומציה של כל הפוסטים.</p>
-        {!edit && <button type="button" className="dm-btn dm-btn--pri" onClick={() => setEdit({ ...EMPTY_RULE })}>+ אוטומציה חדשה</button>}
+        {!edit && <button type="button" className="dm-btn dm-btn--pri" onClick={() => setEdit({ ...EMPTY_RULE })}>אוטומציה חדשה</button>}
       </div>
 
       {edit && (
@@ -427,7 +427,7 @@ function MediaPicker({ accounts, edit, setEdit }) {
     if (!accId) { setMedia(null); return }
     let live = true
     setMedia(null); setErr('')
-    dm('media', { account_id: accId }).then((d) => live && setMedia(d.media)).catch((e) => { if (live) { setErr(e.message); setMedia([]) } })
+    dm('media', { account_id: accId }).then((d) => live && setMedia(d.media)).catch((e) => { if (live) { setErr(plainError(e)); setMedia([]) } })
     return () => { live = false }
   }, [accId])
   const pick = (m) => setEdit({ ...edit, account_id: edit.account_id || accId, post_id: m ? m.id : '', media_label: m ? (m.caption || MEDIA_TYPE[m.type] || 'פוסט') : '', media_thumb: m ? m.thumb || '' : '' })

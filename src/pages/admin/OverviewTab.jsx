@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { listLeads, listSubscribers } from '../../lib/cms.js'
 import OpsPanel from './OpsPanel.jsx'
 import { fetchDashboard, fetchRealtime, rows, totalsOf } from '../../lib/analyticsApi.js'
@@ -32,8 +32,7 @@ const CHANNEL_HE = {
   Social: 'רשתות חברתיות', Referral: 'הפניות מאתרים', 'Paid Search': 'חיפוש ממומן', Email: 'אימייל', Unassigned: 'לא משויך',
 }
 
-const SOURCE_HE = { project: 'עמוד פרויקט', home: 'דף הבית', contact: 'צור קשר', manual: 'ידני' }
-const SOURCE_C = { project: '#105572', home: '#2e9e6b', contact: '#8c6d1f', manual: '#666' }
+const SOURCE_HE = { project: 'עמוד פרויקט', home: 'דף הבית', contact: 'צור קשר', manual: 'ידני', whatsapp: 'וואטסאפ' }
 
 const DAY_HE = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת']
 
@@ -45,14 +44,6 @@ function timeAgo(iso) {
   return d === 1 ? 'אתמול' : `לפני ${d} ימים`
 }
 
-function greeting() {
-  const h = new Date().getHours()
-  if (h >= 5 && h < 12) return 'בוקר טוב'
-  if (h >= 12 && h < 17) return 'צהריים טובים'
-  if (h >= 17 && h < 22) return 'ערב טוב'
-  return 'לילה טוב'
-}
-
 /* "20260922" -> { label: "22.09", day: "שני" } */
 function parseGaDate(d) {
   const s = String(d)
@@ -61,30 +52,14 @@ function parseGaDate(d) {
   return { label: `${s.slice(6, 8)}.${s.slice(4, 6)}`, day: DAY_HE[dt.getUTCDay()] || '' }
 }
 
-/* צבע יציב לאווטאר לפי השם — אותו ליד מקבל תמיד את אותו גוון */
-function hueOf(str) {
-  let h = 0
-  for (let i = 0; i < String(str).length; i++) h = (h * 31 + String(str).charCodeAt(i)) % 360
-  return h
-}
-
-function Spark({ values, w = 120, h = 30 }) {
-  if (!values || values.length < 2) return null
-  const max = Math.max(1, ...values)
-  const pts = values.map((v, i) => `${(i / (values.length - 1)) * w},${h - 3 - (v / max) * (h - 6)}`).join(' ')
-  return (
-    <svg className="ovw-spark" width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden="true" dir="ltr">
-      <polyline points={pts} fill="none" />
-    </svg>
-  )
-}
-
 /* ---------- גרף התנועה השבועי ---------- */
 function TrafficChart({ days }) {
-  const [hover, setHover] = useState(null)
+  const [hover, setHover] = useState(null), [W, setW] = useState(780), box = useRef(null)
+  /* drawn at the real width, so the numbers are never stretched */
+  useEffect(() => { const el = box.current; if (!el) return undefined; const o = new ResizeObserver(([e]) => setW(Math.max(280, Math.round(e.contentRect.width)))); o.observe(el); return () => o.disconnect() }, [days?.length > 1])
   if (!days || days.length < 2) return <p className="ovw__empty">אין עדיין מספיק נתונים לגרף.</p>
 
-  const W = 780, H = 210, PL = 34, PR = 12, PT = 16, PB = 30
+  const H = 300, PL = 34, PR = 12, PT = 16, PB = 30
   const max = Math.max(1, ...days.map((d) => d.users))
   const x = (i) => PL + (i / (days.length - 1)) * (W - PL - PR)
   const y = (v) => PT + (1 - v / max) * (H - PT - PB)
@@ -93,14 +68,8 @@ function TrafficChart({ days }) {
   const gridVals = [0, max / 2, max]
 
   return (
-    <div className="ovw-chart">
-      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" dir="ltr" onMouseLeave={() => setHover(null)}>
-        <defs>
-          <linearGradient id="ovwFill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#16688c" stopOpacity="0.28" />
-            <stop offset="100%" stopColor="#16688c" stopOpacity="0" />
-          </linearGradient>
-        </defs>
+    <div className="ovw-chart" ref={box}>
+      <svg viewBox={`0 0 ${W} ${H}`} dir="ltr" onMouseLeave={() => setHover(null)}>
         {gridVals.map((v, i) => (
           <g key={i}>
             <line x1={PL} x2={W - PR} y1={y(v)} y2={y(v)} className="ovw-chart__grid" />
@@ -110,7 +79,7 @@ function TrafficChart({ days }) {
         <path d={area} className="ovw-chart__area" />
         <path d={line} className="ovw-chart__line" />
         {days.map((d, i) => (
-          <circle key={d.date} cx={x(i)} cy={y(d.users)} r={hover === i ? 5 : 3.2} className="ovw-chart__dot" />
+          (hover === i || i === days.length - 1) && <circle key={d.date} cx={x(i)} cy={y(d.users)} r={4.5} className="ovw-chart__dot" />
         ))}
         {hover != null && <line x1={x(hover)} x2={x(hover)} y1={PT} y2={H - PB} className="ovw-chart__cross" />}
         {days.map((d, i) => (
@@ -135,14 +104,14 @@ function TrafficChart({ days }) {
 }
 
 /* ---------- שורת מד עם פס יחסי ---------- */
-function MeterRow({ label, sub, value, share, tone = 'blue' }) {
+function MeterRow({ label, sub, value, share, first }) {
   return (
     <li className="ovw-meter">
       <div className="ovw-meter__top">
-        <span className="ovw-meter__label" title={label}>{label}</span>
+        <span className="ovw-meter__label" title={label}><bdi dir="auto">{label}</bdi></span>
         <b className="ovw-meter__val">{fmtNum(value)}</b>
       </div>
-      <div className={`ovw-meter__track is-${tone}`}><i style={{ width: `${Math.max(2, share * 100)}%` }} /></div>
+      <div className={`ovw-meter__track${first ? ' is-first' : ''}`}><i style={{ width: `${Math.max(2, share * 100)}%` }} /></div>
       {sub && <span className="ovw-meter__sub" dir="ltr">{sub}</span>}
     </li>
   )
@@ -245,6 +214,7 @@ export default function OverviewTab({ onNavigate }) {
     return out.slice(0, 4)
   }, [leadStats, ga])
 
+  const todo = insights.filter((x) => ['warn', 'bad'].includes(x.tone)), news = insights.filter((x) => !['warn', 'bad'].includes(x.tone))
   const nav = (id) => () => onNavigate?.(id)
   const gaReady = ga && ga !== 'none'
   const dateStr = new Date().toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Asia/Jerusalem' })
@@ -267,123 +237,51 @@ export default function OverviewTab({ onNavigate }) {
     if (prev == null || !prev || cur == null) return null
     const d = (cur - prev) / prev
     if (Math.abs(d) < 0.005) return { dir: 'flat', txt: 'ללא שינוי' }
-    return { dir: d > 0 ? 'up' : 'down', txt: `${d > 0 ? '↑' : '↓'} ${Math.abs(d * 100).toFixed(0)}% מול השבוע הקודם` }
+    return { dir: d > 0 ? 'up' : 'down', txt: `${Math.abs(d * 100).toFixed(0)}% ${d > 0 ? 'יותר' : 'פחות'} מהשבוע הקודם` }
   }
   const dUsers = gaReady ? delta(ga.users, ga.prevUsers) : null
   const dConv = gaReady && ga.cleanRange ? delta(ga.clicks, ga.prevClicks) : null
 
   return (
     <div className="ovw" dir="rtl">
-      {/* ===== כותרת ===== */}
-      <header className="ovw__hero">
-        <div className="ovw__hero-txt">
-          <h3 className="ovw__hi">{greeting()} 👋</h3>
-          <span className="ovw__date">{dateStr}</span>
+      {/* ===== היום: קודם מה שמחכה, אחר כך המספרים ===== */}
+      <section className="ovw__today">
+        <div>
+          <h2>{dateStr}</h2>
+          {!leadStats ? <p className="ovw__empty">בודקים מה מחכה לכם…</p> : todo.length ? <ul className="ovw__todo">{todo.map((x) => <li key={x.title}><button type="button" onClick={nav(x.tab)}><b>{x.title}</b><span>{x.text}</span></button></li>)}</ul> : <p className="ovw__calm">אין ליד שמחכה לתשובה.</p>}
         </div>
-        <div className="ovw__hero-side">
-          {rtUsers != null && (
-            <span className="ovw__live" data-tip={TIPS.live}><i />{rtUsers === 1 ? 'גולש אחד ב-30 הדקות האחרונות' : `${rtUsers} גולשים ב-30 הדקות האחרונות`}</span>
-          )}
-          <div className="ovw__hero-acts">
-            <button type="button" onClick={nav('leads')}>מערכת הלידים</button>
-            <button type="button" onClick={nav('analytics')}>תנועה וסטטיסטיקות</button>
-            <a href="/" target="_blank" rel="noopener noreferrer">צפייה באתר ↗</a>
-          </div>
-        </div>
-      </header>
-
-      {/* ===== מדדי מפתח ===== */}
-      <section className="ovw__kpis">
-        <button type="button" className="ovw__kpi ovw__kpi--leads" data-tip={TIPS.leads7} onClick={nav('leads')}>
-          <i>לידים · 7 ימים</i>
-          <b>{leadStats ? leadStats.in7 : '—'}</b>
-          {leadStats && leadStats.prev7 > 0
-            ? <span className={`ovw__trend ${leadStats.in7 >= leadStats.prev7 ? 'is-up' : 'is-down'}`}>{leadStats.in7 >= leadStats.prev7 ? '↑' : '↓'} מול {leadStats.prev7} בשבוע הקודם</span>
-            : <span className="ovw__hint">{leadStats ? `${leadStats.total} לידים בסך הכול` : 'בשבוע האחרון'}</span>}
-        </button>
-        <button type="button" className={`ovw__kpi ovw__kpi--attn${leadStats?.attention ? ' ovw__kpi--warn' : ''}`} data-tip={TIPS.attention} onClick={nav('leads')}>
-          <i>דורשים טיפול</i>
-          <b>{leadStats ? leadStats.attention : '—'}</b>
-          <span className="ovw__hint">לידים חדשים מעל 3 ימים</span>
-        </button>
-        <button type="button" className="ovw__kpi ovw__kpi--users" data-tip={TIPS.users7} onClick={nav('analytics')}>
-          <i>משתמשים · 7 ימים</i>
-          <b>{gaReady ? fmtNum(ga.users) : '—'}</b>
-          {gaReady
-            ? (dUsers ? <span className={`ovw__trend is-${dUsers.dir}`}>{dUsers.txt}</span> : <Spark values={ga.days.map((d) => d.users)} />)
-            : <span className="ovw__hint">{ga === 'none' ? 'אין עדיין נתוני תנועה' : 'טוען…'}</span>}
-        </button>
-        <button type="button" className="ovw__kpi ovw__kpi--conv" data-tip={TIPS.conversions7} onClick={nav('analytics')}>
-          <i>לחיצות חיוג ווואטסאפ · 7 ימים</i>
-          <b>{gaReady ? fmtNum(ga.clicks) : '—'}</b>
-          {gaReady && dConv
-            ? <span className={`ovw__trend is-${dConv.dir}`}>{dConv.txt}</span>
-            : <span className="ovw__hint">{gaReady && !ga.cleanRange ? `נמדד מ-${CLEAN_SINCE_LABEL}` : 'טלפון, וואטסאפ ומייל'}</span>}
-        </button>
-        <button type="button" className="ovw__kpi ovw__kpi--subs" data-tip={TIPS.subs} onClick={nav('newsletter')}>
-          <i>רשומים לניוזלטר</i>
-          <b>{subs ? subs.length : '—'}</b>
-          <span className="ovw__hint">סך הכול</span>
-        </button>
+        {news.length > 0 && <div className="ovw__news"><h3>השבוע</h3><ul>{news.map((x) => <li key={x.title}><button type="button" onClick={nav(x.tab)}>{x.text}</button></li>)}</ul></div>}
       </section>
 
-      {/* ===== תובנות ===== */}
-      {insights.length > 0 && (
-        <section className="ovw__insights">
-          {insights.map((ins, i) => (
-            <button key={i} type="button" className={`ovw__insight is-${ins.tone}`} onClick={nav(ins.tab)}>
-              <b>{ins.title}</b>
-              <span>{ins.text}</span>
-            </button>
-          ))}
-        </section>
-      )}
+      <section className="ovw__figs" aria-label="המספרים של השבוע">
+        <button type="button" data-tip={TIPS.leads7} onClick={nav('leads')}><i>לידים השבוע</i><b>{leadStats ? leadStats.in7 : '…'}</b><span>{leadStats && leadStats.prev7 > 0 ? `${leadStats.prev7} בשבוע הקודם` : leadStats ? `${fmtNum(leadStats.total)} בסך הכול` : ''}</span></button>
+        <button type="button" data-tip={TIPS.attention} onClick={nav('leads')} className={leadStats?.attention ? 'is-wait' : ''}><i>מחכים לתשובה</i><b>{leadStats ? leadStats.attention : '…'}</b><span>יותר משלושה ימים</span></button>
+        <button type="button" data-tip={TIPS.users7} onClick={nav('analytics')}><i>מבקרים השבוע</i><b>{gaReady ? fmtNum(ga.users) : ga === 'none' ? 'אין נתון' : '…'}</b><span>{dUsers ? dUsers.txt : ''}</span></button>
+        <button type="button" data-tip={TIPS.conversions7} onClick={nav('analytics')}><i>חיוג, וואטסאפ ומייל</i><b>{gaReady ? fmtNum(ga.clicks) : ga === 'none' ? 'אין נתון' : '…'}</b><span>{dConv ? dConv.txt : gaReady && !ga.cleanRange ? `נמדד מ-${CLEAN_SINCE_LABEL}` : 'לחיצות באתר'}</span></button>
+        <button type="button" data-tip={TIPS.subs} onClick={nav('newsletter')}><i>רשומים לניוזלטר</i><b>{subs ? fmtNum(subs.length) : '…'}</b><span>בסך הכול</span></button>
+      </section>
 
-      <OpsPanel onNavigate={onNavigate} />
-
-      {/* ===== גרף + זמן אמת ===== */}
+      {/* ===== גרף אחד גדול, והלידים האחרונים ===== */}
       <div className="ovw__grid">
-        <section className="ovw__card ovw__card--chart">
-          <header className="ovw__card-head">
-            <h4 data-tip={TIPS.chart} tabIndex={0}>תנועה בשבוע האחרון</h4>
-            <button type="button" className="ovw__more" onClick={nav('analytics')}>לדוח המלא ←</button>
-          </header>
+        <section className="ovw__card">
+          <header className="ovw__card-head"><h4 data-tip={TIPS.chart} tabIndex={0}>מבקרים בשבוע האחרון</h4><button type="button" className="ovw__more" onClick={nav('analytics')}>לדוח המלא</button></header>
           {ga == null && <p className="ovw__empty">טוען…</p>}
-          {ga === 'none' && <p className="ovw__empty">נתוני התנועה יופיעו כאן ברגע שגוגל אנליטיקס יתחיל לדווח.</p>}
+          {ga === 'none' && <p className="ovw__empty">הגרף יופיע כאן כשגוגל אנליטיקס יתחיל לדווח.</p>}
           {gaReady && <>
             <TrafficChart days={ga.days} />
             <div className="ovw__chart-foot">
               <span><i>ביקורים</i><b>{fmtNum(ga.sessions)}</b></span>
               <span><i>צפיות עמוד</i><b>{fmtNum(ga.views)}</b></span>
               <span><i>שיעור מעורבות</i><b>{fmtPct(ga.engagement)}</b></span>
-              <span><i>צפיות לביקור</i><b>{ga.sessions ? (ga.views / ga.sessions).toFixed(1) : '—'}</b></span>
+              <span><i>צפיות לביקור</i><b>{ga.sessions ? (ga.views / ga.sessions).toFixed(1) : 'אין נתון'}</b></span>
             </div>
           </>}
         </section>
-
-        <section className="ovw__card ovw__card--live">
-          <header className="ovw__card-head">
-            <h4 data-tip={TIPS.live} tabIndex={0}>פעילות עכשיו</h4>
-          </header>
-          <div className="ovw__live-num"><b>{rtUsers == null ? '·' : rtUsers}</b><span>גולשים ב-30 הדקות האחרונות</span></div>
-          {rtMinutes && (
-            <div className="ovw__live-30">
-              <div className="ovw__live-bars" title="פעילות ב-30 הדקות האחרונות">
-                {rtMinutes.buckets.map((v, i) => (
-                  <i key={i} className={v ? '' : 'is-empty'} style={{ height: `${Math.max(4, (v / rtMinutes.peak) * 100)}%` }} />
-                ))}
-              </div>
-              <span>{rtMinutes.total ? `${fmtNum(rtMinutes.total)} צפיות בחצי השעה האחרונה` : 'אין פעילות בחצי השעה האחרונה'}</span>
-            </div>
-          )}
-          {rtPages.length > 0 ? (
-            <ul className="ovw__live-pages">
-              {rtPages.map((r) => (
-                <li key={r.d[0]}><span title={r.d[0]}>{r.d[0] || '(ללא כותרת)'}</span><b>{r.m[0]}</b></li>
-              ))}
-            </ul>
-          ) : <p className="ovw__empty">{rtUsers == null ? 'טוען…' : 'אף אחד לא ביקר באתר ב-30 הדקות האחרונות.'}</p>}
-          <p className="ovw__note">מתעדכן כל דקה. גוגל מדווח בזמן אמת לפי כותרת העמוד.</p>
+        <section className="ovw__card">
+          <header className="ovw__card-head"><h4 data-tip={TIPS.recentLeads} tabIndex={0}>לידים אחרונים</h4><button type="button" className="ovw__more" onClick={nav('leads')}>לכל הלידים</button></header>
+          {!leadStats && <p className="ovw__empty">טוען…</p>}
+          {leadStats && leadStats.latest.length === 0 && <p className="ovw__empty">אין עדיין לידים. פניות מהאתר יופיעו כאן.</p>}
+          {leadStats && leadStats.latest.length > 0 && <ul className="ovw__leads">{leadStats.latest.map((l) => <li key={l.id}><button type="button" onClick={nav('leads')}><b><bdi>{l.name || 'ללא שם'}</bdi></b><span>{SOURCE_HE[l.source] || l.source || 'מקור לא ידוע'}</span><time dateTime={l.created_at}>{timeAgo(l.created_at)}</time></button></li>)}</ul>}
         </section>
       </div>
 
@@ -391,43 +289,16 @@ export default function OverviewTab({ onNavigate }) {
       <div className="ovw__cols3">
         <section className="ovw__card">
           <header className="ovw__card-head">
-            <h4 data-tip={TIPS.recentLeads} tabIndex={0}>לידים אחרונים</h4>
-            <button type="button" className="ovw__more" onClick={nav('leads')}>לכל הלידים ←</button>
-          </header>
-          {!leadStats && <p className="ovw__empty">טוען…</p>}
-          {leadStats && leadStats.latest.length === 0 && <p className="ovw__empty">אין עדיין לידים. פניות מהאתר יופיעו כאן.</p>}
-          {leadStats && leadStats.latest.length > 0 && (
-            <ul className="ovw__leads">
-              {leadStats.latest.map((l) => {
-                const name = l.name || 'ללא שם'
-                const h = hueOf(name)
-                return (
-                  <li key={l.id}>
-                    <span className="ovw__av" style={{ background: `linear-gradient(135deg, hsl(${h} 46% 42%), hsl(${(h + 38) % 360} 52% 32%))` }}>{name.trim().charAt(0)}</span>
-                    <span className="ovw__lead-main">
-                      <span className="ovw__lead-name">{name}</span>
-                      <span className="ovw__lead-when">{timeAgo(l.created_at)}</span>
-                    </span>
-                    <span className="ovw__lead-src" style={{ background: SOURCE_C[l.source] || '#888' }}>{SOURCE_HE[l.source] || l.source || '—'}</span>
-                  </li>
-                )
-              })}
-            </ul>
-          )}
-        </section>
-
-        <section className="ovw__card">
-          <header className="ovw__card-head">
             <h4 data-tip={TIPS.topPages} tabIndex={0}>העמודים החזקים השבוע</h4>
-            <button type="button" className="ovw__more" onClick={nav('analytics')}>לדוח המלא ←</button>
+            <button type="button" className="ovw__more" onClick={nav('analytics')}>לדוח המלא</button>
           </header>
           {ga == null && <p className="ovw__empty">טוען…</p>}
           {ga === 'none' && <p className="ovw__empty">יופיע כאן ברגע שיצטברו נתונים.</p>}
           {gaReady && ga.topPages.length === 0 && <p className="ovw__empty">אין עדיין מספיק נתונים השבוע.</p>}
           {gaReady && ga.topPages.length > 0 && (
             <ul className="ovw__meters">
-              {ga.topPages.map((p) => (
-                <MeterRow key={p.path} label={p.title || p.path} sub={p.path} value={p.views} share={p.views / maxViews} tone="blue" />
+              {ga.topPages.map((p, i) => (
+                <MeterRow key={p.path} label={p.title || p.path} sub={p.path} value={p.views} share={p.views / maxViews} first={i === 0} />
               ))}
             </ul>
           )}
@@ -436,20 +307,29 @@ export default function OverviewTab({ onNavigate }) {
         <section className="ovw__card">
           <header className="ovw__card-head">
             <h4 data-tip={TIPS.channels} tabIndex={0}>מאיפה הגיעו השבוע</h4>
-            <button type="button" className="ovw__more" onClick={nav('analytics')}>לדוח המלא ←</button>
+            <button type="button" className="ovw__more" onClick={nav('analytics')}>לדוח המלא</button>
           </header>
           {ga == null && <p className="ovw__empty">טוען…</p>}
           {ga === 'none' && <p className="ovw__empty">יופיע כאן ברגע שיצטברו נתונים.</p>}
           {gaReady && ga.channels.length === 0 && <p className="ovw__empty">אין עדיין מספיק נתונים השבוע.</p>}
           {gaReady && ga.channels.length > 0 && (
             <ul className="ovw__meters">
-              {ga.channels.map((c) => (
-                <MeterRow key={c.name} label={c.name} sub={`${Math.round(c.share * 100)}% מהביקורים`} value={c.sessions} share={c.share} tone="green" />
+              {ga.channels.map((c, i) => (
+                <MeterRow key={c.name} label={c.name} sub={`${Math.round(c.share * 100)}% מהביקורים`} value={c.sessions} share={c.share} first={i === 0} />
               ))}
             </ul>
           )}
         </section>
+
+        <section className="ovw__card">
+          <header className="ovw__card-head"><h4 data-tip={TIPS.live} tabIndex={0}>באתר, בחצי השעה האחרונה</h4></header>
+          <p className="ovw__live-num"><b>{rtUsers == null ? '…' : rtUsers}</b> {rtUsers === 1 ? 'גולש' : 'גולשים'}</p>
+          {rtMinutes && rtMinutes.total > 0 && <div className="ovw__live-bars" role="img" aria-label={`${fmtNum(rtMinutes.total)} צפיות בחצי השעה האחרונה`}>{rtMinutes.buckets.map((v, i) => <i key={i} className={v ? '' : 'is-empty'} style={{ height: `${Math.max(4, (v / rtMinutes.peak) * 100)}%` }} />)}</div>}
+          {rtPages.length > 0 ? <ul className="ovw__live-pages">{rtPages.map((r) => <li key={r.d[0]}><span title={r.d[0]}>{r.d[0] || 'ללא כותרת'}</span><b>{r.m[0]}</b></li>)}</ul> : <p className="ovw__empty">{rtUsers == null ? 'טוען…' : 'אף אחד לא ביקר באתר בזמן הזה.'}</p>}
+        </section>
       </div>
+
+      <OpsPanel onNavigate={onNavigate} />
     </div>
   )
 }

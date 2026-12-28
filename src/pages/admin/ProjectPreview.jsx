@@ -63,7 +63,7 @@ export default function ProjectPreview({ form }) {
           {amenities.length > 0 && (
             <ul className="edpv__features">
               {amenities.map((a, i) => (
-                <li key={i}>✓ {typeof a === 'object' ? a.he : a}</li>
+                <li key={i}>{typeof a === 'object' ? a.he : a}</li>
               ))}
             </ul>
           )}

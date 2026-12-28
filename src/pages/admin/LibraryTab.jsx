@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { adminPost } from '../../lib/adminApi.js'
 import { ACCEPT, ART, byPos, CATS, copiesOf, coverOf, dateText, descOf, extOf, FOLDERS, GROUPS, groupOf, HUES, isFresh, isKit, matches, MAX_FILE, MAX_INLINE, moveTo, placeBefore, placeOf, SHELVES, shelfInfo, shelfOf, shortTitle, timeText, titleFrom, TRASH_DAYS, twinOf, typeOf, unpack } from '../../lib/library/core.js'
 import { thumbFor } from '../../lib/library/readers.js'
-import { toast } from '../../lib/toast.js'
+import { plainError, toast } from '../../lib/toast.js'
 import { Btn, Icon, keep } from '../library/ui.jsx'
 import Cover from '../library/Cover.jsx'
 import { byShelf, factsOf, layoutOf, Must, Preview, ShelfHead, Type } from '../library/Doc.jsx'
@@ -53,7 +53,7 @@ function Rename({ item, onItem, onClose, course }) {
 export default function LibraryTab({ onNavigate }) {
   const [items, setItems] = useState(null), [error, setError] = useState(''), [find, setFind] = useState(''), [folder, setFolder] = useState('all'), [sort, setSort] = useState('mine'), [only, setOnly] = useState({}), [panel, setPanel] = useState(false), [view, setView] = useState(() => keep.get('ly-view', 'grid')), [sel, setSel] = useState(null), [names, setNames] = useState([]), [open, setOpen] = useState(null), [win, setWin] = useState(null), [ups, setUps] = useState([]), [over, setOver] = useState(false)
   const input = useRef(null), swapIn = useRef(null), swapOf = useRef(null), now = useRef([]), dialog = useRef(null), drag = useRef(0)
-  const load = useCallback(() => api('list').then((r) => { setItems(r.items); setError('') }).catch((e) => setError(e.message)), [])
+  const load = useCallback(() => api('list').then((r) => { setItems(r.items); setError('') }).catch((e) => setError(plainError(e))), [])
   useEffect(() => { load() }, [load])
   useEffect(() => { now.current = items || [] }, [items])
   const put = useCallback((x) => { setItems((l) => (l.some((i) => i.id === x.id) ? l.map((i) => (i.id === x.id ? x : i)) : [x, ...l])); setOpen((o) => (o?.item.id === x.id ? { ...o, item: x } : o)); setWin((w) => (w?.item.id === x.id ? { ...w, item: x } : w)); now.current = now.current.some((i) => i.id === x.id) ? now.current.map((i) => (i.id === x.id ? x : i)) : [x, ...now.current] }, [])

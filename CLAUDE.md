@@ -93,6 +93,11 @@ site needs one line: `insert into public.site_staff (user_id, email) select id, 
 A finance admin is not a website admin by that alone (owner, 2026-11-29): a finance member who is not on the list gets
 `/admin/finance` only (`is_finance_only()`, checked in `Admin.jsx` and in `api/[fn].js`).
 
+## The look of the admin
+
+The owner chose "the desk of a project manager" for every tab (2026-12-28): `docs/admin/DESIGN.md`, test `node scripts/admin-design-tests.mjs`. One colour for the
+main action (`--adm-act`), red only for deleting or a problem, no emoji, no gradients or glows, and a new screen in the menu gets its own icon in `DESK`.
+
 ## Admin tab "דירוגים בגוגל"
 
 Live Search Console data through Google's official API (`server/search-console.js`, rules and the money searches in

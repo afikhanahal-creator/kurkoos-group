@@ -127,7 +127,7 @@ function CubeRow({ id, cube, onChange, onDelete }) {
             <span className="cubed__w-lbl">רוחב</span>
             <button type="button" onClick={() => onChange({ w: clampW((cube.w ?? 1.1) + 0.3) })} aria-label="הגדל רוחב">+</button>
           </span>
-          <span className="cubed__w" title="מתיחת/כיווץ הפונט לצדדים — היחס והמרווח בין האותיות נשמרים">
+          <span className="cubed__w" title="מתיחת/כיווץ הפונט לצדדים, היחס והמרווח בין האותיות נשמרים">
             <button type="button" onClick={() => onChange({ fw: clampFw((cube.fw ?? 1) - 0.1) })} aria-label="כווץ פונט">−</button>
             <span className="cubed__w-lbl">מתיחת פונט {cube.fw && cube.fw !== 1 ? `· ${Math.round(cube.fw * 100)}%` : ''}</span>
             <button type="button" onClick={() => onChange({ fw: clampFw((cube.fw ?? 1) + 0.1) })} aria-label="מתח פונט">+</button>
@@ -138,14 +138,14 @@ function CubeRow({ id, cube, onChange, onDelete }) {
             onClick={() => onChange({ spread: !cube.spread })}
             title="הצמדת הכיתוב לפאות הקוביה"
             aria-pressed={!!cube.spread}
-          >⇕ הצמד טקסט</button>
+          >הצמד טקסט</button>
           <button
             type="button"
             className={`cubed__spread ${cube.brk ? 'is-on' : ''}`}
             onClick={() => onChange({ brk: !cube.brk })}
-            title="התחל שורה חדשה — הקובייה תרד לשורה הבאה"
+            title="התחל שורה חדשה, הקובייה תרד לשורה הבאה"
             aria-pressed={!!cube.brk}
-          >↵ שורה חדשה</button>
+          >שורה חדשה</button>
         </div>
       </div>
       <button type="button" className="cubed__del" onClick={onDelete} aria-label="הסר קוביה">
@@ -178,7 +178,7 @@ export default function StatCubesField({ value, onChange, row = false }) {
     <div className="cubed">
       {/* ===== תצוגה חיה הניתנת לגרירה ===== */}
       <div className="cubed__pvbar">
-        <span className="cubed__pvbar-title">תצוגה חיה — גררו את הקוביות לסידור</span>
+        <span className="cubed__pvbar-title">תצוגה חיה, גררו את הקוביות לסידור</span>
         <div className="cubed__devtoggle" role="group" aria-label="תצוגת מכשיר">
           <button type="button" className={device === 'desktop' ? 'is-active' : ''} onClick={() => setDevice('desktop')}>דסקטופ</button>
           <button type="button" className={device === 'mobile' ? 'is-active' : ''} onClick={() => setDevice('mobile')}>מובייל</button>
@@ -187,7 +187,7 @@ export default function StatCubesField({ value, onChange, row = false }) {
       <div className={`cubed__preview-wrap cubed__preview-wrap--${device}`}>
         <div className={`cubed__preview ${row ? 'cubed__preview--row' : ''}`} dir="rtl" aria-label="תצוגה חיה">
           {cubes.length === 0 ? (
-            <span className="cubed__preview-empty">תצוגה חיה — הוסיפו קוביה כדי לראות אותה כאן בדיוק כפי שתופיע בבאנר הפרויקט. גררו את הקוביות לסידור.</span>
+            <span className="cubed__preview-empty">תצוגה חיה, הוסיפו קוביה כדי לראות אותה כאן בדיוק כפי שתופיע בבאנר הפרויקט. גררו את הקוביות לסידור.</span>
           ) : (
             <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
               <SortableContext items={ids} strategy={rectSortingStrategy}>
@@ -205,7 +205,7 @@ export default function StatCubesField({ value, onChange, row = false }) {
 
       {/* ===== שורות עריכה ===== */}
       {cubes.length === 0 && (
-        <p className="cubed__empty">אין קוביות מותאמות — מוצגות קוביות ברירת המחדל (בניינים/דיור/קומות/אדריכלים/סטטוס). הוסיפו קוביה כדי לשלוט במלל, בגודל ובסדר.</p>
+        <p className="cubed__empty">אין קוביות מותאמות, מוצגות קוביות ברירת המחדל (בניינים/דיור/קומות/אדריכלים/סטטוס). הוסיפו קוביה כדי לשלוט במלל, בגודל ובסדר.</p>
       )}
       {cubes.length > 0 && (
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
@@ -218,7 +218,7 @@ export default function StatCubesField({ value, onChange, row = false }) {
           </SortableContext>
         </DndContext>
       )}
-      <button type="button" className="cubed__add" onClick={add}>+ הוסף קוביה</button>
+      <button type="button" className="cubed__add" onClick={add}>הוספת קובייה</button>
     </div>
   )
 }

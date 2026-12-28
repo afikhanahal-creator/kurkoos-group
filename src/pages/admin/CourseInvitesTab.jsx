@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { adminPost } from '../../lib/adminApi.js'
-import { toast } from '../../lib/toast.js'
+import { plainError, toast } from '../../lib/toast.js'
 import { COUNT, MEETINGS_PAGE, MENTOR, MENTOR_NAME, OFFICE_CALENDAR, PLACE, SENDER, calendarLink, icsOf, inviteOf, isMail, israelToUtc, lessonOrder, planDays } from '../../lib/academy/meetInvite.js'
 import { Field } from './offsiteUi.jsx'
 import './OffsiteTab.css'
@@ -24,7 +24,7 @@ const BACK = { ok: 'היומן של אפיק הנחל מחובר', declined: 'ה
 export default function CourseInvitesTab() {
   const [f, setF] = useState(() => ({ ...BLANK, ...read() })), [data, setData] = useState(null), [err, setErr] = useState('')
   const [link, setLink] = useState(null), [got, setGot] = useState({}), [busy, setBusy] = useState({})
-  useEffect(() => { adminPost('academy', { type: 's-list' }).then(setData).catch((e) => setErr(e.message)) }, [])
+  useEffect(() => { adminPost('academy', { type: 's-list' }).then(setData).catch((e) => setErr(plainError(e))) }, [])
   useEffect(() => { localStorage.setItem(KEY, JSON.stringify(f)) }, [f])
   const status = useCallback(() => api('status').then(setLink).catch(() => setLink({ connected: false, can: false })), [])
   useEffect(() => {

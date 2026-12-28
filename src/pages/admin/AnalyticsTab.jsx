@@ -308,7 +308,7 @@ function buildInsights({ tot, prevTot, channels, pages, devices, anomalies }) {
     out.push({ tone: 'info', text: `${CHANNEL_HE[top.d[0]] || top.d[0]} הוא מקור התנועה הגדול ביותר — ${((top.m[2] / Math.max(1, tot[2])) * 100).toFixed(0)}% מהביקורים.` })
     const overallCR = tot[2] ? tot[8] / tot[2] : 0
     const quality = channels.filter((c) => c.m[2] >= 10 && c.m[4] / c.m[2] > overallCR * 1.5 && c.m[4] > 1)
-    quality.slice(0, 1).forEach((c) => out.push({ tone: 'good', text: `${CHANNEL_HE[c.d[0]] || c.d[0]} מביא פחות תנועה אך ממיר פי ${(c.m[4] / c.m[2] / Math.max(overallCR, 0.0001)).toFixed(1)} מהממוצע — תנועה איכותית.` }))
+    quality.slice(0, 1).forEach((c) => out.push({ tone: 'good', text: `${CHANNEL_HE[c.d[0]] || c.d[0]} מביא פחות תנועה אך ממיר פי ${(c.m[4] / c.m[2] / Math.max(overallCR, 0.0001)).toFixed(1)} מהממוצע, תנועה איכותית.` }))
   }
   if (devices.length >= 2) {
     const total = devices.reduce((a, d) => a + d.m[0], 0)
@@ -316,7 +316,7 @@ function buildInsights({ tot, prevTot, channels, pages, devices, anomalies }) {
     if (mob && desk && total) {
       const mCR = mob.m[1] ? mob.m[3] / mob.m[1] : 0, dCR = desk.m[1] ? desk.m[3] / desk.m[1] : 0
       if (dCR > 0 && mCR < dCR * 0.6 && mob.m[0] / total > 0.4) {
-        out.push({ tone: 'warn', text: `המובייל מהווה ${Math.round((mob.m[0] / total) * 100)}% מהתנועה אך ממיר ${Math.round((1 - mCR / dCR) * 100)}% פחות מהדסקטופ — שווה בדיקת חוויית מובייל.` })
+        out.push({ tone: 'warn', text: `המובייל מהווה ${Math.round((mob.m[0] / total) * 100)}% מהתנועה אך ממיר ${Math.round((1 - mCR / dCR) * 100)}% פחות מהדסקטופ, שווה בדיקת חוויית מובייל.` })
       }
     }
   }
@@ -325,7 +325,7 @@ function buildInsights({ tot, prevTot, channels, pages, devices, anomalies }) {
     const low = heavy.map((p) => ({ p, avg: p.m[1] ? p.m[2] / p.m[1] : 0 })).sort((a, b) => a.avg - b.avg)[0]
     if (low && low.avg < 12) out.push({ tone: 'warn', text: `"${low.p.d[1] || low.p.d[0]}" מקבל תנועה גבוהה אך זמן מעורבות נמוך במיוחד (${fmtDur(low.avg)}).` })
   }
-  anomalies.slice(0, 1).forEach((a) => out.push({ tone: a.z > 0 ? 'info' : 'warn', text: `ב-${dLabel(a.r.d[0])} נרשמה ${a.z > 0 ? 'קפיצה' : 'ירידה'} חריגה בתנועה (${fmtNum(a.r.m[0])} משתמשים) — חורג משמעותית מהממוצע.` }))
+  anomalies.slice(0, 1).forEach((a) => out.push({ tone: a.z > 0 ? 'info' : 'warn', text: `ב-${dLabel(a.r.d[0])} נרשמה ${a.z > 0 ? 'קפיצה' : 'ירידה'} חריגה בתנועה (${fmtNum(a.r.m[0])} משתמשים), חורג משמעותית מהממוצע.` }))
   return out
 }
 
@@ -485,9 +485,9 @@ export default function AnalyticsTab() {
   const saveProp = async () => {
     try {
       await setSetting('ga4_property_id', propId.replace(/\D/g, ''))
-      setSaveMsg('נשמר — בודק חיבור…')
+      setSaveMsg('נשמר, בודק חיבור…')
       const t = await testConnection().catch((e) => ({ error: String(e.message || e) }))
-      setSaveMsg(t.ok ? 'החיבור תקין ✓' : t.error ? `שגיאת חיבור: ${t.error}` : 'החיבור עדיין לא מוגדר במלואו')
+      setSaveMsg(t.ok ? 'החיבור תקין' : t.error ? `שגיאת חיבור: ${t.error}` : 'החיבור עדיין לא מוגדר במלואו')
       load()
     } catch (e) { setSaveMsg('שמירה נכשלה: ' + (e.message || e)) }
   }
@@ -512,7 +512,7 @@ export default function AnalyticsTab() {
             <li>ב-Analytics ← Admin ← Property settings העתיקו את ה-Property ID והדביקו כאן:</li>
           </ol>
           <div className="an-inline">
-            <input dir="ltr" placeholder="Property ID — למשל 501234567" value={propId} onChange={(e) => setPropId(e.target.value)} />
+            <input dir="ltr" placeholder="לדוגמה: 501234567" value={propId} onChange={(e) => setPropId(e.target.value)} />
             <button type="button" onClick={saveProp}>שמירה ובדיקת חיבור</button>
           </div>
           {saveMsg && <p className="an-status">{saveMsg}</p>}
@@ -651,14 +651,14 @@ export default function AnalyticsTab() {
 
       {!hasData && (
         <section className="an-await">
-          <span className="an-await__badge">החיבור פעיל ✓</span>
+          <span className="an-await__badge">החיבור פעיל</span>
           <h4>Google מעבד את הנתונים הראשונים</h4>
           <p>
             תג המדידה באתר עובד והנתונים נאספים. Google מעבד דוחות לנכס חדש תוך
-            24–48 שעות — מהרגע הזה הדשבורד יתמלא מעצמו, בלי שום פעולה נוספת.
+            24 עד 48 שעות, מהרגע הזה הדשבורד יתמלא מעצמו, בלי שום פעולה נוספת.
           </p>
           <p className="an-await__rt">
-            בדיקה מיידית: פתחו את האתר בטלפון והביטו במונה <b>"ב-30 הדקות האחרונות"</b> למעלה —
+            בדיקה מיידית: פתחו את האתר בטלפון והביטו במונה <b>"ב-30 הדקות האחרונות"</b> למעלה,
             נתוני זמן-אמת מגיעים תוך שניות, עוד לפני הדוחות המלאים.
           </p>
         </section>
@@ -673,7 +673,6 @@ export default function AnalyticsTab() {
             <span className="an-metric__value">{(m.fmt || fmtNum)(m.v)}</span>
             <span className="an-metric__foot">
               <Delta cur={m.v} prev={m.p} />
-              {m.sp && <Spark values={m.sp} />}
             </span>
           </div>
         ))}
@@ -767,13 +766,13 @@ export default function AnalyticsTab() {
                   <td className="is-num an-dim">{fmtPct(chTotal ? c.m[2] / chTotal : 0, 0)}</td>
                   <td className="is-num">{fmtPct(c.m[3], 0)}</td>
                   <td className="is-num">{c.m[4] || 0}</td>
-                  <td className={`is-num ${quality ? 'an-quality' : ''}`}>{fmtPct(cr, 2)}{quality ? ' ★' : ''}</td>
+                  <td className={`is-num ${quality ? 'an-quality' : ''}`}>{fmtPct(cr, 2)}{quality ? ' גבוה' : ''}</td>
                 </tr>
               )
             })}
           </tbody>
         </table>
-        <p className="an-footnote">פניות = ביקורים שבהם הייתה פנייה (טופס, טלפון, וואטסאפ או מייל). ★ = שיעור פנייה גבוה משמעותית מהממוצע ({fmtPct(overallCR, 2)}), תנועה איכותית</p>
+        <p className="an-footnote">פניות = ביקורים שבהם הייתה פנייה (טופס, טלפון, וואטסאפ או מייל). "גבוה": שיעור פנייה גבוה משמעותית מהממוצע ({fmtPct(overallCR, 2)}), תנועה איכותית</p>
       </section>}
 
       {/* ===== מקורות מפורטים ===== */}

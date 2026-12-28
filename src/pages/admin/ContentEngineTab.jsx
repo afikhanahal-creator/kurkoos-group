@@ -182,7 +182,7 @@ export default function ContentEngineTab({ onNavigate }) {
               <section key={c.id} className="ce__card">
                 <header className="ce__card-head">
                   <h3>{c.label}</h3>
-                  <a href={c.route} target="_blank" rel="noopener noreferrer" className="ce__link">למדריך ↗</a>
+                  <a href={c.route} target="_blank" rel="noopener noreferrer" className="ce__link">למדריך</a>
                 </header>
                 <dl className="ce__facts">
                   <div><dt>כתבות חיות</dt><dd>{c.live.length}</dd></div>

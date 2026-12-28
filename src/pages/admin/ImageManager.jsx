@@ -1,3 +1,4 @@
+import { Icon } from '../library/ui.jsx'
 import { useRef, useState, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { DndContext, closestCenter, PointerSensor, useSensor, useSensors } from '@dnd-kit/core'
@@ -30,10 +31,10 @@ function ImgPreview({ url, onClose }) {
 
   return createPortal(
     <div className="im-preview" onClick={onClose} role="dialog" aria-modal="true">
-      <button type="button" className="im-preview__close" onClick={onClose} aria-label="סגור">✕</button>
+      <button type="button" className="im-preview__close" onClick={onClose} aria-label="סגירה"><Icon n="close" size={16} /></button>
       <div className="im-preview__box" onClick={(e) => e.stopPropagation()}>
         <img className="im-preview__img" src={url} alt="תצוגה מוגדלת" />
-        <button type="button" className="im-preview__dl" onClick={download}>↓ הורד תמונה</button>
+        <button type="button" className="im-preview__dl" onClick={download}>הורדת התמונה</button>
       </div>
     </div>,
     document.body
@@ -47,13 +48,13 @@ function SortableImage({ url, index, onDelete, onCover, onEdit, onPreview }) {
     <div ref={setNodeRef} style={style} className={`im__item ${index === 0 ? 'im__item--cover' : ''}`}>
       <button type="button" className="im__thumb" onClick={() => onPreview(url)} aria-label="הגדל תמונה">
         <img src={url} alt="" />
-        <span className="im__zoom-ic" aria-hidden="true">🔍</span>
+        <span className="im__zoom-ic" aria-hidden="true"><Icon n="zin" size={20} /></span>
       </button>
       <div className="im__bar">
         <button type="button" className="im__drag" {...attributes} {...listeners} title="גרור לסידור">⠿</button>
-        <button type="button" className="im__edit" onClick={() => onEdit(url)} title="עריכה / חיתוך / כיוון">✎</button>
-        {index !== 0 && <button type="button" className="im__cover" onClick={() => onCover(url)} title="קבע ככריכה">★</button>}
-        <button type="button" className="im__del" onClick={() => onDelete(url)} title="מחק">✕</button>
+        <button type="button" className="im__edit" onClick={() => onEdit(url)} title="עריכה, חיתוך וכיוון" aria-label="עריכה"><Icon n="pen" size={16} /></button>
+        {index !== 0 && <button type="button" className="im__cover" onClick={() => onCover(url)} title="קביעה ככריכה" aria-label="קביעה ככריכה"><Icon n="star" size={16} /></button>}
+        <button type="button" className="im__del" onClick={() => onDelete(url)} title="מחיקה" aria-label="מחיקה"><Icon n="close" size={16} /></button>
       </div>
       {index === 0 && <span className="im__badge">כריכה</span>}
     </div>
@@ -119,7 +120,7 @@ export default function ImageManager({ value = [], onChange, folder = 'general',
     const room = max - value.length
     if (room <= 0) { setErr(`אפשר עד ${max} תמונות`); return }
     const toUpload = list.slice(0, room).filter((f) => f.type.startsWith('image/'))
-    if (list.length > toUpload.length && list.length > room) setErr(`אפשר עד ${max} תמונות — חלק לא נוספו`)
+    if (list.length > toUpload.length && list.length > room) setErr(`אפשר עד ${max} תמונות, חלק לא נוספו`)
     if (toUpload.length === 0) return
     setBusy(true)
     setProgress({ done: 0, total: toUpload.length })
@@ -188,7 +189,7 @@ export default function ImageManager({ value = [], onChange, folder = 'general',
           </div>
         )}
         <button type="button" className="btn btn--primary im__add" disabled={busy || value.length >= max} onClick={() => inputRef.current?.click()}>
-          {busy ? (progress ? `מעלה ${progress.done}/${progress.total}…` : 'מעלה…') : '+ הוסף תמונות'}
+          {busy ? (progress ? `מעלה ${progress.done}/${progress.total}…` : 'מעלה…') : 'הוספת תמונות'}
         </button>
         <input ref={inputRef} type="file" accept="image/*" multiple hidden onChange={(e) => handleFiles(e.target.files)} />
       </div>
@@ -220,9 +221,9 @@ export default function ImageManager({ value = [], onChange, folder = 'general',
             ))}
             {value.length === 0 && (
               <button type="button" className="im__empty im__dropzone" onClick={() => inputRef.current?.click()}>
-                <span className="im__dropzone-ic" aria-hidden="true">↑</span>
+                <span className="im__dropzone-ic" aria-hidden="true"><Icon n="up" size={22} /></span>
                 <strong>גררו לכאן תמונות או לחצו להעלאה</strong>
-                <small>PNG · JPG · WEBP — עד {max} תמונות. הראשונה תהיה תמונת השער.</small>
+                <small>PNG · JPG · WEBP, עד {max} תמונות. הראשונה תהיה תמונת השער.</small>
               </button>
             )}
           </div>

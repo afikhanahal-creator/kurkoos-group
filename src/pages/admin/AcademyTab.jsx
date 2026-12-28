@@ -3,7 +3,7 @@ import { Icon } from '../library/ui.jsx'
 import { adminPost } from '../../lib/adminApi.js'
 import { clockText, dueItems, forStudent, outlineOf, UNITS, yearLater } from '../../lib/academy/core.js'
 import { HOME, inviteMail, inviteSubject, inviteText } from '../../lib/academy/invite.js'
-import { toast } from '../../lib/toast.js'
+import { plainError, toast } from '../../lib/toast.js'
 import { Copy, Field, Ic, Menu, Modal } from './offsiteUi.jsx'
 import './AnalyticsTab.css'
 import './OffsiteTab.css'
@@ -38,7 +38,7 @@ function Create({ courses, onDone, onClose }) {
 }
 function Student({ id, courses, onClose, onChange, onInvite }) {
   const [r, setR] = useState(null), [tab, setTab] = useState('now'), [note, setNote] = useState({ kind: 'note', module: '', body: '' }), [re, setRe] = useState({}), [ren, setRen] = useState(null), [err, setErr] = useState('')
-  const load = useCallback(() => api('s-report', { id }).then((x) => { setR(x); setErr('') }).catch((e) => setErr(e.message)), [id]); useEffect(() => { load() }, [load])
+  const load = useCallback(() => api('s-report', { id }).then((x) => { setR(x); setErr('') }).catch((e) => setErr(plainError(e))), [id]); useEffect(() => { load() }, [load])
   const act = async (type, b, ok) => { try { const x = await api(type, { id, ...b }); if (ok) toast.success(ok); await load(); onChange(); return x } catch (e) { toast.error(e.message); return null } }
   if (!r) return <Modal wide title="טוען…" onClose={onClose}><p role="status">{err || 'רגע'}</p></Modal>
   const s = r.student, c = courses.find((x) => x.id === s.course_id), title = (n) => r.titles.find((x) => x.n === n)?.title || '', downs = r.events.filter((e) => e.type === 'file_download')
@@ -91,7 +91,7 @@ function Preview({ course, onClose }) { const ref = useRef(null), call = useMemo
 
 export default function AcademyTab() {
   const [x, setX] = useState(null), [err, setErr] = useState(''), [view, setView] = useState('people'), [cid, setCid] = useState(''), [win, setWin] = useState(null), [find, setFind] = useState(''), [only, setOnly] = useState('all')
-  const load = useCallback(() => api('s-list').then((r) => { setX(r); setErr(''); setCid((c) => c || r.courses[0]?.id || '') }).catch((e) => setErr(e.message)), []); useEffect(() => { load() }, [load])
+  const load = useCallback(() => api('s-list').then((r) => { setX(r); setErr(''); setCid((c) => c || r.courses[0]?.id || '') }).catch((e) => setErr(plainError(e))), []); useEffect(() => { load() }, [load])
   if (!x) return <div className="rk"><div className="rk-card rk-blank"><b>{err ? 'האקדמיה עוד לא זמינה' : 'טוען…'}</b><p>{err}</p>{err && <button type="button" className="rk-btn" onClick={load}>ניסיון נוסף</button>}</div></div>
   const course = x.courses.find((c) => c.id === cid)
   if (!course) return <div className="rk"><div className="rk-card rk-blank"><b>עוד אין קורס</b><p>מעלים את ערכת הקורס במרכז הידע, והאקדמיה נפתחת.</p></div></div>

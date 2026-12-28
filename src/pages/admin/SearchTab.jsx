@@ -1,3 +1,4 @@
+import { plainError } from '../../lib/toast.js'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { connectSearch, disconnectSearch, fetchIndexState, fetchLastScan, fetchSearch, sendToBing } from '../../lib/adminApi.js'
 import { reportText } from '../../lib/searchConsole/core.js'
@@ -115,16 +116,16 @@ function Setup({ state, returned, onRetry }) {
   const who = account && <bdi dir="ltr">{account}</bdi>
   // חשבון השירות: ה-API שלו כבר פעיל, וחסרה רק הוספה כמשתמש. את זה בעל הנכס תמיד יכול לעשות
   const addUser = <ol className="se-two">
-    <li><span className="an-inline"><input dir="ltr" readOnly value={service} aria-label="כתובת חשבון השירות" onFocus={(e) => e.target.select()} /><button type="button" onClick={copy}>{copied ? 'הועתק ✓' : 'העתקה'}</button></span><span>מעתיקים את הכתובת הזו.</span></li>
-    <li><a className="se-google" href="https://search.google.com/search-console/users" target="_blank" rel="noopener noreferrer">משתמשים והרשאות ב-Search Console ↗</a><span>בוחרים את האתר, לוחצים "הוספת משתמש", מדביקים, ובוחרים הרשאה "מלאה".</span></li>
+    <li><span className="an-inline"><input dir="ltr" readOnly value={service} aria-label="כתובת חשבון השירות" onFocus={(e) => e.target.select()} /><button type="button" onClick={copy}>{copied ? 'הועתק' : 'העתקה'}</button></span><span>מעתיקים את הכתובת הזו.</span></li>
+    <li><a className="se-google" href="https://search.google.com/search-console/users" target="_blank" rel="noopener noreferrer">משתמשים והרשאות ב-Search Console</a><span>בוחרים את האתר, לוחצים "הוספת משתמש", מדביקים, ובוחרים הרשאה "מלאה".</span></li>
     <li>{retry}</li>
   </ol>
-  const enable = (p) => <><a className="se-google" href={apiUrl(p)} target="_blank" rel="noopener noreferrer">הפעלת ה-API בפרויקט <bdi dir="ltr">{p || ''}</bdi> ↗</a></>
+  const enable = (p) => <><a className="se-google" href={apiUrl(p)} target="_blank" rel="noopener noreferrer">הפעלת ה-API בפרויקט <bdi dir="ltr">{p || ''}</bdi></a></>
   const others = service && second && second.missing !== 'property' && <details className="se-other"><summary>אין לכם גישה לפרויקט הזה? יש דרך שנייה</summary>
     <p className="an-muted">חשבון השירות של Analytics יכול לקרוא את הדירוגים במקום ההתחברות. {second.missing === 'api' && <>קודם מפעילים את ה-API בפרויקט שלו: {enable(second.project)}. ואז:</>}</p>{addUser}</details>
   let body
-  if (second?.missing === 'property' && missing !== 'expired') body = <><p className="se-done"><b>ה-API פעיל ✓</b></p><p>{second.others > 0 ? 'הכתובת נוספה לנכס אחר ב-Search Console, ולא לאתר של קורקוס. מוסיפים אותה גם לנכס הנכון:' : 'נשאר להוסיף כתובת אחת כמשתמש ב-Search Console:'}</p>{addUser}</>
-  else if (via === 'google' && missing === 'api') body = <><p className="se-done"><b>מחובר בתור {who} ✓</b></p>
+  if (second?.missing === 'property' && missing !== 'expired') body = <><p className="se-done"><b>ה-API פעיל</b></p><p>{second.others > 0 ? 'הכתובת נוספה לנכס אחר ב-Search Console, ולא לאתר של קורקוס. מוסיפים אותה גם לנכס הנכון:' : 'נשאר להוסיף כתובת אחת כמשתמש ב-Search Console:'}</p>{addUser}</>
+  else if (via === 'google' && missing === 'api') body = <><p className="se-done"><b>מחובר בתור {who}</b></p>
     <p>גוגל עונה שה-API כבוי ב<b>פרויקט מספר <bdi dir="ltr">{project}</bdi></b>. הפעלה בפרויקט אחר לא משפיעה עליו.</p>
     <ol className="se-two"><li>{enable(project)}<span>בראש המסך של גוגל צריך להופיע הפרויקט הזה. לוחצים <b>Enable</b> (או "הפעלה"). אם כתוב שאין הרשאה, עוברים שם לחשבון Google שהקים את הפרויקט.</span></li><li>{retry}<span>אחרי ההפעלה מחכים שתי דקות.</span></li></ol>{others}</>
   else if (via === 'google' && missing === 'property') body = <><p>החשבון {who} מחובר, אבל אין לו גישה לאתר ב-Search Console. התחברו עם החשבון שבו רואים שם את האתר.</p><ConnectButton label="התחברות עם חשבון אחר" /></>
@@ -147,7 +148,7 @@ function Account({ via, account, onChange }) {
   const [ask, setAsk] = useState(false)
   const [error, setError] = useState('')
   if (via !== 'google') return <p className="an-footnote">הנתונים נקראים דרך חשבון השירות של Analytics.</p>
-  const off = () => disconnectSearch().then(onChange).catch((e) => setError(e.message))
+  const off = () => disconnectSearch().then(onChange).catch((e) => setError(plainError(e)))
   return <div className="se-account"><span>מחובר לגוגל בתור <bdi dir="ltr">{account}</bdi>, קריאה בלבד</span>
     {ask ? <><button type="button" onClick={off}>כן, לנתק</button><button type="button" onClick={() => setAsk(false)}>ביטול</button></> : <button type="button" onClick={() => setAsk(true)}>ניתוק</button>}
     {error && <span className="an-error" role="alert">{error}</span>}</div>
@@ -189,12 +190,12 @@ function IndexState() {
       {s.phase === 'loading' && s.total > 0 && <p role="status"><progress max={s.total} value={s.pages.length} /> נבדקו {s.pages.length} מתוך {s.total}</p>}
       {s.phase === 'error' && <p className="an-error" role="alert">הבדיקה נעצרה: {s.message}</p>}
       {s.pages.length > 0 && <div className="se-ai"><span><i>באינדקס</i><b>{inside}</b></span><span><i>עוד לא באינדקס</i><b>{missing.length}</b></span>{failed.length > 0 && <span><i>לא נבדקו</i><b>{failed.length}</b></span>}</div>}
-      {s.phase === 'ready' && missing.length === 0 && failed.length === 0 && <p className="se-ok">כל עמודי האתר באינדקס של גוגל ✓</p>}
+      {s.phase === 'ready' && missing.length === 0 && failed.length === 0 && <p className="se-ok">כל עמודי האתר באינדקס של גוגל</p>}
       {missing.length > 0 && <>
         <p className="an-footnote">לוחצים "בקשה", ובמסך של גוגל לוחצים "בקשה להוספה לאינדקס". גוגל מאפשר בערך 10 בקשות ביום.</p>
         <div className="se-scroll"><table className="an-table"><thead><tr><th>עמוד</th><th>מה גוגל אומר</th><th className="is-num">סריקה אחרונה</th><th>פעולה</th></tr></thead>
-          <tbody>{(all ? missing : missing.slice(0, 10)).map((p) => <tr key={p.path}><td><PageLink path={p.path} /></td><td>{p.state || 'לא ידוע'}</td><td className="is-num">{day(p.crawled)}</td><td><a className="se-ask" href={inspect(p)} target="_blank" rel="noopener noreferrer">בקשה ↗</a></td></tr>)}</tbody></table></div>
-        <div className="se-acts">{!all && missing.length > 10 && <button type="button" className="se-btn" onClick={() => setAll(true)}>להציג את כל {missing.length}</button>}<button type="button" className="se-btn" onClick={copy}>{copied ? 'הועתק ✓' : 'העתקת הרשימה'}</button></div>
+          <tbody>{(all ? missing : missing.slice(0, 10)).map((p) => <tr key={p.path}><td><PageLink path={p.path} /></td><td>{p.state || 'לא ידוע'}</td><td className="is-num">{day(p.crawled)}</td><td><a className="se-ask" href={inspect(p)} target="_blank" rel="noopener noreferrer">בקשה</a></td></tr>)}</tbody></table></div>
+        <div className="se-acts">{!all && missing.length > 10 && <button type="button" className="se-btn" onClick={() => setAll(true)}>להציג את כל {missing.length}</button>}<button type="button" className="se-btn" onClick={copy}>{copied ? 'הועתק' : 'העתקת הרשימה'}</button></div>
       </>}
     </Section>
   )
@@ -206,7 +207,7 @@ export function Bing() {
   const go = () => { setS({ phase: 'loading' }); sendToBing().then((d) => setS([200, 202].includes(d.status) ? { phase: 'ok', sent: d.sent } : { phase: 'error', message: `Bing ענה ${d.status}` })).catch((e) => setS({ phase: 'error', message: e.message })) }
   return (
     <Section title="שליחה ל-Bing ולחיפוש של ChatGPT" sub="עמודים חדשים נשלחים לבד כל יום, וכל האתר כל יום שני">
-      {s.phase === 'ok' ? <p className="se-ok" role="status">{s.sent} עמודים נשלחו והתקבלו ✓</p>
+      {s.phase === 'ok' ? <p className="se-ok" role="status">{s.sent} עמודים נשלחו והתקבלו</p>
         : <button type="button" className="se-btn" disabled={s.phase === 'loading'} onClick={go}>{s.phase === 'loading' ? 'שולח…' : 'שליחת כל העמודים עכשיו'}</button>}
       {s.phase === 'error' && <p className="an-error" role="alert">השליחה נכשלה: {s.message}</p>}
     </Section>
@@ -249,11 +250,11 @@ export default function SearchTab() {
     <div className="an" aria-busy={st.phase === 'refresh'}>
       <header className="an-top">
         <div><h3 className="an-title">דירוגים בגוגל</h3><span className="an-sub">{day(D.range.start)} עד {day(D.range.end)}, מול התקופה הקודמת. גוגל מסכם כל יום באיחור של כשלושה ימים.</span></div>
-        <button type="button" className="se-btn" onClick={() => navigator.clipboard.writeText(reportText(D)).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2500) }).catch(() => setCopied(false))}>{copied ? 'הועתק ✓' : 'העתקת הנתונים'}</button>
+        <button type="button" className="se-btn" onClick={() => navigator.clipboard.writeText(reportText(D)).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2500) }).catch(() => setCopied(false))}>{copied ? 'הועתק' : 'העתקת הנתונים'}</button>
         <div className="an-seg" role="group" aria-label="תקופה">{DAYS.map(([d, l]) => <button key={d} type="button" aria-pressed={days === d} className={days === d ? 'is-on' : ''} onClick={() => setDays(d)}>{l}</button>)}</div>
       </header>
 
-      {returned === 'ok' && <p className="se-ok" role="status">החיבור לגוגל הצליח ✓</p>}
+      {returned === 'ok' && <p className="se-ok" role="status">החיבור לגוגל הצליח</p>}
       <section className="an-metrics se-metrics">{tiles.map(([l, v, ch, tip]) => (
         <div key={l} className="an-metric"><span className="an-metric__label">{l}</span><span className="an-metric__value">{v}</span><span className="an-metric__foot">{ch}</span><span className="se-tip">{tip}</span></div>))}
       </section>

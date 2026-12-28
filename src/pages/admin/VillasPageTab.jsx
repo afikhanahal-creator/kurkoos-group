@@ -1,3 +1,4 @@
+import { Icon } from '../library/ui.jsx'
 import { useState, useEffect, useRef } from 'react'
 import { fetchSettings, setSetting, listProjectCards, cmsRowToCard, getProjectBySlug } from '../../lib/cms.js'
 import { srcOfResponsive, optimizeSrc } from '../../lib/responsiveImage.js'
@@ -88,12 +89,8 @@ export default function VillasPageTab() {
   return (
     <div className="vpt">
       <div className="vpt__bar">
-        <p className="cov__intro">
-          כאן עורכים את התמונות של עמוד הווילות: תמונת הכותרת, ולכל פרויקט את ההדמיה הגדולה
-          ועד {MAX_THUMBS} תמונות קטנות. כשלא נבחרה תמונה, העמוד מושך אותה אוטומטית מעמוד הפרויקט
-          במערכת. אפשר גם לשנות את סדר הפרויקטים ולהסתיר פרויקט מהעמוד.
-        </p>
-        <a className="vpt__open" href="/villas-sharon" target="_blank" rel="noopener noreferrer">פתיחת העמוד באתר ↗</a>
+        <p className="cov__intro">לכל פרויקט תמונה גדולה ועד {MAX_THUMBS} קטנות. בלי בחירה, העמוד לוקח את התמונות מעמוד הפרויקט.</p>
+        <a className="vpt__open" href="/villas-sharon" target="_blank" rel="noopener noreferrer">פתיחת העמוד באתר</a>
       </div>
 
       <div className="cov__layout">
@@ -116,8 +113,8 @@ export default function VillasPageTab() {
                   {ov.hidden ? <span className="vpt__hidden-tag">מוסתר</span> : (set ? <span className="cov__tab-dot" title="נבחרו תמונות" /> : null)}
                 </button>
                 <span className="vpt__ord">
-                  <button type="button" onClick={() => move(p.slug, -1)} disabled={i === 0 || saving} aria-label="הקדמה" title="הקדמה">↑</button>
-                  <button type="button" onClick={() => move(p.slug, 1)} disabled={i === ordered.length - 1 || saving} aria-label="אחור" title="אחור">↓</button>
+                  <button type="button" onClick={() => move(p.slug, -1)} disabled={i === 0 || saving} aria-label="הקדמה" title="הקדמה"><Icon n="raise" size={16} /></button>
+                  <button type="button" onClick={() => move(p.slug, 1)} disabled={i === ordered.length - 1 || saving} aria-label="אחור" title="אחור"><span className="adm-down"><Icon n="raise" size={16} /></span></button>
                 </span>
               </div>
             )

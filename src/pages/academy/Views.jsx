@@ -7,7 +7,7 @@ import { Helper } from './Memory.jsx'
 import { Milestones } from './App.jsx'
 import { Site, Thumb } from './film/Site.jsx'
 import Spot from './film/Spot.jsx'
-import { Buddy, Flame, Star } from './Play.jsx'
+import { Buddy, Flame, Star } from './Game.jsx'
 
 const day = (t) => new Intl.DateTimeFormat('he-IL', { timeZone: 'Asia/Jerusalem', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(t)), hour = (t) => new Intl.DateTimeFormat('he-IL', { timeZone: 'Asia/Jerusalem', weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).format(new Date(t))
 export const Bar = ({ v, l }) => <div className="ac-bar"><span>{l}</span><i role="progressbar" aria-valuenow={v} aria-valuemin="0" aria-valuemax="100" aria-label={l}><b style={{ transform: `scaleX(${v / 100})` }} /></i><em>{v}%</em></div>

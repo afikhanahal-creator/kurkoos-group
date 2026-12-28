@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { DEAL } from '../../lib/academy/core.js'
 import { Icon } from '../library/ui.jsx'
 import { Section } from './Lesson.jsx'
-import { mix, Verdict, WordGame } from './Play.jsx'
+import { mix, Verdict, WordGame } from './Game.jsx'
 import { feel } from './sound.js'
 
 /* a few cards from earlier chapters. The server checks a question; the student marks a word */
@@ -27,7 +27,7 @@ export function Review({ cx }) {
   const [items, setItems] = useState(null), [err, setErr] = useState(''), [stage, setStage] = useState(0), [v, setV] = useState(null), day = Math.floor(Date.now() / 86400e3)
   useEffect(() => { cx.call('recall').then((r) => setItems(r.items.slice(0, 6))).catch((e) => (e.code === 0 ? setItems([]) : setErr(e.message))) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const [words] = useState(() => mix(cx.data.course.lessons.filter((l) => cx.data.progress.units?.[`${l.n}-0`]?.d).flatMap((l) => l.terms), day).slice(0, 8)), at = items && !items.length && stage === 0 ? 1 : stage
-  return <><h1>אימון יומי</h1>{err ? <p className="ac-err" role="alert">{err}</p> : !items ? <p role="status">טוען…</p> : at === 0 ? <><p className="ac-lead">מתחילים במה שחוזר היום. מה שקשה חוזר מהר, ומה שקל חוזר בעוד שבוע, שבועיים וחודש.</p><Cards items={items} cx={cx} endText="החזרות של היום מאחוריכם" onEnd={() => setStage(1)} /></> : at === 1 && words.length > 3 ? <><p className="ac-lead">סיבוב מילים מהפרקים שלמדתם.</p><Section className="is-play"><WordGame list={words} seed={day} onDone={(r, t) => setV({ ok: r * 2 >= t, title: r === t ? 'בלי אף טעות!' : `${r} מתוך ${t} בפעם הראשונה` })} /></Section></> : <div className="ac-card is-in"><h3>{at > 1 ? 'זהו להיום' : 'האימון ייפתח אחרי הפרק הראשון'}</h3><p>{at > 1 ? 'מחר מחכה סיבוב חדש.' : 'שאלות ומילים מהפרקים שלכם יחזרו לכאן בזמן הנכון.'}</p><a className="ac-btn is-main" href="#/map">למסלול</a></div>}{v && <Verdict v={v} onNext={() => { setV(null); setStage(2) }} />}</>
+  return <><h1>אימון יומי</h1>{err ? <p className="ac-err" role="alert">{err}</p> : !items ? <p role="status">טוען…</p> : at === 0 ? <><p className="ac-lead">מתחילים במה שחוזר היום. מה שקשה חוזר מהר, ומה שקל חוזר בעוד שבוע, שבועיים וחודש.</p><Cards items={items} cx={cx} endText="החזרות של היום מאחוריכם" onEnd={() => setStage(1)} /></> : at === 1 && words.length > 3 ? <><p className="ac-lead">סיבוב מילים מהפרקים שלמדתם.</p><Section className="is-game"><WordGame list={words} seed={day} onDone={(r, t) => setV({ ok: r * 2 >= t, title: r === t ? 'בלי אף טעות!' : `${r} מתוך ${t} בפעם הראשונה` })} /></Section></> : <div className="ac-card is-in"><h3>{at > 1 ? 'זהו להיום' : 'האימון ייפתח אחרי הפרק הראשון'}</h3><p>{at > 1 ? 'מחר מחכה סיבוב חדש.' : 'שאלות ומילים מהפרקים שלכם יחזרו לכאן בזמן הנכון.'}</p><a className="ac-btn is-main" href="#/map">למסלול</a></div>}{v && <Verdict v={v} onNext={() => { setV(null); setStage(2) }} />}</>
 }
 /* explaining in your own words, and then checking against the ideas of the chapter */
 export function TeachBack({ l, cx }) {

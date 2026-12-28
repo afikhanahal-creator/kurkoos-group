@@ -5,7 +5,7 @@ import Live, { liveTitle } from './Live.jsx'
 import Spot from './film/Spot.jsx'
 import Scene from './Scene.jsx'
 import { TeachBack, Warm } from './Memory.jsx'
-import { OrderGame, PartDone, SortGame, Verdict, WordGame } from './Play.jsx'
+import { OrderGame, PartDone, SortGame, Verdict, WordGame } from './Game.jsx'
 import { feel, setSound, soundOn } from './sound.js'
 import { device } from './offline.js'
 import { useSheet, useSwipe } from './touch.js'
@@ -73,18 +73,18 @@ function partsOf({ l, u, cx, phone, tool, setTool, tell = () => {}, play }) {
       ['scene', <Section k={l.scene.film ? 'הסיפור של הפרק' : 'התמונה הגדולה'}><Scene scene={l.scene} label={l.title} answered={p.play?.[`${l.n}-film`] ? l.scene.ask?.ok : undefined} outside={phone} onAnswer={(ok, go) => { play('film', ok ? 1 : 0, 1, true); if (phone) tell({ ok, text: l.scene.ask.why, points: ok ? 2 : 0, label: 'רואים מה קרה', go, counted: true }) }} /></Section>],
       ...(phone ? ideas.slice(0, 2) : [['ideas', <Section k="מה צריך לדעת" t={`${l.ideas.length} רעיונות, וזהו`}><ol className="ac-ideas">{l.ideas.map(idea)}</ol></Section>]]),
       l.terms.length > 0 && ['terms', <Section k="מילים של אנשי מקצוע" t={phone ? 'לוחצים על מילה, ומגלים' : undefined}>{phone ? <Flips list={l.terms} /> : <dl className="ac-terms">{l.terms.map(([t, d]) => <div key={t}><dt>{t}</dt><dd>{d}</dd></div>)}</dl>}</Section>],
-      l.terms.length > 2 && ['match', <Section k="משחק" t="מה זכרתם?" className="is-play"><WordGame list={l.terms} seed={l.n + 1} onDone={(r, t) => play('match', r, t)} /></Section>, { wait: true }],
+      l.terms.length > 2 && ['match', <Section k="משחק" t="מה זכרתם?" className="is-game"><WordGame list={l.terms} seed={l.n + 1} onDone={(r, t) => play('match', r, t)} /></Section>, { wait: true }],
       ...(phone ? ideas.slice(2) : []),
       l.ex && !l.scene.film && ['ex', <Section className="is-ex" k="דוגמה להמחשה"><p>{l.ex}</p></Section>],
       l.deep.length > 0 && ['deep', <Section k="למי שרוצה יותר" t="להעמקה"><p className="ac-dim">מתוך המדריך המקצועי המלא. המספרים לדוגמה, והחוקים נבדקו ב{cx.data.course.about.updated || 'מועד העדכון'}. לפני שימוש בודקים מה נכון היום.</p>{l.deep.map(([h, b]) => <details key={h} className="ac-deep"><summary>{h}</summary><div>{b.map((x, i) => <Rich key={i} b={x} />)}</div></details>)}</Section>],
     ] : []),
     ...(u === 1 ? [
       ...(phone ? steps.map(([h, t], i) => [`step${i}`, <Section k={`${l.field.title || 'איך זה עובד בשטח'} · צעד ${i + 1} מתוך ${steps.length}`} className="is-idea is-step"><Spot k={l.stepSpots?.[i]} /><h3>{h}</h3><p>{t}</p></Section>]) : [['field', <Section k="FROM THEORY TO PRACTICE" t={l.field.title || 'איך זה עובד בשטח'}><ol className="ac-path">{steps.map(([h, t], i) => <li key={h} className="rise" style={{ '--d': i }}><b>{h}</b><p>{t}</p></li>)}</ol></Section>]]),
-      steps.length > 2 && ['order', <Section k="משחק" t="מסדרים את הדרך" className="is-play"><OrderGame list={steps.map(([h]) => h)} seed={l.n + 1} onDone={(r, t) => play('order', r, t)} /></Section>, { wait: true }],
+      steps.length > 2 && ['order', <Section k="משחק" t="מסדרים את הדרך" className="is-game"><OrderGame list={steps.map(([h]) => h)} seed={l.n + 1} onDone={(r, t) => play('order', r, t)} /></Section>, { wait: true }],
       l.field.say && ['say', <Section k="לקחת לפגישה" className="is-idea is-line"><Spot k="say" /><h3>"{l.field.say}"</h3><p>משפט אחד שעושה עבודה. אומרים אותו בקול פעם אחת, עכשיו.</p></Section>],
       ...(l.told || []).map((t, i) => [`told${i}`, <Section className="is-told" k={`${by} מספר`}>{t.split('\n').filter(Boolean).map((x, k) => <p key={k}>{x}</p>)}</Section>]),
       l.study.title && ['study', <Section k="חושבים כמו יזם" t="מקרה בוחן"><Study s={l.study} /></Section>],
-      l.traps.length > 1 && ['sort', <Section k="משחק" t="טעות, או ככה עושים?" className="is-play"><SortGame traps={l.traps} seed={l.n + 1} onDone={(r, t) => play('sort', r, t)} /></Section>, { wait: true }],
+      l.traps.length > 1 && ['sort', <Section k="משחק" t="טעות, או ככה עושים?" className="is-game"><SortGame traps={l.traps} seed={l.n + 1} onDone={(r, t) => play('sort', r, t)} /></Section>, { wait: true }],
       l.traps.length > 0 && ['traps', <Section k="ללמוד מטעויות של אחרים" t="טעויות נפוצות"><ul className="ac-traps">{l.traps.map(([a, b, c]) => <li key={a}><h4>{a}</h4><p>{b}</p><p className="ac-good"><b>במקום:</b> {c}</p></li>)}</ul></Section>],
       l.qa.length > 0 && ['qa', <Section k="שאלות ששואלים">{l.qa.map(([q, a]) => <details key={q} className="ac-deep"><summary>{q}</summary><div><p>{a}</p></div></details>)}</Section>],
     ] : []),

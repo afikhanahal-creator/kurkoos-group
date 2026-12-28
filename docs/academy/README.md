@@ -70,13 +70,13 @@ or turned back. The words are in the course file (`scene.film`, `scene.lines`, `
 
 ## The game
 
-- Something to do every two or three cards. `Play.jsx`: which word is it (from `terms`), put the steps in order (`field.steps`), a mistake or the way it is done
+- Something to do every two or three cards. `Game.jsx`: which word is it (from `terms`), put the steps in order (`field.steps`), a mistake or the way it is done
   (`traps`). They are built from the chapter, so a chapter that is edited changes its games. In the film, `scene.ask` stops before the turn and asks what will happen.
 - An answer comes from the bottom of the screen at once (`Verdict`), with a soft note made in the browser (`sound.js`, can be turned off).
 - Points (`pointsOf`) are for doing, never for time or for opening a page, and are computed from the progress. Days in a row (`streakOf`) are written by the
   server's clock in Israel's time, only for something that was done; one day off after six does not break the row. The browser can send neither.
 - `cards` is the way a lesson is shown on every screen. On a computer "all on one page" (`Wide`) can be chosen in the lesson menu.
-- `play.css` is written inside `.ac`, because the general reset there is stronger than one class.
+- `game.css` is written inside `.ac`, because the general reset there is stronger than one class.
 
 ## On a phone (up to 820px)
 

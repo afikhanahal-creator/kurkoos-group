@@ -57,7 +57,8 @@ const setCookie = (res, v, age) => res.setHeader('Set-Cookie', `${COOKIE}=${v}; 
 async function begin(cx, res, s) {
   const token = crypto.randomBytes(32).toString('base64url')
   await db('acad_sessions', post({ token_hash: sha(token), student_id: s.id, expires_at: new Date(Date.now() + IDLE).toISOString(), device: line(cx.device, 160) }))
-  setCookie(res, token, IDLE / 1000)
+  /* the cookie lives as long as a session can. Fourteen days without use, or sixty in all, are decided by the row on the server and not by the browser */
+  setCookie(res, token, LONGEST / 1000)
 }
 async function sessionOf(req) {
   const t = cookieOf(req); if (!t) return null

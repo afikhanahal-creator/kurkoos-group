@@ -7,6 +7,8 @@ Astryx is a design system of Meta (`@astryxdesign/core`, Beta, pinned). It needs
 | Where | What comes from Astryx |
 |---|---|
 | Management (`AcademyTab.jsx`, `AcademyParts.jsx`, `AcademyBank.jsx`) | tables, tabs, filters, search, lists to choose from, switches, checkboxes, progress bars, buttons, empty states |
+| Editors (`AcademyEdit.jsx`): a chapter, a question, the meetings | text fields that grow with the text, choosers, switches, buttons, empty states. A chapter opens one part at a time and marks what was changed; a question stands beside the live question of the student; a right answer is marked, never typed as a number (S75) |
+| Knowledge center (`LibraryTab.jsx`) | the search, the order, the view and the buttons above the shelves. The shelves themselves are ours |
 | Students' app (`Controls.jsx`) | switches and choosers, in the settings and in the display window |
 
 The chapters, the films, the drawings and the openings stay ours: they are what makes the course look like Kurkoos, and no library has them.

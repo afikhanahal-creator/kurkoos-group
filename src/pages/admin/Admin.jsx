@@ -23,7 +23,6 @@ import ContentTab from './ContentTab.jsx'
 import AnalyticsTab from './AnalyticsTab.jsx'
 import SearchTab from './SearchTab.jsx'
 import OffsiteTab from './OffsiteTab.jsx'
-import LibraryTab from './LibraryTab.jsx'
 import CourseInvitesTab from './CourseInvitesTab.jsx'
 import { MEETINGS_PAGE } from '../../lib/academy/meetInvite.js'
 import Look from '../library/Look.jsx'
@@ -38,6 +37,7 @@ import './admin.css'
 import './mobileNative.css' // phones only (max-width 599px): the approved mobile native layer, kept last
 /* it brings its own components (Astryx), so it is downloaded when the tab opens */
 const AcademyTab = lazy(() => import('./AcademyTab.jsx'))
+const LibraryTab = lazy(() => import('./LibraryTab.jsx'))
 
 /* אייקונים מינימליים (inline — ללא תלות חיצונית) */
 const Ico = {
@@ -329,7 +329,7 @@ export default function Admin() {
           {tab === 'engine' && <ContentEngineTab onNavigate={setTab} />}
           {tab === 'academy' && <Suspense fallback={<p role="status">טוען…</p>}><AcademyTab /></Suspense>}
           {tab === 'invites' && <CourseInvitesTab />}
-          {tab === 'library' && <LibraryTab onNavigate={setTab} />}
+          {tab === 'library' && <Suspense fallback={<p role="status">טוען…</p>}><LibraryTab onNavigate={setTab} /></Suspense>}
           {tab === 'fonts' && <FontsTab />}
           {tab === 'ai' && <AiControlTab />}
           {tab === 'settings' && <SettingsTab />}

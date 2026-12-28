@@ -21,3 +21,5 @@
 @keyframes pl-in { from { opacity: 0; translate: 0 9px; } }
 @media (prefers-reduced-motion: reduce) { .ac .is-sheet > g > * { animation: none; } } .ac[data-calm="1"] .is-sheet > g > * { animation: none; }
 .ac .sm-site.is-plate { display: grid; place-items: center; min-height: 40vh; background: #0b3a50; } .ac .sm-site.is-plate .pl { width: min(88%, 620px); height: auto; background: none; } .ac .won-p { display: block; width: min(100%, 460px); margin: 0 auto 1.1rem; aspect-ratio: 16 / 9; clip-path: polygon(0 20%, 50% 0, 100% 20%, 100% 100%, 0 100%); } .ac .won-p .sc { width: 100%; height: 100%; }
+/* the daily practice: title and steps together, the picture closes the line */
+.ac .rv-h .rv-p { order: 3; margin-inline-start: auto; } .ac .rv-h h1 { margin: 0 0 0 1.4rem; }

@@ -7,7 +7,7 @@ import Shot, { sceneOf } from './Shot.jsx'
 
 const WORD = { done: 'הושלם', now: 'אתם כאן', new: 'עוד לא התחיל' }
 /** The state of a chapter. A shape, a word and a colour together: never a colour alone */
-export const Stand = ({ s }) => <span className={`wy-s is-${s.k}`}><i aria-hidden="true">{s.k === 'done' ? <Icon n="check" size={14} /> : s.k === 'shut' ? <Icon n="lock" size={14} /> : null}</i>{s.t}</span>
+export const Stand = ({ s }) => <span className={`wy-s is-${s.k}`}><i aria-hidden="true">{s.k === 'done' ? <Icon n="check" size={14} /> : s.k === 'shut' ? <Icon n="lock" size={14} /> : s.k === 'again' ? <Icon n="reset" size={14} /> : null}</i>{s.t}</span>
 /** The four parts of a chapter in one line: the same line on the home page, at the beginning of a chapter and at the end of a part */
 export function Parts({ progress, n, at = null, link = false, className = '' }) {
   return <ol className={`wy-p ${className}`} aria-label="ארבעת חלקי הפרק">{partsState(progress, n, at).map((x) => { const body = <><i aria-hidden="true">{x.k === 'done' ? <Icon n="check" size={16} /> : x.u + 1}</i><b>{x.short}</b><span className="ac-sr">{WORD[x.k]}</span></>; return <li key={x.u} className={`is-${x.k}`} aria-current={x.k === 'now' ? 'step' : undefined}>{link ? <a href={`#/c/${n}/${x.u}`}>{body}</a> : body}</li> })}</ol>

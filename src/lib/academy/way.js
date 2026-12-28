@@ -6,6 +6,8 @@ export const CLOSED_WHY = 'צוות התוכנית עוד לא פתח אותו'
 /** One chapter: its state, the word for it, and what is missing. `at` is the part they are in, when this is the chapter of now */
 export function stateOf(ch, at = null) {
   if (!ch) return { k: 'shut', t: 'סגור', why: CLOSED_WHY }
+  /* finished, and the test says that it does not sit yet. It is still finished: nothing is taken back */
+  if (ch.complete && ch.score !== null && ch.score !== undefined && ch.score < 60) return { k: 'again', t: 'הושלם, כדאי לחזור', why: `במבחן: ${ch.score}%` }
   if (ch.complete) return { k: 'done', t: 'הושלם', why: '' }
   const left = Math.max(0, (ch.questions || 0) - (ch.answered || 0)), quiz = left === 1 ? 'נשארה שאלה אחת במבחן' : `נשארו ${left} שאלות במבחן`
   if (ch.done === UNITS.length) return { k: at === null ? 'mid' : 'now', t: at === null ? 'באמצע' : 'אתם כאן', why: quiz }

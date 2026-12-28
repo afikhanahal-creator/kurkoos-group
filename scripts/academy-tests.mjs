@@ -394,6 +394,7 @@ await t('S79 where am I, what is behind, what is next: one set of words on every
   const W = await import('../src/lib/academy/way.js'), at = (f) => readFileSync(new URL(`../src/pages/academy/${f}`, import.meta.url), 'utf8'), ch = (o) => ({ n: 2, done: 0, questions: 3, answered: 0, complete: false, ...o })
   assert.equal(W.stateOf(null).k, 'shut'); assert.ok(W.stateOf(null).why); assert.equal(W.stateOf(ch({})).t, 'עוד לא התחיל'); assert.equal(W.stateOf(ch({ done: 2 })).t, 'באמצע'); assert.match(W.stateOf(ch({ done: 2 }), 2).why, /חלק 3 מתוך 4/)
   assert.notEqual(W.stateOf(ch({ done: 4, answered: 2 })).k, 'done'); assert.match(W.stateOf(ch({ done: 4, answered: 2 })).why, /שאלה אחת/); assert.equal(W.stateOf(ch({ done: 4, answered: 3, complete: true })).k, 'done')
+  assert.equal(W.stateOf(ch({ done: 4, answered: 3, complete: true, score: 33 })).k, 'again'); assert.match(W.stateOf(ch({ done: 4, answered: 3, complete: true, score: 33 })).t, /הושלם/); assert.equal(W.stateOf(ch({ done: 4, answered: 3, complete: true, score: 67 })).k, 'done')
   assert.deepEqual(W.partsState({ units: { '2-0': { o: 1, d: 1 }, '2-1': { o: 1 } } }, 2, 1).map((x) => x.k), ['done', 'now', 'new', 'new'])
   assert.deepEqual(W.around([0, 1, 2, 3], { chapters: [{ n: 0, complete: true }, { n: 1, complete: true }, { n: 2 }, { n: 3 }] }, 2), { before: 1, now: 2, after: 3 })
   for (const f of ['Views.jsx', 'Where.jsx']) assert.match(at(f), /stateOf\(/, f)

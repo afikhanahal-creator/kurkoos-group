@@ -20,7 +20,7 @@ export function Tower({ got, n, big }) {
 export function towerSay(got, n) {
   let row = 0; for (const x of got.toReversed()) { if (x !== true) break; row++ } const ok = got.filter((x) => x === true).length, last = got.at(-1)
   if (last === undefined || last === null) return ''
-  if (last === false) return 'הקומה הזאת מחכה. השאלה תחזור מחר.'
+  if (last === false) return 'הקומה הזאת מחכה. הרעיון הזה יחזור מחר.'
   if (ok === n) return 'הבניין שלם. כל התשובות נכונות.'
   return `${row >= 3 ? `${row} תשובות נכונות ברצף. ` : ''}${ok === 1 ? 'הקומה הראשונה עומדת.' : `${ok} קומות עומדות.`}`
 }

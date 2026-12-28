@@ -243,18 +243,18 @@ await t('S60 three levels: checked on the server, from chapters that were taught
   assert.equal((await ask({ type: 'answer', id: '2-1a', a: true })).code, 403); for (const id of ['1-1c', '1-1d', 'x', null]) assert.equal((await ask({ type: 'answer', id, a: true })).code, 404); for (const a of [0, 'אין כזה', null, ['אמת']]) assert.equal((await ask({ type: 'answer', id: '1-1a', a })).code, 400)
   let x = (await ask({ type: 'answer', id: '1-1a', a: 'שקר' })).body; assert.equal(x.ok, false); assert.equal(x.right, 'אמת'); assert.equal(x.no, 'לא כי סודי'); assert.equal(x.pts, 0); x = (await ask({ type: 'answer', id: '1-1a', a: 'אמת' })).body; assert.equal(x.ok, true); assert.equal(x.pts, 0, 'after the explanation, the same day gives nothing'); assert.equal(me.progress.bank['1-1a'].ok, false)
   me.progress.bank['1-1a'].at = '2026-01-01'; x = (await ask({ type: 'answer', id: '1-1a', a: 'אמת' })).body; assert.equal(x.pts, 6); me.progress.bank['1-1a'].at = '2026-01-01'; assert.equal((await ask({ type: 'answer', id: '1-1a', a: 'אמת' })).body.pts, 0, 'points once'); assert.equal(me.progress.bank['1-1a'].box, 2)
-  assert.equal((await ask({ type: 'answer', id: '1-2a', a: ['1', '2', '3'] })).body.pts, 10); assert.equal((await ask({ type: 'answer', id: '1-2b', a: ['x', 'y', 'z'] })).body.ok, true); assert.equal((await ask({ type: 'answer', id: '1-2c', a: ['a', 'b', 'c'] })).body.ok, false, 'marking everything is not an answer')
+  assert.equal((await ask({ type: 'answer', id: '1-2a', a: ['1', '2', '3'] })).body.pts, 8); assert.equal((await ask({ type: 'answer', id: '1-2b', a: ['x', 'y', 'z'] })).body.ok, true); assert.equal((await ask({ type: 'answer', id: '1-2c', a: ['a', 'b', 'c'] })).body.ok, false, 'marking everything is not an answer')
   x = (await ask({ type: 'answer', id: '1-3a', a: 'תשובה ארוכה מספיק כדי להיבדק' })).body; assert.ok(x.self && x.crit.length === 2); assert.equal(me.progress.bank['1-3a'], undefined); await ask({ type: 'answer', id: '1-3a', a: 'תשובה ארוכה מספיק כדי להיבדק', has: [0, 1] }); const L3 = K.levelOf(m.course, me.progress, [0, 1], 3); assert.equal(L3.right, 0, 'what they marked alone is not proof'); assert.equal(L3.self, 1)
-  assert.equal(C.pointsBy(me.progress).find((y) => y[0] === 'תרגול בשלוש רמות')[1], 6 + 10 + 10 + 6)
+  assert.equal(C.pointsBy(me.progress).find((y) => y[0] === 'תרגול ברמות')[1], 6 + 8 + 8 + 6)
 })
 await t('S61 the bank: whole questions only, mixed options, a level advised from real answers, and only the office changes it', async () => {
-  const K = await import('../src/lib/academy/bank.js'), q = { id: 'z-1', n: 0, lv: 1, k: 'one', t: 'נ', goal: 'מ', q: 'ש', o: ['a', 'b', 'c', 'd'], ok: 1, why: 'כי' }; assert.equal(K.problemOf(K.cleanQuestion(q)), ''); for (const bad of [{ why: '' }, { ok: 9 }, { o: ['a', 'a'] }, { goal: '' }, { lv: 3 }, { k: 'gap' }, { k: 'match', pairs: [['א', 'x']] }]) assert.ok(K.problemOf(K.cleanQuestion({ ...q, ...bad })), JSON.stringify(bad))
+  const K = await import('../src/lib/academy/bank.js'), q = { id: 'z-1', n: 0, lv: 1, k: 'one', t: 'נ', goal: 'מ', q: 'ש', o: ['a', 'b', 'c', 'd'], ok: 1, why: 'כי' }; assert.equal(K.problemOf(K.cleanQuestion(q)), ''); for (const bad of [{ why: '' }, { ok: 9 }, { o: ['a', 'a'] }, { goal: '' }, { lv: 4 }, { lv: 5, more: 'אחרת' }, { k: 'gap' }, { k: 'match', pairs: [['א', 'x']] }]) assert.ok(K.problemOf(K.cleanQuestion({ ...q, ...bad })), JSON.stringify(bad))
   const at = Array.from({ length: 40 }, (_, i) => K.askOf(K.cleanQuestion(q), `d${i}`).o.indexOf('b')); assert.equal(new Set(at).size, 4, 'the right one is in every place')
   const crs = { tracks: [{ title: 'א', ch: [0] }], lessons: [{ n: 0, tools: [] }], bank: Array.from({ length: 12 }, (_, i) => ({ id: `0-${i}`, n: 0, lv: i < 6 ? 1 : 2 })) }, ans = (n, f) => ({ units: { '0-0': { d: 1 } }, bank: Object.fromEntries(Array.from({ length: n }, (_, i) => [`0-${i}`, f(i)])) })
   assert.ok(K.adviseLevel(crs, {}, [0]).few); assert.equal(K.adviseLevel(crs, ans(6, () => ({ ok: true, first: true })), [0]).lv, 2); assert.equal(K.adviseLevel(crs, ans(12, (i) => ({ ok: i < 6, first: i < 6 })), [0]).lv, 1); assert.equal(K.weakOf(crs, ans(4, () => ({ ok: false })), [0])[0].n, 0)
   const s = K.questsOf(crs, ans(6, () => ({ ok: true })), [0])[0]; assert.ok(s.tasks.find((x) => x.lv === 1).done && !s.done); assert.deepEqual(K.questsOf(crs, {}, []), [])
   assert.equal((await as(A.cookie, { type: 's-bank', id: cid, q })).code, 401); assert.equal((await staff({ type: 's-bank', id: cid, q: { ...q, why: '' } })).code, 400); const r = await staff({ type: 's-bank', id: cid, q }); assert.equal(r.code, 200, JSON.stringify(r.body)); assert.equal(r.body.course.bank.length, 1); const d = await staff({ type: 's-bank', id: cid, q: { ...q, id: r.body.qid, why: '', st: 'draft' } }); assert.equal(d.body.course.bank[0].st, 'draft'); assert.equal((await staff({ type: 's-bank', id: cid, q: { ...q, id: r.body.qid }, remove: true })).body.course.bank.length, 0)
-  assert.deepEqual(K.mixBy(['a', 'b', 'c'], 'x'), K.mixBy(['a', 'b', 'c'], 'x')); assert.ok((await staff({ type: 's-stats', id: cid })).body.bank.levels.length === 3)
+  assert.deepEqual(K.mixBy(['a', 'b', 'c'], 'x'), K.mixBy(['a', 'b', 'c'], 'x')); assert.ok((await staff({ type: 's-stats', id: cid })).body.bank.levels.length === 5)
 })
 
 await t('S62 one mechanism: a mistake brings its word back, the day has one challenge, and fields keep inside their card on a phone', async () => {
@@ -285,9 +285,9 @@ await t('S65 the negotiation: questions open answers, a limit that was told stay
   const c = C.cleanCourse({ lessons: [{ title: 'א' }, { title: 'ב' }], talk: raw }), may = { modules: [0, 1], tools: true }, keep = (x, m = may) => C.cleanPatch({ talk: x }, c, m).patch.talk; assert.deepEqual(keep({ now: '00', best: '000' }), { now: '00', best: '000' }); assert.equal(keep({ best: '20' }), undefined); assert.equal(keep({ now: '0' }, { ...may, tools: false }), undefined); assert.equal(keep({ now: '0' }, { ...may, modules: [0] }), undefined, 'its chapter is closed'); assert.equal(C.pointsOf({ talk: { best: '000' } }), 40)
 })
 
-await t('S66 the three levels are told apart: each has its own question, and no button carries the name of a level', async () => {
+await t('S66 the five levels are told apart: each has its own question, and no button carries the name of a level', async () => {
   const { LEVELS } = await import('../src/lib/academy/bank.js'), src = readFileSync(new URL('../src/pages/academy/Train.jsx', import.meta.url), 'utf8'), one = src.slice(src.indexOf('function Level('), src.indexOf('const Way ='))
-  assert.equal(new Set(LEVELS.map((l) => l.ask)).size, 3); assert.ok(LEVELS.every((l) => l.ask.endsWith('?'))); assert.ok(LEVELS[0].pts < LEVELS[1].pts && LEVELS[1].pts < LEVELS[2].pts); for (const l of LEVELS) assert.ok(!one.includes(`>${l.name}<`), `a button that says ${l.name}`); assert.ok(one.includes('<Floors lv={x.lv} />'))
+  assert.equal(new Set(LEVELS.map((l) => l.ask)).size, 5); assert.ok(LEVELS.every((l) => l.ask.endsWith('?'))); assert.ok(LEVELS.every((l, i) => !i || LEVELS[i - 1].pts < l.pts)); for (const l of LEVELS) assert.ok(!one.includes(`>${l.name}<`), `a button that says ${l.name}`); assert.ok(one.includes('<Floors lv={x.lv} />'))
 })
 
 await t('S67 a notification is closed exactly as the standard says, and goes only to the services of the browsers', async () => {
@@ -323,8 +323,8 @@ await t('S69 a notification that arrives is shown in Hebrew, and a tap opens onl
 })
 
 await t('S70 the editor tells what makes a question easy to guess, and the office sees the wrong answer that most people chose', async () => {
-  const K = await import('../src/lib/academy/bank.js'), Q = (x) => K.cleanQuestion({ id: 'z-1', n: 0, lv: 1, k: 'one', t: 'א', goal: 'ב', q: 'מה זה?', o: ['קצר', 'גם קצר', 'קצר מאוד'], ok: 0, why: 'כי', ...x })
-  assert.deepEqual(K.hintsOf(Q({})), []); assert.match(K.hintsOf(Q({ o: ['א', 'ב'] }))[0], /שתי תשובות/); assert.match(K.hintsOf(Q({ o: ['תשובה ארוכה מאוד שמסבירה הכול בפירוט', 'קצר', 'קצר מאוד'] }))[0], /ארוכה/); assert.match(K.hintsOf(Q({}), [Q({ id: 'z-2' })])[0], /אותו ניסוח/)
+  const K = await import('../src/lib/academy/bank.js'), Q = (x) => K.cleanQuestion({ id: 'z-1', n: 0, lv: 1, k: 'one', t: 'א', goal: 'ב', q: 'מה זה?', o: ['קצר', 'גם קצר', 'קצר מאוד', 'די קצר'], ok: 0, why: 'כי', ...x })
+  assert.deepEqual(K.hintsOf(Q({})), []); assert.match(K.hintsOf(Q({ o: ['א', 'ב'] }))[0], /שתי תשובות/); assert.match(K.hintsOf(Q({ o: ['א', 'ב', 'ג'] }))[0], /עדיף ארבע/); assert.match(K.hintsOf(Q({ o: ['תשובה ארוכה מאוד שמסבירה הכול בפירוט', 'קצר', 'קצר מאוד', 'די קצר'] }))[0], /ארוכה/); assert.match(K.hintsOf(Q({}), [Q({ id: 'z-2' })])[0], /אותו ניסוח/)
   const tf = (id, ok) => Q({ id, k: 'tf', q: `ש${id}`, ok }), five = ['a', 'b', 'c', 'd'].map((x) => tf(`t-${x}`, false)); assert.match(K.hintsOf(tf('t-e', false), five)[0], /להפך/); assert.deepEqual(K.hintsOf(tf('t-e', true), five), [])
   const st = K.bankStats({ bank: [Q({})] }, ['גם קצר', 'גם קצר', 'קצר מאוד'].map((a) => ({ progress: { bank: { 'z-1': { ok: false, first: false, a } } } }))); assert.deepEqual(st.hard[0].top, { t: 'גם קצר', n: 2 })
   const app = readFileSync(new URL('../academy-app.html', import.meta.url), 'utf8'); assert.ok(app.includes('word-white.webp') && app.includes('viewBox="0 0 434 1251"'), 'the logo is on the screen before any code arrived')
@@ -345,4 +345,22 @@ await t('S72 Astryx stays inside its own frame: nothing of it on the page itself
   assert.ok(!/<Theme|core\/reset\.css|core\/astryx\.css/.test(['Kit', 'Office', 'Student'].map((f) => at(`components/astryx/${f}.jsx`)).join('\n').replace(/\/\*[^]*?\*\/|\/\*\*[^]*?\*\//g, '')))
 })
 
-console.log(`${n}/72 passed`)
+await t('S73 learning from a mistake: another question on the same idea comes first, a right answer there lets the mistake rest, and it still returns itself', async () => {
+  const K = await import('../src/lib/academy/bank.js'), Q = (id, n, lv, x = {}) => K.cleanQuestion({ id, n, lv, k: 'one', t: 'ת', goal: 'מ', q: `ש ${id}?`, o: ['א', 'ב', 'ג', 'ד'], ok: 0, no: ['', 'א', 'ב', 'ג'], why: 'כי', more: 'אחרת', ...x })
+  const crs = { tracks: [{ title: 'א', ch: [0, 1] }], lessons: [0, 1].map((n) => ({ n, tools: [] })), bank: [Q('a-1', 0, 3, { f: 'pay' }), Q('a-2', 0, 3, { f: 'pay' }), Q('b-1', 0, 3, { f: 'tabu' }), Q('x-1', 0, 5, { need: [1] })] }, D = 86400e3, now = Date.parse('2026-12-10T10:00:00Z')
+  const p = { units: { '0-0': { d: 1 } }, bank: { 'a-1': { ok: false, miss: 1, at: '2026-12-09', due: new Date(now - D).toISOString() } } }
+  assert.deepEqual(K.pickWay(crs, p, [0, 1], 'fix', { day: '2026-12-10', now }).map((x) => x.id), ['a-2'], 'the sister, not the same one'); assert.ok(!K.pickSet(crs, p, [0, 1], 3, { day: '2026-12-10', now }).some((x) => x.id === 'a-1'))
+  const h = K.mend(crs, p, crs.bank[1], '2026-12-10', now); assert.deepEqual(Object.keys(h), ['a-1']); assert.equal(h['a-1'].ok, false, 'it is not called right'); const q = { ...p, bank: { ...p.bank, ...h, 'a-2': { ok: true, at: '2026-12-10', due: '2027-01-01' } } }
+  assert.equal(K.pickWay(crs, q, [0, 1], 'fix', { day: '2026-12-11', now: now + D }).length, 0, 'it rests'); assert.deepEqual(K.pickWay(crs, q, [0, 1], 'fix', { day: '2026-12-14', now: now + 4 * D }).map((x) => x.id), ['a-1'], 'and returns itself')
+  assert.equal(K.mend(crs, { bank: { 'a-1': { ok: false, at: '2026-12-10' } } }, crs.bank[1], '2026-12-10', now)['a-1'], undefined, 'a mistake of today is not closed today'); assert.equal(K.confused(crs, { bank: { 'a-1': { ok: false, miss: 2 } } }, [0, 1])[0].f, 'pay')
+  assert.equal(K.pickSet(crs, p, [0, 1], 5, { now }).length, 0, 'a question that leans on chapter 1 waits for it'); assert.equal(K.pickSet(crs, { ...p, units: { '0-0': { d: 1 }, '1-0': { d: 1 } } }, [0, 1], 5, { now }).length, 1); assert.equal(K.live(crs, [0]).some((x) => x.id === 'x-1'), false)
+})
+await t('S74 five levels: the two high ones are one choice out of four with a reason beside every wrong one, points that were given stay, and no answer has a fixed place', async () => {
+  const K = await import('../src/lib/academy/bank.js'), Q = (x) => K.cleanQuestion({ id: 'z-1', n: 0, lv: 5, k: 'one', t: 'ת', goal: 'מ', q: 'ש?', o: ['א', 'ב', 'ג', 'ד'], ok: 0, no: ['', '1', '2', '3'], why: 'כי', more: 'אחרת', ...x })
+  assert.equal(K.problemOf(Q({})), ''); for (const bad of [{ k: 'open', crit: ['a', 'b'] }, { k: 'many', ok: [0, 1] }, { o: ['א', 'ב', 'ג'] }, { no: ['', '1', '', '3'] }, { more: '' }]) assert.ok(K.problemOf(Q(bad)), JSON.stringify(bad)); assert.equal(K.problemOf(Q({ lv: 3, k: 'open', crit: ['a', 'b'] })), '')
+  assert.equal(K.ptsOf(3, { won: 'x' }), 16, 'an answer from the time of three levels'); assert.equal(K.ptsOf(3, { won: 'x', p: 10 }), 10); assert.equal(K.ptsOf(3, { won: 'x', self: 1 }), 6)
+  const at = Array.from({ length: 40 }, (_, i) => K.mixIn(['a', 'b', 'c', 'd'], `ש${i}`).findIndex(([, k]) => k === 1)); assert.ok([0, 1, 2, 3].every((k) => at.filter((x) => x === k).length >= 4), 'the second place is no longer the right one')
+  for (const [f, w] of [['Lesson', 'mixIn(a, q)'], ['Lesson', 'mixIn(c.opts, c.q)'], ['Memory', 'mixIn(x.a, x.q)'], ['film/Film', 'mixIn(ask.a, ask.q)']]) assert.ok(readFileSync(new URL(`../src/pages/academy/${f}.jsx`, import.meta.url), 'utf8').includes(w), f)
+})
+
+console.log(`${n}/74 passed`)

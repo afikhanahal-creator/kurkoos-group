@@ -1,3 +1,4 @@
+import { mixIn } from '../../../lib/academy/bank.js'
 import { useEffect, useRef, useState } from 'react'
 import { Icon } from '../../library/ui.jsx'
 import { FILMS } from './films.jsx'
@@ -16,7 +17,7 @@ export default function Film({ film, lines, nums = [], label, ask, answered, onA
   on2.current = keep
   return <figure className={`ac-film${real ? ' is-reel' : ''}`} ref={root} style={{ '--beat': `${2700 + lines[b].length * 48}ms` }}>
     <div className="ac-film__stage"><button type="button" onClick={() => (end ? again() : go(b + 1))} aria-label={end ? 'צפייה מההתחלה' : 'לתמונה הבאה'}>{real ? <Reel v={video} b={b} label={`${label}. ${lines[b]}`} still={still(root.current)} onFail={() => setReal(false)} /> : <svg className="film" viewBox="0 0 480 400" role="img" aria-label={`${label}. ${lines[b]}`}>{F(b, nums)}</svg>}</button></div>
-    {(wait || just) ? <div className="ac-film__ask"><p>{ask.q}</p><div>{ask.a.map((t, i) => <button type="button" key={t} className={`gm-btn${just ? (i === ask.ok ? ' is-ok' : i === pick ? ' is-bad' : ' is-off') : ''}`} disabled={just} onClick={() => answer(i)}>{t}</button>)}</div>{just && !outside && <div className="ac-film__why" role="status"><p>{ask.why}</p><button type="button" className="ac-btn is-main" onClick={() => on2.current()}>רואים מה קרה</button></div>}</div> : <><figcaption><p key={b} role={on ? undefined : 'status'}>{lines[b]}</p></figcaption>
+    {(wait || just) ? <div className="ac-film__ask"><p>{ask.q}</p><div>{mixIn(ask.a, ask.q).map(([t, i]) => <button type="button" key={t} className={`gm-btn${just ? (i === ask.ok ? ' is-ok' : i === pick ? ' is-bad' : ' is-off') : ''}`} disabled={just} onClick={() => answer(i)}>{t}</button>)}</div>{just && !outside && <div className="ac-film__why" role="status"><p>{ask.why}</p><button type="button" className="ac-btn is-main" onClick={() => on2.current()}>רואים מה קרה</button></div>}</div> : <><figcaption><p key={b} role={on ? undefined : 'status'}>{lines[b]}</p></figcaption>
     <div className="ac-film__bar"><button type="button" className="ac-ic" onClick={() => (end ? again() : (begun.current = true, setOn(!on)))} aria-label={end ? 'מההתחלה' : on ? 'עצירה' : 'הפעלה'}><Icon n={end ? 'reset' : on ? 'pause' : 'play'} size={22} /></button><div role="group" aria-label="תמונות הסיפור">{lines.map((_, i) => <button type="button" key={i} className={i < b || (i === b && !on) ? 'is-past' : i === b ? 'is-now' : ''} aria-label={`תמונה ${i + 1} מתוך ${N}`} aria-current={i === b ? 'step' : undefined} onClick={() => go(i)}><i><b /></i></button>)}</div></div></>}
   </figure>
 }

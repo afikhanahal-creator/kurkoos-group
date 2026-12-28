@@ -1,3 +1,4 @@
+import { mixIn } from '../../lib/academy/bank.js'
 import { useEffect, useRef, useState } from 'react'
 import { DEAL } from '../../lib/academy/core.js'
 import { DEAL_HELP, GO_HELP } from '../../lib/academy/deal.js'
@@ -20,7 +21,7 @@ export function Cards({ items, cx, onEnd, endText = 'סיימנו את הסיב�
   const go = async (p) => { setBusy(true); setErr(''); try { const r = await cx.call('review', { k: x.k, ...p }); setRes({ ...r, a: p.a }); feel(r.ok); if (r.ok) setGood(good + 1); if (x.term) step() } catch (e) { setErr(e.message) } finally { setBusy(false) } }
   return <div className="ac-cardbox is-ask" ref={box} data-tone={toneOf(x.n)}><small>{at + 1} מתוך {items.length}, {x.title}</small><Measure small v={at / items.length} n={items.length} name="חזרות" text={`${at + 1} מתוך ${items.length}`} />
     {x.term ? <><button type="button" className={`ac-flip${flip ? ' is-back' : ''}`} onClick={() => setFlip(true)} aria-expanded={flip}><b>{x.term}</b><span>{flip ? x.means : 'מה זה אומר? חושבים, ואז לוחצים'}</span></button>{flip && <div className="ac-row"><button type="button" className="ac-btn" disabled={busy} onClick={() => go({ knew: false })}>עוד לא יושב לי</button><button type="button" className="ac-btn is-main" disabled={busy} onClick={() => go({ knew: true })}>ידעתי</button></div>}</>
-      : <fieldset className="ac-q"><legend>{x.q}</legend>{x.a.map((t, i) => <button type="button" key={t} disabled={busy || !!res} className={res ? (i === res.right ? 'is-good' : i === res.a ? 'is-bad' : '') : ''} onClick={() => go({ a: i })}>{t}</button>)}{res && <div role="status"><p className={res.ok ? 'ac-good' : 'ac-tip'}>{res.ok ? 'נכון. ' : 'עוד לא. '}{res.why}</p><div className="ac-row"><button type="button" className="ac-btn is-main" onClick={step}>הבא</button>{!res.ok && <a href={`#/c/${x.n}/0`}>לחזור לפרק</a>}</div></div>}</fieldset>}
+      : <fieldset className="ac-q"><legend>{x.q}</legend>{mixIn(x.a, x.q).map(([t, i]) => <button type="button" key={t} disabled={busy || !!res} className={res ? (i === res.right ? 'is-good' : i === res.a ? 'is-bad' : '') : ''} onClick={() => go({ a: i })}>{t}</button>)}{res && <div role="status"><p className={res.ok ? 'ac-good' : 'ac-tip'}>{res.ok ? 'נכון. ' : 'עוד לא. '}{res.why}</p><div className="ac-row"><button type="button" className="ac-btn is-main" onClick={step}>הבא</button>{!res.ok && <a href={`#/c/${x.n}/0`}>לחזור לפרק</a>}</div></div>}</fieldset>}
     {err && <p className="ac-err" role="alert">{err}</p>}</div>
 }
 /* before a new chapter: three questions from what was already learned. It never blocks the way */

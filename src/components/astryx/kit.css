@@ -1,0 +1,6 @@
+/* the ground every Astryx component of ours stands on */
+.kx { color: var(--color-text-primary); font-family: var(--font-family-body); font-size: 1rem; line-height: 1.5; }
+/* light or dark comes from the screen around it, so nothing has to be passed down. The font is the one the student chose */
+.kx { color-scheme: light; } .adm[data-theme='dark'] .kx, .ac[data-theme='dark'] .kx { color-scheme: dark; } .ac .kx { --font-family-body: var(--ac-font, Almoni, Assistant, Arial, sans-serif); }
+/* a finger needs 44 pixels */
+.ac .kx { --size-element-lg: 46px; }

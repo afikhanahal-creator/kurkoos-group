@@ -89,7 +89,7 @@ export default function PagesTab({ onNavigate }) {
   return (
     <div className="pe-board" dir="rtl">
       {/* כשהעורך פתוח, הלוח שמאחוריו לא נגיש למקלדת ולקוראי מסך */}
-      <div className="pe-board__inner" inert={open ? '' : undefined}>
+      <div className="pe-board__inner" inert={!!open}>
       <div className="pe-kpis">
         {[['all', 'כל העמודים', all.length, 'מוכנים לעריכה בעורך'], ['live', 'באוויר מהעורך', stats.live, 'פורסמו לפחות פעם אחת'], ['draft', 'טיוטות', stats.draft, 'יש שינויים שמחכים לפרסום'], ['code', 'עוד לא נערכו', stats.code, 'מוצגים כמו היום, מהקוד']].map(([id, label, n, sub]) => (
           <button key={id} type="button" className={`pe-kpi pe-kpi--${id}${filter === id ? ' is-on' : ''}`} onClick={() => setFilter(filter === id && id !== 'all' ? 'all' : id)} aria-pressed={filter === id}>

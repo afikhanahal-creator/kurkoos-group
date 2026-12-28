@@ -48,7 +48,7 @@ export default function SmartImage({ src, alt = '', label, className = '', style
       {...(srcSet ? { srcSet, sizes } : {})}
       alt={alt}
       loading={priority ? 'eager' : 'lazy'}
-      fetchpriority={priority ? 'high' : 'auto'}
+      fetchPriority={priority ? 'high' : 'auto'}
       decoding="async"
       className={`smart-image ri-img ${loaded ? 'is-loaded' : ''} ${className}`}
       style={{ ...riStyle, ...style }}

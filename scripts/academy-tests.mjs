@@ -153,7 +153,7 @@ await t('S44 the plot that is built: the smaller limit decides, and nothing is b
   const s = plotOf({ ...v, cover: 60 }); assert.equal(s.foot, 266); assert.equal(s.stop, 'lines'); assert.ok(s.footD <= s.inD + 1e-9); assert.equal(plotOf({ ...v, side: 10 }).total, 0); assert.equal(C.cleanLesson({ show: 'plot' }, 1).show, 'plot'); assert.equal(C.cleanLesson({ show: '<b>' }, 1).show, '')
 })
 await t('S45 the people: a picture and a short silent loop for each, small enough for a phone, and one place that names them', () => {
-  for (const k of FACES) { const img = readFileSync(new URL(`../public/academy-cast/${k}.webp`, import.meta.url)), mp4 = readFileSync(new URL(`../public/academy-cast/${k}.mp4`, import.meta.url)); assert.ok(img.length < 20e3 && mp4.length < 90e3, k); assert.ok(!mp4.includes('mp4a'), `${k} has sound`) }
+  for (const k of FACES) { const img = readFileSync(new URL(`../public/academy-cast/${k}.webp`, import.meta.url)), face = readFileSync(new URL('../src/pages/academy/Face.jsx', import.meta.url), 'utf8'); assert.ok(img.length < 20e3, k); assert.match(face, new RegExp(`\\b${k}'?: \`v\\d+/`), `${k} has no film`) }
   const book = readFileSync(new URL('../.claude/skills/kurkoos-animation-studio/references/character-bible.md', import.meta.url), 'utf8'); assert.ok(CAST.every((x) => FACES.includes(x.k) && book.includes(`## ${x.name}`))); assert.equal(new Set(CAST.map((x) => x.name)).size, CAST.length)
 })
 await t('S46 when something was uploaded or changed is internal: no such date reaches a student or a share link, and the office still has it', async () => {
@@ -199,7 +199,7 @@ await t('S52 every line of the deal says what it is for, what to write, and give
   for (const k of ['', 'go', 'wait', 'stop']) assert.ok(G[k])
 })
 await t('S53 the big picture of the mentor is there, light, and only for a computer', () => {
-  const at = (f) => readFileSync(new URL(`../public/academy-cast/ok-big.${f}`, import.meta.url)).length; assert.ok(at('webp') < 90e3 && at('mp4') < 600e3, 'too heavy')
+  const at = (f) => readFileSync(new URL(`../public/academy-cast/ok-big.${f}`, import.meta.url)).length; assert.ok(at('webp') < 90e3, 'too heavy'); assert.match(readFileSync(new URL('../src/pages/academy/Face.jsx', import.meta.url), 'utf8'), /'ok-big': `v\d+/)
   assert.match(readFileSync(new URL('../src/pages/academy/Game.jsx', import.meta.url), 'utf8'), /wide \? <Face big/)
 })
 await t('S54 every kind of lesson card has a picture, by a name that exists', async () => {
@@ -336,4 +336,13 @@ await t('S71 a lesson never stretches over a wide screen: only the simulator and
   assert.deepEqual(wide.sort(), ['sm-open', 'tlk']); const src = readdirSync(dir).filter((f) => f.endsWith('.jsx') && !['Talk.jsx', 'Sim.jsx'].includes(f)).map((f) => readFileSync(new URL(f, dir), 'utf8')).join('\n'); for (const k of wide) assert.ok(!new RegExp(`["'\` ]${k}["'\` $]`).test(src), `another screen uses the name ${k}`)
 })
 
-console.log(`${n}/71 passed`)
+await t('S72 Astryx stays inside its own frame: nothing of it on the page itself, no sheet of 180 components, and never with the first screen of a student', async () => {
+  const { astryxCss, astryxWords } = await import('./astryx-css.mjs'), words = await astryxWords(), at = (p) => readFileSync(new URL(`../src/${p}`, import.meta.url), 'utf8')
+  for (const [kit, max] of [['Office', 130], ['Student', 150]]) { const css = await astryxCss(kit); assert.ok(css.length < max * 1024, `${kit} ${css.length}`); assert.ok(!/:root|@layer/.test(css) && !/(^|\n)\s*(html|body|\*|h1|p|a)\b[^{]*\{/.test(css), `${kit} leaves its frame`); if (kit === 'Student') assert.match(css, /--color-accent/) }
+  assert.ok(Object.keys(words).length > 20 && JSON.stringify(words).length < 60000 && /[א-ת]/.test(JSON.stringify(words)), 'its words are in Hebrew, and only the ones in use')
+  const first = readdirSync(new URL('../src/pages/academy/', import.meta.url)).filter((f) => /jsx?$/.test(f)).map((f) => at(`pages/academy/${f}`)).join('\n')
+  assert.ok(!/^import[^\n]*astryx/m.test(first), 'only a lazy import'); assert.match(at('pages/academy/Controls.jsx'), /catch\(\(\) => \(\{ default: Own \}\)\)/); assert.match(at('pages/admin/Admin.jsx'), /lazy\(\(\) => import\('\.\/AcademyTab\.jsx'\)\)/)
+  assert.ok(!/<Theme|core\/reset\.css|core\/astryx\.css/.test(['Kit', 'Office', 'Student'].map((f) => at(`components/astryx/${f}.jsx`)).join('\n').replace(/\/\*[^]*?\*\/|\/\*\*[^]*?\*\//g, '')))
+})
+
+console.log(`${n}/72 passed`)

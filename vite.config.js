@@ -1,11 +1,15 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import astryx, { kitFiles } from './scripts/astryx-css.mjs'
+
+/* Astryx in two parts: what the students' app uses, and what only the management adds to it */
+const APP_KIT = await kitFiles('Student'), OFFICE_KIT = await kitFiles('Office')
 
 // https://vite.dev/config/
 export default defineConfig({
   /* Tailwind is used by the price quotes only (src/pages/quotes/quotes.css); it ignores every CSS file that does not import it */
-  plugins: [react(), tailwindcss()],
+  plugins: [astryx(), react(), tailwindcss()],
   server: {
     port: 5173,
     open: true,
@@ -32,6 +36,8 @@ export default defineConfig({
              העטיפה שלהן מתחילה גם היא ב-\0, והכלל הזה גרר את הספריות עצמן (כ-250KB) לתוך vendor-react,
              כלומר לכל ביקור באתר ובמערכת הכספים. הן נשארות בצ'אנק העצל של מי שמייבא אותן. */
           if (id.startsWith('\0') && /[\\/]node_modules[\\/](lottie-web|utif|pako)[\\/]/.test(id)) return undefined
+          if (/virtual:astryx\/(Student|words)|components\/astryx\/kit\.css/.test(id) || APP_KIT.has(id.split('?')[0])) return 'astryx'
+          if (id.includes('virtual:astryx/Office') || OFFICE_KIT.has(id.split('?')[0])) return 'astryx-office'
           if (id.startsWith('\0') || id.includes('vite/preload-helper')) return 'vendor-react'
           if (id.includes('node_modules')) {
             if (id.includes('framer-motion')) return 'vendor-motion'
@@ -58,6 +64,8 @@ export default defineConfig({
           /* משותפים לכתבות, לעמוד הביצוע ולאדמין: בלי שם משלהם הם נדבקו לצ'אנק האדמין, וכל כתבה הורידה אותו (כ-280KB).
              scripts/check-bundle.mjs מכשיל את הבנייה אם זה חוזר */
           if (id.includes('/src/components/ui/ArticleCover') || id.includes('/src/data/executionShowcase')) return 'article-cover'
+          /* the management of the academy and its Astryx components: only when the tab opens */
+          if (/\/src\/pages\/admin\/Academy(Tab|Parts|Bank)\.jsx/.test(id)) return 'admin-academy'
           if (id.includes('/src/pages/admin/') || id.includes('/src/components/admin/')) return 'admin'
         },
       },

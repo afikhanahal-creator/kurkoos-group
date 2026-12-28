@@ -21,3 +21,15 @@ export function Facade({ cols, sel, onPick, state, title, phone }) {
   return <header className="op-f"><Shot k="know" first /><div className="op-f__h"><h1>{title}</h1><p>כל חלון הוא מילה, וכל עמודה היא פרק. חלון נדלק כשזוכרים. {lit === 0 ? 'החלון הראשון עוד מחכה.' : lit === 1 ? 'חלון אחד כבר דולק.' : `${lit} חלונות כבר דולקים.`}{used > 0 && ` ${used === 1 ? 'עוד אחד' : `עוד ${used}`} בדרך.`}</p>
     <div className="op-f__w" style={{ '--n': cols.length }}>{cols.map((c) => <div key={c.n} role={phone ? 'img' : 'group'} aria-label={phone ? `${c.title}: ${c.x.filter((x) => x.state === 'kept').length} מתוך ${c.x.length} דולקים` : c.title}>{c.x.map((x) => phone ? <i key={x.key} className={`is-${x.state}`} /> : <button type="button" key={x.key} title={x.w} aria-label={`${x.w}, ${state[x.state]}`} aria-pressed={x.key === sel} className={`is-${x.state}`} onClick={() => onPick(x.key)} />)}</div>)}</div></div></header>
 }
+
+/** The deal as a file from the office: a cover with the plot on its label, a photograph under a clip, and a numbered tab for every part. A tab opens its part */
+export function CaseFile({ parts, at, onPick, plot, children }) {
+  const full = parts.filter((x) => x.full).length, stop = parts.find((x) => x.go === 'stop'), say = !full ? 'התיק ריק. מתחילים מהמקום, גם אם העסקה היא רק לתרגול.' : stop ? `עצרתם בשלב "${stop.name}". גם זו החלטה.` : full === parts.length ? 'כל החלקים כתובים. עכשיו עוברים עליו עם איש מקצוע.' : `${full === 1 ? 'חלק אחד כתוב' : `${full} חלקים כתובים`}, ונשארו ${parts.length - full}.`
+  return <header className="op-d"><p className="op-d__tab">{plot || 'עוד בלי גוש וחלקה'}</p><div className="op-d__c"><div className="op-d__l"><h1>תיק העסקה שלי</h1><p>עסקה אחת, אמיתית או לתרגול, שגדלה עם כל פרק.</p><p><b>{say}</b></p>{children}</div><span className="op-d__p"><Shot k="deal" first /></span></div>
+    <ol className="op-d__i" aria-label="חלקי התיק">{parts.map((x) => <li key={x.n}><button type="button" aria-label={`${x.name}: ${x.full ? 'כתוב' : 'ריק'}`} aria-current={at === x.n ? 'true' : undefined} title={x.name} className={`${x.full ? 'is-full' : ''}${x.go ? ` is-${x.go}` : ''}`} onClick={() => onPick(x.n)}>{x.n}</button></li>)}</ol></header>
+}
+/** The student's own pass to the site: the name, the grade, and the floors that stand */
+export function SitePass({ name, grade, facts, floors, of, children }) {
+  return <header className="op-p"><Shot k="me" first /><div className="op-p__b"><p>כרטיס כניסה לאתר</p><h1>{name}</h1><p className="op-p__g">{grade}</p><dl>{facts.map(([v, t]) => <div key={t}><dt>{t}</dt><dd>{v}</dd></div>)}</dl>{children}</div>
+    <div className="op-p__f" role="img" aria-label={`${floors} מתוך ${of} פרקים הושלמו`}>{Array.from({ length: of }, (_, i) => <i key={i} className={i < floors ? 'is-on' : ''} />)}</div></header>
+}

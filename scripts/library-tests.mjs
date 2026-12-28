@@ -82,4 +82,9 @@ await t('L21 the search: every word, in any order, in the name, the description,
   const i = { title: 'דוח אפס: ריק למילוי', name: 'zero.xlsx', ext: 'xlsx', kind: 'xlsx', folder: 'course', desc: 'ממלאים את התאים הצהובים' }
   for (const q of ['', 'אפס דוח', 'אקסל', 'excel', 'צהובים מילוי', 'גיליונות', 'היתכנות']) assert.ok(C.matches(i, q, 'בדיקת היתכנות'), q); for (const q of ['מבחן', 'דוח מבחן', 'word']) assert.ok(!C.matches(i, q), q); assert.ok(C.matches({ ...i, title: 'תב"ע' }, 'תבע'))
 })
-console.log(`${n}/21 passed`)
+await t('L22 what a document is for: the words of the office first, a plain sentence for a document of the course, and no guess for anything else', () => {
+  const d = (title, o = {}) => C.descOf({ title, folder: 'course', kind: 'pdf', ...o }); assert.equal(d('לסטודנט: סילבוס מורחב', { desc: ' שלנו ' }), 'שלנו')
+  for (const x of ['לסטודנט: סילבוס מורחב, גרסה ראשונה', 'לסטודנט: ארגז כלים מורחב', 'למנחה: מפתח תשובות לדפי המבחן', 'למנחה: מדריך מלא, גרסה ראשונה', 'מדריך למנחה', 'מדריך למנחה, לעריכה', 'לסטודנט: דפי מבחן', 'דוח אפס: ריק למילוי']) assert.ok(d(x).length > 15 && d(x).length < 75, x)
+  assert.match(d('מדריך למנחה, לעריכה'), /Word/); assert.notEqual(d('מדריך למנחה'), d('למנחה: מדריך מלא')); assert.match(d('למנחה: מפתח תשובות לדפי המבחן'), /התשובות/); assert.deepEqual([d('חוזה שכירות'), d('סילבוס', { folder: 'company' })], ['', ''])
+})
+console.log(`${n}/22 passed`)

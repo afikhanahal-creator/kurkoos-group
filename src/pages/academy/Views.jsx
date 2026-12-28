@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { awayOf, rankOf, clockText, pointsOf, streakOf, daysLeft, milestonesOf, minutesOf, SKILL, skillsOf, UNITS } from '../../lib/academy/core.js'
+import { awayOf, rankOf, clockText, pointsOf, streakOf, daysLeft, milestonesOf, minutesOf, pointsBy, SKILL, skillsOf, UNITS } from '../../lib/academy/core.js'
 import { sheetArt, TONES, toneOf, UNIT_ART } from '../../lib/academy/tone.js'
 import { Icon } from '../library/ui.jsx'
 import { liveTitle, MONEY } from './Live.jsx'
@@ -18,6 +18,7 @@ import Tile from './Tile.jsx'
 import Rise from './Rise.jsx'
 import { Today } from './Today.jsx'
 import Face from './Face.jsx'
+import { bankOn, LevelLine, useTrain } from './Train.jsx'
 import { CAST } from '../../lib/academy/cast.js'
 import { markOf } from '../../lib/academy/marks.js'
 
@@ -74,10 +75,11 @@ export function Words({ cx }) {
 const Fold = ({ t, n, icon, children }) => <details className="fd"><summary><Mark k={icon} size={26} /><b>{t}</b><span>{n}</span><Icon n="next" size={20} /></summary><div>{children}</div></details>
 export function Me({ cx }) {
   const { data, sum } = cx, skills = skillsOf(data.course, data.progress, cx.order), weak = skills.filter((s) => s.weak)
-  const mins = minutesOf(data.progress)
+  const mins = minutesOf(data.progress), tr = useTrain(cx), pts = pointsBy(data.progress)
   const badges = milestonesOf(data.course, data.progress, cx.order), won = badges.filter((m) => m.done).length
   return <><Banner title={data.me.name} sub={`${pointsOf(data.progress)} נקודות${streakOf(data.progress.days) ? `, ${streakOf(data.progress.days) === 1 ? 'יום לימוד אחד' : `${streakOf(data.progress.days)} ימים ברצף`}` : ''}`} scene="me" wide have={won} of={badges.length} unit="הישגים"><button type="button" className="ac-btn is-white is-small" onClick={() => cx.leave('logout')}><Icon n="exit" size={18} /> יציאה מהחשבון</button></Banner><Where cx={cx} /><Rank r={rankOf(data.course, data.progress, cx.order)} />{weak.length > 0 && <Section k="כדאי לחזור"><p>במבחנים האלה היה קשה. עוד סיבוב אחד יסדר את זה.</p><ul className="ac-links">{weak.map((s) => <li key={s.n}><a href={`#/c/${s.n}/0`}>{s.title}</a></li>)}</ul></Section>}
-    <Fold t="הישגים" n={`${won} מתוך ${badges.length}`} icon="won"><Milestones cx={cx} /></Fold><Fold t="מה אני כבר יודע לעשות?" n={`${skills.filter((s) => s.level > 0).length} מתוך ${skills.length} תחומים`} icon="skill"><div className="fd-bars"><Bar v={sum.learned} l="למדתי" /><Bar v={sum.understood} l="הבנתי" /><Bar v={sum.applied} l="יישמתי" />{mins > 0 && <p className="ac-dim">{mins === 1 ? 'דקה אחת' : mins < 60 ? `${mins} דקות` : `${Math.floor(mins / 60)} שעות ו-${mins % 60} דקות`} של למידה פעילה</p>}</div><p className="ac-dim">פתיחה של שיעור לא נחשבת. מתקדמים כשמסיימים, מתרגלים, עוברים מבחן ומגישים.</p><ul className="ac-skills">{skills.map((s) => <li key={s.n} className={`is-l${s.level}`}><header><b>{s.title}</b><span>{SKILL[s.level]}</span></header><i aria-hidden="true">{[1, 2, 3].map((k) => <b key={k} className={k <= s.level ? 'on' : ''} />)}</i><ul>{s.aims.map((a) => <li key={a}>{a}</li>)}</ul></li>)}</ul></Fold>
+    {bankOn(cx) && <Section k="שלוש רמות" t="מה כבר הוכחתם">{tr.levels.map((x) => <LevelLine key={x.lv} x={x} />)}<div className="ac-row"><a className="ac-btn is-main" href="#/train">לתרגול</a></div></Section>}
+    <Fold t="הישגים" n={`${won} מתוך ${badges.length}`} icon="won"><Milestones cx={cx} /></Fold>{pts.length > 0 && <Fold t="על מה הנקודות?" n={`${pointsOf(data.progress)} נקודות`} icon="won"><ul className="pts">{pts.map(([k, v]) => <li key={k}><span>{k}</span><b>{v}</b></li>)}</ul><p className="ac-dim">נקודות מראות כמה עשיתם. מה שאתם יודעים רואים בשלוש הרמות.</p></Fold>}<Fold t="מה אני כבר יודע לעשות?" n={`${skills.filter((s) => s.level > 0).length} מתוך ${skills.length} תחומים`} icon="skill"><div className="fd-bars"><Bar v={sum.learned} l="למדתי" /><Bar v={sum.understood} l="הבנתי" /><Bar v={sum.applied} l="יישמתי" />{mins > 0 && <p className="ac-dim">{mins === 1 ? 'דקה אחת' : mins < 60 ? `${mins} דקות` : `${Math.floor(mins / 60)} שעות ו-${mins % 60} דקות`} של למידה פעילה</p>}</div><p className="ac-dim">פתיחה של שיעור לא נחשבת. מתקדמים כשמסיימים, מתרגלים, עוברים מבחן ומגישים.</p><ul className="ac-skills">{skills.map((s) => <li key={s.n} className={`is-l${s.level}`}><header><b>{s.title}</b><span>{SKILL[s.level]}</span></header><i aria-hidden="true">{[1, 2, 3].map((k) => <b key={k} className={k <= s.level ? 'on' : ''} />)}</i><ul>{s.aims.map((a) => <li key={a}>{a}</li>)}</ul></li>)}</ul></Fold>
     {sum.complete && <Section k="הגעתם" t="אישור השתתפות"><p>סיימתם את כל הפרקים, המבחנים והמשימות.</p><button type="button" className="ac-btn is-main" onClick={cx.printPaper}>הדפסת אישור</button></Section>}
     <p className="mn-to"><a className="ac-btn" href="#/me/notes">למחברת: הערות, סימניות, משימות והיסטוריה</a></p></>
 }

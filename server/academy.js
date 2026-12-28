@@ -4,7 +4,7 @@
 // and every action below asks again who it is, that the account is open, and that the chapter or the file was given to this student.
 // Nothing sent by the browser says who the student is: student, course and role come from the session row alone.
 //   public   login · forgot · setpass
-//   student  me · chapter · save · quiz · file · parcel · send · summary · recall · review · ask · history · password · logout · logout-all
+//   student  me · chapter · save · quiz · train · answer · file · parcel · send · summary · recall · review · ask · history · password · logout · logout-all
 //   staff    s-* with the office's own sign-in (site staff). The cookie never opens these, and a staff token never opens the student ones
 import crypto from 'node:crypto'
 import { promisify } from 'node:util'
@@ -13,6 +13,7 @@ import { cleanLook } from '../src/lib/look.js'
 import { withJob, trackFetch } from './_ai-usage.js'
 import { findParcel } from './_parcel.js'
 import { cleanCourse, cleanLesson, cleanPatch, dayOf, dueItems, EMAIL, forStudent, GAPS, outlineOf, passwordProblem, remember, rightsOf, statsOf, summary, webOf, yearLater } from '../src/lib/academy/core.js'
+import { bankStats, cleanQuestion, grade, indexBank, keep, pickSet, pickWay, problemOf, ptsOf, taught, WAYS, wordsIn } from '../src/lib/academy/bank.js'
 import { byPos } from '../src/lib/library/core.js'
 
 const scrypt = promisify(crypto.scrypt), SC = { N: 32768, r: 8, p: 1, maxmem: 80 * 1048576 }, DAY = 86400e3
@@ -124,7 +125,7 @@ const STUDENT = {
     const { s, may } = cx, me = { name: s.name, email: s.email, key: sha(`device:${s.id}`).slice(0, 16), course: null, rights: { view: may.view, tools: may.tools, download: may.download, view_until: s.view_until, tools_until: s.tools_until, download_from: s.download_access_start_at, download_until: s.download_access_expires_at } }
     if (!may.view) return { me }
     const c = await courseOf(s.course_id), open = c.lessons.filter((l) => may.modules.includes(l.n)), msgs = (await db(`acad_messages?student_id=eq.${s.id}&select=id,kind,module,body,reply,created_at,replied_at&order=created_at.desc&limit=150`)) || []
-    return { me, course: { title: c.title, name: c.name, sub: c.sub, by: c.by, about: { ...c.about, updated: '' }, tracks: c.tracks, run: may.tools ? c.run : null, web: webOf(c, may.modules), lessons: open.map(outlineOf), closed: c.lessons.filter((l) => !may.modules.includes(l.n)).map((l) => ({ n: l.n, title: l.title })) }, progress: mine(s), files: (await docs()).filter((x) => given(x.data, s, may)).sort((x, y) => byPos({ id: x.id, ...x.data }, { id: y.id, ...y.data })).map(fileView), messages: msgs, meets: meetsOf(await rowOf(s.course_id), may), due: dueItems(c, s.progress, may.modules), ai: aiOf(await rowOf(s.course_id)).on, look: cleanLook((await rowOf(s.course_id)).look) }
+    return { me, course: { title: c.title, name: c.name, sub: c.sub, by: c.by, about: { ...c.about, updated: '' }, tracks: c.tracks, run: may.tools ? c.run : null, web: webOf(c, may.modules), bank: indexBank(c, may.modules), lessons: open.map(outlineOf), closed: c.lessons.filter((l) => !may.modules.includes(l.n)).map((l) => ({ n: l.n, title: l.title })) }, progress: mine(s), files: (await docs()).filter((x) => given(x.data, s, may)).sort((x, y) => byPos({ id: x.id, ...x.data }, { id: y.id, ...y.data })).map(fileView), messages: msgs, meets: meetsOf(await rowOf(s.course_id), may), due: dueItems(c, s.progress, may.modules), ai: aiOf(await rowOf(s.course_id)).on, look: cleanLook((await rowOf(s.course_id)).look) }
   },
   async chapter({ n }, cx) {
     if (!cx.may.modules.includes(n)) throw await denied(cx, 'chapter', n)
@@ -150,6 +151,16 @@ const STUDENT = {
     r.patch.at = new Date().toISOString() // a device that comes back later sees by this that something changed since
     await db('rpc/acad_progress', post({ p_student: cx.s.id, p_patch: r.patch }, 'return=representation'))
     for (const [type, module, resource] of ev.slice(0, 20)) await log(cx, type, { module, resource }); return { at: r.patch.at }
+  },
+  /* the practice with three levels (src/lib/academy/bank.js): only from chapters that are open and were taught, without the answers */
+  async train({ lv, ch, way }, cx) { if (!cx.may.view) throw await denied(cx, 'train'); if (WAYS.includes(way)) return { items: pickWay(await courseOf(cx.s.course_id), cx.s.progress, cx.may.modules, way, { day: dayOf() }) }; if (![1, 2, 3].includes(lv)) throw fail('בוחרים רמה'); if (ch !== undefined && ch !== null && !cx.may.modules.includes(ch)) throw await denied(cx, 'train', ch); return { items: pickSet(await courseOf(cx.s.course_id), cx.s.progress, cx.may.modules, lv, { ch: ch ?? null, day: dayOf() }) } },
+  async answer({ id, a, has }, cx) {
+    if (!cx.may.view) throw await denied(cx, 'answer')
+    const c = await courseOf(cx.s.course_id), q = c.bank.find((x) => x.id === id && x.st === 'on'); if (!q) throw fail('השאלה לא נמצאה', 404); if (!cx.may.modules.includes(q.n)) throw await denied(cx, 'answer', q.n); if (!taught(c, cx.s.progress, cx.may.modules).includes(q.n)) throw fail('קודם לומדים את הפרק')
+    const r = grade(q, a, has); if (!r) throw fail(q.k === 'open' ? 'כותבים לפחות משפט אחד' : 'עונים על השאלה'); const old = cx.s.progress?.bank?.[id], next = keep(old, r, dayOf(), Date.now(), a), pts = next && !old?.won ? ptsOf(q.lv, next) : 0
+    const back = {}, terms = c.lessons.find((l) => l.n === q.n).terms; if (next && !r.self && !r.ok) for (const i of wordsIn(q, terms)) { const k = `t-${q.n}-${i}`; back[k] = remember(cx.s.progress?.mem?.[k] || null, false) }
+    if (next) { await db('rpc/acad_progress', post({ p_student: cx.s.id, p_patch: { days: { [dayOf()]: 1 }, bank: { [id]: { ...next, lv: q.lv } }, ...(Object.keys(back).length ? { mem: back } : {}), at: new Date().toISOString() } }, 'return=representation')); await log(cx, 'review', { module: q.n, resource: `b-${id}`, meta: { right: r.ok, lv: q.lv } }) }
+    return { ...r, pts, kept: next ? { ...next, lv: q.lv } : null, words: Object.keys(back).map((k) => terms[+k.split('-')[2]][0]) }
   },
   /* the test is checked here: the page never holds the right answer before it was answered */
   async quiz({ n, q, a }, cx) {
@@ -223,6 +234,13 @@ const student = async (id) => { const s = UUID.test(String(id)) ? (await db(`aca
 const when = (v) => { if (v === null || v === '') return null; const t = Date.parse(v); if (!t || t > Date.now() + 20 * 365 * DAY) throw fail('התאריך לא תקין'); return new Date(t).toISOString() }
 const numbers = (m, c) => [...new Set((Array.isArray(m) ? m : []).map(Number))].filter((n) => c.lessons.some((l) => l.n === n)).sort((a, b) => a - b)
 const slim = ({ progress, ...s }, sum) => ({ ...s, sum })
+/* a changed course is a new file; the last three versions stay, so a mistake can be undone */
+async function putCourse(id, d, c) {
+  const next = cleanCourse(c), path = `${crypto.randomUUID()}.course`, up = await store(`object/library/${path}`, { method: 'POST', body: JSON.stringify(next), headers: { 'Content-Type': 'application/json' } }); if (!up.ok) throw fail('השמירה נכשלה. מנסים שוב', 502)
+  const prev = [d.path, ...(d.prev || [])]; await db(`engine_docs?collection=eq.library&id=eq.${id}`, patch({ data: { ...d, path, prev: prev.slice(0, 3), lessons: next.lessons.length, updated: new Date().toISOString() } }))
+  if (prev[3]) await store('object/library', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prefixes: prev.slice(3) }) }).catch(() => {})
+  return next
+}
 const STAFF = {
   async 's-list'() {
     const [rows, all, wait, recent, downs] = await Promise.all([db(`acad_students?select=${SHOW}&order=created_at.desc&limit=500`), docs(), db('acad_messages?replied_at=is.null&kind=in.(work,question)&select=student_id&limit=500'), db(`acad_events?type=in.(login_failed,login_blocked,denied,forgot)&${since(7 * 1440)}&select=at,type,student_id,module,resource,net&order=at.desc&limit=300`), db('acad_events?type=eq.file_download&result=eq.ok&select=student_id&limit=5000')])
@@ -262,19 +280,22 @@ const STAFF = {
   async 's-note'({ id, kind, module, body }, cx) { const s = await student(id), t = String(body ?? '').trim().slice(0, 8000), c = s.course_id ? await courseOf(s.course_id) : null; if (!['note', 'task'].includes(kind) || t.length < 2) throw fail('כותבים הודעה לפני ששולחים'); const m = c && numbers([module], c)[0]; await db('acad_messages', post({ student_id: s.id, kind, module: m ?? null, body: t, reply_by: cx.staff, replied_at: new Date().toISOString() })); await log({ ...cx, s }, kind === 'task' ? 'task_given' : 'note_given', { module: m ?? null }); return {} },
   /* visits, meetings and questions with the mentor. A student sees only what was marked as confirmed */
   async 's-meets'({ id, meets }, cx) { const d = await rowOf(id), c = await courseOf(id); if (!Array.isArray(meets)) return { meets: d.meets || [] }; const next = meets.slice(0, 60).map((m) => ({ title: line(m.title, 120), at: when(m.at), place: line(m.place, 160), note: line(m.note, 600), link: /^https:\/\/[^\s"'<>]+$/.test(String(m.link)) ? String(m.link).slice(0, 400) : '', module: numbers([m.module], c)[0] ?? -1, ok: !!m.ok })).filter((m) => m.title && m.at); await db(`engine_docs?collection=eq.library&id=eq.${id}`, patch({ data: { ...d, meets: next } })); await log(cx, 'content', { resource: 'עדכון מפגשים' }); return { meets: next } },
-  async 's-stats'({ id }) { const c = await courseOf(id), people = await db(`acad_students?course_id=eq.${id}&select=modules,progress&limit=1000`), asks = (await db(`acad_events?type=eq.ask&course_id=eq.${id}&${since(30 * 1440)}&select=id&limit=2000`)) || [], days = {}; for (const e of (await db(`acad_events?type=eq.module_open&course_id=eq.${id}&${since(90 * 1440)}&select=student_id,at&order=at.asc&limit=5000`)) || []) (days[e.student_id] ||= []).push(Date.parse(e.at)); const back = Object.values(days).filter((d) => d.some((t, i) => i && t - d[i - 1] > 7 * DAY)).length; return { ...statsOf(c, people), back, people: people.length, asks: asks.length, ai: { ...(await rowOf(id)).ai, key: !!process.env.ANTHROPIC_API_KEY } } },
+  async 's-stats'({ id }) { const c = await courseOf(id), people = await db(`acad_students?course_id=eq.${id}&select=modules,progress&limit=1000`), asks = (await db(`acad_events?type=eq.ask&course_id=eq.${id}&${since(30 * 1440)}&select=id&limit=2000`)) || [], days = {}; for (const e of (await db(`acad_events?type=eq.module_open&course_id=eq.${id}&${since(90 * 1440)}&select=student_id,at&order=at.asc&limit=5000`)) || []) (days[e.student_id] ||= []).push(Date.parse(e.at)); const back = Object.values(days).filter((d) => d.some((t, i) => i && t - d[i - 1] > 7 * DAY)).length; return { ...statsOf(c, people), bank: bankStats(c, people), back, people: people.length, asks: asks.length, ai: { ...(await rowOf(id)).ai, key: !!process.env.ANTHROPIC_API_KEY } } },
   async 's-ai'({ id, on, day }, cx) { const d = await rowOf(id); await db(`engine_docs?collection=eq.library&id=eq.${id}`, patch({ data: { ...d, ai: { on: !!on, day: Math.min(Math.max(+day || 15, 1), 50) } } })); await log(cx, 'content', { resource: on ? 'העוזר הופעל' : 'העוזר כובה' }); return {} },
   /* how the academy looks to someone who has not chosen yet */
   async 's-look'({ id, look }, cx) { const d = await rowOf(id); if (look === undefined) return { look: cleanLook(d.look) }; const next = cleanLook(look); await db(`engine_docs?collection=eq.library&id=eq.${id}`, patch({ data: { ...d, look: next } })); await log(cx, 'content', { resource: 'עדכון ברירת המחדל של התצוגה' }); return { look: next } },
   async 's-course'({ id }) { return { course: await courseOf(id) } },
-  /* a changed chapter is a new file; the last three versions stay, so a mistake can be undone */
   async 's-chapter'({ id, lesson, remove }, cx) {
     const d = await rowOf(id), c = structuredClone(await courseOf(id)), n = Number.isInteger(lesson?.n) ? lesson.n : Math.max(-1, ...c.lessons.map((l) => l.n)) + 1, at = c.lessons.findIndex((l) => l.n === n)
     if (remove) { if (at < 0 || c.lessons.length < 2) throw fail('אי אפשר למחוק את הפרק הזה'); c.lessons.splice(at, 1) } else { const l = cleanLesson(lesson, n); if (!l.title) throw fail('צריך שם לפרק'); if (at < 0) c.lessons.push(l); else c.lessons[at] = l }
-    const next = cleanCourse(c), path = `${crypto.randomUUID()}.course`, up = await store(`object/library/${path}`, { method: 'POST', body: JSON.stringify(next), headers: { 'Content-Type': 'application/json' } }); if (!up.ok) throw fail('השמירה נכשלה. מנסים שוב', 502)
-    const prev = [d.path, ...(d.prev || [])]; await db(`engine_docs?collection=eq.library&id=eq.${id}`, patch({ data: { ...d, path, prev: prev.slice(0, 3), lessons: next.lessons.length, updated: new Date().toISOString() } }))
-    if (prev[3]) await store('object/library', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prefixes: prev.slice(3) }) }).catch(() => {})
+    const next = await putCourse(id, d, c)
     await log(cx, 'content', { module: n, resource: remove ? 'פרק נמחק' : 'פרק נשמר' }); return { course: next, n }
+  },
+  /* one question of the bank. What is not whole is kept as a draft and never reaches a student */
+  async 's-bank'({ id, q, remove }, cx) {
+    const d = await rowOf(id), c = structuredClone(await courseOf(id)), x = cleanQuestion(q), at = c.bank.findIndex((y) => y.id === x.id); if (!c.lessons.some((l) => l.n === x.n)) throw fail('בוחרים פרק')
+    if (remove) { if (at < 0) throw fail('השאלה לא נמצאה', 404); c.bank.splice(at, 1) } else { const bad = problemOf(x); if (x.st === 'on' && bad) throw fail(bad); if (at < 0) { if (c.bank.length >= 600) throw fail('המאגר מלא'); x.id = `${x.n}-${x.lv}n${crypto.randomBytes(4).toString('hex')}`; c.bank.push(x) } else c.bank[at] = x }
+    const next = await putCourse(id, d, c); await log(cx, 'content', { module: x.n, resource: remove ? 'שאלה נמחקה' : 'שאלה נשמרה' }); return { course: next, qid: x.id }
   },
   async 's-undo'({ id }, cx) { const d = await rowOf(id), [last, ...rest] = d.prev || []; if (!last) throw fail('אין גרסה קודמת'); await db(`engine_docs?collection=eq.library&id=eq.${id}`, patch({ data: { ...d, path: last, prev: rest, updated: new Date().toISOString() } })); await log(cx, 'content', { resource: 'חזרה לגרסה קודמת' }); return { course: await courseOf(id) } },
 }

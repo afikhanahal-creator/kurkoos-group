@@ -1,0 +1,77 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { chapterName, dayOf, milestonesOf, pointsOf, rankOf, weekOf } from '../../lib/academy/core.js'
+import { adviseLevel, dayAsk, levelOf, LEVELS, questsOf, taught, weakOf, weekTasks } from '../../lib/academy/bank.js'
+import { Icon } from '../library/ui.jsx'
+import Ask from './Ask.jsx'
+import { Cards } from './Memory.jsx'
+import { WordGame } from './Game.jsx'
+import { Section } from './Lesson.jsx'
+import Measure from './Measure.jsx'
+import Plate from './Plate.jsx'
+import Shot, { sceneOf } from './Shot.jsx'
+import { nextQuestion } from './motion.js'
+import { feel, play } from './sound.js'
+
+const ART = { 1: 'team', 2: 'comps', 3: 'roads' }, WAY = { day: 'אתגר היום', fix: 'מתקנים טעויות', doc: 'מסמכים ומספרים', mix: 'סיבוב מסכם', cards: 'כרטיסיות', pairs: 'התאמת מילים' }
+const mix = (a, seed) => { const o = [...a]; let s = seed || 1; for (let i = o.length - 1; i > 0; i--) { s = (s * 16807) % 2147483647; const j = s % (i + 1); [o[i], o[j]] = [o[j], o[i]] } return o }
+export const bankOn = (cx) => (cx.data.course.bank || []).length > 0
+/** Where the student stands in the practice, counted once for every screen that shows it */
+export function useTrain(cx) {
+  const { data, order } = cx, c = data.course, p = data.progress
+  return useMemo(() => { const day = dayOf(), week = weekOf(p.days), known = taught(c, p, order), q = dayAsk(c, p, order, day); return { day, known, first: !order.some((n) => p.units?.[`${n}-0`]?.d), levels: LEVELS.map((l) => ({ ...l, ...levelOf(c, p, order, l.lv, known), total: levelOf(c, p, order, l.lv).all, today: known.length ? (c.bank || []).filter((x) => x.lv === l.lv && known.includes(x.n) && (x.st || 'on') === 'on' && p.bank?.[x.id]?.at === day).length : 0 })), advice: adviseLevel(c, p, order), weak: weakOf(c, p, order), wrong: Object.values(p.bank || {}).filter((x) => !x.ok && !x.self && x.at !== day).length, ask: q && { ...q, done: p.bank?.[q.id]?.at === day }, quests: questsOf(c, p, order), week: weekTasks(c, p, order, week, (t) => dayOf(Date.parse(t))) } }, [c, p, order])
+}
+export function LevelLine({ x }) { return <div className={`lvl is-${x.key}`}><header><b>{x.name}</b><span><bdi>{x.right}</bdi> מתוך {x.total}</span></header><Measure small v={x.total ? x.right / x.total : 0} n={10} name={x.name} text={`${x.right} תשובות נכונות מתוך ${x.total}`} /><small>{x.asked === 0 ? 'עוד לא התחלתם' : `${x.sure} נכונות גם ביום אחר${x.self ? `, ${x.self} בבדיקה עצמית` : ''}`}</small></div> }
+
+function Level({ x, best, why }) {
+  const over = x.all > 0 && x.today >= x.all, art = <Plate k={ART[x.lv]} idea blue={x.lv === 3} bare />
+  return <li className={`tr-l is-${x.key}`}><a href={over ? undefined : `#/train/${x.lv}`} aria-disabled={over || undefined}><span className="tr-l__p">{art}</span><div><h2>{x.name}</h2>{best && <strong className="tr-best">מתאים לכם עכשיו</strong>}<p><b>{x.say}.</b> {x.what}.</p>{best && <p className="tr-why">{why}</p>}<Measure small v={x.total ? x.right / x.total : 0} n={10} name={`ההתקדמות ברמת ${x.name}`} text={`${x.right} מתוך ${x.total}`} /><small>{x.right} מתוך {x.total} נכונות. {over ? 'סיימתם להיום' : `סיבוב של ${Math.min(5, x.all)} שאלות, בערך ${[3, 5, 8][x.lv - 1]} דקות`}</small></div>{!over && <span className="ac-btn is-main">מתחילים</span>}</a></li>
+}
+const Way = ({ href, k, t, s, off }) => <li><a className="tr-w" href={off ? undefined : href} aria-disabled={off || undefined}><span><Plate k={k} idea bare /></span><span><b>{t}</b><small>{s}</small></span>{!off && <Icon n="next" size={20} />}</a></li>
+export function Quest({ q, open }) {
+  return <li className={`tr-q${q.done ? ' is-done' : ''}`}><details open={open}><summary><span className="tr-q__p"><Shot k={sceneOf(q.ch[0])} plan={q.have === 0} small /></span><span><b>{q.title}</b><small>{q.done ? 'הושלם' : `${q.have} מתוך ${q.tasks.length} משימות`}</small></span><Measure small v={q.have / q.tasks.length} n={q.tasks.length} name={q.title} text={`${q.have} מתוך ${q.tasks.length}`} /></summary>{q.sub && <p>{q.sub}</p>}<ol>{q.tasks.map((t) => <li key={t.title} className={t.done ? 'is-ok' : ''}><i>{t.done && <Icon n="check" size={14} />}</i>{t.done ? <span>{t.title}</span> : <a href={t.href}>{t.title}</a>}<em><bdi>{t.have}</bdi> מתוך {t.need}</em></li>)}</ol></details></li>
+}
+function Hub({ cx }) {
+  const t = useTrain(cx), c = cx.data.course, terms = c.lessons.filter((l) => t.known.includes(l.n)).flatMap((l) => l.terms).length, docs = t.levels.some((x) => x.asked), cur = t.quests.find((q) => !q.done), title = (n) => c.lessons.find((l) => l.n === n)?.title
+  if (!bankOn(cx)) return <><h1>תרגול</h1><ul className="tr-ws"><Way href="#/review" k="learn" t="אימון יומי" s="חזרות ומילים מהפרקים שלמדתם" /></ul></>
+  return <><header className="tr-h"><h1>בחרו את רמת הלמידה שלכם</h1><p>{t.first ? <>השאלות עכשיו מהפרק הראשון. <a href={`#/c/${t.known[0]}/0`}>כדאי ללמוד אותו קודם</a>.</> : 'כל רמה בודקת משהו אחר. השאלות באות רק מפרקים שכבר למדתם.'}</p></header>
+    <ul className="tr-ls">{t.levels.map((x) => <Level key={x.lv} x={x} best={x.lv === t.advice.lv} why={t.advice.why} />)}</ul>
+    {t.weak.length > 0 && <p className="ac-tip">כדאי לחזור על: {t.weak.slice(0, 3).map((w, i) => <span key={w.n}>{i > 0 && ', '}<a href={`#/c/${w.n}/0`}>{title(w.n)}</a> ({w.right} מתוך {w.asked} נכונות)</span>)}.</p>}
+    <section className="tr-s"><h2>עוד דרכים לתרגל</h2><ul className="tr-ws">
+      {t.ask && <Way href="#/train/day" k="storm" t="אתגר היום" s={t.ask.done ? 'עניתם היום. מחר מקרה חדש' : `מקרה אחד: ${t.ask.t}`} off={t.ask.done} />}
+      <Way href="#/review" k="shield" t="חזרות" s={cx.data.due.length ? `${cx.data.due.length === 1 ? 'דבר אחד חוזר' : `${cx.data.due.length} דברים חוזרים`} היום, רגע לפני ששוכחים` : 'מה שלמדתם חוזר בזמן הנכון'} />
+      <Way href="#/train/fix" k="stuck" t="מתקנים טעויות" s={t.wrong ? `${t.wrong === 1 ? 'שאלה אחת מחכה' : `${t.wrong} שאלות מחכות`} לניסיון נוסף` : 'אין כרגע מה לתקן'} off={!t.wrong} />
+      <Way href="#/train/cards" k="learn" t="כרטיסיות" s={`${terms} מילים מהפרקים שלמדתם`} off={!terms} />
+      <Way href="#/train/pairs" k="say" t="התאמת מילים" s="מילה, והפירוש שלה" off={terms < 4} />
+      <Way href="#/train/doc" k="zero" t="מסמכים ומספרים" s="קוראים טבלה ומחליטים" />
+      <Way href="#/train/mix" k="scale" t="סיבוב מסכם" s="שמונה שאלות מכל הרמות, ותמונה של מה חזק ומה לא" off={!docs} />
+      {c.run && cx.rights.tools && <Way href="#/sim" k="crane" t="סימולטור" s="פרויקט אחד, מהטלפון הראשון ועד המפתח" />}</ul></section>
+    <section className="tr-s"><h2>המשימות שלכם</h2><p className="ac-dim">כל חלק בתוכנית הוא משימה אחת. הכול נספר לבד, ממה שעשיתם באמת.</p><ul className="tr-qs">{t.quests.map((q) => <Quest key={q.i} q={q} open={q === cur} />)}</ul></section></>
+}
+
+function End({ cx, got, was, title, again, lv }) {
+  const p = cx.data.progress, t = useTrain(cx), now = milestonesOf(cx.data.course, p, cx.order).filter((m) => m.done && !was.won.includes(m.title)), rank = rankOf(cx.data.course, p, cx.order), up = rank.k > was.rank, real = got.filter((x) => !x.r.self), ok = real.filter((x) => x.r.ok).length, pts = got.reduce((a, x) => a + (x.r.pts || 0), 0), by = (f, n) => [...new Set(real.map(f))].map((k) => { const l = real.filter((x) => f(x) === k); return [n(k), l.filter((x) => x.r.ok).length, l.length] }), mixd = lv === 'mix', next = mixd || typeof lv !== 'number' ? null : t.advice.lv !== lv && !t.advice.few ? t.advice : null
+  useEffect(() => { play(up || now.length ? 'win' : 'ok') }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  return <section className="tr-end" role="status"><p className="ac-kick">{title}</p><h1>{!real.length ? 'התשובה נשמרה' : real.length === 1 ? (ok ? 'החלטה נכונה' : 'הפעם לא, והיא תחזור') : <><bdi>{ok}</bdi> מתוך {real.length} נכונות</>}</h1>{pts > 0 && <p className="tr-end__p">קיבלתם {pts} נקודות. ביחד {pointsOf(p)}.</p>}
+    {up && <div className="tr-new"><Plate k="key" idea bare /><div><small>עליתם דרגה</small><b>{rank.name}</b></div></div>}{now.map((m) => <div className="tr-new" key={m.title}><Plate k="shield" idea bare /><div><small>הישג חדש</small><b>{m.title}</b><span>{m.text}</span></div></div>)}
+    {mixd && <div className="tr-by"><div><h2>לפי רמה</h2><ul>{by((x) => x.q.lv, (k) => LEVELS[k - 1].name).map(([n, a, b]) => <li key={n}><span>{n}</span><b>{a} מתוך {b}</b></li>)}</ul></div><div><h2>לפי פרק</h2><ul>{by((x) => x.q.n, (k) => cx.data.course.lessons.find((l) => l.n === k)?.title || chapterName(k)).map(([n, a, b]) => <li key={n} className={a < b ? 'is-low' : ''}><span>{n}</span><b>{a} מתוך {b}</b></li>)}</ul></div></div>}
+    {!mixd && real.length > 0 && <ul className="tr-list">{got.map((x) => <li key={x.q.id} className={x.r.self ? '' : x.r.ok ? 'is-ok' : 'is-no'}><i>{x.r.self ? '' : <Icon n={x.r.ok ? 'check' : 'reset'} size={14} />}</i><span>{x.q.t}</span><em>{x.r.self ? 'בדיקה עצמית' : x.r.ok ? 'נכון' : 'חוזרת מחר'}</em></li>)}</ul>}
+    {next && <p className="ac-tip">{next.why} <a href={`#/train/${next.lv}`}>לרמת {LEVELS[next.lv - 1].name}</a></p>}
+    <div className="ac-row">{again && <button type="button" className="ac-btn is-main is-big" onClick={again}>עוד סיבוב</button>}<a className={`ac-btn is-big${again ? '' : ' is-main'}`} href="#/train">לכל התרגולים</a><a className="ac-btn is-big" href="#/">הביתה</a></div></section>
+}
+function Round({ cx, k }) {
+  const lv = /^[123]$/.test(k) ? +k : null, [items, setItems] = useState(null), [at, setAt] = useState(0), [got, setGot] = useState([]), [err, setErr] = useState(''), [go, setGo] = useState(0), box = useRef(null), title = lv ? `רמת ${LEVELS[lv - 1].name}` : WAY[k], snap = () => ({ won: milestonesOf(cx.data.course, cx.data.progress, cx.order).filter((m) => m.done).map((m) => m.title), rank: rankOf(cx.data.course, cx.data.progress, cx.order).k }), was = useRef(null)
+  useEffect(() => { let off = false; was.current = snap(); setItems(null); setAt(0); setGot([]); cx.train(lv ? { lv } : { way: k }).then((r) => !off && setItems(r.items)).catch((e) => !off && setErr(e.code === 0 ? 'התרגול צריך חיבור לאינטרנט, כי התשובות נבדקות בשרת.' : e.message)); return () => { off = true } }, [k, go]) // eslint-disable-line react-hooks/exhaustive-deps
+  const q = items?.[at], top = <header className="ac-top"><span className="sm-of">{items?.length > 1 && q ? <><bdi>{at + 1}</bdi> מתוך {items.length}</> : ''}</span>{!(items?.length > 1 && q) && <b className="tr-n">{title}</b>}{items?.length > 0 && <Measure small v={got.length / items.length} n={items.length} name={title} text={`${got.length} מתוך ${items.length}`} />}<a href="#/train" className="ac-ic" aria-label="יציאה. מה שעניתם נשמר"><Icon n="close" /></a></header>
+  if (err) return <div className="tr-r">{top}<div className="em"><h1>לא נטען</h1><p role="alert">{err}</p><a className="ac-btn is-main" href="#/train">חזרה</a></div></div>
+  if (!items) return <div className="tr-r">{top}<p role="status">טוען…</p></div>
+  if (!items.length) return <div className="tr-r">{top}<div className="em"><h1>סיימתם כאן להיום</h1><p>{k === 'fix' ? 'אין טעויות שמחכות. טעות של היום חוזרת מחר.' : 'שאלות חדשות נפתחות עם כל פרק שלומדים, ומה שעניתם היום יחזור בזמן הנכון.'}</p><a className="ac-btn is-main" href="#/train">לתרגול אחר</a></div></div>
+  if (!q) return <div className="tr-r"><End cx={cx} got={got} was={was.current} title={title} lv={lv || k} again={k === 'day' ? null : () => setGo(go + 1)} /></div>
+  return <div className="tr-r">{top}<div ref={box}><Ask key={q.id} q={q} was={cx.data.progress.bank?.[q.id]?.tx} last={at === items.length - 1} send={(a, has) => cx.answer({ id: q.id, a, ...(has ? { has } : {}) })} say={(r) => { if (!r.self) feel(r.ok); if (!r.self || r.has) setGot((g) => [...g, { q, r }]) }} onNext={() => (at === items.length - 1 ? setAt(at + 1) : nextQuestion(box.current, false, () => setAt(at + 1)))} /></div></div>
+}
+/* cards of words. Knowing a word early changes nothing; not knowing it brings it back tomorrow */
+function Deck({ cx, k }) {
+  const t = useTrain(cx), [seed, setSeed] = useState(() => Math.floor(Date.now() / 1000) % 100000 + 1), words = useMemo(() => cx.data.course.lessons.filter((l) => t.known.includes(l.n)).flatMap((l) => l.terms.map(([term, means], i) => ({ k: `t-${l.n}-${i}`, n: l.n, title: l.title, term, means }))), [cx.data.course]), items = useMemo(() => mix(words, seed).slice(0, 10), [words, seed]), due = (x) => Date.parse(cx.data.progress.mem?.[x]?.due || 0) <= Date.now() // eslint-disable-line react-hooks/exhaustive-deps
+  const own = { ...cx, call: (type, x) => (type === 'review' && cx.data.progress.mem?.[x.k] && (!x.knew || due(x.k)) ? cx.call(type, x) : Promise.resolve({ ok: !!x.knew })) }, [won, setWon] = useState(null)
+  return <div className="tr-r"><header className="ac-top"><b className="tr-n">{WAY[k]}</b><a href="#/train" className="ac-ic" aria-label="יציאה"><Icon n="close" /></a></header>{k === 'cards' ? <Cards key={seed} items={items} cx={own} endText="עברתם על הכרטיסיות" onEnd={() => cx.go('train')} /> : won ? <div className="em"><h1>{won}</h1><div className="ac-row"><button type="button" className="ac-btn is-main" onClick={() => { setWon(null); setSeed(seed + 1) }}>עוד סיבוב</button><a className="ac-btn" href="#/train">לכל התרגולים</a></div></div> : <Section className="is-game"><WordGame key={seed} list={items.slice(0, 8).map((x) => [x.term, x.means])} seed={seed} onDone={(r, n) => setWon(r === n ? 'בלי אף טעות' : `${r} מתוך ${n} בפעם הראשונה`)} /></Section>}</div>
+}
+export default function Train({ cx, at }) { return !at || (!bankOn(cx) && !['cards', 'pairs'].includes(at)) ? <Hub cx={cx} /> : ['cards', 'pairs'].includes(at) ? <Deck key={at} cx={cx} k={at} /> : /^([123]|day|fix|doc|mix)$/.test(at) ? <Round key={at} cx={cx} k={at} /> : <Hub cx={cx} /> }

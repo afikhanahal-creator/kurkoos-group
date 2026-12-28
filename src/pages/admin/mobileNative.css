@@ -546,6 +546,23 @@
   .adm .ctab__f { display: grid; gap: 4px; }
   .adm .ctab__fl {
     position: static; width: auto; height: auto; overflow: visible; clip: auto; white-space: normal;
-    font-family: var(--font-heading); font-weight: 700; font-size: 0.84rem; color: var(--adm-muted);
+    font-family: var(--font-heading); font-weight: 700; font-size: max(0.84rem, var(--adm-min, 0px)); color: var(--adm-muted);
   }
+}
+
+/* a number that is cut at the edge of a phone looks like a mistake: the figures stand two in a row, all of them seen (owner, 2026-12-28) */
+@media (max-width: 599px) {
+  .adm :is(.ldov__kpis, .an-metrics) { gap: 0 !important; }
+  .adm :is(.ldov__kpis, .pe-kpis, .an-metrics, .an-conv__tiles) { display: grid !important; grid-auto-flow: row !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; overflow: visible !important; margin-inline: 0 !important; padding-inline: 0 !important; }
+  .adm :is(.ldov__kpis, .pe-kpis, .an-metrics, .an-conv__tiles) > * { width: auto !important; min-width: 0 !important; flex: none; white-space: normal; }
+  .adm :is(.ldov__kpi, .an-metric) { border-inline-start: 0; border-bottom: 1px solid var(--adm-border); } .adm :is(.ldov__kpi, .an-metric):nth-child(even) { border-inline-start: 1px solid var(--adm-border); }
+  .adm .ldov__kpi i, .adm .ldov__hint { white-space: normal; }
+  .adm .ldov__stage-lbl { white-space: normal; line-height: 1.2; }
+  .adm .ldov__foot { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .adm .ldov__trend { grid-column: 1 / -1; display: grid; gap: 8px; } .adm .ldov__trend-lbl { white-space: normal; } .adm .ldov__trend-bars { width: 100%; height: 40px; }
+  .adm .ldov__src-toggle { justify-content: center; min-height: 44px; padding: 0 8px; }
+  .adm .adm-leads__search, .adm .adm-leads__search input { width: 100%; }
+  .adm .ltab__head { display: grid; gap: 14px; } .adm .ltab__head-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .adm .ltab__head-actions > * { width: auto; min-width: 0; justify-content: center; white-space: normal; text-align: center; }
+  .adm .srow__label { font-size: 1.1rem; } .adm .srow__badge { font-size: 1rem; }
+  .adm .ctab__row { grid-template-columns: repeat(3, auto) 1fr; gap: 12px; padding: 14px; } .adm .ctab__f { grid-column: 1 / -1; } .adm .ctab__order { grid-column: 1 / 3; } .adm .ctab__toggle { grid-row: 1; grid-column: 3; justify-self: end; min-height: 44px; display: flex; align-items: center; } .adm .ctab__dot { grid-row: 1; grid-column: 4; justify-self: start; align-self: center; } .adm .ctab__del { grid-row: 1; grid-column: 4; justify-self: end; min-width: 44px; min-height: 44px; }
 }

@@ -7,7 +7,7 @@
   padding: 1rem;
   background: var(--adm-card, #fff);
 }
-.rif__label { font-weight: 700; margin-bottom: 0.7rem; font-size: 0.95rem; }
+.rif__label { font-weight: 700; margin-bottom: 0.7rem; font-size: max(0.95rem, var(--adm-min, 0px)); }
 
 /* ---- סרגל פעולות עליון ---- */
 .rif__toolbar { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.9rem; }
@@ -16,7 +16,7 @@
   border: 1px solid var(--adm-border, rgba(0, 0, 0, 0.16));
   background: var(--adm-surface); color: var(--color-secondary, #0b2a3a);
   border-radius: 9px; padding: 0.55rem 0.95rem;
-  font-weight: 700; font-size: 0.85rem; cursor: pointer;
+  font-weight: 700; font-size: max(0.85rem, var(--adm-min, 0px)); cursor: pointer;
   transition: background 0.15s, border-color 0.15s, transform 0.1s;
 }
 .rif__act:hover { background: rgba(0, 0, 0, 0.04); }
@@ -42,12 +42,12 @@
 }
 .rif__dropzone:hover { border-color: var(--color-secondary, #0b2a3a); background: #eef2f4; }
 .rif__dropzone-ic { font-size: 1.6rem; color: var(--color-secondary, #0b2a3a); }
-.rif__dropzone strong { color: var(--color-secondary, #0b2a3a); font-size: 0.95rem; }
-.rif__dropzone small { font-size: 0.84rem; }
+.rif__dropzone strong { color: var(--color-secondary, #0b2a3a); font-size: max(0.95rem, var(--adm-min, 0px)); }
+.rif__dropzone small { font-size: max(0.84rem, var(--adm-min, 0px)); }
 
 /* ---- מתג מובייל / דסקטופ ---- */
 .rif__bptabs { display: inline-flex; gap: 0.25rem; background: rgba(0,0,0,0.05); padding: 0.25rem; border-radius: 10px; margin-bottom: 0.9rem; }
-.rif__bptab { border: none; background: transparent; padding: 0.45rem 1rem; border-radius: 8px; font-weight: 700; font-size: 0.85rem; cursor: pointer; color: var(--adm-text-soft, #778); }
+.rif__bptab { border: none; background: transparent; padding: 0.45rem 1rem; border-radius: 8px; font-weight: 700; font-size: max(0.85rem, var(--adm-min, 0px)); cursor: pointer; color: var(--adm-text-soft, #778); }
 .rif__bptab.is-active { background: var(--adm-surface); color: var(--color-secondary, #0b2a3a); box-shadow: none; }
 
 /* ---- תצוגה מקדימה חיה ---- */
@@ -72,7 +72,7 @@
 }
 .rif__panelchip {
   background: var(--color-accent-500, #a90b0c); color: #fff;
-  font-weight: 700; font-size: 0.82rem; padding: 0.5rem 0.9rem;
+  font-weight: 700; font-size: max(0.82rem, var(--adm-min, 0px)); padding: 0.5rem 0.9rem;
   border-radius: 6px; white-space: nowrap; max-width: 100%;
   overflow: hidden; text-overflow: ellipsis;
 }
@@ -91,7 +91,7 @@
   box-shadow: 0 0 0 2px rgba(0,0,0,0.4), 0 2px 10px rgba(0,0,0,0.45);
   pointer-events: none;
 }
-.rif__hint { font-size: 0.84rem; color: var(--adm-text-soft, #889); margin: 0.55rem 0 0; text-align: center; }
+.rif__hint { font-size: max(0.84rem, var(--adm-min, 0px)); color: var(--adm-text-soft, #889); margin: 0.55rem 0 0; text-align: center; }
 
 /* ---- פאנל בקרות העיצוב ---- */
 .rif__settings {
@@ -105,7 +105,7 @@
 .rif__row { display: flex; align-items: center; gap: 0.7rem; flex-wrap: wrap; }
 .rif__row-lbl {
   flex: 0 0 52px;
-  font-weight: 700; font-size: 0.82rem;
+  font-weight: 700; font-size: max(0.82rem, var(--adm-min, 0px));
   color: var(--color-secondary, #0b2a3a);
 }
 
@@ -116,7 +116,7 @@
 .rif__segbtn {
   border: none; background: transparent; color: var(--adm-text-soft, #677);
   border-radius: 8px; padding: 0.45rem 0.8rem;
-  font-size: 0.82rem; font-weight: 700; cursor: pointer; white-space: nowrap;
+  font-size: max(0.82rem, var(--adm-min, 0px)); font-weight: 700; cursor: pointer; white-space: nowrap;
   transition: background 0.12s, color 0.12s;
 }
 .rif__segbtn:hover { color: var(--color-secondary, #0b2a3a); }
@@ -136,7 +136,7 @@
 .rif__rndbtn:hover { background: rgba(0,0,0,0.04); }
 .rif__val {
   flex-shrink: 0; min-width: 3.4ch; text-align: center;
-  font-weight: 700; font-size: 0.82rem; color: var(--color-secondary, #0b2a3a);
+  font-weight: 700; font-size: max(0.82rem, var(--adm-min, 0px)); color: var(--color-secondary, #0b2a3a);
 }
 
 /* ---- סרגל שמירה בולט ---- */
@@ -152,20 +152,20 @@
   border-color: rgba(169, 11, 12, 0.35);
   background: var(--adm-surface);
 }
-.rif__savebar-state { display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.82rem; font-weight: 700; color: var(--adm-text-soft, #778); }
+.rif__savebar-state { display: inline-flex; align-items: center; gap: 0.45rem; font-size: max(0.82rem, var(--adm-min, 0px)); font-weight: 700; color: var(--adm-text-soft, #778); }
 .rif__dot { width: 9px; height: 9px; border-radius: 50%; background: #2ecc71; }
 .rif__dot--on { background: var(--color-accent-500, #a90b0c); box-shadow: 0 0 0 4px rgba(169,11,12,0.15); }
 .rif__savebar-actions { display: inline-flex; align-items: center; gap: 0.5rem; }
 .rif__copy {
   border: 1px solid var(--adm-border, rgba(0,0,0,0.16));
   background: var(--adm-surface); color: var(--color-secondary, #0b2a3a);
-  border-radius: 9px; padding: 0.6rem 1rem; font-weight: 700; font-size: 0.84rem; cursor: pointer;
+  border-radius: 9px; padding: 0.6rem 1rem; font-weight: 700; font-size: max(0.84rem, var(--adm-min, 0px)); cursor: pointer;
 }
 .rif__copy:hover { background: rgba(0,0,0,0.04); }
 .rif__save {
   border: none;
   background: var(--color-accent-500, #a90b0c); color: #fff;
-  border-radius: 9px; padding: 0.6rem 1.4rem; font-weight: 700; font-size: 0.9rem; cursor: pointer;
+  border-radius: 9px; padding: 0.6rem 1.4rem; font-weight: 700; font-size: max(0.9rem, var(--adm-min, 0px)); cursor: pointer;
   box-shadow: none;
   transition: transform 0.1s, filter 0.15s;
 }
@@ -185,7 +185,7 @@
 
 /* שדה שנעול לפינות חדות: במקום הבקרה מופיעה שורת הסבר שקטה */
 .rif__locked {
-  font-size: 0.82rem;
+  font-size: max(0.82rem, var(--adm-min, 0px));
   font-weight: 600;
   color: var(--adm-text-soft, #778);
   padding: 0.35rem 0;

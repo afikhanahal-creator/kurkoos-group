@@ -8,7 +8,7 @@
 }
 .tst-tab__intro {
   color: var(--adm-text-soft, #667);
-  font-size: 0.95rem;
+  font-size: max(0.95rem, var(--adm-min, 0px));
   line-height: 1.6;
   max-width: 62ch;
   margin: 0;
@@ -24,7 +24,7 @@
   color: var(--adm-text-soft, #667);
   border-radius: 10px;
   padding: 0.55rem 0.9rem;
-  font-size: 0.85rem;
+  font-size: max(0.85rem, var(--adm-min, 0px));
   font-weight: 700;
   cursor: pointer;
 }
@@ -32,7 +32,7 @@
 .tst-tab__add { white-space: nowrap; }
 .tst-tab__empty {
   color: var(--adm-text-soft, #889);
-  font-size: 0.95rem;
+  font-size: max(0.95rem, var(--adm-min, 0px));
   padding: 1.4rem;
   border: 1px dashed var(--adm-border, rgba(0, 0, 0, 0.14));
   border-radius: 10px;
@@ -60,7 +60,7 @@
 }
 .tst-card__num {
   font-weight: 700;
-  font-size: 0.95rem;
+  font-size: max(0.95rem, var(--adm-min, 0px));
   color: var(--adm-text-soft, #778);
 }
 .tst-card__order {
@@ -75,7 +75,7 @@
   width: 32px;
   height: 32px;
   cursor: pointer;
-  font-size: 0.95rem;
+  font-size: max(0.95rem, var(--adm-min, 0px));
   line-height: 1;
   color: var(--adm-text, inherit);
 }
@@ -90,7 +90,7 @@
   height: 32px;
   padding: 0 0.7rem;
   cursor: pointer;
-  font-size: 0.84rem;
+  font-size: max(0.84rem, var(--adm-min, 0px));
   font-weight: 700;
   line-height: 1;
   white-space: nowrap;
@@ -105,7 +105,7 @@
   height: 32px;
   padding: 0 0.7rem;
   cursor: pointer;
-  font-size: 0.84rem;
+  font-size: max(0.84rem, var(--adm-min, 0px));
   font-weight: 700;
   line-height: 1;
   white-space: nowrap;
@@ -115,7 +115,7 @@
 
 /* תג "בארכיון" */
 .tst-card__badge {
-  font-size: 0.84rem;
+  font-size: max(0.84rem, var(--adm-min, 0px));
   font-weight: 700;
   padding: 0.25em 0.7em;
   border-radius: 999px;
@@ -132,14 +132,14 @@
 .tst-card--archived .tst-card__badge { opacity: 1; }
 .tst-card__lbl {
   display: block;
-  font-size: 0.82rem;
+  font-size: max(0.82rem, var(--adm-min, 0px));
   font-weight: 700;
   margin-bottom: 0.35rem;
   color: var(--adm-text-soft, #667);
 }
 .tst-card__hint {
   margin: -0.1rem 0 0.6rem;
-  font-size: 0.84rem;
+  font-size: max(0.84rem, var(--adm-min, 0px));
   line-height: 1.5;
   color: var(--adm-text-soft, #889);
 }
@@ -156,7 +156,7 @@
   border-radius: 10px;
   padding: 0.55rem 0.7rem;
   font: inherit;
-  font-size: 0.9rem;
+  font-size: max(0.9rem, var(--adm-min, 0px));
   background: var(--adm-input-bg, #fff);
   color: var(--adm-text, inherit);
   resize: vertical;

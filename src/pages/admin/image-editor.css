@@ -30,14 +30,14 @@
 .imed__compare, .imed__reset {
   height: 34px; padding: 0 0.9rem; border-radius: 9px; cursor: pointer;
   border: 1px solid #d6dde6; background: #fff; color: #334155;
-  font: inherit; font-size: 0.82rem; font-weight: 700; white-space: nowrap;
+  font: inherit; font-size: max(0.82rem, var(--adm-min, 0px)); font-weight: 700; white-space: nowrap;
   transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease, opacity 160ms ease; user-select: none; touch-action: none;
 }
 .imed__compare:hover, .imed__reset:hover { border-color: #105572; color: #105572; background: var(--adm-surface-2); }
 .imed__compare:active { background: var(--adm-act); color: var(--adm-act-ink); border-color: var(--adm-act); }
 .imed__x {
   width: 34px; height: 34px; border: 0; border-radius: 9px; cursor: pointer;
-  background: #eef1f6; color: #64748b; font-size: 0.95rem;
+  background: #eef1f6; color: #64748b; font-size: max(0.95rem, var(--adm-min, 0px));
   display: grid; place-items: center; transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease, opacity 160ms ease;
 }
 .imed__x:hover { background: #fee2e2; color: #dc2626; }
@@ -56,7 +56,7 @@
   display: inline-flex; align-items: center; gap: 0.35rem;
   height: 32px; padding: 0 0.8rem; border-radius: 6px; cursor: pointer;
   border: 1px solid rgba(255, 255, 255, 0.16); background: rgba(255, 255, 255, 0.06);
-  color: #cbd5e1; font: inherit; font-size: 0.84rem; font-weight: 700; transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease, opacity 160ms ease;
+  color: #cbd5e1; font: inherit; font-size: max(0.84rem, var(--adm-min, 0px)); font-weight: 700; transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease, opacity 160ms ease;
 }
 .imed__aspbtn i { font-style: normal; opacity: 0.85; }
 .imed__aspbtn:hover { background: rgba(255, 255, 255, 0.13); color: #fff; }
@@ -92,22 +92,22 @@
 .imed__stagebtns button {
   height: 28px; padding: 0 0.6rem; border-radius: 8px; cursor: pointer;
   border: 1px solid rgba(255, 255, 255, 0.18); background: rgba(255, 255, 255, 0.07); color: #e2e8f0;
-  font: inherit; font-size: 0.84rem; font-weight: 700; transition: background 0.15s;
+  font: inherit; font-size: max(0.84rem, var(--adm-min, 0px)); font-weight: 700; transition: background 0.15s;
 }
 .imed__stagebtns button:hover { background: rgba(255, 255, 255, 0.16); }
 .imed__stagebtns button.is-active { background: #105572; border-color: #105572; color: #fff; }
 .imed__sub { display: flex; flex-direction: column; gap: 0.45rem; padding: 0.7rem 0.75rem; border: 1px solid #e3e7ee; border-radius: 10px; background: #f8fafc; }
-.imed__sub-lbl { font-size: 0.84rem; font-weight: 700; color: #0a2540; }
+.imed__sub-lbl { font-size: max(0.84rem, var(--adm-min, 0px)); font-weight: 700; color: #0a2540; }
 .imed__seg.imed__seg--2 { grid-template-columns: repeat(2, 1fr); }
 .imed__canvas:active { cursor: grabbing; }
 .imed__frame:has(.is-compare) { outline: 2px dashed #105572; outline-offset: 3px; }
 .imed__loading {
   position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 0.5rem;
-  color: #94a3b8; font-size: 0.88rem;
+  color: #94a3b8; font-size: max(0.88rem, var(--adm-min, 0px));
 }
 .imed__err {
   color: #fca5a5; background: rgba(153, 27, 27, 0.25); border: 1px solid rgba(220, 38, 38, 0.4);
-  border-radius: 10px; padding: 1.1rem 1.4rem; font-size: 0.9rem; max-width: 420px; text-align: center;
+  border-radius: 10px; padding: 1.1rem 1.4rem; font-size: max(0.9rem, var(--adm-min, 0px)); max-width: 420px; text-align: center;
 }
 
 .imed__zoombar {
@@ -121,15 +121,15 @@
   cursor: pointer; display: grid; place-items: center; transition: background 0.15s;
 }
 .imed__step:hover { background: rgba(255, 255, 255, 0.16); }
-.imed__zoom-val { font-size: 0.84rem; min-width: 42px; text-align: center; font-variant-numeric: tabular-nums; }
-.imed__hint { font-size: 0.84rem; color: #7d8b9d; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.imed__zoom-val { font-size: max(0.84rem, var(--adm-min, 0px)); min-width: 42px; text-align: center; font-variant-numeric: tabular-nums; }
+.imed__hint { font-size: max(0.84rem, var(--adm-min, 0px)); color: #7d8b9d; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 
 /* ---- פאנל ---- */
 .imed__panel { display: flex; flex-direction: column; min-height: 0; background: #fff; border-inline-start: 1px solid #e3e7ee; }
 .imed__tabs { display: grid; grid-template-columns: repeat(4, 1fr); border-bottom: 1px solid #e3e7ee; }
 .imed__tab {
   height: 44px; border: 0; background: none; cursor: pointer;
-  font: inherit; font-size: 0.84rem; font-weight: 700; color: #64748b;
+  font: inherit; font-size: max(0.84rem, var(--adm-min, 0px)); font-weight: 700; color: #64748b;
   border-bottom: 2.5px solid transparent; transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease, opacity 160ms ease; white-space: nowrap;
 }
 .imed__tab:hover { color: #0a2540; background: #f7f9fc; }
@@ -138,14 +138,14 @@
 
 .imed__group { display: flex; flex-direction: column; gap: 0.6rem; }
 .imed__group h4 {
-  margin: 0; font-size: 0.84rem; font-weight: 700; color: #64748b;
+  margin: 0; font-size: max(0.84rem, var(--adm-min, 0px)); font-weight: 700; color: #64748b;
 }
 
 .imed__btnrow { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .imed__btnrow button {
   height: 34px; padding: 0 0.75rem; border-radius: 9px; cursor: pointer;
   border: 1px solid #d6dde6; background: #fff; color: #334155;
-  font: inherit; font-size: 0.84rem; font-weight: 600; transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease, opacity 160ms ease;
+  font: inherit; font-size: max(0.84rem, var(--adm-min, 0px)); font-weight: 600; transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease, opacity 160ms ease;
 }
 .imed__btnrow button:hover { border-color: #105572; color: #105572; background: var(--adm-surface-2); }
 .imed__btnrow button.is-active { background: var(--adm-act); border-color: var(--adm-act); color: var(--adm-act-ink); }
@@ -153,7 +153,7 @@
 .imed__seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; border: 1px solid #d6dde6; border-radius: 10px; overflow: hidden; }
 .imed__seg button {
   height: 36px; border: 0; background: #fff; cursor: pointer;
-  font: inherit; font-size: 0.84rem; font-weight: 700; color: #475569; transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease, opacity 160ms ease;
+  font: inherit; font-size: max(0.84rem, var(--adm-min, 0px)); font-weight: 700; color: #475569; transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease, opacity 160ms ease;
 }
 .imed__seg button + button { border-inline-start: 1px solid #e3e7ee; }
 .imed__seg button:hover { background: var(--adm-surface-2); color: #105572; }
@@ -164,7 +164,7 @@
 .imed__preset {
   display: flex; flex-direction: column; gap: 0.28rem; padding: 0.3rem;
   border: 1.5px solid #e3e7ee; border-radius: 10px; background: #fff; cursor: pointer;
-  font: inherit; font-size: 0.84rem; font-weight: 700; color: #475569;
+  font: inherit; font-size: max(0.84rem, var(--adm-min, 0px)); font-weight: 700; color: #475569;
   transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease, opacity 160ms ease; text-align: center;
 }
 .imed__preset img, .imed__preset-ph {
@@ -175,9 +175,9 @@
 .imed__preset.is-active { border-color: #105572; box-shadow: 0 0 0 2.5px rgba(14, 165, 233, 0.22); color: #105572; }
 
 /* סליידרים */
-.imed__slider { display: grid; grid-template-columns: 64px 1fr 44px; align-items: center; gap: 0.55rem; font-size: 0.84rem; color: #334155; }
+.imed__slider { display: grid; grid-template-columns: 64px 1fr 44px; align-items: center; gap: 0.55rem; font-size: max(0.84rem, var(--adm-min, 0px)); color: #334155; }
 .imed__slider-lbl { font-weight: 600; white-space: nowrap; }
-.imed__slider-val { font-size: 0.84rem; text-align: end; font-variant-numeric: tabular-nums; color: #0a2540; }
+.imed__slider-val { font-size: max(0.84rem, var(--adm-min, 0px)); text-align: end; font-variant-numeric: tabular-nums; color: #0a2540; }
 
 .imed input[type="range"] {
   -webkit-appearance: none; appearance: none; height: 5px; border-radius: 4px;
@@ -203,28 +203,28 @@
 }
 .imed__tintrow select {
   flex: 1; height: 36px; padding: 0 0.6rem; border: 1px solid #d6dde6; border-radius: 9px;
-  background: #fff; font: inherit; font-size: 0.82rem; color: #334155;
+  background: #fff; font: inherit; font-size: max(0.82rem, var(--adm-min, 0px)); color: #334155;
 }
 
 /* רקע */
-.imed__check { display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; font-weight: 600; color: #334155; cursor: pointer; }
+.imed__check { display: flex; align-items: center; gap: 0.5rem; font-size: max(0.85rem, var(--adm-min, 0px)); font-weight: 600; color: #334155; cursor: pointer; }
 .imed__check input { width: 17px; height: 17px; accent-color: #105572; }
 
 .imed__minireset {
   align-self: flex-start; border: 0; background: none; cursor: pointer; padding: 0.1rem 0;
-  font: inherit; font-size: 0.84rem; font-weight: 700; color: #105572;
+  font: inherit; font-size: max(0.84rem, var(--adm-min, 0px)); font-weight: 700; color: #105572;
 }
 .imed__minireset:hover { text-decoration: underline; }
 
-.imed__note { margin: 0; font-size: 0.84rem; line-height: 1.5; color: #475569; }
-.imed__note--soft { color: #94a3b8; font-size: 0.84rem; }
+.imed__note { margin: 0; font-size: max(0.84rem, var(--adm-min, 0px)); line-height: 1.5; color: #475569; }
+.imed__note--soft { color: #94a3b8; font-size: max(0.84rem, var(--adm-min, 0px)); }
 
 /* ── כפתורים כלליים + פוטר ── */
 .imed__btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem;
   height: 40px; padding: 0 1.15rem; border-radius: 10px; cursor: pointer;
   border: 1px solid #d6dde6; background: #fff; color: #334155;
-  font: inherit; font-size: 0.88rem; font-weight: 700; transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease, opacity 160ms ease; white-space: nowrap;
+  font: inherit; font-size: max(0.88rem, var(--adm-min, 0px)); font-weight: 700; transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease, opacity 160ms ease; white-space: nowrap;
 }
 .imed__btn:hover { border-color: #105572; color: #105572; background: var(--adm-surface-2); }
 .imed__btn:disabled { opacity: 0.55; cursor: not-allowed; }
@@ -240,7 +240,7 @@
   display: flex; align-items: center; justify-content: space-between; gap: 0.8rem;
   padding: 0.75rem 1.15rem; background: #fff; border-top: 1px solid #e3e7ee;
 }
-.imed__quality { font-size: 0.84rem; color: #94a3b8; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.imed__quality { font-size: max(0.84rem, var(--adm-min, 0px)); color: #94a3b8; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .imed__foot-end { display: flex; gap: 0.5rem; flex-shrink: 0; }
 
 .imed__spin {
@@ -260,7 +260,7 @@
   .imed__panel-body { padding: 0.8rem 0.9rem 1rem; }
   .imed__hint { display: none; }
   .imed__quality { display: none; }
-  .imed__compare, .imed__reset { padding: 0 0.65rem; font-size: 0.84rem; }
+  .imed__compare, .imed__reset { padding: 0 0.65rem; font-size: max(0.84rem, var(--adm-min, 0px)); }
   .imed__presets { grid-template-columns: repeat(4, 1fr); }
-  .imed__preset { font-size: 0.84rem; }
+  .imed__preset { font-size: max(0.84rem, var(--adm-min, 0px)); }
 }

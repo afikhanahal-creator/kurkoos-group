@@ -7,7 +7,7 @@
   color: #f7f8fa; border-radius: var(--adm-radius); padding: clamp(1.5rem, 3vw, 2.6rem);
   box-shadow: none; overflow: hidden; position: relative;
 }
-.ce-eyebrow { font-family: var(--font-heading); font-size: 0.84rem; color: #8fb6c8; font-weight: 700; }
+.ce-eyebrow { font-family: var(--font-heading); font-size: max(0.84rem, var(--adm-min, 0px)); color: #8fb6c8; font-weight: 700; }
 .ce-hero h2 { font-family: var(--font-heading); font-size: clamp(1.6rem, 3vw, 2.3rem); line-height: 1.15; margin: 0.4rem 0 0.7rem; color: #fff; }
 .ce-hero p { color: rgba(247, 248, 250, 0.82); line-height: 1.65; margin: 0; max-width: 56ch; }
 .ce-hero__acts { display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center; margin: 1.4rem 0 1rem; }
@@ -18,10 +18,10 @@
 }
 .ce-btn--pri { background: var(--adm-act); color: var(--adm-act-ink); box-shadow: none; }
 .ce-btn--pri:hover { background: #bd1213; }
-.ce-btn--ghost { color: #8fb6c8; padding-inline: 0.4rem; font-weight: 600; font-size: 0.92rem; }
+.ce-btn--ghost { color: #8fb6c8; padding-inline: 0.4rem; font-weight: 600; font-size: max(0.92rem, var(--adm-min, 0px)); }
 .ce-btn--ghost:hover { color: #fff; text-decoration: underline; text-underline-offset: 4px; }
 .ce-btn:focus-visible { outline: 3px solid #8fb6c8; outline-offset: 3px; }
-.ce-note { display: flex; gap: 0.45rem; align-items: flex-start; font-size: 0.82rem !important; color: rgba(247, 248, 250, 0.62) !important; }
+.ce-note { display: flex; gap: 0.45rem; align-items: flex-start; font-size: max(0.82rem, var(--adm-min, 0px)) !important; color: rgba(247, 248, 250, 0.62) !important; }
 .ce-note svg { flex: none; margin-top: 2px; }
 
 .ce-hero__art { display: grid; place-items: center; }
@@ -39,11 +39,11 @@
 .ce-card { background: var(--adm-surface); border: 1px solid var(--adm-border); border-radius: var(--adm-radius); padding: 1.2rem; box-shadow: none; }
 .ce-card__ico { width: 42px; height: 42px; border-radius: 10px; display: grid; place-items: center; background: rgba(143, 182, 200, 0.2); color: #105572; margin-bottom: 0.8rem; }
 .ce-card h3 { font-family: var(--font-heading); font-size: 1.02rem; margin: 0 0 0.35rem; color: var(--adm-ink); }
-.ce-card p { font-size: 0.88rem; line-height: 1.6; color: var(--adm-muted); margin: 0; }
+.ce-card p { font-size: max(0.88rem, var(--adm-min, 0px)); line-height: 1.6; color: var(--adm-muted); margin: 0; }
 
 .ce-how { background: var(--adm-surface); border: 1px solid var(--adm-border); border-radius: var(--adm-radius); padding: 1.2rem 1.4rem; }
 .ce-how h3 { font-family: var(--font-heading); font-size: 1rem; margin: 0 0 0.4rem; color: var(--adm-ink); }
-.ce-how p { font-size: 0.9rem; line-height: 1.7; color: var(--adm-muted); margin: 0; max-width: 90ch; }
+.ce-how p { font-size: max(0.9rem, var(--adm-min, 0px)); line-height: 1.7; color: var(--adm-muted); margin: 0; max-width: 90ch; }
 
 .adm[data-theme="dark"] .ce-card__ico { background: rgba(143, 182, 200, 0.14); color: #8fb6c8; }
 
@@ -59,7 +59,7 @@
 /* ---- ייבוא מהמערכת הקודמת ---- */
 .ce-import { margin-top: 1.5rem; padding: 1.25rem 1.5rem; border-radius: 10px; background: #fff; border: 1px solid #e1e8ed; display: grid; gap: .75rem; }
 .ce-import h3 { margin: 0; font-size: 1.1rem; color: #07293a; }
-.ce-import ol { margin: 0; padding-inline-start: 1.25rem; color: #243b4c; line-height: 1.7; font-size: .95rem; }
+.ce-import ol { margin: 0; padding-inline-start: 1.25rem; color: #243b4c; line-height: 1.7; font-size: max(.95rem, var(--adm-min, 0px)); }
 .ce-import__row { display: flex; gap: .6rem; flex-wrap: wrap; }
 .ce-import__row label { cursor: pointer; }
 .ce-import__row .is-busy { opacity: .6; cursor: progress; }

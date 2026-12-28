@@ -10,7 +10,7 @@
 .cin-body { display: grid; gap: 0.5rem; min-width: 0; }
 .cin-row { display: flex; align-items: center; gap: 0.8rem; flex-wrap: wrap; }
 .rk.cin .cin-row input { width: auto; }
-.cin-body details summary { cursor: pointer; color: var(--rk-acc); font-size: 0.9rem; }
+.cin-body details summary { cursor: pointer; color: var(--rk-acc); font-size: max(0.9rem, var(--adm-min, 0px)); }
 .cin-body pre { white-space: pre-wrap; font: inherit; margin: 0.4rem 0; padding: 0.7rem 0.9rem; border: 1px solid var(--rk-line); border-radius: 9px; }
 .cin-act { display: grid; gap: 0.5rem; justify-items: start; min-width: 8.5rem; }
 .cin-act [aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; }
@@ -19,5 +19,5 @@
 .cin-link > .ly-dim { flex: 1 1 18rem; }
 .cin-link.is-on > b { color: var(--rk-good); }
 .cin-head > .rk-btn { margin-inline-start: auto; }
-.cin-state { margin: 0; font-size: 0.9rem; color: var(--rk-good); }
+.cin-state { margin: 0; font-size: max(0.9rem, var(--adm-min, 0px)); color: var(--rk-good); }
 .cin-state.is-off { color: var(--rk-mut); }

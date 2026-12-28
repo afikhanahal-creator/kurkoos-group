@@ -1,15 +1,14 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { dayOf, gameItems, lessonText, minutesOf, pointsOf, streakOf, UNITS } from '../../lib/academy/core.js'
-import Mark from './Mark.jsx'
 import { Unclear } from './Today.jsx'
 import Face from './Face.jsx'
 import Plot from './Plot.jsx'
 import { Note } from './Mine.jsx'
-import { chapterMark, UNIT } from '../../lib/academy/marks.js'
 import Measure from './Measure.jsx'
+import Tile from './Tile.jsx'
 import { nextQuestion } from './motion.js'
 import { descOf } from '../../lib/library/core.js'
-import { modelOf } from '../../lib/academy/tone.js'
+import { modelOf, UNIT_ART } from '../../lib/academy/tone.js'
 import { Icon } from '../library/ui.jsx'
 import Live, { liveTitle } from './Live.jsx'
 import Spot from './film/Spot.jsx'
@@ -153,12 +152,12 @@ function Cards({ l, u, cx, step, key0, done, quizDone, nextCh, star, mark, close
   if (end) return <article className="ac-cards"><PartDone title={`${l.title}: ${UNITS[u][0]}`} score={score.current} points={Math.max(0, pointsOf(p) - before.current[0])} minutes={Math.max(0, minutesOf(p, l.n) - before.current[1])} streak={streakOf({ ...p.days, [dayOf()]: 1 })} next={`הלאה: ${UNITS[u + 1][0]}`} onNext={() => cx.turn(`c/${l.n}/${u + 1}/0`)} onHome={() => cx.go('')} /></article>
   return <article className="ac-cards">
     <header className="ac-top"><button type="button" className="ac-ic" aria-label="חלקי הפרק" onClick={() => menu.current.showModal()}><Icon n="list" /></button><Note cx={cx} k={key0} title={`${l.title}, ${UNITS[u][0]}`} /><Measure small v={(at + 1) / N} n={N} name={UNITS[u][0]} text={`${at + 1} מתוך ${N}`} /><a href="#/map" className="ac-ic" aria-label="יציאה למסלול"><Icon n="close" /></a></header>
-    <p className="ac-where"><Mark k={chapterMark(l.n)} size={34} /><span>{chapter(l.n)} · {l.title}<b>{UNITS[u][0]}</b></span></p>
+    <p className="ac-where"><Tile k={modelOf(l.scene.film)} size={46} /><span>{chapter(l.n)} · {l.title}<b>{UNITS[u][0]}</b></span></p>
     {cx.off && <p className="ac-off" role="status"><b>אין חיבור.</b> ממשיכים כרגיל. מה שתכתבו נשמר ויעלה לבד. לבדיקת תשובות צריך חיבור.</p>}
     <div className={`ac-one${asks(at) ? ' is-ask' : ''}`} key={parts[at][0]} ref={box} tabIndex={-1} style={{ '--way': way }} {...swipe}>{parts[at][1]}</div>
     <footer className="ac-under"><button type="button" className="ac-btn ac-prev" disabled={at === 0 && u === 0} aria-label="לכרטיס הקודם" onClick={() => to(at - 1)}><Icon n="prev" /></button><button type="button" className={`ac-btn is-big${wait && !stuck ? '' : ' is-main'}`} onClick={next}>{stuck ? 'נשארה שאלה פתוחה' : last ? (u < 3 ? 'סיימתי את החלק' : done ? 'לפרק הבא' : 'סיימתי את הפרק') : wait ? 'אחר כך' : 'הבא'}</button></footer>
     {v && <Verdict key={`${at}-${v.text}`} v={v} onNext={() => { setV(null); if (v.go) v.go(); else next() }} onAgain={v.again ? () => setV(null) : null} />}
-    <dialog ref={menu} className="ac-looks" aria-label="חלקי הפרק" onClick={(e) => e.target === menu.current && menu.current.close()}><header {...sheet}><h2>{l.title}</h2><button type="button" className="ac-ic" aria-label="סגירה" onClick={() => menu.current.close()}><Icon n="close" /></button></header><ul className="ac-jump">{UNITS.map(([t, m], i) => <li key={t}><button type="button" aria-current={i === u ? 'step' : undefined} onClick={() => { menu.current.close(); if (i !== u) cx.turn(`c/${l.n}/${i}/0`) }}><i>{p.units?.[`${l.n}-${i}`]?.d ? <Icon n="check" size={18} /> : <Mark k={UNIT[i]} size={22} />}</i><span><b>{t}</b><small>{m} דקות</small></span></button></li>)}</ul><div className="ac-row"><Unclear cx={cx} n={l.n} where={`${l.title}, ${UNITS[u][0]}, כרטיס ${at + 1}`} /><button type="button" className="ac-btn" aria-pressed={star} onClick={mark}><Icon n={star ? 'marked' : 'mark'} size={20} /> {star ? 'נשמר בסימניות' : 'סימנייה'}</button><button type="button" className="ac-btn" aria-pressed={sound} onClick={() => { setSound(!sound); setS(!sound) }}>{sound ? 'צלילים: פועלים' : 'צלילים: כבויים'}</button><button type="button" className="ac-btn" onClick={() => { menu.current.close(); cx.present(l.n) }}><Icon n="screen" size={20} /> מצב הדרכה</button>{!cx.phone && <button type="button" className="ac-btn" onClick={() => { menu.current.close(); cx.asPage(true) }}>הכול בעמוד אחד</button>}</div>{minutesOf(p, l.n) > 0 && <p className="ac-dim">{minutesOf(p, l.n) === 1 ? 'דקה אחת' : `${minutesOf(p, l.n)} דקות`} של למידה פעילה בפרק הזה</p>}</dialog>
+    <dialog ref={menu} className="ac-looks" aria-label="חלקי הפרק" onClick={(e) => e.target === menu.current && menu.current.close()}><header {...sheet}><h2>{l.title}</h2><button type="button" className="ac-ic" aria-label="סגירה" onClick={() => menu.current.close()}><Icon n="close" /></button></header><ul className="ac-jump">{UNITS.map(([t, m], i) => <li key={t}><button type="button" aria-current={i === u ? 'step' : undefined} onClick={() => { menu.current.close(); if (i !== u) cx.turn(`c/${l.n}/${i}/0`) }}><Tile k={UNIT_ART[i]} ok={!!p.units?.[`${l.n}-${i}`]?.d} now={i === u} size={48} /><span><b>{t}</b><small>{m} דקות</small></span></button></li>)}</ul><div className="ac-row"><Unclear cx={cx} n={l.n} where={`${l.title}, ${UNITS[u][0]}, כרטיס ${at + 1}`} /><button type="button" className="ac-btn" aria-pressed={star} onClick={mark}><Icon n={star ? 'marked' : 'mark'} size={20} /> {star ? 'נשמר בסימניות' : 'סימנייה'}</button><button type="button" className="ac-btn" aria-pressed={sound} onClick={() => { setSound(!sound); setS(!sound) }}>{sound ? 'צלילים: פועלים' : 'צלילים: כבויים'}</button><button type="button" className="ac-btn" onClick={() => { menu.current.close(); cx.present(l.n) }}><Icon n="screen" size={20} /> מצב הדרכה</button>{!cx.phone && <button type="button" className="ac-btn" onClick={() => { menu.current.close(); cx.asPage(true) }}>הכול בעמוד אחד</button>}</div>{minutesOf(p, l.n) > 0 && <p className="ac-dim">{minutesOf(p, l.n) === 1 ? 'דקה אחת' : `${minutesOf(p, l.n)} דקות`} של למידה פעילה בפרק הזה</p>}</dialog>
   </article>
 }
 /* a computer, for whoever prefers it: the whole part on one page */

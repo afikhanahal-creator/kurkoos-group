@@ -178,8 +178,8 @@ await t('S48 the parcel of the deal: the right point, only an exact parcel, neig
   const may = { modules: [1, 2], tools: true, view: true }, k = C.cleanPatch({ deal: { 1: { g: '64a42', h: '10<8', t: 'x' }, 2: { g: '1', t: 'y' } } }, C.cleanCourse({ lessons: [0, 1, 2].map((i) => ({ title: `פ${i}`, quiz: [] })) }), may).patch; assert.deepEqual([k.deal[1].g, k.deal[1].h, k.deal[2].g], ['6442', '108', undefined])
 })
 await t('S49 one family of icons: every name that a screen asks for is there, nothing extra is sent, and nobody draws or types a sign of his own', async () => {
-  const { ACTIONS } = await import('../src/lib/icons/icons.js'), { readdirSync } = await import('node:fs'), at = (p) => new URL(`../src/pages/${p}`, import.meta.url), files = [...['academy', 'library'].flatMap((d) => readdirSync(at(d)).filter((f) => f.endsWith('.jsx')).map((f) => `${d}/${f}`)), 'academy/film/Film.jsx', 'academy/film/Reel.jsx', 'admin/LibraryTab.jsx', 'admin/AcademyTab.jsx'], all = files.map((f) => [f, readFileSync(at(f), 'utf8')]), text = all.map((x) => x[1]).join('\n')
-  const asked = new Set([...text.matchAll(/<Icon n="([a-z]+)"/g), ...text.matchAll(/<Btn icon="([a-z]+)"/g), ...[...text.matchAll(/(?:<Icon n|<Btn icon)=\{([^}]*)\}/g)].flatMap((m) => [...m[1].matchAll(/'([a-z]+)'/g)])].map((m) => m[1])); for (const k of asked) assert.ok(ACTIONS[k], `no icon: ${k}`); for (const k of Object.keys(ACTIONS)) assert.ok(asked.has(k), `not used: ${k}`)
+  const { ACTIONS } = await import('../src/lib/icons/icons.js'), { readdirSync } = await import('node:fs'), at = (p) => new URL(`../src/pages/${p}`, import.meta.url), files = [...['academy', 'library'].flatMap((d) => readdirSync(at(d)).filter((f) => f.endsWith('.jsx')).map((f) => `${d}/${f}`)), 'academy/film/Film.jsx', 'academy/film/Reel.jsx', 'admin/LibraryTab.jsx', 'admin/AcademyTab.jsx', 'admin/offsiteUi.jsx', 'admin/OffsiteTab.jsx', 'admin/ReviewsPanel.jsx'], all = files.map((f) => [f, readFileSync(at(f), 'utf8')]), text = all.map((x) => x[1]).join('\n')
+  const asked = new Set([...text.matchAll(/<Icon n="([a-z]+)"/g), ...text.matchAll(/<Btn icon="([a-z]+)"/g), ...[...text.matchAll(/(?:<Icon n|<Btn icon)=\{([^}]*)\}/g)].flatMap((m) => [...m[1].matchAll(/'([a-z]+)'/g)])].map((m) => m[1])); for (const m of text.matchAll(/<Ic n=(?:"([a-z]+)"|\{([^}]*)\})/g)) for (const k of m[1] ? [m[1]] : [...m[2].matchAll(/'([a-z]+)'/g)].map((x) => x[1])) asked.add(k === 'search' ? 'find' : k); for (const k of ['go', 'wait', 'stop']) asked.add(k) /* the decisions of the deal file, by their key */; for (const k of asked) assert.ok(ACTIONS[k], `no icon: ${k}`); for (const k of Object.keys(ACTIONS)) assert.ok(asked.has(k), `not used: ${k}`)
   for (const m of text.matchAll(/<(?:Mark k|Fold [^>]*icon)="([a-z0-9]+)"/g)) assert.ok(M.MARKS[m[1]], `no mark: ${m[1]}`)
   for (const [f, s] of all) assert.ok(!/[\u2190-\u21ff\u2600-\u27bf\u25a0-\u25ff\u{1f300}-\u{1faff}]/u.test(s), `a typed sign in ${f}`)
 })
@@ -214,4 +214,9 @@ await t('S55 a saved document is kept by its number only, and the student librar
 await t('S56 in a story the line of the beat is read before its question is asked', () => {
   const f = readFileSync(new URL('../src/pages/academy/film/Film.jsx', import.meta.url), 'utf8'); assert.match(f, /wait = here && seen/); assert.match(f, /here \? setSeen\(true\)/); assert.match(f, /if \(here && i > b\) \{ setSeen\(true\); return \}/)
 })
-console.log(`${n}/56 passed`)
+await t('S57 no icon is cut: every joined path starts with an absolute move, and a sign of a menu has its full form', async () => {
+  const { MARKS, ACTIONS } = await import('../src/lib/icons/icons.js'), { FULL } = await import('./icons/map.mjs')
+  for (const [k, m] of [...Object.entries(MARKS), ...Object.entries(ACTIONS)]) for (const d of [m.l, m.s, m.f, m.d].filter(Boolean)) assert.match(d, /^M/, k)
+  for (const k of FULL) assert.ok(MARKS[k].f, k)
+})
+console.log(`${n}/57 passed`)

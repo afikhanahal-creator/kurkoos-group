@@ -10,6 +10,8 @@ Compared on 2026-12-28 with Carbon (no crane) and Material Symbols Light Sharp (
 - **To change or add:** one line in `scripts/icons/map.mjs`, then `npm i --prefix /tmp/ph @iconify-json/ph && node scripts/icons/build.mjs /tmp/ph`. This file is made by the same command. Tests S40 and S49.
 - **Left out on purpose:** pictures with a dollar sign, a house for anything that is not "home", trophies and rockets. The scale models (`film/iso.jsx`) are illustrations and not icons.
 
+**מתי אייקון ומתי דגם.** בתפריט ובכפתור: אייקון קו, ובמקום שבו נמצאים הוא מלא. בשורה של תוכן (פרק, חלק, כלי, שורה בתיק העסקה, יעד): דגם קטן, `Tile.jsx`, על הנייר של החומר שלו. הושלם: וי ירוק בפינה, והדגם נשאר. נמצאים כאן: מסגרת אדומה.
+
 ## Marks
 
 | Name | Source | What it says | Where | Size, px |

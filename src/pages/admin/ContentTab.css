@@ -18,7 +18,7 @@
   padding: 0.7rem 1rem;
   cursor: pointer;
   font: inherit;
-  font-size: 0.95rem;
+  font-size: max(0.95rem, var(--adm-min, 0px));
   font-weight: 700;
   color: var(--adm-text-soft, #667);
   transition: background var(--dur-fast), color var(--dur-fast), box-shadow var(--dur-fast);

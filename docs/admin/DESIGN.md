@@ -17,3 +17,4 @@ Owner, 2026-12-28: "the desk of a project manager", for all the tabs. Test: `nod
 6. **Words:** one line of help and not a paragraph, a comma and not a dash, a verb on a button ("פרויקט חדש", not "+ פרויקט"), plural and never "בחרי". An error goes through `plainError`.
 7. A chip is a small square (`--radius-pill` is 6px inside `.adm`). Only a switch and a dot are round.
 8. The whole width of the screen (owner, 2026-12-27).
+9. **On a phone nothing is under 16px** (owner, 2026-12-28: "everything is really small"). A small size is written `max(0.84rem, var(--adm-min, 0px))`, and `--adm-min` is 16px up to 820px. Figures stand two in a row and are never cut at the edge (test A7).

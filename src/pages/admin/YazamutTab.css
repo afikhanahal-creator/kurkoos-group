@@ -1,5 +1,5 @@
 .yzt__bar { display: flex; align-items: flex-start; justify-content: space-between; gap: 1.2rem; flex-wrap: wrap; margin-bottom: 1.2rem; }
-.yzt__intro { color: var(--adm-text-soft, #667); font-size: 0.95rem; line-height: 1.6; max-width: 70ch; margin: 0; }
+.yzt__intro { color: var(--adm-text-soft, #667); font-size: max(0.95rem, var(--adm-min, 0px)); line-height: 1.6; max-width: 70ch; margin: 0; }
 .yzt__intro code { background: var(--adm-bg, rgba(0,0,0,0.05)); padding: 0.1em 0.4em; border-radius: 5px; font-size: 0.85em; }
 .yzt__add { white-space: nowrap; }
 .yzt__actions { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; flex-shrink: 0; }
@@ -8,7 +8,7 @@
   border: 1px solid var(--adm-border, rgba(0, 0, 0, 0.16));
   border-radius: 10px;
   padding: 0.55rem 0.7rem;
-  font: inherit; font-size: 0.9rem; font-weight: 600;
+  font: inherit; font-size: max(0.9rem, var(--adm-min, 0px)); font-weight: 600;
   background: var(--adm-input-bg, #fff); color: var(--adm-text, inherit);
   cursor: pointer;
 }
@@ -22,7 +22,7 @@
   border: 1px solid var(--adm-border, rgba(0,0,0,0.14));
   background: var(--adm-card, #fff);
   border-radius: 10px; padding: 0.5rem 0.8rem;
-  cursor: pointer; font: inherit; font-size: 0.9rem; font-weight: 600;
+  cursor: pointer; font: inherit; font-size: max(0.9rem, var(--adm-min, 0px)); font-weight: 600;
   color: var(--adm-text, inherit);
 }
 .yzt__tab:hover { border-color: var(--adm-accent, #105572); }
@@ -30,7 +30,7 @@
 .yzt__tab.is-del { opacity: 0.55; }
 .yzt__tab-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-.yzt-badge { font-size: 0.84rem; font-weight: 700; padding: 0.18em 0.55em; border-radius: 6px; background: #e8edf1; color: #44606e; white-space: nowrap; }
+.yzt-badge { font-size: max(0.84rem, var(--adm-min, 0px)); font-weight: 700; padding: 0.18em 0.55em; border-radius: 6px; background: #e8edf1; color: #44606e; white-space: nowrap; }
 
 .yzt-badge--live { background: none; color: var(--adm-muted); font-weight: 400; }
 .yzt-badge--arc { background: #fde7c7; color: #8a5a12; }
@@ -45,7 +45,7 @@
 .yzt-btn {
   border: 1px solid var(--adm-border, rgba(0,0,0,0.14)); background: var(--adm-bg, transparent);
   border-radius: 8px; height: 34px; padding: 0 0.8rem; cursor: pointer;
-  font: inherit; font-size: 0.82rem; font-weight: 700; color: var(--adm-text, inherit); white-space: nowrap;
+  font: inherit; font-size: max(0.82rem, var(--adm-min, 0px)); font-weight: 700; color: var(--adm-text, inherit); white-space: nowrap;
 }
 .yzt-btn:hover { border-color: var(--adm-accent, #105572); color: var(--adm-accent, #105572); }
 .yzt-btn--del { border-color: #e2b6b6; background: #fdecec; color: #c0322f; }
@@ -54,10 +54,10 @@
 .yzt-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; margin-bottom: 0.9rem; }
 @media (max-width: 720px) { .yzt-grid2 { grid-template-columns: 1fr; } }
 .yzt-field { display: flex; flex-direction: column; gap: 0.35rem; margin-bottom: 0.9rem; }
-.yzt-field > span { font-size: 0.82rem; font-weight: 700; color: var(--adm-text-soft, #667); }
+.yzt-field > span { font-size: max(0.82rem, var(--adm-min, 0px)); font-weight: 700; color: var(--adm-text-soft, #667); }
 .yzt-field input, .yzt-field select, .yzt-field textarea {
   width: 100%; border: 1px solid var(--adm-border, rgba(0,0,0,0.16)); border-radius: 10px;
-  padding: 0.55rem 0.7rem; font: inherit; font-size: 0.92rem;
+  padding: 0.55rem 0.7rem; font: inherit; font-size: max(0.92rem, var(--adm-min, 0px));
   background: var(--adm-input-bg, #fff); color: var(--adm-text, inherit); resize: vertical;
 }
 .yzt-field input:focus, .yzt-field select:focus, .yzt-field textarea:focus {
@@ -67,7 +67,7 @@
 
 /* יצירת תמונה ב-AI */
 .yzt-ai-row { display: flex; align-items: center; gap: 0.7rem; flex-wrap: wrap; margin-top: 0.7rem; }
-.yzt-ai-hint { font-size: 0.84rem; color: var(--adm-text-soft, #889); }
+.yzt-ai-hint { font-size: max(0.84rem, var(--adm-min, 0px)); color: var(--adm-text-soft, #889); }
 .yzt-btn--ai { border-color: #b9a6e6; background: #f1ecfb; color: #5b3da0; }
 .yzt-btn--ai:hover:not(:disabled) { background: #e7defa; border-color: #8a6bd6; color: #4b3da0; }
 .yzt-btn--ai:disabled { opacity: 0.6; cursor: default; }

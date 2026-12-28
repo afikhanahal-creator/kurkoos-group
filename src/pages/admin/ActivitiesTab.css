@@ -1,6 +1,6 @@
 .acts-tab__intro {
   color: var(--adm-text-soft, #667);
-  font-size: 0.95rem;
+  font-size: max(0.95rem, var(--adm-min, 0px));
   line-height: 1.6;
   margin-bottom: 1.4rem;
   max-width: 70ch;
@@ -28,13 +28,13 @@
   margin: 0;
 }
 .acts-card__short {
-  font-size: 0.85rem;
+  font-size: max(0.85rem, var(--adm-min, 0px));
   color: var(--adm-text-soft, #778);
 }
 .acts-card__hint {
   display: block;
   margin-top: 0.6rem;
-  font-size: 0.84rem;
+  font-size: max(0.84rem, var(--adm-min, 0px));
   color: var(--adm-text-soft, #889);
 }
 .acts-card--split {
@@ -50,7 +50,7 @@
 }
 .acts-card__device-label {
   display: block;
-  font-size: 0.9rem;
+  font-size: max(0.9rem, var(--adm-min, 0px));
   font-weight: 700;
   margin-bottom: 0.7rem;
 }

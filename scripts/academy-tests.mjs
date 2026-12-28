@@ -125,7 +125,7 @@ await t('S39 a student who learns every week stays signed in; two weeks away, or
   row2.expires_at = new Date(Date.now() - 1000).toISOString(); assert.equal((await as(d.cookie, { type: 'me' })).code, 401); const src = readFileSync(new URL('../server/academy.js', import.meta.url), 'utf8'); assert.match(src, /setCookie\(res, token, LONGEST \/ 1000\)/); assert.match(src, /HttpOnly; Secure; SameSite=Strict/)
 })
 await t('S40 the signs: every one is different, every one is used, and a tool gets the sign of what it is for', () => {
-  const all = Object.entries(M.MARKS), src = ['Portal', 'Views', 'App', 'Lesson', 'Where', 'Sim', 'Mine', 'Today'].map((f) => readFileSync(new URL(`../src/pages/academy/${f}.jsx`, import.meta.url), 'utf8')).join('') + readFileSync(new URL('../src/lib/academy/core.js', import.meta.url), 'utf8') + readFileSync(new URL('../src/lib/academy/marks.js', import.meta.url), 'utf8').split('/* a tool finds')[1]
+  const all = Object.entries(M.MARKS), src = ['Portal', 'Views', 'App', 'Lesson', 'Where', 'Sim', 'Mine', 'Today', 'Parcel'].map((f) => readFileSync(new URL(`../src/pages/academy/${f}.jsx`, import.meta.url), 'utf8')).join('') + readFileSync(new URL('../src/lib/academy/core.js', import.meta.url), 'utf8') + readFileSync(new URL('../src/lib/academy/marks.js', import.meta.url), 'utf8').split('/* a tool finds')[1]
   assert.equal(new Set(all.map(([, m]) => m.l)).size, all.length); assert.equal(new Set(all.map(([, m]) => m.s)).size, all.length)
   for (const [k, m] of all) { assert.match(m.l + m.s, /^[MLHVAZCSQTmlhvazcsqt\d\s.,-]+$/, k); assert.ok(/^c\d+$/.test(k) || src.includes(`'${k}'`), `${k} is not used`) }
   for (const [title, k] of [['משווים בין הצעות מימון', 'compare'], ['שאלות לאדריכל', 'ask'], ['הסכם בין שותפים', 'contract'], ['יומן משא ומתן', 'diary'], ['משהו אחר', 'checks'], ['', 'checks']]) assert.equal(M.markOf(title), k, title)
@@ -168,4 +168,13 @@ await t('S47 the home page: three lines at most, nothing on the first day, and a
   const U = {}; for (const n of [0, 1]) for (const u of [0, 1, 2, 3]) U[`${n}-${u}`] = { d: 1 }; const two = { units: U, sent: { 0: 1, 1: 1 } }, k = (p, x) => of(p, 0, x).map((y) => y.k); if (C.summary(c, two, order).chapters.filter((x) => x.complete).length >= 2) { assert.ok(k(two).includes('sim')); assert.ok(!k(two, false).includes('sim')); assert.ok(!k({ ...two, run: { best: '0' } }).includes('sim')) }
   assert.ok(of({ units: U }, 5).length <= 3); assert.ok(of({ units: U }, 5).every((x) => x.href.startsWith('#/') && x.title && x.text && M.MARKS[x.icon]))
 })
-console.log(`${n}/47 passed`)
+await t('S48 the parcel of the deal: the right point, only an exact parcel, neighbours when there is none, and a plain answer when the map is silent', async () => {
+  const { findParcel, toItm, mapUrl } = await import('../server/_parcel.js'), P = (text, shape = 'POINT(3883317.1599540766 3783323.982712572)') => ({ text, shape }), of = (body, ok = true) => async (u, o) => { of.sent = [u, o]; return { ok, status: ok ? 200 : 503, json: async () => body } }
+  const at = toItm(3883317.1599540766, 3783323.982712572); assert.ok(Math.abs(at[0] - 189261) < 2 && Math.abs(at[1] - 673249) < 3, String(at)); assert.equal(toItm(0, 0), null)
+  const a = await findParcel(6442, 108, of({ results: [P('גוש 6442 חלקה 108')] })); assert.equal(a.found, true); assert.match(a.url, /^https:\/\/www\.govmap\.gov\.il\/\?c=1892\d\d\.?\d*,6732\d\d\.?\d*&z=12&/); assert.deepEqual(Object.keys(JSON.parse(of.sent[1].body)).sort(), ['isAccurate', 'language', 'maxResults', 'searchText'])
+  const b = await findParcel(6442, 10, of({ results: [], suggestions: [P('גוש 6442 חלקה 108'), P('גוש 6442 חלקה 103'), P('גוש 6142 חלקה 10')] })); assert.deepEqual([b.found, b.near, b.url], [false, [103, 108], null])
+  for (const bad of [of({}, false), of({ odd: 1 }), async () => { throw new Error('x') }]) { const c = await findParcel(1, 2, bad); assert.equal(c.found, null); assert.equal(c.url, mapUrl(1, 2, null)) }
+  assert.deepEqual(C.parcelIn('הדקל 12, גוש 6442, חלקה 108. פינתי'), { g: '6442', h: '108' }); assert.equal(C.parcelIn('הדקל 12'), null)
+  const may = { modules: [1, 2], tools: true, view: true }, k = C.cleanPatch({ deal: { 1: { g: '64a42', h: '10<8', t: 'x' }, 2: { g: '1', t: 'y' } } }, C.cleanCourse({ lessons: [0, 1, 2].map((i) => ({ title: `פ${i}`, quiz: [] })) }), may).patch; assert.deepEqual([k.deal[1].g, k.deal[1].h, k.deal[2].g], ['6442', '108', undefined])
+})
+console.log(`${n}/48 passed`)

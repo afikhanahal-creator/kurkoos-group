@@ -103,6 +103,18 @@ One thing to press: go on from where they stopped. Under it one list, `todayOf()
 something on the home page asks for a line there, never for a new card. Then the way in one line (`Path`). The first day shows how it works on the page itself, with no window over it; after three days away
 it reminds what stayed from last time. "Something is not clear?" (`Unclear`) sends the office a question with the name of the screen. Points, levels and bars live under "me".
 
+## The parcel of the deal (GovMap)
+
+In part 1 of the deal file the student writes gush and helka, and `server/_parcel.js` finds the place and builds a link that opens it on the government map. Learned on 2026-12-28 by opening the real site: a link
+with the words alone often stays on the map of the whole country, so the link carries coordinates; and GovMap moves between the datums by (-48, 55, 52), so a "more exact" shift lands 80 metres away. When there is
+no such parcel we say so and offer the nearest numbers; when the map is silent we say that too. Only the two numbers go out. Test S48.
+
+## Pictures and page changes
+
+Every idea and tool has an architect's scale model (`film/iso.jsx` holds the parts, `film/Spot.jsx` the 41 models): one light, one angle, one set of materials. A new idea gets a new model from the same parts, never
+an icon from a library. From page to page the screen steps forward through the page (`goPage()` in `motion.js`, `zoom.css`), and back the other way; with less motion, in the office's preview and in a browser
+that cannot, the page just changes.
+
 ## The chapters page (`#/map`)
 
 It answers three questions in this order: where am I (one card on top), where do I press (one red button, the same place the home page opens), and what comes after

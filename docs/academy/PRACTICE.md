@@ -1,14 +1,22 @@
-# The practice: three levels, and everything that hangs on it
+# The practice: five levels, and everything that hangs on it
 
 Owner's request, 2026-12-28. One mechanism, not a pile of features: an answer is checked on the server, and from it come the review list, the
-advice, the points, the week, the journeys and the achievements. Rules: `src/lib/academy/bank.js`. Tests: S60, S61, S62.
+advice, the points, the week, the journeys and the achievements. Rules: `src/lib/academy/bank.js`. Tests: S60 to S64, S66, S70, S73, S74.
 
-| Level | What it asks | Points, once for a question |
-| --- | --- | --- |
-| מתחילים | Know the word, the role, the order | 6 |
-| בינוני | Use it on a case, a table, a short sum | 10 |
-| מתקדמים | Decide when something is missing. Always with "what would change the answer" | 16 |
+| Level | What it asks | Kinds | Points, once for a question |
+| --- | --- | --- | --- |
+| 1 יסודות | Know the word, the role, the order | any | 6 |
+| 2 הבנה | Say why, tell two things apart | any | 8 |
+| 3 יישום | Use it on a case, a table, a short sum. The last level with an open answer | any | 10 |
+| 4 ניתוח | Weigh facts that are missing, do not agree or mislead | one out of four | 14 |
+| 5 שיקול דעת | One decision out of several chapters | one out of four | 18 |
 
+- **A question of several chapters** carries `need`: the other chapters. It is asked only after all of them were learned, and the server checks that again (S73).
+- **Learning from a mistake.** Questions about one idea share a family, `f`. After a mistake another question of the family comes first. A right answer there lets the mistake rest for three days, and then it returns itself. It is never marked right by its sister (S73).
+- **What was given stays given.** An answer from the time of three levels keeps its old points; since then the number itself is kept (`p`).
+- **No answer has a fixed place.** Everywhere: the bank, the tests of the chapters, the cases and the stories (`mixIn`). In 30 of 36 test questions the right one used to be the second.
+- **No letters beside the answers.** A question often speaks about "offer B".
+- The page of the practice shows one level, the one that fits, and the others as lines.
 - **Seven kinds**: one, many, true or false, match, missing word, order, open. An open answer is compared by the student to criteria; it gives points and is never counted as proof.
 - **An answer is sent as the words that were chosen.** Options are mixed on the server, so no index can hint. The page gets the questions without answers (S60).
 - **The first answer of a day counts.** After the explanation was read, answering again that day changes nothing. Points for a question are given once.
@@ -29,7 +37,7 @@ What was wrong was mostly not the wording but what gave the answer away: all nin
 
 Rules from it, and `hintsOf` says them in the editor (S70):
 1. One task in a question. A term in it was taught in this chapter or an earlier one.
-2. Three answers or more, of about the same length and in the same units. A wrong one is a mistake that people really make.
+2. Four answers, of about the same length and in the same units. A wrong one is a mistake that people really make.
 3. True or false: about half and half over the course.
 4. An order has one right order. If two are possible, the question is changed and not explained.
 5. A question whose meaning changed gets a new id, and the old one goes to the archive: an old answer never turns into an answer to something else. In a chapter's test a new answer is added at the end only, because answers are kept by their place.

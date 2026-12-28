@@ -224,4 +224,11 @@ await t('S58 a document that is read: page, marks and note only, and an archived
   const r = f({ p: 3, of: 9, m: [5, 2, 5, 'x', -1, 1.5], t: 'הערה', admin: 1 }); assert.deepEqual([r.p, r.of, r.m, r.t, r.admin], [3, 9, [2, 5], 'הערה', undefined]); assert.equal(f({ p: 10, of: 9 }), undefined); assert.equal(f({ t: 'x' }, '../x'), undefined); assert.equal(f({ t: 'א'.repeat(9000) }).t.length, 4000)
   const src = readFileSync(new URL('../server/academy.js', import.meta.url), 'utf8'); assert.match(src, /const given = [^\n]*!d\.trashed && !d\.archived && !d\.pending/); assert.match(src, /100 - Object\.keys\(have\)\.length/)
 })
-console.log(`${n}/58 passed`)
+await t('S59 every chapter and every page has its own scene, every live tool its own drawing, and no page opens with a model again', async () => {
+  const { existsSync, statSync } = await import('node:fs'), at = (p) => new URL(`../${p}`, import.meta.url), names = [...Array.from({ length: 12 }, (_, i) => `c${i}`), 'deal', 'tools', 'files', 'words', 'me', 'know']
+  const shot = readFileSync(at('src/pages/academy/Shot.jsx'), 'utf8'), ids = names.map((k) => new RegExp(`\\b${k}: '(v\\d+/[a-z0-9]+)'`).exec(shot)?.[1]); assert.ok(ids.every(Boolean)); assert.equal(new Set(ids).size, names.length)
+  for (const k of names) { const f = at(`public/academy-scenes/${k}-s.webp`); assert.ok(existsSync(f), k); assert.ok(statSync(f).size < 20_000, k); assert.ok(!existsSync(at(`public/academy-scenes/${k}.webp`)), k) }
+  const p = readFileSync(at('src/pages/academy/Plate.jsx'), 'utf8'); for (const k of [...C.LIVE.filter((x) => x !== 'plan'), 'ahead', 'plot', 'gate']) assert.match(p, new RegExp(`\\n  ${k}: <>`), k); assert.ok(!/[\u20aa$]\d|<text/.test(p))
+  assert.ok(!/Spot/.test(readFileSync(at('src/pages/academy/Banner.jsx'), 'utf8')))
+})
+console.log(`${n}/59 passed`)

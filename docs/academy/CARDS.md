@@ -52,3 +52,16 @@ Every line says what it is for before it is filled (`src/lib/academy/deal.js`, t
 ## To add a card
 
 Take `cd` for the sheet and `cd-p` for the place of the model, put `data-tone={toneOf(chapter)}` on it, choose the depth by the level, and draw a model from the parts in `film/iso.jsx`. No new colours and no new shadows. If a list is only to be read, it is rows and not cards.
+
+## Scenes, drawings and models (2026-12-28)
+
+The owner: "everything looks very generic". One blue tile opened every page and stood on every card. Now each kind of picture has one job:
+
+| What | Where | How |
+|---|---|---|
+| Scene, `Shot.jsx` | The head of every page, the poster of every chapter, small frames in rows | A frame of our own films: 320 px webp in `public/academy-scenes/`, and 1000 px on Cloudinary (`BIG` in `Shot.jsx`), because the deploy has a budget. In colour: learned, or here now. A blue drawing: still to come |
+| Drawing, `Plate.jsx` | The live tools only | A flat technical sheet that shows what the tool does. No words, no numbers, one red mark. Time and steps run from right to left |
+| Scale model, `film/Spot.jsx` | The building at home, the simulator, the working sheets | Isometric. Never the head of a page |
+| Sign, `Mark` and `Icon` | Menus and buttons | One family, see ICONS.md |
+
+Two heads, not one: `wide` (edge to edge) and the window with a roof. A new chapter film: cut its best frame, upload the large one, and replace the id and `c<n>-s.webp`. Test S59.

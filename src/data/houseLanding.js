@@ -900,12 +900,12 @@ export const HOUSE_PAGES = [
 
 /* מידות התמונות, כדי שהמסגרת בכותרת תשמור על הצורה האמיתית ולא תחתוך */
 export const HERO_SIZE = {
-  '/execution-gallery/1.jpg': [1600, 900],
-  '/execution-gallery/2.jpg': [1600, 900],
-  '/execution-gallery/3.jpg': [1600, 2528],
-  '/execution-gallery/4.jpg': [1600, 2496],
-  '/execution-gallery/5.jpg': [1600, 900],
-  '/execution-gallery/6.jpg': [1600, 900],
+  '/execution-gallery/1.jpg': [1440, 810],
+  '/execution-gallery/2.jpg': [1440, 810],
+  '/execution-gallery/3.jpg': [1013, 1600],
+  '/execution-gallery/4.jpg': [1026, 1600],
+  '/execution-gallery/5.jpg': [1440, 810],
+  '/execution-gallery/6.jpg': [1440, 810],
   '/divisions/execution-bg.jpg': [1600, 900],
   '/divisions/henrietta-szold-villas.webp': [1600, 883],
 }

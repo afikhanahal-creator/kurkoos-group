@@ -115,4 +115,9 @@ await t('S38 a level is earned step by step, a film comes only from our own stor
   const v = (video) => C.cleanLesson({ scene: { k: 'gates', labels: ['a'], video } }, 1).scene.video, ok = 'https://res.cloudinary.com/hb7875r8/video/upload/v1/a/b.mp4'; assert.deepEqual(v({ src: ok, cuts: [0, 3, 6] }), { src: ok, cuts: [0, 3, 6] }); for (const x of [{ src: 'https://evil.test/a.mp4', cuts: [0, 3, 6] }, { src: ok, cuts: [0, 6, 3] }, { src: ok }, { src: `${ok}?x="><script>`, cuts: [0, 3, 6] }]) assert.equal(v(x), null)
   assert.equal(C.awayOf({ '2026-12-20': 1, '2026-12-24': 1 }, '2026-12-28'), 4); assert.equal(C.awayOf({}, '2026-12-28'), null)
 })
-console.log(`${n}/38 passed`)
+await t('S39 a student who learns every week stays signed in; two weeks away, or sixty days in all, and the server asks again', async () => {
+  const d = await make('stay@x.test', [1]), key = [...Object.values(w.t.acad_sessions)].at(-1), DAY = 86400e3, r = await as('', { type: 'login', email: 'stay@x.test', password: 'wrong-password-1' }); assert.equal(r.code, 401); assert.equal((await as(d.cookie, { type: 'me' })).code, 200)
+  key.seen_at = new Date(Date.now() - 7 * DAY).toISOString(); key.expires_at = new Date(Date.now() + 7 * DAY).toISOString(); assert.equal((await as(d.cookie, { type: 'me' })).code, 200); const row2 = Object.values(w.t.acad_sessions).find((x) => x.token_hash === key.token_hash); assert.ok(Date.parse(row2.expires_at) > Date.now() + 13 * DAY)
+  row2.expires_at = new Date(Date.now() - 1000).toISOString(); assert.equal((await as(d.cookie, { type: 'me' })).code, 401); const src = readFileSync(new URL('../server/academy.js', import.meta.url), 'utf8'); assert.match(src, /setCookie\(res, token, LONGEST \/ 1000\)/); assert.match(src, /HttpOnly; Secure; SameSite=Strict/)
+})
+console.log(`${n}/39 passed`)

@@ -99,9 +99,11 @@ the same question. Without a connection the drawn film takes its place. The film
 
 ## The home page
 
-One thing to press: go on from where they stopped. Under it one list, `todayOf()` in `core.js`, three lines at most: practice, the simulator when two chapters are done, and what is open. Whoever wants
-something on the home page asks for a line there, never for a new card. Then the way in one line (`Path`). The first day shows how it works on the page itself, with no window over it; after three days away
-it reminds what stayed from last time. "Something is not clear?" (`Unclear`) sends the office a question with the name of the screen. Points, levels and bars live under "me".
+One picture and one button (owner, 2026-12-28: "crowded and boring"). `Rise.jsx` is a building of twelve floors, and every floor is a chapter: what was learned stands, what comes is a line of the drawing, the red
+floor is where they are. With a mouse or the keyboard a floor says its name and opens its chapter; on a phone a floor is too thin for a finger, so the building opens the list of chapters. The first day has
+nothing under the picture: one sentence says what the building means. From the second day there is one list under it, `todayOf()` in `core.js`, two lines at most here. Whoever wants something on the home page
+asks for a line there, never for a new block, and the chapters are never listed again beside the building. After three days away it reminds what stayed from last time. "Something is not clear?" (`Unclear`)
+sends the office a question with the name of the screen.
 
 ## The parcel of the deal (GovMap)
 

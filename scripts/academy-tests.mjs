@@ -188,4 +188,10 @@ await t('S50 the materials of the cards: every chapter has one, every one is dra
   for (let i = 0; i < 12; i++) assert.ok(T.TONES[T.toneOf(i)], `chapter ${i}`); assert.ok(T.TONES[T.toneOf(99)])
   for (const k of Object.keys(T.TONES)) { const sets = [...css.matchAll(new RegExp(`\\[data-tone="${k}"\\][^{}]*\\{ --tn: (#\\w{6}); --tb: (#\\w{6}); --tc: (#\\w{6});`, 'g'))]; assert.equal(sets.length, 2, k); for (const [, ink, paper, deep] of sets) for (const under of [paper, deep]) assert.ok(ratio(ink, under) >= 4.5, `${k}: ${ink} on ${under} is ${ratio(ink, under).toFixed(2)}`) }
 })
-console.log(`${n}/50 passed`)
+await t('S51 only the floor where they are is red, and an open screen takes a new version only from a quiet page', async () => {
+  for (const f of ['Rise.jsx', 'film/Site.jsx']) assert.ok(!/<Floor[^>]*red/.test(readFileSync(new URL(`../src/pages/academy/${f}`, import.meta.url), 'utf8')), f)
+  const F = await import('../src/lib/academy/fresh.js'), a = F.filesOf('<script src="/assets/academy-A1.js"></script><link href="/assets/academy-B1.css">'), b = F.filesOf('<script src="/assets/academy-A2.js"></script><link href="/assets/academy-B1.css">')
+  assert.equal(a.length, 2); assert.ok(F.isNew(a, b)); assert.ok(!F.isNew(a, a)); assert.ok(!F.isNew(a, F.filesOf('<h1>error</h1>'))); assert.ok(!F.isNew([], b))
+  for (const h of ['', '#/', '#/map', '#/me', '#/tools']) assert.ok(F.isQuiet(h), h); for (const h of ['#/c/2/3/1', '#/tools/2-0', '#/deal', '#/review', '#/sim', '#/me/notes']) assert.ok(!F.isQuiet(h), h)
+})
+console.log(`${n}/51 passed`)

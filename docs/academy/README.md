@@ -124,6 +124,8 @@ Every idea and tool has an architect's scale model (`film/iso.jsx` holds the par
 an icon from a library. Pages just
 change. The step forward (`nextQuestion()` in `motion.js`, `zoom.css`) is only from question to question, in the test of a chapter and in daily practice (owner, 2026-12-28).
 
+A screen that stayed open loads a new version by itself, from a quiet page only (`src/lib/academy/fresh.js`, test S51). A new page where nothing is written or answered goes into its `QUIET` list.
+
 Progress is a measuring line (`Measure.jsx`): a mark for every step, the names of the stages above, and a point that walks from right to left. It replaced every filled bar. The idea came from "Scroll Measure Line"
 on systra.tools, which the owner chose; the code is ours.
 

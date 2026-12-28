@@ -16,7 +16,7 @@ export function Site({ chapters, total, label, land = -1, bare }) {
       {!bare && <g><Box x={8} y={-74} w={18} d={18} h={5} c="dark" /><Box x={8} y={-74} z={5} w={6} d={6} h={H} c="red" />{Array.from({ length: Math.floor(H / 14) }, (_, i) => <path key={i} d={P([5, -71, 8 + i * 14], [11, -71, 15 + i * 14])} stroke={M.red[2]} strokeWidth="1.400" />)}</g>}
       <Box w={104} d={96} h={3} c="soil" /><g transform="translate(0 -3)">
         <path className="dash" d={`${P([-a, b, done * h], [-a, b, top], [a, b, top], [a, b, done * h])}${P([a, b, top], [a, -b, top], [a, -b, done * h])}${P([a, -b, top], [-a, -b, top], [-a, b, top])}`} fill="none" stroke="#105572" strokeWidth="1.800" strokeDasharray="6 5" />
-        {Array.from({ length: N }, (_, i) => { const c = chapters[i], z = i * h; return c?.complete ? <g key={i} className={i === land ? 'floor land' : 'floor'} style={{ '--d': i }}><Floor z={z} h={h} c={i % 4 === 3 ? 'red' : 'white'} /></g> : c?.pct > 0 ? <g key={i} className="floor" style={{ '--d': i }}><Raw z={z} h={h} pct={c.pct} /></g> : null })}
+        {Array.from({ length: N }, (_, i) => { const c = chapters[i], z = i * h; return c?.complete ? <g key={i} className={i === land ? 'floor land' : 'floor'} style={{ '--d': i }}><Floor z={z} h={h} c="white" /></g> : c?.pct > 0 ? <g key={i} className="floor" style={{ '--d': i }}><Raw z={z} h={h} pct={c.pct} /></g> : null })}
         {all && <g><Box z={top} x={-14} w={34} d={40} h={9} c="red" /><Box z={top + 9} x={-14} w={39} d={45} h={2.400} /></g>}
         {land >= 0 && <g className="hoist" style={{ '--to': `${-(land + 1) * h}px` }}><path d="M0 -34V-420M0 -34L-66 0M0 -34L66 0M0 -34L0 34" stroke="#07293a" /></g>}
       </g>

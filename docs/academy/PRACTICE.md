@@ -21,6 +21,21 @@ advice, the points, the week, the journeys and the achievements. Rules: `src/lib
 The questions live in the course file (`course.bank`), never in this repository. The office edits them in the admin, "Kurkoos Academy", "שאלות": a question without
 an answer, an explanation, a subject or an aim can be saved only as a draft.
 
+## The audit of every question (2026-12-28)
+
+All 144 questions were read one by one against the text of their chapter: 96 in the bank, 36 in the tests of the chapters, 12 in the stories. The full list, with the old and the new wording, is an internal file of the office and not here: this repository is public.
+
+What was wrong was mostly not the wording but what gave the answer away: all nine true or false were false, the right answer stood out by its length in 30 of 47, 26 of 36 test questions had two answers, and six questions had the very same words.
+
+Rules from it, and `hintsOf` says them in the editor (S70):
+1. One task in a question. A term in it was taught in this chapter or an earlier one.
+2. Three answers or more, of about the same length and in the same units. A wrong one is a mistake that people really make.
+3. True or false: about half and half over the course.
+4. An order has one right order. If two are possible, the question is changed and not explained.
+5. A question whose meaning changed gets a new id, and the old one goes to the archive: an old answer never turns into an answer to something else. In a chapter's test a new answer is added at the end only, because answers are kept by their place.
+6. A new question is a draft until the mentor approves it. The approval is one tap in the bank.
+7. Many mistakes are a sign to look at the wording, the teaching and the marked answer, before calling it hard. The office sees which wrong answer most people chose, and a student can say "the question is not clear" on every question.
+
 ## How the levels look (`Floors.jsx`, 2026-12-28)
 
 The owner could not tell the levels apart: three cards of one shape, and every button said "מתחילים", which is also the name of the first level. Now a level is a floor of one house. The same mark goes with it on every screen, each card is a step higher and a shade deeper, and each shows a question on the same subject (a land registry extract): to know it, to use it, to decide with it. A button says what it opens and never the name of a level (S66).

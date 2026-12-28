@@ -384,4 +384,10 @@ await t('S77 on a phone the five levels stand together above the card, and the b
   for (const x of ["'focusout'", "'hashchange'", 'visualViewport', 'scale > 1.01']) assert.ok(bar.includes(x), x)
 })
 
-console.log(`${n}/77 passed`)
+await t('S78 a card of a lesson fills the phone with its picture, facts never lie on a face, and the figures of a tool stay in sight', () => {
+  const css = readFileSync(new URL('../src/pages/academy/cards.css', import.meta.url), 'utf8'), live = readFileSync(new URL('../src/pages/academy/Live.jsx', import.meta.url), 'utf8')
+  assert.equal(css.split('{').length, css.split('}').length)
+  assert.match(css, /\.ac-one > \.sp > \.sp-a \{ flex: 1 1 auto/); assert.match(css, /\.is-shot > \.sp-a > \.sp-side \{ order: 1; \}/); assert.match(css, /\.lv-fig \{ order: -2; position: sticky/); assert.match(live, /className=\{`lv-fig/); assert.match(live, /className="lv-say"/)
+})
+
+console.log(`${n}/78 passed`)

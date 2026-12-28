@@ -8,7 +8,9 @@ Nothing here was tested with real students or on a real phone yet.
 | Area | Status | Evidence | Gap, and what is next |
 |---|---|---|---|
 | Sign-in, invitation, recovery | EXISTING | `server/academy.js`, tests S1, S12 to S16, S39 | One-time code or passkey: propose with a security review first |
-| Home: where I stopped, what is next | EXISTING | `Views.jsx` Home | |
+| Home: where I stopped, what is next | EXISTING, simplified | `Today.jsx`, S47 | Six areas became one action, one list and one line |
+| First day | EXISTING, new | `First` | On the page, nothing to skip |
+| Telling us that something is unclear | EXISTING, new | `Unclear` | Reaches the office with the questions |
 | Chapters page, "where am I" | EXISTING | `Roadmap`, `Where.jsx` | |
 | Lesson as cards, films, games | EXISTING | `Lesson.jsx`, `Game.jsx` | Filmed stories: see the animation studio skill |
 | Resume at the exact card, two devices | EXISTING | `progress.pos`, `reconcile`, S29 | |

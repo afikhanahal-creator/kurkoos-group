@@ -125,7 +125,7 @@ await t('S39 a student who learns every week stays signed in; two weeks away, or
   row2.expires_at = new Date(Date.now() - 1000).toISOString(); assert.equal((await as(d.cookie, { type: 'me' })).code, 401); const src = readFileSync(new URL('../server/academy.js', import.meta.url), 'utf8'); assert.match(src, /setCookie\(res, token, LONGEST \/ 1000\)/); assert.match(src, /HttpOnly; Secure; SameSite=Strict/)
 })
 await t('S40 the signs: every one is different, every one is used, and a tool gets the sign of what it is for', () => {
-  const all = Object.entries(M.MARKS), src = ['Portal', 'Views', 'App', 'Lesson', 'Where', 'Sim', 'Mine'].map((f) => readFileSync(new URL(`../src/pages/academy/${f}.jsx`, import.meta.url), 'utf8')).join('') + readFileSync(new URL('../src/lib/academy/core.js', import.meta.url), 'utf8') + readFileSync(new URL('../src/lib/academy/marks.js', import.meta.url), 'utf8').split('/* a tool finds')[1]
+  const all = Object.entries(M.MARKS), src = ['Portal', 'Views', 'App', 'Lesson', 'Where', 'Sim', 'Mine', 'Today'].map((f) => readFileSync(new URL(`../src/pages/academy/${f}.jsx`, import.meta.url), 'utf8')).join('') + readFileSync(new URL('../src/lib/academy/core.js', import.meta.url), 'utf8') + readFileSync(new URL('../src/lib/academy/marks.js', import.meta.url), 'utf8').split('/* a tool finds')[1]
   assert.equal(new Set(all.map(([, m]) => m.l)).size, all.length); assert.equal(new Set(all.map(([, m]) => m.s)).size, all.length)
   for (const [k, m] of all) { assert.match(m.l + m.s, /^[MLHVAZCSQTmlhvazcsqt\d\s.,-]+$/, k); assert.ok(/^c\d+$/.test(k) || src.includes(`'${k}'`), `${k} is not used`) }
   for (const [title, k] of [['משווים בין הצעות מימון', 'compare'], ['שאלות לאדריכל', 'ask'], ['הסכם בין שותפים', 'contract'], ['יומן משא ומתן', 'diary'], ['משהו אחר', 'checks'], ['', 'checks']]) assert.equal(M.markOf(title), k, title)
@@ -162,4 +162,10 @@ await t('S46 when something was uploaded or changed is internal: no such date re
   const src = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'); assert.ok(!/uploaded/.test(src('server/library.js').split('async function openShared')[1].split('export default')[0])); for (const f of ['Views', 'Portal', 'Lesson', 'Mine']) assert.ok(!/about\.updated|a\.updated|\buploaded\b|עודכן:|הועלה/.test(src(`src/pages/academy/${f}.jsx`)), f)
   assert.match(src('src/pages/admin/LibraryTab.jsx'), /uploaded/)
 })
-console.log(`${n}/46 passed`)
+await t('S47 the home page: three lines at most, nothing on the first day, and a line only for what is really open', () => {
+  const run = { steps: [1, 2, 3] }, c = { ...C.cleanCourse({ lessons: Array.from({ length: 4 }, (_, i) => ({ title: `פ${i}`, home: 'משימה', quiz: [] })) }), run }, order = [0, 1, 2, 3], of = (progress, due = 0, tools = true) => C.todayOf({ course: c, progress, due, order, sum: C.summary(c, progress, order), tools })
+  assert.deepEqual(of({}), []); const one = { units: { '0-0': { d: 1 } } }; assert.equal(of(one)[0].k, 'practice'); assert.ok(!of(one).some((x) => x.k === 'sim')); assert.match(of(one, 2)[0].text, /^2 /)
+  const U = {}; for (const n of [0, 1]) for (const u of [0, 1, 2, 3]) U[`${n}-${u}`] = { d: 1 }; const two = { units: U, sent: { 0: 1, 1: 1 } }, k = (p, x) => of(p, 0, x).map((y) => y.k); if (C.summary(c, two, order).chapters.filter((x) => x.complete).length >= 2) { assert.ok(k(two).includes('sim')); assert.ok(!k(two, false).includes('sim')); assert.ok(!k({ ...two, run: { best: '0' } }).includes('sim')) }
+  assert.ok(of({ units: U }, 5).length <= 3); assert.ok(of({ units: U }, 5).every((x) => x.href.startsWith('#/') && x.title && x.text && M.MARKS[x.icon]))
+})
+console.log(`${n}/47 passed`)

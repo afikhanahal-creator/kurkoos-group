@@ -174,6 +174,13 @@ export function adviceOf(course, progress, modules, due = 0) {
   const deal = DEAL.find(([n]) => p.units?.[`${n}-0`]?.d && modules.includes(n) && !(p.deal?.[n]?.t || '').trim()); if (deal) out.push({ k: 'deal', icon: 'deal', title: 'ממשיכים את תיק העסקה', text: `החלק הבא: ${deal[1]}`, href: '#/deal' })
   return out.slice(0, 3)
 }
+/* The home page has one thing to press (go on learning) and one list under it. Whatever wants to be on the home page asks for a line in this list, and there are three lines at most */
+export function todayOf({ course, progress, due = 0, order, sum, tools }) {
+  const learned = sum.chapters.some((c) => c.done > 0), full = sum.chapters.filter((c) => c.complete).length, out = []
+  if (learned) out.push({ k: 'practice', icon: 'review', title: 'אימון של שלוש דקות', text: due === 0 ? 'סיבוב מילים מהפרקים שלמדתם' : due === 1 ? 'דבר אחד חוזר היום, רגע לפני ששוכחים' : `${due} דברים חוזרים היום, רגע לפני ששוכחים`, href: '#/review' })
+  if (tools && course.run && full >= 2 && !progress.run?.best) out.push({ k: 'sim', icon: 'sim', title: progress.run?.now ? 'ממשיכים את הפרויקט בסימולטור' : 'מוכנים לפרויקט ראשון?', text: `${course.run.steps.length} החלטות, מהטלפון הראשון ועד המפתח`, href: '#/sim' })
+  return [...out, ...adviceOf(course, progress, order, 0)].slice(0, 3)
+}
 /** Milestones: each is something that was done, never time that was spent */
 /** The nearest goal: the one with most of the way behind it, and the first of them when equal. The same one on every screen */
 export const goalOf = (list) => list.filter((m) => !m.done).sort((a, b) => b.have / b.need - a.have / a.need)[0]

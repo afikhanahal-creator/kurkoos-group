@@ -56,7 +56,7 @@ export function Remind({ cx }) {
 
 export function SetUp({ cx }) {
   const { data } = cx, [f, setF] = useState({ old: '', password: '' }), [st, setSt] = useState(''), [sound, setS] = useState(soundOn)
-  return <><h1>הגדרות וחשבון</h1><div className="st"><Install /><Section k="היעד השבועי שלי" t="כמה ימים בשבוע נוח לכם ללמוד?"><Goal cx={cx} /><p className="ac-dim">בשבילכם בלבד. שבוע שלא הסתדר לא נספר נגדכם.</p></Section><Remind cx={cx} /><Notify cx={cx} /><Section k="התצוגה שלי"><Look Choose={Choose} look={cx.look} onChange={cx.setLook} onReset={cx.resetLook} /></Section>
+  return <><h1>הגדרות וחשבון</h1><div className="st"><Install /><Section k="היעד השבועי שלי" t="כמה ימים בשבוע נוח לכם ללמוד?"><Goal cx={cx} /><p className="ac-dim">בשבילכם בלבד. שבוע שלא הסתדר לא נספר נגדכם.</p></Section><Remind cx={cx} /><Notify cx={cx} /><Section k="התצוגה שלי"><p className="ac-dim">פונט, גודל טקסט, צבעים ואנימציות. השינוי בחשבון שלכם בלבד.</p><details className="wh-d" open={!cx.phone}><summary>לשנות את התצוגה</summary><Look Choose={Choose} look={cx.look} onChange={cx.setLook} onReset={cx.resetLook} /></details></Section>
     <Section k="צלילים"><Toggle label="צליל קצר על תשובה ובסיום חלק" value={sound} on={(v) => { setSound(v); setS(v); if (v) play('ok') }} /></Section>
     <Keep cx={cx} />
     <Section k="עזרה"><p>שאלה, תקלה או רעיון. זה מגיע לצוות, והתשובה מופיעה בעמוד הבית.</p><Unclear cx={cx} where="הגדרות" /></Section>

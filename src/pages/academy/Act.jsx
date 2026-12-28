@@ -12,5 +12,5 @@ export default function Act({ id, once, className = '' }) {
     const o = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setGo(true); played.add(id); o.disconnect() } }, { threshold: 0.5 }); o.observe(el); return () => o.disconnect()
   }, [id, once])
   if (!x) return null
-  return <span ref={ref} className={`act ${className}`} aria-hidden="true"><img src={`/academy-cast/act/${id}.webp`} alt="" width="480" height="270" decoding="async" />{go && <video src={`https://res.cloudinary.com/hb7875r8/video/upload/${x[3]}.mp4`} muted playsInline autoPlay disablePictureInPicture disableRemotePlayback tabIndex={-1} className={on ? 'is-on' : ''} onPlaying={() => setOn(true)} onError={() => setGo(false)} />}</span>
+  return <span ref={ref} className={`act ${className}`} aria-hidden="true"><img src={`/academy-cast/act/${id}.webp`} alt="" width="640" height="360" decoding="async" />{go && <video src={`https://res.cloudinary.com/hb7875r8/video/upload/${x[3]}.mp4`} muted playsInline autoPlay disablePictureInPicture disableRemotePlayback tabIndex={-1} className={on ? 'is-on' : ''} onPlaying={() => setOn(true)} onError={() => setGo(false)} />}</span>
 }

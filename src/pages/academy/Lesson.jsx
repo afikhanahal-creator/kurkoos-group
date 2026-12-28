@@ -85,7 +85,7 @@ function partsOf({ l, u, cx, phone, tool, setTool, tell = () => {}, play }) {
       ...(phone ? ideas.slice(2) : []),
       card('ideas', 'איזה רעיון מסתתר כאן?', <IdeaGame list={gameItems(l, 'ideas')} seed={l.n + 1} onDone={won('ideas')} />),
       l.ex && !l.scene.film && ['ex', <Section className="is-ex" k="דוגמה להמחשה"><p>{l.ex}</p></Section>],
-      l.deep.length > 0 && ['deep', <Section k="למי שרוצה יותר" t="להעמקה"><p className="ac-dim">מתוך המדריך המקצועי המלא. המספרים לדוגמה, והחוקים נבדקו ב{cx.data.course.about.updated || 'מועד העדכון'}. לפני שימוש בודקים מה נכון היום.</p>{l.deep.map(([h, b]) => <details key={h} className="ac-deep"><summary>{h}</summary><div>{b.map((x, i) => <Rich key={i} b={x} />)}</div></details>)}</Section>],
+      l.deep.length > 0 && ['deep', <Section k="למי שרוצה יותר" t="להעמקה"><p className="ac-dim">מתוך המדריך המקצועי המלא. המספרים לדוגמה, והחוקים משתנים. לפני שימוש בודקים מה נכון היום.</p>{l.deep.map(([h, b]) => <details key={h} className="ac-deep"><summary>{h}</summary><div>{b.map((x, i) => <Rich key={i} b={x} />)}</div></details>)}</Section>],
     ] : []),
     ...(u === 1 ? [
       ...(phone ? steps.map(([h, t], i) => [`step${i}`, <Section k={`${l.field.title || 'איך זה עובד בשטח'} · צעד ${i + 1} מתוך ${steps.length}`} className="is-idea is-step"><Spot k={l.stepSpots?.[i]} /><h3>{h}</h3><p>{t}</p></Section>]) : [['field', <Section k="FROM THEORY TO PRACTICE" t={l.field.title || 'איך זה עובד בשטח'}><PlayFirst key={l.n} kind="steps" l={l} saved={kept('steps')} onDone={won('steps')} open={done} more="להראות לי את הדרך"><ol className="ac-path">{steps.map(([h, t], i) => <li key={h} className="rise" style={{ '--d': i }}><b>{h}</b><p>{t}</p></li>)}</ol></PlayFirst></Section>]]),

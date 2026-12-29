@@ -1,5 +1,5 @@
 // Tests for the ten course invites (admin tab "זימונים לקורס", src/lib/academy/meetInvite.js). Run: node scripts/course-invites-tests.mjs
-import { COUNT, MENTOR, PLACE, SENDER, addDays, canSend, clashes, cleanStudent, daysOf, endOf, gridOf, lessonFor, shiftMonth, eventId, eventOf, calendarLink, icsOf, inviteOf, isMail, israelToUtc, lessonOrder, planDays } from '../src/lib/academy/meetInvite.js'
+import { COUNT, MENTOR, PLACE, SENDER, addDays, canSend, clashes, cleanStudent, daysOf, endOf, gridOf, hourOf, lessonFor, shiftMonth, eventId, eventOf, calendarLink, icsOf, inviteOf, isMail, israelToUtc, lessonOrder, planDays } from '../src/lib/academy/meetInvite.js'
 let fail = 0; const t = (name, ok) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}`); if (!ok) fail = 1 }
 const course = { lessons: [{ n: 3, title: 'ג' }, { n: 1, title: 'א' }, { n: 2, title: 'ב' }, { n: 9, title: 'ט' }], tracks: [{ title: 'x', ch: [1, 2] }, { title: 'y', ch: [3] }] }
 t('I1 chapters follow the tracks, the rest after', lessonOrder(course).map((l) => l.n).join() === '1,2,3,9')
@@ -37,6 +37,9 @@ const at = (a, b) => ({ start: `2027-01-05T${a}:00+02:00`, end: `2027-01-05T${b}
 t('I24 an hour that is taken is found, and a meeting that ends when ours starts is not', clashes([at('17:00', '18:30')], '2027-01-05', '18:00', 90).length === 1 && clashes([at('16:00', '18:00'), at('19:30', '20:00')], '2027-01-05', '18:00', 90).length === 0)
 const cs = cleanStudent({ name: ' דנה\nכהן ', email: 'Dana@Example.com ', time: '99:00', minutes: 5, notes: { 3: ' מחברת ', 77: 'x' }, picks: { 2: '4' }, admin: true })
 t('I25 a student is kept clean: known fields only, a sane hour and length', cs.name === 'דנה כהן' && cs.email === 'dana@example.com' && cs.time === '18:00' && cs.minutes === 90 && cs.notes[3] === 'מחברת' && !cs.notes[77] && cs.picks[2] === 4 && !('admin' in cs))
+t('I26 an hour is read the way it is typed, and nothing else passes', ['18', '1830', '18:30', '9.15', ' 7:05 '].map(hourOf).join() === '18:00,18:30,18:30,09:15,07:05' && ['', '24:00', '18:75', 'abc', '1'.repeat(6)].every((x) => hourOf(x) === ''))
+const { readFileSync } = await import('node:fs'), scr = readFileSync(new URL('../src/pages/admin/CourseInvitesTab.jsx', import.meta.url), 'utf8')
+t('I27 the screen has our own pickers, and none of the browser (owner, 2026-12-29)', !/<select|type="(time|date|number)"/.test(scr))
 
 /* ---------- the server, against a fake Supabase and a fake Google Calendar ---------- */
 Object.assign(process.env, { SUPABASE_URL: 'https://db.test', SUPABASE_SERVICE_ROLE_KEY: 'k'.repeat(40), SUPABASE_ANON_KEY: 'anon', GOOGLE_CLIENT_ID: 'cid', GOOGLE_CLIENT_SECRET: 'cs', SITE_URL: 'https://site.test' })

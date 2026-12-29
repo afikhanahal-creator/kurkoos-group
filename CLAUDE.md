@@ -147,7 +147,8 @@ always a guest) (owner, 2026-12-29). Screen `src/pages/admin/CourseInvitesTab.js
 `server/course-invites.js`, tests `node scripts/course-invites-tests.mjs` (in check.sh). Meeting 3 teaches chapter 3 (`lessonFor`). Between the press and the mail there are six
 seconds to cancel, and an hour that is taken in the calendar is never sent by itself. It signs in once with the finance system's Google client (`calendar.events` only, a state
 that starts with `cal.`), the token encrypted in `social_config`. One meeting of one student is one event (`eventId`): pressing again never sends twice, and a new date moves the
-same event. What was sent is read from the calendar; of the other events the server gives only the hours, never what they are, because this screen is open to the whole staff.
+same event. Its pickers are our own
+(`src/pages/admin/Pickers.jsx`: an hour, a list, a day), never the browser's. What was sent is read from the calendar; of the other events the server gives only the hours, never what they are, because this screen is open to the whole staff.
 
 ## WhatsApp inquiries are leads
 

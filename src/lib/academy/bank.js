@@ -11,7 +11,7 @@ export const LEVELS = [
 ]
 const ALL = LEVELS.map((l) => l.lv), OLD = [6, 10, 16]
 export const KINDS = { one: 'בחירה אחת', many: 'כמה תשובות', tf: 'נכון או לא נכון', match: 'התאמה', gap: 'השלמת מילה', order: 'סידור לפי הסדר', open: 'תשובה במילים שלכם' }
-export const SET = 5, STATES = { on: 'פורסמה', draft: 'טיוטה', old: 'בארכיון' }
+export const BANK_MAX = 2000, SET = 5, STATES = { on: 'פורסמה', draft: 'טיוטה', old: 'בארכיון' }
 const str = (v, n) => String(v ?? '').slice(0, n), arr = (v, n) => (Array.isArray(v) ? v : []).slice(0, n), list = (v, n, m) => arr(v, n).map((x) => str(x, m)), DAY = 86400e3, GAPS = [1, 3, 7, 14, 30]
 export const isId = (x) => /^[a-z0-9][a-z0-9-]{1,30}$/.test(String(x))
 export function cleanQuestion(q) {
@@ -49,7 +49,7 @@ export function problemOf(q) {
   if (q.lv > 3 && !q.more.trim()) return 'ברמות הגבוהות כותבים גם מה היה משנה את התשובה'
   return ''
 }
-export function cleanBank(b, has) { const seen = new Set(), out = []; for (const x of arr(b, 600)) { const q = cleanQuestion(x); if (!q.id || seen.has(q.id) || !has(q.n)) continue; seen.add(q.id); if (q.st === 'on' && problemOf(q)) q.st = 'draft'; out.push(q) } return out }
+export function cleanBank(b, has) { const seen = new Set(), out = []; for (const x of arr(b, BANK_MAX)) { const q = cleanQuestion(x); if (!q.id || seen.has(q.id) || !has(q.n)) continue; seen.add(q.id); if (q.st === 'on' && problemOf(q)) q.st = 'draft'; out.push(q) } return out }
 export const live = (course, modules) => (course.bank || []).filter((q) => (q.st || 'on') === 'on' && modules.includes(q.n) && (q.need || []).every((n) => modules.includes(n)))
 /** What the page may know about all the questions: which there are, and nothing of what is in them */
 export const indexBank = (course, modules) => live(course, modules).map(({ id, n, lv, t, f, need }) => ({ id, n, lv, t, ...(f ? { f } : {}), ...(need?.length ? { need } : {}) }))

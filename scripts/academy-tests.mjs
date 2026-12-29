@@ -254,6 +254,9 @@ await t('S61 the bank: whole questions only, mixed options, a level advised from
   assert.ok(K.adviseLevel(crs, {}, [0]).few); assert.equal(K.adviseLevel(crs, ans(6, () => ({ ok: true, first: true })), [0]).lv, 2); assert.equal(K.adviseLevel(crs, ans(12, (i) => ({ ok: i < 6, first: i < 6 })), [0]).lv, 1); assert.equal(K.weakOf(crs, ans(4, () => ({ ok: false })), [0])[0].n, 0)
   const s = K.questsOf(crs, ans(6, () => ({ ok: true })), [0])[0]; assert.ok(s.tasks.find((x) => x.lv === 1).done && !s.done); assert.deepEqual(K.questsOf(crs, {}, []), [])
   assert.equal((await as(A.cookie, { type: 's-bank', id: cid, q })).code, 401); assert.equal((await staff({ type: 's-bank', id: cid, q: { ...q, why: '' } })).code, 400); const r = await staff({ type: 's-bank', id: cid, q }); assert.equal(r.code, 200, JSON.stringify(r.body)); assert.equal(r.body.course.bank.length, 1); const d = await staff({ type: 's-bank', id: cid, q: { ...q, id: r.body.qid, why: '', st: 'draft' } }); assert.equal(d.body.course.bank[0].st, 'draft'); assert.equal((await staff({ type: 's-bank', id: cid, q: { ...q, id: r.body.qid }, remove: true })).body.course.bank.length, 0)
+  const mk = (o) => staff({ type: 's-bank', id: cid, q: { ...q, id: '', st: 'draft', ...o } }), d1 = (await mk({ q: 'ש1' })).body.qid, d2 = (await mk({ q: 'ש2', why: '' })).body.qid, d3 = (await mk({ q: 'ש3' })).body.qid, stOf = (b, id) => b.course.bank.find((x) => x.id === id).st
+  assert.equal((await as(A.cookie, { type: 's-bank-ok', id: cid, ids: [d1] })).code, 401, 'a student approves nothing'); const okd = await staff({ type: 's-bank-ok', id: cid, ids: [d1, d2] }); assert.deepEqual([okd.body.n, stOf(okd.body, d1), stOf(okd.body, d2), stOf(okd.body, d3)], [1, 'on', 'draft', 'draft'], 'only what is whole and was on the screen'); assert.equal((await staff({ type: 's-bank-ok', id: cid, ids: [d1] })).code, 400)
+  for (const id of [d1, d2, d3]) await staff({ type: 's-bank', id: cid, q: { ...q, id }, remove: true })
   assert.deepEqual(K.mixBy(['a', 'b', 'c'], 'x'), K.mixBy(['a', 'b', 'c'], 'x')); assert.ok((await staff({ type: 's-stats', id: cid })).body.bank.levels.length === 5)
 })
 
@@ -377,9 +380,9 @@ await t('S76 on a phone the course is readable: a small size in its sheets asks 
   assert.match(readFileSync(new URL('Memory.jsx', dir), 'utf8'), /<Shot k=\{sceneOf\(x\.n\)\}/)
 })
 
-await t('S77 on a phone the five levels stand together above the card, and the bottom bar waits for the keyboard to close', () => {
+await t('S77 the five levels stand together as numbered steps, from easy to hard, at every width, and the bottom bar waits for the keyboard to close', () => {
   const at = (f) => readFileSync(new URL(`../src/pages/academy/${f}`, import.meta.url), 'utf8'), tr = at('Train.jsx'), bar = at('bar.js')
-  assert.match(tr, /className="tr-pk" role="group"/); assert.match(at('train.css'), /\.tr-pk \{ display: grid; grid-template-columns: repeat\(5/)
+  assert.match(tr, /className="ls-s" role="group" aria-label="בחירת רמת קושי, מהקלה לקשה"/); assert.match(tr, /רמות קושי<\/h2>/); assert.match(tr, /<small>רמה <\/small>\{x\.lv\}/); assert.match(at('train.css'), /\.ls-s \{ display: grid; grid-template-columns: repeat\(5/); assert.ok(!/\.ls-(s|b|n) (small )?\{ display: none/.test(at('train.css')), 'the number of a level is never hidden')
   assert.match(at('Portal.jsx'), /keepBar\(main\.current\.parentElement\)/); assert.match(at('academy.css'), /\.ac\[data-typing\] \.ac-tabs \{ display: none; \}/)
   for (const x of ["'focusout'", "'hashchange'", 'visualViewport', 'scale > 1.01']) assert.ok(bar.includes(x), x)
 })

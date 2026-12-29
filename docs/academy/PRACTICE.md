@@ -48,6 +48,12 @@ Rules from it, and `hintsOf` says them in the editor (S70):
 
 The owner could not tell the levels apart: three cards of one shape, and every button said "מתחילים", which is also the name of the first level. Now a level is a floor of one house. The same mark goes with it on every screen, each card is a step higher and a shade deeper, and each shows a question on the same subject (a land registry extract): to know it, to use it, to decide with it. A button says what it opens and never the name of a level (S66).
 
+**The staircase (2026-12-29).** On a computer the other levels were a list beside the card, and not everybody understood that they are levels. Now `Stairs` in `Train.jsx` shows five numbered steps, "רמה 1" to "רמה 5", from "קל" to "קשה", at every width. A press chooses, the card under it says what the level asks, and a round can be of everything that was learned or of one chapter (S77).
+
+## The bank grows (2026-12-29)
+
+Thirty new questions for each chapter, in all five levels, written only from the text of the chapters. They arrive as drafts: rule 6 stays. In the bank, "מחכות לאישור" and a chapter, and one press approves what is on the list (`s-bank-ok`, S61). A kit that is uploaded replaces the bank, so an approval that was given in the admin has to be in the next kit too.
+
 ## Inside the chapters, and what is really known (2026-12-28)
 
 - **In every chapter**: its three levels (`Levels.jsx`) on the page of the chapters and before the end of the lesson, three marks on its card, and the journey of its stage at the end of every part.

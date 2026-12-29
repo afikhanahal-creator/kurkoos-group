@@ -1,7 +1,8 @@
 // The rules of the admin tab "סרטונים לסושיאל": exact publish times, one record per post, and matching a post to its video.
 // The texts are what Kurkoos really published (read on 2026-12-23), shortened. Run: node scripts/social-videos-tests.mjs
 import assert from 'node:assert/strict'
-import { articles, coverFiles, coverName, driveView, factCheck, firstLine, groupPosts, israelDate, israelToIso, matchPosts, netOfUrl, postKey, published, rewritePrompt, similar, toIso } from '../src/lib/socialVideos/core.js'
+import { articles, coverFiles, coverName, driveView, factCheck, firstLine, groupPosts, isoToIsrael, mergedVideos, israelDate, israelToIso, matchPosts, netOfUrl, postKey, published, rewritePrompt, similar, toIso } from '../src/lib/socialVideos/core.js'
+import { canEdit, connected, googleImage, isFile, pending, plans, queueItems, reelProblem, scheduleProblem } from '../src/lib/socialVideos/schedule.js'
 import { POSTS, VIDEOS } from '../src/lib/socialVideos/seed.js'
 
 let n = 0
@@ -224,5 +225,64 @@ await test('server: a failing network is reported without its key, and Metricool
   assert.equal(r.body.nets.fb.ok, false); assert.ok(r.body.nets.fb.error && !JSON.stringify(r.body).includes('SECRET1')); assert.deepEqual(r.body.nets.tt, { ok: true, n: 2 })
   world.tiktok = '<html>please verify</html>'; assert.equal((await ask({ a: 'sync' })).body.nets.tt.ok, false); delete world.tiktok
   assert.ok(!world.calls.some((c) => /^(POST|DELETE|PUT|PATCH) (graph|app\.metricool|www\.youtube|www\.tiktok)/.test(c)), 'the networks are only read')
+})
+// ---------- scheduling
+const FILE = 'https://res.cloudinary.com/hb7875r8/video/upload/v1/kurkoos/social-videos/a.mp4'
+const V = { title: 'סרטון', caption: 'כיתוב', article: S + '/x/y', file: FILE }, SOON = '2027-01-05T17:00:00.000Z', T0 = Date.parse('2027-01-05T10:00:00Z')
+const q = (item, more = {}) => ({ ...item, status: 'queued', results: {}, last_error: null, ...more })
+await test('schedule: the four networks get the video as one row, Google gets a picture and the link', () => {
+  const [reel, g, ...rest] = queueItems('a-b', V, { nets: ['fb', 'ig', 'tt', 'yt', 'gmb'], at: SOON, base: 'sv-a-b-1' })
+  assert.equal(rest.length, 0)
+  assert.deepEqual([reel.nets, reel.media_kind, reel.media_url, reel.link], [['fb', 'ig', 'tt', 'yt'], 'video', FILE, V.article])
+  assert.deepEqual([g.nets, g.media_kind, g.item_id], [['gmb'], 'image', 'sv-a-b-1-g']); assert.match(g.media_url, /so_0.*\.jpg$/)
+  assert.equal(queueItems('a', V, { nets: ['gmb'], at: SOON }).length, 1)
+})
+await test('schedule: a plan can be changed only while no channel went out or was handed over', () => {
+  const [reel, g] = queueItems('a', V, { nets: ['fb', 'yt', 'gmb'], at: SOON, base: 'sv-a-1' })
+  const p = plans([q(reel), q(g)], T0).a
+  assert.ok(p.edit && pending(p)); assert.deepEqual(p.nets.map((x) => x.state), ['wait', 'wait', 'wait'])
+  const handed = plans([q(reel, { results: { yt: { id: '7', via: 'metricool', at: SOON } } }), q(g)], T0).a
+  assert.equal(handed.edit, false); assert.equal(handed.nets.find((x) => x.net === 'yt').state, 'handed')
+  const half = plans([q(reel, { status: 'partial', results: { fb: { id: '1' }, yt: { error: 'no' } } })], T0).a
+  assert.equal(half.edit, false); assert.deepEqual(half.failed.map((x) => x.net), ['yt'])
+  assert.equal(canEdit([q(reel, { status: 'publishing' })]), false)
+  assert.deepEqual(plans([q(reel, { status: 'cancelled' }), { item_id: 'x', post_id: 'other', nets: ['fb'], at: SOON }], T0), {})
+  assert.equal(pending(plans([q(reel, { status: 'done', results: { fb: { id: '1' }, yt: { id: '2', via: 'metricool', at: '2027-01-05T09:00:00Z' } } })], T0).a), false)
+})
+await test('schedule: connected channels, and what stops a schedule', () => {
+  const st = { accounts: [{ network: 'facebook', brand: 'kurkoos' }, { network: 'instagram', brand: 'afik' }], mc: { networks: { tiktok: 'x', youtube: 'y' } } }
+  assert.deepEqual(connected(st), { fb: true, ig: false, tt: true, yt: true, gmb: false }); assert.equal(connected(null).fb, false)
+  const ok = { nets: ['ig'], at: SOON, caption: 'א', now: T0 }
+  assert.equal(scheduleProblem(ok), '')
+  for (const bad of [{ nets: [] }, { at: '' }, { at: '2027-01-05T09:00:00Z' }, { caption: ' ' }, { caption: 'א'.repeat(2201) }]) assert.ok(scheduleProblem({ ...ok, ...bad }))
+  assert.equal(reelProblem({ width: 1080, height: 1920, duration: 42 }), '')
+  for (const bad of [{ width: 1920, height: 1080, duration: 42 }, { width: 1080, height: 1920, duration: 95 }, {}]) assert.ok(reelProblem(bad))
+  assert.equal(israelToIso(isoToIsrael('2026-07-01T07:20:00.000Z')), '2026-07-01T07:20:00.000Z')
+})
+await test('schedule: a new reel comes with its file on Cloudinary, and a saved row never hides it', () => {
+  for (const [id, v] of Object.entries(VIDEOS)) if (v.file || v.made >= '2026-12-29') assert.ok(isFile(v.file), `${id}: a new reel needs "file", or it cannot be scheduled`)
+  const m = mergedVideos({ a: { title: '1', file: FILE } }, [{ id: 'a', data: { title: '2' } }, { id: 'b', data: { title: '3' } }])
+  assert.deepEqual([m.a.title, m.a.file, m.b.file], ['2', FILE, undefined]); assert.ok(googleImage(FILE).endsWith('.jpg'))
+})
+await test('schedule: Facebook gets a Reel, and once it may be out there is never a second post', async () => {
+  const { readFileSync } = await import('node:fs')
+  const src = readFileSync(new URL('../supabase/functions/social/index.ts', import.meta.url), 'utf8')
+  const body = src.slice(src.indexOf('async function pubFbReel('), src.indexOf('async function pubInstagram(')).replaceAll('(acc: Record<string, string>, q: Record<string, unknown>)', '(acc, q)')
+  const start = { video_id: '9', upload_url: 'https://rupload.facebook.com/video-upload/9' }
+  const go = async ({ up = true, fin = '', status = {} }) => {
+    const calls = []
+    const graph = async (path, p) => {
+      calls.push(path + ' ' + (p.upload_phase || ''))
+      if (p.upload_phase === 'start') return start
+      if (p.upload_phase === 'finish') { if (fin) throw new Error(fin); return { success: true } }
+      return path === '/9' ? { status } : { id: 'V' }
+    }
+    const pub = new Function('graph', 'fetch', 'setTimeout', body + '; return pubFacebook')(graph, async () => ({ ok: up, json: async () => ({ success: up }) }), (f) => f())
+    try { return { r: await pub({ account_id: 'P', token: 't' }, { media_kind: 'video', media_url: FILE }), calls } } catch (err) { return { err, calls } }
+  }
+  const good = await go({ status: { publishing_phase: { status: 'complete' } } })
+  assert.deepEqual(good.r, { id: '9', reel: true }); assert.ok(!good.calls.some((c) => c.includes('/videos')))
+  assert.equal((await go({ up: false })).r.id, 'V'); assert.equal((await go({ status: { video_status: 'error' } })).r.id, 'V')
+  const lost = await go({ fin: 'timeout' }); assert.ok(lost.err); assert.ok(!lost.calls.some((c) => c.includes('/videos')))
 })
 console.log(`\n${n} tests passed`)

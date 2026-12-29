@@ -5,6 +5,7 @@ export const VIDEOS = {
   "fikuach-al-avodot-gmar": {
     "title": "הרצפה שעונה לכם",
     "drive": "https://drive.google.com/file/d/1n5jDHnTDxfDm5HvKXEnwUhGS3EqpV371/view",
+    "file": "https://res.cloudinary.com/hb7875r8/video/upload/v1798542516/kurkoos/social-videos/vcni9dpaq1ku7g14ubet.mp4",
     "cover": "/social-videos/fikuach-al-avodot-gmar.webp",
     "caption": "דפקתם פעם על הרצפה בבית החדש? כדאי. לפעמים היא עונה 👂\n\nאריח חלול לא רואים, שומעים. ובעבודות הגמר כל בעל מקצוע מכסה את העבודה של מי שהיה לפניו.\n\nלכן בודקים לפני שהבא בתור נכנס: מקישים על כל אריח, שופכים מים במקלחת ורואים שהם זורמים לנקז, ומאירים על הטיח עם פנס מהצד 🔦 ואת החשבון מאשרים רק על עבודה שנבדקה.\n\nמה שלא בודקים היום, מכסים מחר.\n\nהכתבה המלאה 👇\nhttps://www.kurkoos-group.co.il/construction-supervision/fikuach-al-avodot-gmar\n\nמצאתם פעם אריח חלול בבית? ספרו לנו בתגובות.\n\n#קבוצתקורקוס #שלומיעושהסדר #פיקוחבנייה #ריצוף #בנייתבית",
     "article": "https://www.kurkoos-group.co.il/construction-supervision/fikuach-al-avodot-gmar",
@@ -25,6 +26,7 @@ export const VIDEOS = {
   "shelad-bayit-prati-cost": {
     "title": "שתי הצעות, בית אחד",
     "drive": "https://drive.google.com/file/d/14GEz76CSZrtYUJiJz6xcf2cECgVY1tv0/view",
+    "file": "https://res.cloudinary.com/hb7875r8/video/upload/v1798542609/kurkoos/social-videos/ryttobxmrjbzggmnyvni.mp4",
     "cover": "/social-videos/shelad-bayit-prati-cost.webp",
     "caption": "אותו בית, אותן תוכניות, ושני מחירים שונים לגמרי. מישהו מרמה? 🤔\n\nלא בהכרח. כל קבלן תמחר בית אחר: אחד כלל את היסודות ואת קירות המרתף, והשני כתב \"לפי תוכנית\" בלי מחיר.\n\nלפני שמשווים מחירים, בדקו שביסודות יש כמויות ומחיר לפי דוח הקרקע, שהממ\"ד כולל את הדלת והחלון, ושהגג כולל שיפועים ואיטום. ואז תנו לכל הקבלנים את אותו כתב כמויות.\n\nאל תחפשו את המחיר הנמוך. חפשו את המילה \"כולל\" ✅\n\nהכתבה המלאה 👇\nhttps://www.kurkoos-group.co.il/constructions/shelad-bayit-prati-cost\n\nקיבלתם פעם שתי הצעות שלא דיברו על אותו בית? ספרו לנו בתגובות.\n\n#קבוצתקורקוס #שלומיעושהסדר #בנייתבית #שלד #קבלן",
     "article": "https://www.kurkoos-group.co.il/constructions/shelad-bayit-prati-cost",
@@ -35,6 +37,7 @@ export const VIDEOS = {
   "breicha-bevila": {
     "title": "מה מסתתר מתחת לבריכה",
     "drive": "https://drive.google.com/file/d/1zrownr1Ja71HlSnQcifFHgBwpae9m6k4/view",
+    "file": "https://res.cloudinary.com/hb7875r8/video/upload/v1798542517/kurkoos/social-videos/ssvh1rbzepzjdd1cnddv.mp4",
     "cover": "/social-videos/breicha-bevila.webp",
     "caption": "הבריכה הכי יפה ברחוב. ומה מסתתר מתחתיה? 🏊\n\nמלמעלה רואים מים ודק. מתחת לחיפוי יש גוף בטון, איטום וצנרת שאף אחד כבר לא יראה.\n\nלכן ממלאים את הבריכה במים עוד לפני החיפוי ובודקים שהיא לא דולפת 💧 ובודקים את הצנרת בלחץ ומצלמים אותה לפני שמכסים.\n\nואת כל זה מתכננים יחד עם הבית, לא אחרי שהחצר גמורה.\nבריכה טובה מתחילה מתחת למים.\n\nהכתבה המלאה 👇\nhttps://www.kurkoos-group.co.il/constructions/breicha-bevila\n\nמתכננים בריכה? ספרו לנו בתגובות באיזה שלב אתם.\n\n#קבוצתקורקוס #שלומיעושהסדר #בריכה #בנייתבית #וילה",
     "article": "https://www.kurkoos-group.co.il/constructions/breicha-bevila",
@@ -65,6 +68,7 @@ export const VIDEOS = {
   "mas-shevach": {
     "title": "מס שבח – כמה באמת יישאר לכם",
     "drive": "https://drive.google.com/file/d/1Kz5BbGicyLaJNGN1_CS0dKpqxMwtJake/view",
+    "file": "https://res.cloudinary.com/hb7875r8/video/upload/v1798542515/kurkoos/social-videos/xsqzy6g1wgcihephratp.mp4",
     "cover": "/social-videos/mas-shevach.webp",
     "caption": "מכרתם דירה ברווח? רגע לפני שחוגגים, יש עוד מישהו שרוצה חלק מהרווח: מס שבח.\nהמס מחושב על הרווח אחרי הוצאות מוכרות. מדווחים לרשות המסים תוך 30 יום, גם כשמבקשים פטור, ומשלמים בדרך כלל תוך 60 יום.\nיש לכם דירה יחידה? ייתכן שמגיע לכם פטור, בתנאים.\nתבדקו לפני שחותמים, לא אחרי 👇\nhttps://www.kurkoos-group.co.il/real-estate-guide/mas-shevach-mecirat-dira\n\n* מידע כללי ולא ייעוץ מס. לפני עסקה כדאי להתייעץ עם עורך דין מקרקעין או יועץ מס.\n\n#קבוצתקורקוס #מסשבח #מכירתדירה #נדלן",
     "article": "https://www.kurkoos-group.co.il/real-estate-guide/mas-shevach-mecirat-dira",

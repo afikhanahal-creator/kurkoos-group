@@ -3,7 +3,9 @@ import Icon from '../../components/ui/Icon.jsx'
 import { compressImage, uploadMedia } from '../../lib/cms.js'
 import { toast } from '../../lib/toast.js'
 import { NETS, NET_IDS, STYLES, driveView, factCheck, groupPosts, israelDate, israelToIso, netOfUrl, postKey, published } from '../../lib/socialVideos/core.js'
-import { adoptPosts, loadAll, rewrite, savePost, saveVideo, syncNow } from '../../lib/socialVideos/api.js'
+import { PlanLine, ScheduleDialog, useModal } from './SocialSchedule.jsx'
+import { canEdit, isFile, pending, plans, queueItems } from '../../lib/socialVideos/schedule.js'
+import { adoptPosts, enqueue, loadAll, queueList, rewrite, savePost, saveVideo, syncNow } from '../../lib/socialVideos/api.js'
 import { downloadCover } from '../../lib/socialVideos/cover.js'
 import '../../../supabase/functions/social/yt-meta.js'
 import './SocialVideosTab.css'
@@ -12,7 +14,8 @@ const ytMeta = globalThis.ytMeta   // הכותרת והתיאור ליוטיוב
 
 /* ============================================================
    סרטונים לסושיאל: כל הסרטונים של קבוצת קורקוס במקום אחד.
-   הסרטון עצמו יושב בגוגל דרייב (כאן רק קאבר וקישור), הכיתוב נערך כאן,
+   הסרטון לצפייה יושב בגוגל דרייב והקובץ לפרסום ב-Cloudinary, הכיתוב נערך כאן,
+   התזמון עובר דרך התור של מנוע התוכן (SocialSchedule.jsx),
    ותאריכי הפרסום נקראים מהעמודים של קבוצת קורקוס (server/social-videos.js).
    הכללים: src/lib/socialVideos/core.js
    ============================================================ */
@@ -29,9 +32,13 @@ export default function SocialVideosTab() {
   const [filter, setFilter] = useState('all')
   const [q, setQ] = useState('')
   const [open, setOpen] = useState(null)      // id של סרטון, או 'new'
+  const [plan, setPlan] = useState(null)      // id של הסרטון שחלון התזמון שלו פתוח
+  const [queue, setQueue] = useState([])      // התור לפרסום, המשותף עם מנוע התוכן
 
   const last = useRef(0), running = useRef(false), othersRef = useRef(null)
 
+  // התור הוא תוספת לרשימה: אם הוא לא נקרא, הסרטונים עדיין מוצגים, וחלון התזמון יגיד מה לא עובד
+  const readQueue = useCallback(async () => { const l = await queueList(); setQueue(l); return l }, [])
   const reload = useCallback(async () => { const d = await loadAll(); last.current = d.sync ? Date.parse(d.sync.at) : 0; setData(d); return d }, [])
   const check = useCallback(async (quiet) => {
     if (running.current) return
@@ -44,12 +51,14 @@ export default function SocialVideosTab() {
   }, [reload])
   useEffect(() => {
     let live = true
+    const quiet = () => readQueue().catch(() => {})
+    quiet()
     const look = () => { if (live && Date.now() - last.current > STALE) check(true) }
-    const back = () => { if (document.visibilityState === 'visible') look() }
+    const back = () => { if (document.visibilityState === 'visible') { look(); quiet() } }
     reload().then(() => { look(); if (live) document.addEventListener('visibilitychange', back) })
       .catch(() => live && setError('הרשימה לא נטענה. בודקים את החיבור לאינטרנט ומרעננים את העמוד'))
     return () => { live = false; document.removeEventListener('visibilitychange', back) }
-  }, [reload, check])
+  }, [reload, check, readQueue])
 
   const list = useMemo(() => {
     if (!data) return []
@@ -58,6 +67,7 @@ export default function SocialVideosTab() {
       .map(([id, v]) => { const pub = by[id] || []; return { id, ...v, pub, first: pub[0]?.at } })
       .sort((a, b) => ((a.first || a.made || '') < (b.first || b.made || '') ? 1 : -1))
   }, [data])
+  const byVideo = useMemo(() => plans(queue), [queue])
   const others = useMemo(() => (data ? groupPosts(data.posts) : []), [data])
 
   if (error) return <p className="sv-empty" role="alert">{error}</p>
@@ -69,6 +79,16 @@ export default function SocialVideosTab() {
   const setPost = async (key, post) => { await savePost(key, post); setData((d) => ({ ...d, posts: { ...d.posts, [key]: post } })) }
   const setVideo = async (id, v) => { await saveVideo(id, v); setData((d) => ({ ...d, videos: { ...d.videos, [id]: v } })) }
   const fresh = others.filter((g) => Date.now() - Date.parse(g.at) < FRESH)
+  // סרטון שכבר מתוזמן: הכיתוב החדש נכנס גם לתור, אחרת היה עולה הכיתוב הישן
+  const saveEdited = async (id, next) => {
+    await setVideo(id, next)
+    if (!pending(byVideo[id]) || !isFile(next.file)) return
+    const now = plans(await readQueue())[id]
+    if (!pending(now)) return
+    if (!canEdit(now.rows)) throw new Error('הכיתוב נשמר ברשימה, אבל הסרטון כבר בדרך לפרסום ויעלה עם הכיתוב הקודם')
+    await enqueue(queueItems(id, next, { nets: now.nets.map((x) => x.net), at: now.at, base: now.base }))
+  }
+  const planned = plan ? list.find((v) => v.id === plan) : null
   const current = open && open !== 'new' ? list.find((v) => v.id === open) : null
 
   return (
@@ -96,7 +116,7 @@ export default function SocialVideosTab() {
 
       {shown.length ? (
         <ul className="sv-grid">
-          {shown.map((v) => <Card key={v.id} v={v} checking={checking} onOpen={() => setOpen(v.id)} />)}
+          {shown.map((v) => <Card key={v.id} v={v} checking={checking} plan={byVideo[v.id]} onPlan={() => setPlan(v.id)} onOpen={() => setOpen(v.id)} />)}
         </ul>
       ) : (
         <p className="sv-empty">{term ? `לא נמצא סרטון עם "${term}"` : filter === 'wait' ? 'כל הסרטונים כבר פורסמו' : 'אין כאן סרטונים עדיין'}</p>
@@ -110,8 +130,12 @@ export default function SocialVideosTab() {
         }} />
       )}
 
+      {planned && (
+        <ScheduleDialog key={planned.id} v={planned} plan={byVideo[planned.id]} onClose={() => setPlan(null)} onChange={readQueue}
+          onFile={async ({ file, dur }) => { const { id, pub, first, ...v } = planned; await setVideo(id, { ...v, file, dur: v.dur || dur }) }} />
+      )}
       {(open === 'new' || current) && (
-        <VideoDialog key={open} v={current} posts={data.posts} setPost={setPost} onClose={() => setOpen(null)} onSave={async (id, next) => { await setVideo(id, next); if (!current) { setOpen(null); toast.success('הסרטון נוסף לרשימה') } }}
+        <VideoDialog key={open} v={current} posts={data.posts} setPost={setPost} onClose={() => setOpen(null)} onSave={async (id, next) => { await saveEdited(id, next); if (!current) { setOpen(null); toast.success('הסרטון נוסף לרשימה') } }}
           onRemove={async () => {
             const { id, pub, first, ...v } = current
             await setVideo(id, { ...v, hidden: true })
@@ -154,7 +178,7 @@ function CoverButton({ cover, title, label, onError }) {
   return <button type="button" className="sv-btn sv-btn--dl" disabled={busy} onClick={get} aria-label={label}><Icon name="download" size={17} /> {busy ? 'מוריד…' : 'הורדת קאבר'}</button>
 }
 
-function Card({ v, checking, onOpen }) {
+function Card({ v, plan, checking, onOpen, onPlan }) {
   // פרסום אחד לכל רשת: הראשון. כל הפרסומים מופיעים בחלון הסרטון
   const nets = NET_IDS.map((n) => v.pub.find((p) => p.net === n)).filter(Boolean)
   return (
@@ -178,7 +202,9 @@ function Card({ v, checking, onOpen }) {
           ))}
         </ul>
       ) : checking ? <p className="sv-card__wait is-checking">בודק אם פורסם…</p> : <p className="sv-card__wait">עוד לא פורסם{v.made ? <span> · הוכן {israelDate(v.made, { dateOnly: true })}</span> : null}</p>}
+      <PlanLine plan={plan} />
       <div className="sv-card__acts">
+        <button type="button" className={`sv-btn sv-btn--plan${v.pub.length ? '' : ' sv-btn--pri'}`} onClick={onPlan} aria-label={`תזמון ${v.title}`}><Icon name="clock" size={17} /> {pending(plan) ? 'שינוי תזמון' : 'תזמון'}</button>
         {v.drive ? <a className="sv-btn" href={v.drive} target="_blank" rel="noopener noreferrer">צפייה בדרייב</a> : <button type="button" className="sv-btn" onClick={onOpen}>הוספת קישור</button>}
         <button type="button" className="sv-btn" onClick={onOpen} aria-label={`הכיתוב של ${v.title}`}>כיתוב</button>
         {v.cover && <CoverButton cover={v.cover} title={v.title} label={`הורדת הקאבר של ${v.title}`} onError={toast.error} />}
@@ -226,7 +252,7 @@ function Others({ boxRef, groups, videos, posts, setPost, onAdopt }) {
 /* ---------- חלון הסרטון: כיתוב, סגנון, פרטים ופרסומים ---------- */
 const EMPTY = { title: '', drive: '', cover: '', caption: '' }
 function VideoDialog({ v, posts, setPost, onClose, onSave, onRemove }) {
-  const ref = useRef(null), file = useRef(null), opener = useRef(null)
+  const ref = useRef(null), file = useRef(null)
   const start = useMemo(() => ({ ...EMPTY, ...(v ? { title: v.title, drive: v.drive || '', cover: v.cover || '', caption: v.caption || '' } : {}) }), [v])
   const [f, setF] = useState(start)
   const [busy, setBusy] = useState('')         // 'save' | 'cover' | style id | 'ask'
@@ -238,13 +264,7 @@ function VideoDialog({ v, posts, setPost, onClose, onSave, onRemove }) {
   const dirty = Object.keys(EMPTY).some((k) => f[k] !== start[k])
   const set = (k) => (e) => { setMsg(null); setF((x) => ({ ...x, [k]: e.target.value })) }
 
-  useEffect(() => {
-    const d = ref.current, root = document.documentElement, was = root.style.overflow
-    if (!opener.current) opener.current = document.activeElement
-    if (!d.open) d.showModal()
-    root.style.overflow = 'hidden'
-    return () => { root.style.overflow = was; if (opener.current?.isConnected) opener.current.focus({ preventScroll: true }) }
-  }, [])
+  useModal(ref)
   const close = () => { if (busy !== 'save' && (!dirty || window.confirm('יש שינויים שלא נשמרו. לסגור בלי לשמור?'))) onClose() }
   const copy = async (text = f.caption, what = 'הכיתוב הועתק') => { try { await navigator.clipboard.writeText(text); say(true, what) } catch { say(false, 'ההעתקה נחסמה בדפדפן. מסמנים את הטקסט ומעתיקים') } }
 

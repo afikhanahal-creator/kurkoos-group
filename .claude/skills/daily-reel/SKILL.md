@@ -113,7 +113,10 @@ moral readable, the same Shlomi in every shot. Go through section 5.3 of the 12 
    של היום מחכה להקלטה של נמרוד").
 4. The admin tab "סרטונים לסושיאל" cannot read the private Drive. Add the reel to `VIDEOS` in `src/lib/socialVideos/seed.js` (id = the article's slug;
    title, `drive` = the view link of the light mp4, caption, article, `made`, `dur`) with its cover as `public/social-videos/<id>.webp` (540×960, under
-   60 KB), run `node scripts/social-videos-tests.mjs`, commit and push to this branch. It shows on the live site after the next merge to main; until
+   60 KB), run `node scripts/social-videos-tests.mjs`, commit and push to this branch. **The film itself, for the "תזמון" button (owner, 2026-12-29):** upload the
+   full-quality mp4 (copied to `<id>.mp4` first: curl cuts a path at a comma) with `curl -X POST https://api.cloudinary.com/v1_1/hb7875r8/video/upload
+   -F upload_preset=kurkoos_site -F folder=kurkoos/social-videos -F "file=@<id>.mp4;type=video/mp4"` and put its `secure_url` in the entry as `file`. A new
+   entry without `file` fails the tests. Scheduling and publishing stay with the owner. It shows on the live site after the next merge to main; until
    then the owner can add it there with "הוספת סרטון". The publish dates are read from the networks by the tab itself: never write one by hand.
 5. Finish with a message of at most 6 lines in Hebrew: the title, the moral, the Drive folder link, and the caption ready to copy. If
    something was not done or did not pass, say it first.

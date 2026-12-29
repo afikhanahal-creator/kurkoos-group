@@ -39,6 +39,11 @@ export const ACTS = [
   ['p4', 'part', null, 'v1798522587/kurkoos/academy/cast/fr81uob8enj3xrwhiafh', "Two keys hang on the first two hooks", 72],
   ['st', 'streak', null, 'v1798522589/kurkoos/academy/cast/ii7n0vomgigkpc22pbps', "A row of small glass lanterns stands on the sill, two are lit"],
   ['rv', 'review', null, 'v1798522592/kurkoos/academy/cast/en0zy1knf0tbo21df5tz', "He opens the glass door of the clock, winds it with a small key, closes the door, and the pendulum begins to swing"],
+  ['a1', 'won', null, 'v1798523328/kurkoos/academy/cast/zysrrzju1mfnfcsoieb1', "He presses the earth around a small young tree with both hands, stands up and brushes the earth off his hands, proud"],
+  ['a2', 'won', null, 'v1798523331/kurkoos/academy/cast/lz1ie4cua9a2txf4fkqm', "He hangs a picture frame with a drawing of a house, moves one corner a little until it is straight, and steps back"],
+  ['a3', 'won', null, 'v1798523333/kurkoos/academy/cast/m2nyojjqjmdsgl8axcuc', "He pulls the curtains open with both hands, bright light comes in, and outside stands a finished white building", 40],
+  ['fin', 'finish', null, 'v1798523335/kurkoos/academy/cast/qqb0mem5xmucgnrp7v4p', "He cuts the red ribbon with large scissors, the two ends fall, and he opens his arms with a big closed-mouth smile"],
+  ['lv1', 'levels', null, 'v1798523337/kurkoos/academy/cast/jmbmes1fnpm4mcayawvh', "He sharpens a red pencil with a small sharpener, blows on the tip, checks it with one eye closed and nods"],
 ]
 /** The moment for a place. A chapter always gets the same one, so a picture belongs to its card and does not change at every visit */
 export function actFor(at, seed = 0, ch = null) {

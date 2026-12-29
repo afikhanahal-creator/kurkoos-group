@@ -56,6 +56,8 @@ async function token() {
   access = { rt: c.rt, token: t.access_token, until: Date.now() + ((t.expires_in || 3600) - 120) * 1000 }
   return { email: c.email, token: t.access_token }
 }
+/** the page where the owner turns the Calendar API on, in the project of our own client: its number is the start of the client id. Another project of theirs may have it on already */
+const enableLink = () => { const n = /^(\d+)-/.exec(process.env.GOOGLE_CLIENT_ID || '')?.[1]; return `https://console.cloud.google.com/apis/library/calendar-json.googleapis.com${n ? `?project=${n}` : ''}` }
 /** one call to Google Calendar. A Calendar API that is off in the Google project says so, with the project */
 async function cal(tok, path = '', init = {}) {
   const r = await fetch(`${API}${path}`, { ...init, headers: { Authorization: `Bearer ${tok}`, 'Content-Type': 'application/json', ...init.headers } })
@@ -63,8 +65,8 @@ async function cal(tok, path = '', init = {}) {
   const d = await r.json().catch(() => ({}))
   if (r.ok) return { status: r.status, ...d }
   if (r.status === 404 || r.status === 409 || r.status === 410) return { status: r.status }
-  const why = d.error?.errors?.[0]?.reason || d.error?.status || '', e = new Error(why === 'accessNotConfigured' || /has not been used|is disabled/.test(d.error?.message || '') ? 'צריך להפעיל את Google Calendar API בפרויקט של Google שבו נמצא החיבור (אותו פרויקט של מערכת החשבונות)' : (d.error?.message || `Google Calendar: HTTP ${r.status}`).slice(0, 300))
-  e.code = r.status === 401 ? 'expired' : 'google'; throw e
+  const off = d.error?.errors?.[0]?.reason === 'accessNotConfigured' || /has not been used|is disabled/.test(d.error?.message || ''), e = new Error(off ? 'צריך להפעיל את Google Calendar API בפרויקט של Google שבו נמצא החיבור (אותו פרויקט של מערכת החשבונות)' : (d.error?.message || `Google Calendar: HTTP ${r.status}`).slice(0, 300))
+  e.code = r.status === 401 ? 'expired' : off ? 'api-off' : 'google'; if (off) e.fix = enableLink(); throw e
 }
 const view = (e) => (e && e.status !== 404 && e.status !== 410 && e.id ? { state: e.status === 'cancelled' ? 'cancelled' : 'sent', start: e.start?.dateTime || e.start?.date || '', link: e.htmlLink || '', answers: (e.attendees || []).filter((a) => a.email !== MENTOR && !a.self).map((a) => a.responseStatus) } : { state: 'none' })
 
@@ -176,5 +178,5 @@ export default async function handler(req, res) {
       res.status(200).json({ account, how, meeting: view(r) }); return
     }
     res.status(400).json({ error: 'unknown type' })
-  } catch (e) { res.status(e.code === 'none' || e.code === 'expired' ? 409 : 502).json({ error: String(e.message || e).slice(0, 300), code: e.code || 'error' }) }
+  } catch (e) { res.status(e.code === 'none' || e.code === 'expired' ? 409 : 502).json({ error: String(e.message || e).slice(0, 300), code: e.code || 'error', ...(e.fix ? { fix: e.fix } : {}) }) }
 }

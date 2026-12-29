@@ -46,12 +46,14 @@ Object.assign(process.env, { SUPABASE_URL: 'https://db.test', SUPABASE_SERVICE_R
 const config = new Map(), events = new Map(), calls = [], json = (status, body) => new Response(body === undefined ? null : JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
 let staff = true
 const docsRows = new Map()
+let apiOff = false
 globalThis.fetch = async (u, init = {}) => {
   const url = new URL(u), m = init.method || 'GET', body = init.body ? (typeof init.body === 'string' ? (init.body.startsWith('{') ? JSON.parse(init.body) : Object.fromEntries(new URLSearchParams(init.body))) : Object.fromEntries(init.body)) : null
   if (url.host === 'db.test' && url.pathname === '/auth/v1/user') return json(200, { id: 'u1' })
   if (url.host === 'db.test' && url.pathname.endsWith('/is_site_staff')) return json(200, staff)
   if (url.host === 'db.test' && url.pathname.endsWith('/social_config')) { const k = (url.searchParams.get('key') || '').replace('eq.', ''); if (m === 'POST') { config.set(body.key, body.value); return json(201) } if (m === 'DELETE') { config.delete(k); return json(204) } return json(200, config.has(k) ? [{ value: config.get(k) }] : []) }
   if (url.host === 'db.test' && url.pathname.endsWith('/site_staff')) return json(200, [{ user_id: 'u1' }])
+  if (apiOff && url.host === 'www.googleapis.com') return json(403, { error: { message: 'Google Calendar API has not been used in project 1 before or it is disabled.', errors: [{ reason: 'accessNotConfigured' }] } })
   if (url.host === 'db.test' && url.pathname.endsWith('/engine_docs')) { const id = (url.searchParams.get('id') || '').replace('eq.', ''); if (m === 'POST') { docsRows.set(body.id, body); return json(201) } if (m === 'DELETE') { docsRows.delete(id); return json(204) } return json(200, [...docsRows.values()].filter((r) => url.searchParams.get('collection') === `eq.${r.collection}`).map((r) => ({ data: r.data }))) }
   if (url.host === 'oauth2.googleapis.com') { if (body.grant_type === 'authorization_code') return json(200, { access_token: 'at', refresh_token: 'rt', scope: 'openid https://www.googleapis.com/auth/calendar.events', id_token: `x.${Buffer.from(JSON.stringify({ email: SENDER })).toString('base64url')}.y` }); return json(200, { access_token: 'at', expires_in: 3600 }) }
   if (url.host === 'www.googleapis.com') {
@@ -93,6 +95,8 @@ const sv = await call({ type: 'student', student: { name: 'דנה כהן', email
 t('C19 a student is typed once: saved, listed, saved again without a twin, and no mail in the address of the row', sv.body.student.email === 'dana@example.com' && (await call({ type: 'student', student: { name: 'דנה כהן לוי', email: 'dana@example.com' } })).code === 200 && (await call({ type: 'students' })).body.students.map((x) => x.name).join() === 'דנה כהן לוי' && ![...docsRows.keys()].join().includes('@'))
 t('C20 a student without a mail, and Shlomi himself, are refused', (await call({ type: 'student', student: { name: 'x y', email: 'no' } })).code === 400 && (await call({ type: 'student', student: { name: 'שלומי', email: MENTOR } })).code === 400)
 await call({ type: 'forget', email: 'dana@example.com' }); t('C21 forgetting a student leaves the calendar as it is', !(await call({ type: 'students' })).body.students.length && events.size === 1)
+apiOff = true; process.env.GOOGLE_CLIENT_ID = '424242-abc.apps.googleusercontent.com'; const no = await call({ type: 'month', from: '2026-12-27', to: '2027-02-06' }); apiOff = false; process.env.GOOGLE_CLIENT_ID = 'cid'
+t('C22 a Calendar API that is off opens the project of our own client, and not another one', no.code === 502 && no.body.code === 'api-off' && no.body.fix === 'https://console.cloud.google.com/apis/library/calendar-json.googleapis.com?project=424242')
 t('C14 an invite without a student is refused', (await call({ type: 'send', invite: { ...inv, guests: [MENTOR] } })).code === 400)
 t('C15 disconnecting forgets the token', (await call({ type: 'disconnect' })).body.ok && !config.has('google_calendar_invites'))
 process.exit(fail)

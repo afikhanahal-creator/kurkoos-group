@@ -6,7 +6,7 @@ export async function adminPost(route, body = {}) {
   if (!session) throw new Error('נדרשת התחברות')
   const res = await fetch(`/api/${route}`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` }, body: JSON.stringify(body) })
   const out = await res.json().catch(() => ({}))
-  if (!res.ok) throw new Error(out.error || `שגיאה (${res.status})`)
+  if (!res.ok) throw Object.assign(new Error(out.error || `שגיאה (${res.status})`), { code: out.code, fix: out.fix })
   return out
 }
 export const fetchSearch = (days = 28) => adminPost('search-console', { type: 'dashboard', days })

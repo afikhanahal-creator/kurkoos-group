@@ -20,6 +20,9 @@ export const ACTS = [
   ['c11', 'chapter', 11, 'v1798519002/kurkoos/academy/cast/ojkzszolrxfnvibzyjgb', "He looks to the left path, then to the right path, strokes his chin, and takes one sure step towards the right one"],
   ['empty', 'empty', null, 'v1798519004/kurkoos/academy/cast/zjqkxyer8zvvvy6zvl6f', "He puts one single blue folder on an empty shelf, sets it straight with two fingers and looks at the empty places beside it, inviting"],
   ['back', 'back', null, 'v1798519006/kurkoos/academy/cast/kwvkhj9a9elk5kts4q9i', "He is watering a pot of red flowers, notices somebody, straightens up with a surprised happy smile and opens the gate wide with one hand"],
+  ['ok2', 'ok', null, 'v1798519379/kurkoos/academy/cast/ftdh6bez83lryubmg7ax', "He lays a long wooden spirit level on top of a low brick wall that stands on the table, bends to look at it at eye height, and nods with a satisfied closed-mouth smile"],
+  ['ok4', 'ok', null, 'v1798519382/kurkoos/academy/cast/njxtmz2etsossov5z0v8', "He turns the switch of a desk lamp, warm light falls on a small white model house, and his face lights up with a smile"],
+  ['no2', 'no', null, 'v1798519384/kurkoos/academy/cast/b6qrx7giovycyfvyb33n', "He rubs out one pencil line with an eraser, blows the crumbs away softly and draws the line again, calm and patient"],
 ]
 /** The moment for a place. A chapter always gets the same one, so a picture belongs to its card and does not change at every visit */
 export function actFor(at, seed = 0, ch = null) {

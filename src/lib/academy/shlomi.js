@@ -23,6 +23,9 @@ export const ACTS = [
   ['ok2', 'ok', null, 'v1798519379/kurkoos/academy/cast/ftdh6bez83lryubmg7ax', "He lays a long wooden spirit level on top of a low brick wall that stands on the table, bends to look at it at eye height, and nods with a satisfied closed-mouth smile"],
   ['ok4', 'ok', null, 'v1798519382/kurkoos/academy/cast/njxtmz2etsossov5z0v8', "He turns the switch of a desk lamp, warm light falls on a small white model house, and his face lights up with a smile"],
   ['no2', 'no', null, 'v1798519384/kurkoos/academy/cast/b6qrx7giovycyfvyb33n', "He rubs out one pencil line with an eraser, blows the crumbs away softly and draws the line again, calm and patient"],
+  ['case2', 'case', null, 'v1798519907/kurkoos/academy/cast/okbjq8bqa5ruxmzjpazd', "He weighs two different bricks, one in each hand, lifts one a little, then the other, and tilts his head, undecided"],
+  ['case4', 'case', null, 'v1798519909/kurkoos/academy/cast/oqcwkxqua45vml7s02dj', "He stands with a cup of coffee, looks out thinking, lowers the cup slowly and narrows his eyes", 14],
+  ['case5', 'case', null, 'v1798519911/kurkoos/academy/cast/etescmckjc2yucffijex', "He holds one rolled plan under each arm, looks at the left one, then at the right one, and raises one eyebrow"],
 ]
 /** The moment for a place. A chapter always gets the same one, so a picture belongs to its card and does not change at every visit */
 export function actFor(at, seed = 0, ch = null) {

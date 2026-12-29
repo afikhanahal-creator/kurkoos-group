@@ -26,6 +26,11 @@ export const ACTS = [
   ['case2', 'case', null, 'v1798519907/kurkoos/academy/cast/okbjq8bqa5ruxmzjpazd', "He weighs two different bricks, one in each hand, lifts one a little, then the other, and tilts his head, undecided"],
   ['case4', 'case', null, 'v1798519909/kurkoos/academy/cast/oqcwkxqua45vml7s02dj', "He stands with a cup of coffee, looks out thinking, lowers the cup slowly and narrows his eyes", 14],
   ['case5', 'case', null, 'v1798519911/kurkoos/academy/cast/etescmckjc2yucffijex', "He holds one rolled plan under each arm, looks at the left one, then at the right one, and raises one eyebrow"],
+  ['w1', 'terms', null, 'v1798520169/kurkoos/academy/cast/t2ibkbu4ynhdjfdklqdv', "He pulls out one long narrow drawer full of blank cards, runs his finger over them and lifts one out with interest", 24],
+  ['w2', 'terms', null, 'v1798520171/kurkoos/academy/cast/vxoal70nv3brx4blcjzd', "He takes off his glasses, wipes them with a cloth, puts them on again and leans in to look closely at a tiny model door"],
+  ['w3', 'terms', null, 'v1798520173/kurkoos/academy/cast/urh2bfgahxls6f68ye7p', "He holds a hollow red clay block in both hands and turns it slowly to show its side, its top and its holes"],
+  ['w4', 'terms', null, 'v1798520174/kurkoos/academy/cast/rvzyt8du7khaivlwsvpi', "He unfolds a yellow folding ruler, one joint after the other, until it is as long as his arms are wide, and looks along it"],
+  ['nt', 'notes', null, 'v1798520176/kurkoos/academy/cast/vjaf9i035oosr9v6iq32', "He writes in a small black notebook, stops, underlines, closes it with its elastic band and puts it in his jacket pocket"],
 ]
 /** The moment for a place. A chapter always gets the same one, so a picture belongs to its card and does not change at every visit */
 export function actFor(at, seed = 0, ch = null) {

@@ -70,6 +70,9 @@ The look of every card that is answered, in the practice and inside a lesson: `p
 - **Lottie** (`Lot.jsx`, `lot-anims.js`): six moments, written here as data, so there is no licence to follow. A floor, the barrier, a helmet (three in a row), a stamp, the key (a round without a mistake), the clock. The player is fetched when a round opens. None of them loops, and with less motion the finished picture is shown.
 - In a row of right answers the note climbs half a tone each time (`sound.js`).
 
+- **The word card** (`Flip.jsx`, S84) has two sides and a tray on each side of it: the word with the picture of its chapter, the meaning on a board. It is thrown to the left ("ידעתי") or to the right ("עוד לא") by a finger, by the trays or by the arrows, and only after it was turned over. At the end, what was not known is there to read, and can be gone over once more: that second look is not sent, because the first answer is the one that counts.
+- In a lesson the decisions (`ac-opts`) are blocks too, and an idea lies on a sheet with a drawing grid.
+
 What came from the trivia games: big answers with a colour and a sign (Kahoot), two taken away (Who Wants to Be a Millionaire), a wheel of subjects (Trivia Crack), a short race (QuizUp), a row that is celebrated (Duolingo). Left out on purpose: a clock on questions that need thought, playing against other students, and losing anything for a mistake.
 
 ## Inside the chapters, and what is really known (2026-12-28)

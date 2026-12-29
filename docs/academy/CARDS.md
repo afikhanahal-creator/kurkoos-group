@@ -57,6 +57,10 @@ Every line says what it is for before it is filled (`src/lib/academy/deal.js`, t
 
 `Toolkit.jsx`, `tools.css`, test S85. **Clipboards**: up to three sheets, what was started first and then the empty ones of the chapter that is open now, with the student's own words on the lines. **A board with hooks**: the live tools, the one of this chapter large. **Four drawers**, one for each stage: only the drawer of this stage is open at first, and a search opens every drawer that has a result. One sheet is a clipboard with numbered questions; a number turns green when its line is filled, and the other sheets of the chapter are beside it.
 
+## My progress (2026-12-29)
+
+`Progress.jsx`, `Where.jsx`, `progress.css`, test S86. The progress is shown **once**, as a building: a floor for each chapter from the ground up, a window for each of its four parts. A window is lit only when the part was finished, a floor that was not reached is a frame of steel, and the roof goes on when every chapter is complete. Beside it: the name, the share of the course and **one** button, to the next part (or the paper, or which tasks are still missing for it). Then the ladder of the ranks with what is missing for the next one, the five levels, and the signs that were won, in sight and not in a fold. Nothing here moves by itself.
+
 ## To add a card
 
 Take `cd` for the sheet and `cd-p` for the place of the model, put `data-tone={toneOf(chapter)}` on it, choose the depth by the level, and draw a model from the parts in `film/iso.jsx`. No new colours and no new shadows. If a list is only to be read, it is rows and not cards.

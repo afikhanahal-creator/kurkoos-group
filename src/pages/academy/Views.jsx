@@ -1,29 +1,23 @@
 import { useMemo, useState } from 'react'
-import { awayOf, rankOf, clockText, pointsOf, streakOf, daysLeft, milestonesOf, minutesOf, pointsBy, SKILL, skillsOf, UNITS } from '../../lib/academy/core.js'
+import { awayOf, clockText, daysLeft, UNITS } from '../../lib/academy/core.js'
 import { TONES, toneOf } from '../../lib/academy/tone.js'
 import { Icon } from '../library/ui.jsx'
 import { Section } from './Lesson.jsx'
 import { Helper } from './Memory.jsx'
-import { Milestones } from './App.jsx'
 import Shot, { Hero, sceneOf } from './Shot.jsx'
 import Banner from './Banner.jsx'
-import { Rank } from './Sim.jsx'
-import Where from './Where.jsx'
-import Mark from './Mark.jsx'
 import Measure, { stagesOf } from './Measure.jsx'
 import Rise from './Rise.jsx'
-import { WordOfDay, SitePass } from './Opening.jsx'
+import { WordOfDay } from './Opening.jsx'
 import { Today } from './Today.jsx'
 import Face from './Face.jsx'
 import { ChapterLevels } from './Levels.jsx'
-import { bankOn, LevelLine, useTrain } from './Train.jsx'
-import { Plan } from './State.jsx'
+import { bankOn } from './Train.jsx'
 import { HomeWay, HowItGoes, Parts, Stand } from './Way.jsx'
 import { CLOSED_WHY, stateOf } from '../../lib/academy/way.js'
 import { CAST } from '../../lib/academy/cast.js'
 
 const day = (t) => new Intl.DateTimeFormat('he-IL', { timeZone: 'Asia/Jerusalem', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(t)), hour = (t) => new Intl.DateTimeFormat('he-IL', { timeZone: 'Asia/Jerusalem', weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).format(new Date(t))
-export const Bar = ({ v, l }) => <div className="ac-bar"><span>{l}</span><Measure small v={v / 100} n={10} name={l} text={`${v} אחוז`} /><em>{v}%</em></div>
 const chName = (n) => (n === 0 ? 'פתיחה' : n === 11 ? 'סיום' : `פרק ${n}`)
 
 export function Home({ cx }) {
@@ -65,14 +59,4 @@ export function Words({ cx }) {
     <Section k="לא מצאתם?" t="שואלים את המנטור">{data.messages.filter((m) => m.kind === 'question').slice(0, 10).map((m) => <div key={m.id} className="ac-msg"><p>{m.body}</p>{m.reply ? <blockquote><b>תשובה</b>{m.reply}</blockquote> : <small>נשלח. ממתין לתשובה.</small>}</div>)}<label className="ac-field"><span>השאלה שלי</span><textarea rows={3} maxLength={4000} value={ask} onChange={(e) => setAsk(e.target.value)} /></label><div className="ac-row"><button type="button" className="ac-btn is-main" disabled={ask.trim().length < 2} onClick={async () => { setSt('שולח…'); try { await cx.send('question', null, ask); setAsk(''); setSt('השאלה נשלחה') } catch (e) { setSt(e.message) } }}>שליחת השאלה</button><span role="status" className="ac-dim">{st}</span></div></Section></>
 }
 /* what is good to have and is not needed every day: one line that opens */
-const Fold = ({ t, n, icon, children }) => <details className="fd"><summary><Mark k={icon} size={26} /><b>{t}</b><span>{n}</span><Icon n="next" size={20} /></summary><div>{children}</div></details>
-export function Me({ cx }) {
-  const { data, sum } = cx, skills = skillsOf(data.course, data.progress, cx.order), weak = skills.filter((s) => s.weak)
-  const mins = minutesOf(data.progress), tr = useTrain(cx), pts = pointsBy(data.progress)
-  const badges = milestonesOf(data.course, data.progress, cx.order), won = badges.filter((m) => m.done).length, rank = rankOf(data.course, data.progress, cx.order)
-  return <><SitePass name={data.me.name} grade={rank.name} floors={sum.chapters.filter((c) => c.complete).length} of={sum.chapters.length} facts={[[pointsOf(data.progress), 'נקודות'], [streakOf(data.progress.days), streakOf(data.progress.days) === 1 ? 'יום לימוד' : 'ימים ברצף'], [`${won} מתוך ${badges.length}`, 'הישגים']]}><button type="button" className="ac-btn is-small" onClick={() => cx.leave('logout')}><Icon n="exit" size={18} /> יציאה מהחשבון</button></SitePass><Plan cx={cx} /><Where cx={cx} /><Rank r={rank} />{weak.length > 0 && <Section k="כדאי לחזור"><p>במבחנים האלה היה קשה. עוד סיבוב אחד יסדר את זה.</p><ul className="ac-links">{weak.map((s) => <li key={s.n}><a href={`#/c/${s.n}/0`}>{s.title}</a></li>)}</ul></Section>}
-    {bankOn(cx) && <Section k="לפי רמה" t="מה כבר הוכחתם">{tr.levels.filter((x) => x.total).map((x) => <LevelLine key={x.lv} x={x} />)}<div className="ac-row"><a className="ac-btn is-main" href="#/train">לתרגול</a><a className="ac-btn" href="#/me/state">חזרות, שליטה וטעויות</a></div></Section>}
-    <Fold t="הישגים" n={`${won} מתוך ${badges.length}`} icon="won"><Milestones cx={cx} /></Fold>{pts.length > 0 && <Fold t="על מה הנקודות?" n={`${pointsOf(data.progress)} נקודות`} icon="won"><ul className="pts">{pts.map(([k, v]) => <li key={k}><span>{k}</span><b>{v}</b></li>)}</ul><p className="ac-dim">נקודות מראות כמה עשיתם. מה שאתם יודעים רואים בשלוש הרמות.</p></Fold>}<Fold t="מה אני כבר יודע לעשות?" n={`${skills.filter((s) => s.level > 0).length} מתוך ${skills.length} תחומים`} icon="skill"><div className="fd-bars"><Bar v={sum.learned} l="למדתי" /><Bar v={sum.understood} l="הבנתי" /><Bar v={sum.applied} l="יישמתי" />{mins > 0 && <p className="ac-dim">{mins === 1 ? 'דקה אחת' : mins < 60 ? `${mins} דקות` : `${Math.floor(mins / 60)} שעות ו-${mins % 60} דקות`} של למידה פעילה</p>}</div><p className="ac-dim">פתיחה של שיעור לא נחשבת. מתקדמים כשמסיימים, מתרגלים, עוברים מבחן ומגישים.</p><ul className="ac-skills">{skills.map((s) => <li key={s.n} className={`is-l${s.level}`}><header><b>{s.title}</b><span>{SKILL[s.level]}</span></header><i aria-hidden="true">{[1, 2, 3].map((k) => <b key={k} className={k <= s.level ? 'on' : ''} />)}</i><ul>{s.aims.map((a) => <li key={a}>{a}</li>)}</ul></li>)}</ul></Fold>
-    {sum.complete && <Section k="הגעתם" t="אישור השתתפות"><p>סיימתם את כל הפרקים, המבחנים והמשימות.</p><button type="button" className="ac-btn is-main" onClick={cx.printPaper}>הדפסת אישור</button></Section>}</>
-}
 export function About({ cx }) { const a = cx.data.course.about; return <><Banner title="על התוכנית" sub={cx.data.course.name} scene="c0" wide /><section className="ab-cast"><h2>האנשים שתפגשו בדרך</h2><div className="ab-m"><img src="/academy-cast/think-big.webp" alt="" width="800" height="752" decoding="async" /><div><b>{CAST[0].name}</b><small>{CAST[0].role}</small><p>{CAST[0].line}</p></div></div><ul>{CAST.slice(1).map((x) => <li key={x.k}><Face k={x.k} size={92} /><div><b>{x.name}</b><small>{x.role}</small><p>{x.line}</p></div></li>)}</ul><p className="ac-dim">שלומי הוא שלומי קורקוס, בדמות מאוירת. כל השאר דמויות בדויות.</p></section><div className="ab-two"><section><h2>איך לומדים</h2><ol>{a.how.map((x) => <li key={x}>{x}</li>)}</ol></section><section><h2>מה מקבלים</h2><ul>{a.get.map((x) => <li key={x}><Icon n="check" size={20} /> {x}</li>)}</ul></section></div><Section k="חשוב לדעת" t="כללי שימוש וזכויות"><ul>{a.terms.map((x) => <li key={x}>{x}</li>)}</ul><p className="ac-dim"><a href="/privacy" target="_blank" rel="noopener">מדיניות הפרטיות</a>, <a href="/accessibility" target="_blank" rel="noopener">נגישות</a></p></Section></> }

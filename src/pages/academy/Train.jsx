@@ -14,7 +14,7 @@ import { KIND, PER, Site, Street } from './Build.jsx'
 import Lot, { warmLot } from './Lot.jsx'
 import { Rush, Wheel } from './Quick.jsx'
 import Plate from './Plate.jsx'
-import Floors, { LevelMark } from './Floors.jsx'
+import Floors from './Floors.jsx'
 import Shot, { sceneOf } from './Shot.jsx'
 import { nextQuestion } from './motion.js'
 import { feel, play } from './sound.js'
@@ -28,7 +28,6 @@ export function useTrain(cx) {
   const { data, order } = cx, c = data.course, p = data.progress
   return useMemo(() => { const day = dayOf(), week = weekOf(p.days), known = taught(c, p, order), q = dayAsk(c, p, order, day); return { day, known, first: !order.some((n) => p.units?.[`${n}-0`]?.d), levels: LEVELS.map((l) => ({ ...l, ...levelOf(c, p, order, l.lv, known), total: levelOf(c, p, order, l.lv).all, today: known.length ? (c.bank || []).filter((x) => x.lv === l.lv && known.includes(x.n) && (x.need || []).every((n) => known.includes(n)) && (x.st || 'on') === 'on' && p.bank?.[x.id]?.at === day).length : 0 })), advice: adviseLevel(c, p, order), weak: weakOf(c, p, order), wrong: Object.values(p.bank || {}).filter((x) => !x.ok && !x.self && x.at !== day && !(x.alt && Date.parse(x.due) > Date.now())).length, again: confused(c, p, order), ask: q && { ...q, done: p.bank?.[q.id]?.at === day }, quests: questsOf(c, p, order), week: weekTasks(c, p, order, week, (t) => dayOf(Date.parse(t))) } }, [c, p, order])
 }
-export function LevelLine({ x }) { return <div className={`lvl is-${x.key}`}><header><b><LevelMark lv={x.lv} /> {x.name}</b><span><bdi>{x.right}</bdi> מתוך {x.total}</span></header><Measure small v={x.total ? x.right / x.total : 0} n={10} name={x.name} text={`${x.right} תשובות נכונות מתוך ${x.total}`} /><small>{x.asked === 0 ? 'עוד לא התחלתם' : `${x.sure} נכונות גם ביום אחר${x.self ? `, ${x.self} בבדיקה עצמית` : ''}`}</small></div> }
 
 /* where a round of one chapter was opened from: its X goes back there */
 let came = ''

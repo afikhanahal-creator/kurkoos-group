@@ -14,7 +14,7 @@ import { withJob, trackFetch } from './_ai-usage.js'
 import { findParcel } from './_parcel.js'
 import { cleanCourse, cleanLesson, cleanPatch, dayOf, dueItems, EMAIL, forStudent, GAPS, outlineOf, passwordProblem, remember, remindNow, rightsOf, statsOf, summary, tells, webOf, yearLater } from '../src/lib/academy/core.js'
 import { cleanSub, keysOf, sendPush, subId } from './_academy-push.js'
-import { BANK_MAX, bankStats, cleanQuestion, grade, indexBank, keep, masteryOf, pickSet, pickWay, problemOf, ptsOf, taught, WAYS, wordsIn, LEVELS, mend, prize, sister } from '../src/lib/academy/bank.js'
+import { cutTwo, helpsLeft, BANK_MAX, bankStats, cleanQuestion, grade, indexBank, keep, masteryOf, pickSet, pickWay, problemOf, ptsOf, taught, WAYS, wordsIn, LEVELS, mend, prize, sister } from '../src/lib/academy/bank.js'
 import { byPos } from '../src/lib/library/core.js'
 
 const scrypt = promisify(crypto.scrypt), SC = { N: 32768, r: 8, p: 1, maxmem: 80 * 1048576 }, DAY = 86400e3
@@ -140,6 +140,15 @@ async function remindAll() {
   return { due, sent }
 }
 const aiOf = (d) => ({ on: !!d.ai?.on && !!process.env.ANTHROPIC_API_KEY, day: Math.min(Math.max(+d.ai?.day || 15, 1), 50) })
+/** A question of the bank that this student may be asked now. Every way into a question goes through here */
+async function askable(id, cx) {
+  if (!cx.may.view) throw await denied(cx, 'answer')
+  const c = await courseOf(cx.s.course_id), q = c.bank.find((x) => x.id === id && x.st === 'on'), known = taught(c, cx.s.progress, cx.may.modules); if (!q) throw fail('השאלה לא נמצאה', 404)
+  if (!cx.may.modules.includes(q.n)) throw await denied(cx, 'answer', q.n)
+  if (!known.includes(q.n)) throw fail('קודם לומדים את הפרק')
+  if (!q.need.every((n) => cx.may.modules.includes(n) && known.includes(n))) throw fail('השאלה נפתחת אחרי שלומדים את כל הפרקים שלה')
+  return { c, q }
+}
 const STUDENT = {
   async me(b, cx) {
     const { s, may } = cx, me = { name: s.name, email: s.email, key: sha(`device:${s.id}`).slice(0, 16), course: null, rights: { view: may.view, tools: may.tools, download: may.download, view_until: s.view_until, tools_until: s.tools_until, download_from: s.download_access_start_at, download_until: s.download_access_expires_at } }
@@ -179,10 +188,16 @@ const STUDENT = {
   },
   /* the practice with three levels (src/lib/academy/bank.js): only from chapters that are open and were taught, without the answers */
   async train({ lv, ch, way }, cx) { if (!cx.may.view) throw await denied(cx, 'train'); if (WAYS.includes(way)) return { items: pickWay(await courseOf(cx.s.course_id), cx.s.progress, cx.may.modules, way, { day: dayOf() }) }; if (!LEVELS.some((l) => l.lv === lv)) throw fail('בוחרים רמה'); if (ch !== undefined && ch !== null && !cx.may.modules.includes(ch)) throw await denied(cx, 'train', ch); return { items: pickSet(await courseOf(cx.s.course_id), cx.s.progress, cx.may.modules, lv, { ch: ch ?? null, day: dayOf() }) } },
+  /* "take two away": decided and counted here, three a day. The points are halved in `answer`, whatever the page says */
+  async half({ id }, cx) {
+    const { q } = await askable(id, cx), off = cutTwo(q, cx.s.id), day = dayOf(), had = cx.s.progress?.help?.[id] === day; if (!off) throw fail('העזרה הזאת היא לשאלות עם ארבע תשובות')
+    if (cx.s.progress?.bank?.[id]?.at === day) throw fail('כבר עניתם על השאלה הזאת היום'); if (!had && !helpsLeft(cx.s.progress, day)) throw fail('השתמשתם היום בכל העזרות. מחר יש חדשות')
+    if (!had) await db('rpc/acad_progress', post({ p_student: cx.s.id, p_patch: { help: { [id]: day }, at: new Date().toISOString() } }, 'return=representation'))
+    return { off, left: helpsLeft(cx.s.progress, day) - (had ? 0 : 1), day }
+  },
   async answer({ id, a, has }, cx) {
-    if (!cx.may.view) throw await denied(cx, 'answer')
-    const c = await courseOf(cx.s.course_id), q = c.bank.find((x) => x.id === id && x.st === 'on'); if (!q) throw fail('השאלה לא נמצאה', 404); if (!cx.may.modules.includes(q.n)) throw await denied(cx, 'answer', q.n); if (!taught(c, cx.s.progress, cx.may.modules).includes(q.n)) throw fail('קודם לומדים את הפרק'); if (!q.need.every((n) => cx.may.modules.includes(n) && taught(c, cx.s.progress, cx.may.modules).includes(n))) throw fail('השאלה נפתחת אחרי שלומדים את כל הפרקים שלה')
-    const r = grade(q, a, has); if (!r) throw fail(q.k === 'open' ? 'כותבים לפחות משפט אחד' : 'עונים על השאלה'); const old = cx.s.progress?.bank?.[id], next = keep(old, r, dayOf(), Date.now(), a), pts = next?.won && !old?.won ? prize(q.lv, next) : 0, given = old?.won ? ptsOf(old.lv || 1, old) : pts, healed = next && !r.self && r.ok ? mend(c, cx.s.progress, q, dayOf()) : {}
+    const { c, q } = await askable(id, cx)
+    const r = grade(q, a, has); if (!r) throw fail(q.k === 'open' ? 'כותבים לפחות משפט אחד' : 'עונים על השאלה'); const old = cx.s.progress?.bank?.[id], aid = cx.s.progress?.help?.[id] === dayOf(), kept = keep(old, r, dayOf(), Date.now(), a), next = kept && aid && !old ? { ...kept, first: false } : kept, pts = next?.won && !old?.won ? prize(q.lv, next, aid) : 0, given = old?.won ? ptsOf(old.lv || 1, old) : pts, healed = next && !r.self && r.ok ? mend(c, cx.s.progress, q, dayOf()) : {}
     const back = {}, terms = c.lessons.find((l) => l.n === q.n).terms; if (next && !r.self && !r.ok) for (const i of wordsIn(q, terms)) { const k = `t-${q.n}-${i}`; back[k] = remember(cx.s.progress?.mem?.[k] || null, false) }
     if (next) { await db('rpc/acad_progress', post({ p_student: cx.s.id, p_patch: { days: { [dayOf()]: 1 }, bank: { ...healed, [id]: { ...next, lv: q.lv, ...(given ? { p: given } : {}), ...(r.self ? {} : { a: r.ok ? '' : line(Array.isArray(a) ? a.join(' · ') : a === true ? 'נכון' : a === false ? 'לא נכון' : a, 500) }) } }, ...(Object.keys(back).length ? { mem: back } : {}), at: new Date().toISOString() } }, 'return=representation')); await log(cx, 'review', { module: q.n, resource: `b-${id}`, meta: { right: r.ok, lv: q.lv } }) }
     return { ...r, pts, kept: next ? { ...next, lv: q.lv, ...(given ? { p: given } : {}) } : null, healed: Object.keys(healed).length ? healed : undefined, again: !r.self && !r.ok && !!sister(q, c.bank.filter((x) => x.st === 'on' && cx.may.modules.includes(x.n)), cx.s.progress?.bank || {}, dayOf()), words: Object.keys(back).map((k) => terms[+k.split('-')[2]][0]) }

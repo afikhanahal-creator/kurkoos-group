@@ -54,6 +54,24 @@ The owner could not tell the levels apart: three cards of one shape, and every b
 
 Thirty new questions for each chapter, in all five levels, written only from the text of the chapters. They arrive as drafts: rule 6 stays. In the bank, "מחכות לאישור" and a chapter, and one press approves what is on the list (`s-bank-ok`, S61). A kit that is uploaded replaces the bank, so an approval that was given in the admin has to be in the next kit too.
 
+## The building site (owner, 2026-12-29: "boring and generic")
+
+The look of every card that is answered, in the practice and inside a lesson: `play.css`, loaded last. Three materials, and no others:
+
+| Material | What it is | Rules |
+| --- | --- | --- |
+| The board | The question, on the navy sign of a site: two bolts, a thickness, the skyline of the group along its foot | Never holds an answer |
+| The block | An answer: it has a side, it goes down when it is pressed, and it carries a sign and a colour (door, roof, key, wall: `signs.css`, made by `scripts/icons/build.mjs`) | The sign says which block it is, never which is right. Green is right, red is wrong |
+| The site | `Site` in `Build.jsx`: a floor comes down for every right answer, a mistake is a floor in scaffolding. Each level builds its own kind of building | Beside the question on a computer, a strip above it on a phone |
+
+- **The street** (`Street`): every five right answers of a level are a building. Counted from the kept answers, nothing new is saved.
+- **Take two away** (`half`, S82): the server picks two wrong answers, three a day, and the points are half. Kept in `progress.help`, which a page cannot write.
+- **The wheel** picks a chapter that was learned and opens a real round of it. **Sixty seconds** is on words, gives no points, keeps the best on the device, and the same words are there without a clock.
+- **Lottie** (`Lot.jsx`, `lot-anims.js`): six moments, written here as data, so there is no licence to follow. A floor, the barrier, a helmet (three in a row), a stamp, the key (a round without a mistake), the clock. The player is fetched when a round opens. None of them loops, and with less motion the finished picture is shown.
+- In a row of right answers the note climbs half a tone each time (`sound.js`).
+
+What came from the trivia games: big answers with a colour and a sign (Kahoot), two taken away (Who Wants to Be a Millionaire), a wheel of subjects (Trivia Crack), a short race (QuizUp), a row that is celebrated (Duolingo). Left out on purpose: a clock on questions that need thought, playing against other students, and losing anything for a mistake.
+
 ## Inside the chapters, and what is really known (2026-12-28)
 
 - **In every chapter**: its three levels (`Levels.jsx`) on the page of the chapters and before the end of the lesson, three marks on its card, and the journey of its stage at the end of every part.

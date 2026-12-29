@@ -74,6 +74,10 @@ export function grade(q, a, has) {
   const h = Array.isArray(has) ? [...new Set(has)].filter((i) => Number.isInteger(i) && i >= 0 && i < q.crit.length) : null
   return { self: true, ok: !!h && h.length === q.crit.length, has: h, crit: q.crit, why: q.why, more: q.more, right: null, no: '' }
 }
+/** "Take two away": two wrong answers of a question with four. Which two is fixed for a student and a question, so asking again tells nothing more */
+export const HELPS = 3
+export const cutTwo = (q, seed) => (q.k === 'one' && q.o.length === 4 ? mixBy(q.o.filter((_, i) => i !== q.ok), `${seed}|${q.id}`).slice(0, 2) : null)
+export const helpsLeft = (progress, day) => Math.max(0, HELPS - Object.values(progress?.help || {}).filter((d) => d === day).length)
 /** What is kept after an answer. The first answer of a day counts: once the explanation was read, answering again the same day teaches nothing about what is known.
     `won` is the day the points were given, once in a lifetime of a question */
 export function keep(old, r, day, now = Date.now(), text = '') {
@@ -83,7 +87,7 @@ export function keep(old, r, day, now = Date.now(), text = '') {
   return { ok: r.ok, box, first: old ? !!old.first : r.ok, n: Math.min((old?.n || 0) + 1, 99), miss: Math.min((old?.miss || 0) + (r.ok ? 0 : 1), 99), at: day, due: new Date(now + (r.ok ? GAPS[box] : 1) * DAY).toISOString(), ...(old?.won || r.ok ? { won: old?.won || day } : {}) }
 }
 /* what was given stays given: an answer from the time of three levels keeps its old points, and since then the number itself is kept (`p`) */
-export const prize = (lv, x) => (x?.self ? 6 : LEVELS[lv - 1].pts)
+export const prize = (lv, x, helped = false) => (x?.self ? 6 : helped ? Math.ceil(LEVELS[lv - 1].pts / 2) : LEVELS[lv - 1].pts)
 export const ptsOf = (lv, x) => (x?.won ? x.p ?? (x.self ? 6 : OLD[lv - 1] ?? LEVELS[lv - 1].pts) : 0)
 /** Chapters whose first part was finished. Nobody is asked about what was not taught; with none finished, the first open chapter */
 export const taught = (course, progress, modules) => { const order = course.tracks.flatMap((t) => t.ch).filter((n) => modules.includes(n)), l = order.filter((n) => progress?.units?.[`${n}-0`]?.d); return l.length ? l : order.slice(0, 1) }

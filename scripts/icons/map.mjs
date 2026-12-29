@@ -27,3 +27,5 @@ export const DESK = {
   leads: 'user-list', dm: 'chat-circle-dots', newsletter: 'envelope-simple', analytics: 'chart-line-up', seo: 'magnifying-glass', offsite: 'link', social: 'calendar-dots', videos: 'film-strip', engine: 'newspaper',
   academy: 'graduation-cap', invites: 'paper-plane-tilt', meetings: 'calendar-check', library: 'books', fonts: 'text-t', quotes: 'file-text', budget: 'wallet', finance: 'receipt', ai: 'robot', settings: 'gear-six',
 }
+/* the signs on the answers of the practice, white, for the stylesheet only (play.css). A sign says which block it is and never what the answer is */
+export const SIGNS = { door: 'door-fill', roof: 'house-simple-fill', key: 'key-fill', wall: 'wall-fill', yes: 'check-bold', no: 'x-bold' }

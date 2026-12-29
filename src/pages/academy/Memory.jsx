@@ -12,17 +12,21 @@ import Measure from './Measure.jsx'
 import { nextQuestion } from './motion.js'
 import Parcel from './Parcel.jsx'
 import Act from './Act.jsx'
+import Flip from './Flip.jsx'
+import Lot from './Lot.jsx'
 import { actFor } from '../../lib/academy/shlomi.js'
 import Shot, { sceneOf } from './Shot.jsx'
 import Tile from './Tile.jsx'
 
 /* a few cards from earlier chapters. The server checks a question; the student marks a word */
-export function Cards({ items, cx, onEnd, endText = 'סיימנו את הסיבוב' }) {
-  const [at, setAt] = useState(0), [res, setRes] = useState(null), [flip, setFlip] = useState(false), [err, setErr] = useState(''), [busy, setBusy] = useState(false), [good, setGood] = useState(0), box = useRef(null), x = items[at], step = () => nextQuestion(box.current, false, () => { setAt(at + 1); setRes(null); setFlip(false) })
-  if (!x) return <div className="ac-card is-in" role="status"><h3>{endText}</h3><p>{good} מתוך {items.length} ידעתם. מה שהיה קשה יחזור מחר, ומה שהיה קל יחזור בעוד זמן.</p>{onEnd && <button type="button" className="ac-btn" onClick={onEnd}>סגירה</button>}</div>
-  const go = async (p) => { setBusy(true); setErr(''); try { const r = await cx.call('review', { k: x.k, ...p }); setRes({ ...r, a: p.a }); feel(r.ok); if (r.ok) setGood(good + 1); if (x.term) step() } catch (e) { setErr(e.message) } finally { setBusy(false) } }
-  return <div className="ac-cardbox is-ask" ref={box} data-tone={toneOf(x.n)}><small>{at + 1} מתוך {items.length}, {x.title}</small><Measure small v={at / items.length} n={items.length} name="חזרות" text={`${at + 1} מתוך ${items.length}`} />
-    {x.term ? <><button type="button" className={`ac-flip${flip ? ' is-back' : ''}${items.length - at > 1 ? ' is-pile' : ''}`} onClick={() => setFlip(true)} aria-expanded={flip}><Shot k={sceneOf(x.n)} className="fl-p" /><b>{x.term}</b><span>{flip ? x.means : 'מה זה אומר? חושבים, ואז לוחצים'}</span></button>{flip && <div className="ac-row"><button type="button" className="ac-btn" disabled={busy} onClick={() => go({ knew: false })}>עוד לא יושב לי</button><button type="button" className="ac-btn is-main" disabled={busy} onClick={() => go({ knew: true })}>ידעתי</button></div>}</>
+export function Cards({ items: given, cx, onEnd, endText = 'סיימנו את הסיבוב' }) {
+  const [items, setItems] = useState(given), [again, setAgain] = useState(false), [at, setAt] = useState(0), [res, setRes] = useState(null), [err, setErr] = useState(''), [busy, setBusy] = useState(false), [got, setGot] = useState([]), box = useRef(null), x = items[at], good = got.filter((g) => g.ok).length, miss = got.filter((g) => !g.ok && g.x.term).map((g) => g.x), step = () => nextQuestion(box.current, false, () => { setAt(at + 1); setRes(null) })
+  /* a second look at what was not known: only for the eye. The answer that counts was already given, and it comes back tomorrow */
+  const redo = () => { setItems(miss); setAgain(true); setGot([]); setAt(0); setRes(null) }
+  if (!x) return <div className="wc-end" role="status"><Lot name={good === items.length ? 'key' : 'row'} size={150} /><h2>{endText}</h2><p><b>{good} מתוך {items.length}</b> ידעתם. {good === items.length ? 'הם יחזרו בעוד זמן, כדי שזה יישאר.' : 'מה שהיה קשה יחזור מחר, ומה שהיה קל יחזור בעוד זמן.'}</p>{miss.length > 0 && <div className="gm-sum"><h3>{miss.length === 1 ? 'מילה אחת לקרוא שוב' : 'לקרוא שוב'}</h3><ul>{miss.map((m) => <li key={m.k} className="is-miss"><Icon n="mark" size={22} /><span><b>{m.term}</b>{m.means}</span></li>)}</ul></div>}<div className="ac-row">{miss.length > 0 && <button type="button" className="ac-btn is-big" onClick={redo}>{miss.length === 1 ? 'עוד פעם על המילה הזאת' : `עוד פעם על ה-${miss.length} האלה`}</button>}{onEnd && <button type="button" className="ac-btn is-main is-big" onClick={onEnd}>ממשיכים</button>}</div></div>
+  const go = async (p) => { setBusy(true); setErr(''); try { const r = again ? { ok: p.knew } : await cx.call('review', { k: x.k, ...p }); feel(r.ok, good); setGot((g) => [...g, { x, ok: r.ok }]); if (x.term) { setAt(at + 1); setRes(null) } else setRes({ ...r, a: p.a }); return true } catch (e) { setErr(e.message); return false } finally { setBusy(false) } }
+  return <div className={`ac-cardbox is-ask${x.term ? ' is-word' : ''}`} ref={box} data-tone={toneOf(x.n)}><div className="wc-top"><small>{x.title}</small><small><bdi>{at + 1}</bdi> מתוך {items.length}</small></div><Measure small v={at / items.length} n={items.length} name="חזרות" text={`${at + 1} מתוך ${items.length}`} />
+    {x.term ? <Flip x={x} yes={good} no={got.length - good} left={items.length - at} busy={busy} onPick={(knew) => go({ knew })} />
       : <fieldset className="ac-q"><legend>{x.q}</legend>{mixIn(x.a, x.q).map(([t, i]) => <button type="button" key={t} disabled={busy || !!res} className={res ? (i === res.right ? 'is-good' : i === res.a ? 'is-bad' : '') : ''} onClick={() => go({ a: i })}>{t}</button>)}{res && <div role="status"><p className={res.ok ? 'ac-good' : 'ac-tip'}>{res.ok ? 'נכון. ' : 'עוד לא. '}{res.why}</p><div className="ac-row"><button type="button" className="ac-btn is-main" onClick={step}>הבא</button>{!res.ok && <a href={`#/c/${x.n}/0`}>לחזור לפרק</a>}</div></div>}</fieldset>}
     {err && <p className="ac-err" role="alert">{err}</p>}</div>
 }

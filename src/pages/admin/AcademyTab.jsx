@@ -68,7 +68,7 @@ function Questions({ course }) {
   const [c, setC] = useState(null), [s, setS] = useState(null)
   useEffect(() => { setC(null); api('s-course', { id: course.id }).then((r) => setC(r.course)).catch((e) => toast.error(e.message)); api('s-stats', { id: course.id }).then((r) => setS(r.bank)).catch(() => {}) }, [course.id])
   if (!c) return <p role="status">טוען את השאלות…</p>
-  return <Suspense fallback={<p role="status">טוען…</p>}><BankList course={c} titles={c.lessons} stats={s} save={async (b, ok) => { try { const r = await api('s-bank', { id: course.id, ...b }); setC(r.course); toast.success(ok); return true } catch (e) { toast.error(e.message); return false } }} /></Suspense>
+  return <Suspense fallback={<p role="status">טוען…</p>}><BankList course={c} titles={c.lessons} stats={s} approve={async (ids) => { try { const r = await api('s-bank-ok', { id: course.id, ids }); setC(r.course); toast.success(r.n === 1 ? 'שאלה אחת אושרה' : `${r.n} שאלות אושרו. הן כבר בתרגול של הסטודנטים`) } catch (e) { toast.error(e.message) } }} save={async (b, ok) => { try { const r = await api('s-bank', { id: course.id, ...b }); setC(r.course); toast.success(ok); return true } catch (e) { toast.error(e.message); return false } }} /></Suspense>
 }
 function Quality({ course }) {
   const [s, setS] = useState(null), load = useCallback(() => api('s-stats', { id: course.id }).then(setS).catch((e) => toast.error(e.message)), [course.id]); useEffect(() => { load() }, [load])

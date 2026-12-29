@@ -14,7 +14,7 @@ import { withJob, trackFetch } from './_ai-usage.js'
 import { findParcel } from './_parcel.js'
 import { cleanCourse, cleanLesson, cleanPatch, dayOf, dueItems, EMAIL, forStudent, GAPS, outlineOf, passwordProblem, remember, remindNow, rightsOf, statsOf, summary, tells, webOf, yearLater } from '../src/lib/academy/core.js'
 import { cleanSub, keysOf, sendPush, subId } from './_academy-push.js'
-import { bankStats, cleanQuestion, grade, indexBank, keep, masteryOf, pickSet, pickWay, problemOf, ptsOf, taught, WAYS, wordsIn, LEVELS, mend, prize, sister } from '../src/lib/academy/bank.js'
+import { BANK_MAX, bankStats, cleanQuestion, grade, indexBank, keep, masteryOf, pickSet, pickWay, problemOf, ptsOf, taught, WAYS, wordsIn, LEVELS, mend, prize, sister } from '../src/lib/academy/bank.js'
 import { byPos } from '../src/lib/library/core.js'
 
 const scrypt = promisify(crypto.scrypt), SC = { N: 32768, r: 8, p: 1, maxmem: 80 * 1048576 }, DAY = 86400e3
@@ -326,8 +326,15 @@ const STAFF = {
   /* one question of the bank. What is not whole is kept as a draft and never reaches a student */
   async 's-bank'({ id, q, remove }, cx) {
     const d = await rowOf(id), c = structuredClone(await courseOf(id)), x = cleanQuestion(q), at = c.bank.findIndex((y) => y.id === x.id); if (!c.lessons.some((l) => l.n === x.n)) throw fail('בוחרים פרק')
-    if (remove) { if (at < 0) throw fail('השאלה לא נמצאה', 404); c.bank.splice(at, 1) } else { const bad = problemOf(x); if (x.st === 'on' && bad) throw fail(bad); if (at < 0) { if (c.bank.length >= 600) throw fail('המאגר מלא'); x.id = `${x.n}-${x.lv}n${crypto.randomBytes(4).toString('hex')}`; c.bank.push(x) } else c.bank[at] = x }
+    if (remove) { if (at < 0) throw fail('השאלה לא נמצאה', 404); c.bank.splice(at, 1) } else { const bad = problemOf(x); if (x.st === 'on' && bad) throw fail(bad); if (at < 0) { if (c.bank.length >= BANK_MAX) throw fail('המאגר מלא'); x.id = `${x.n}-${x.lv}n${crypto.randomBytes(4).toString('hex')}`; c.bank.push(x) } else c.bank[at] = x }
     const next = await putCourse(id, d, c); await log(cx, 'content', { module: x.n, resource: remove ? 'שאלה נמחקה' : 'שאלה נשמרה' }); return { course: next, qid: x.id }
+  },
+  /* a teacher who read the list approves it in one press. Only drafts that are whole, and only the ones that were on the screen */
+  async 's-bank-ok'({ id, ids }, cx) {
+    const want = new Set((Array.isArray(ids) ? ids : []).slice(0, BANK_MAX).map(String)), d = await rowOf(id), c = structuredClone(await courseOf(id)); let n = 0
+    for (const q of c.bank) if (want.has(q.id) && q.st === 'draft' && !problemOf(q)) { q.st = 'on'; n++ }
+    if (!n) throw fail('אין כאן שאלות שמחכות לאישור')
+    const next = await putCourse(id, d, c); await log(cx, 'content', { resource: `${n} שאלות אושרו` }); return { course: next, n }
   },
   async 's-undo'({ id }, cx) { const d = await rowOf(id), [last, ...rest] = d.prev || []; if (!last) throw fail('אין גרסה קודמת'); await db(`engine_docs?collection=eq.library&id=eq.${id}`, patch({ data: { ...d, path: last, prev: rest, updated: new Date().toISOString() } })); await log(cx, 'content', { resource: 'חזרה לגרסה קודמת' }); return { course: await courseOf(id) } },
 }

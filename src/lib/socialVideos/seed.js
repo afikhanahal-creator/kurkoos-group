@@ -2,6 +2,16 @@
    אלה נתוני הפתיחה: כל עריכה באדמין נשמרת במסד וגוברת עליהם. סרטון חדש נוסף מהאדמין, או כאן יחד עם קאבר ב-public/social-videos. */
 
 export const VIDEOS = {
+  "fikuach-al-avodot-gmar": {
+    "title": "הרצפה שעונה לכם",
+    "drive": "https://drive.google.com/file/d/1n5jDHnTDxfDm5HvKXEnwUhGS3EqpV371/view",
+    "cover": "/social-videos/fikuach-al-avodot-gmar.webp",
+    "caption": "דפקתם פעם על הרצפה בבית החדש? כדאי. לפעמים היא עונה 👂\n\nאריח חלול לא רואים, שומעים. ובעבודות הגמר כל בעל מקצוע מכסה את העבודה של מי שהיה לפניו.\n\nלכן בודקים לפני שהבא בתור נכנס: מקישים על כל אריח, שופכים מים במקלחת ורואים שהם זורמים לנקז, ומאירים על הטיח עם פנס מהצד 🔦 ואת החשבון מאשרים רק על עבודה שנבדקה.\n\nמה שלא בודקים היום, מכסים מחר.\n\nהכתבה המלאה 👇\nhttps://www.kurkoos-group.co.il/construction-supervision/fikuach-al-avodot-gmar\n\nמצאתם פעם אריח חלול בבית? ספרו לנו בתגובות.\n\n#קבוצתקורקוס #שלומיעושהסדר #פיקוחבנייה #ריצוף #בנייתבית",
+    "article": "https://www.kurkoos-group.co.il/construction-supervision/fikuach-al-avodot-gmar",
+    "made": "2026-12-29",
+    "dur": 39,
+    "series": "שלומי עושה סדר"
+  },
   "sell-before-buy": {
     "title": "מצאתם את בית החלומות",
     "drive": "https://drive.google.com/file/d/1gv3aNA8sgXgx3L7QgAM9DTm2MbF11xli/view",

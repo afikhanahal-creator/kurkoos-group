@@ -39,7 +39,7 @@ export default function CourseInvitesTab() {
   const today = israelOf(Date.now()).day
   const [data, setData] = useState(null), [mine, setMine] = useState(null), [link, setLink] = useState(null), [who, setWho] = useState(lastOne), [form, setForm] = useState(null)
   const [month, setMonth] = useState(today.slice(0, 7)), [cal, setCal] = useState({ ours: [], busy: [] }), [reading, setReading] = useState(false), [got, setGot] = useState({})
-  const [at, setAt] = useState(null), [ask, setAsk] = useState(null), [left, setLeft] = useState(null), [busy, setBusy] = useState(false), [plans, setPlans] = useState({}), [bulk, setBulk] = useState({ first: '', every: 7 }), bar = useRef(null), ten = useRef(null)
+  const [at, setAt] = useState(null), [ask, setAsk] = useState(null), [left, setLeft] = useState(null), [busy, setBusy] = useState(false), [plans, setPlans] = useState({}), [bulk, setBulk] = useState({ first: '', every: 7 }), bar = useRef(null), ten = useRef(null), [apiOff, setOff] = useState('')
   useEffect(() => { adminPost('academy', { type: 's-list' }).then(setData).catch(() => setData({ students: [], courses: [] })); api('students').then((r) => setMine(r.students)).catch((e) => { setMine([]); toast.error(plainError(e)) }) }, [])
   const status = useCallback(() => api('status').then(setLink).catch(() => setLink({ connected: false, can: false })), [])
   useEffect(() => {
@@ -47,14 +47,14 @@ export default function CourseInvitesTab() {
     if (r) { (r === 'ok' ? toast.success : toast.error)(BACK[r] || BACK.failed); u.searchParams.delete('cal'); window.history.replaceState(null, '', u.pathname + u.search + u.hash) }
     status()
   }, [status])
-  const on = !!link?.connected, courses = data?.courses || []
+  const on = !!link?.connected && !apiOff, courses = data?.courses || []
   /* the students of the academy are here by themselves; what the office wrote about them wins */
-  const people = useMemo(() => { const m = new Map(); for (const s of data?.students || []) if (isMail(s.email)) m.set(s.email.toLowerCase(), cleanStudent({ name: s.name, email: s.email, course: s.course_id })); for (const s of mine || []) m.set(s.email, { ...s, own: true }); return [...m.values()].sort((a, b) => a.name.localeCompare(b.name, 'he')) }, [data, mine])
+  const people = useMemo(() => { const m = new Map(); for (const s of data?.students || []) if (isMail(s.email) && s.email.toLowerCase() !== MENTOR) m.set(s.email.toLowerCase(), cleanStudent({ name: s.name, email: s.email, course: s.course_id })); for (const s of mine || []) m.set(s.email, { ...s, own: true }); return [...m.values()].sort((a, b) => a.name.localeCompare(b.name, 'he')) }, [data, mine])
   const st = people.find((p) => p.email === who) || null, email = st?.email || ''
   const choose = (e) => { setWho(e); setAsk(null); setAt(null); setPlans({}); try { localStorage.setItem(LAST, JSON.stringify({ email: e })) } catch { /* a convenience only */ } }
   const course = courses.find((c) => c.id === st?.course) || courses[0], order = useMemo(() => lessonOrder(course), [course]), courseName = course?.title || 'ליווי יזמי נדל"ן'
-  const fail = useCallback((e) => { toast.error(plainError(e)); if (/פג|מחובר/.test(e.message)) status() }, [status])
-  const readMonth = useCallback(async () => { if (!on) return; const g = daysOf(month, today); setReading(true); try { setCal(await api('month', { from: g[0], to: g.at(-1) })) } catch (e) { fail(e) } finally { setReading(false) } }, [on, month, today, fail])
+  const fail = useCallback((e) => { if (e.code === 'api-off') { setOff(e.fix); return } toast.error(plainError(e)); if (/פג|מחובר/.test(e.message)) status() }, [status])
+  const readMonth = useCallback(async () => { if (!on) return; const g = daysOf(month, today); setReading(true); try { setCal(await api('month', { from: g[0], to: g.at(-1) })); setOff('') } catch (e) { fail(e) } finally { setReading(false) } }, [on, month, today, fail])
   useEffect(() => { readMonth() }, [readMonth])
   useEffect(() => { if (!on || !email) return undefined; let off = false; api('list', { email }).then((r) => !off && setGot((g) => ({ ...g, [email]: r.meetings }))).catch((e) => !off && fail(e)); return () => { off = true } }, [on, email, fail])
   const meets = got[email], known = !on || !!meets, meet = (i) => meets?.[i - 1] || none, sent = Array.from({ length: COUNT }, (_, k) => meet(k + 1)).filter((m) => m.state === 'sent')
@@ -90,7 +90,7 @@ export default function CourseInvitesTab() {
   const show = ask ? invite(ask.i, ask.day, ask.time) : m.state === 'sent' ? invite(i, israelOf(m.start).day, israelOf(m.start).time) : invite(i, '')
 
   return <div className="rk acd cin">
-    <div className={`cin-link ${on ? 'is-on' : ''}`} role="status">{!link ? <span>בודק את החיבור ליומן…</span> : on ? <><b><Ic n="check" size={18} /> מחובר ליומן ולמייל של {link.account}</b>{link.account && link.account.toLowerCase() !== SENDER && <span className="is-bad">שימו לב: זה לא {SENDER}</span>}<a className="rk-link" href={OFFICE_CALENDAR} target="_blank" rel="noopener noreferrer">פתיחת היומן</a><a className="rk-link" href={MEETINGS_PAGE} target="_blank" rel="noopener noreferrer">כל הפגישות עם שלומי</a><button type="button" className="rk-link" onClick={() => window.confirm('לנתק את היומן מהאתר? הזימונים שכבר נשלחו נשארים.') && api('disconnect').then(status)}>ניתוק</button></>
+    <div className={`cin-link ${on ? 'is-on' : ''}`} role="status">{!link ? <span>בודק את החיבור ליומן…</span> : apiOff ? <><div><b>החשבון מחובר. נשאר להפעיל את היומן ב-Google</b><p>הכפתור פותח את הפרויקט הנכון. לוחצים שם על Enable, מחכים כמה דקות וחוזרים לכאן.</p></div><a className="rk-btn is-main" href={apiOff} target="_blank" rel="noopener noreferrer">הפעלה ב-Google</a><button type="button" className="rk-btn" onClick={() => { setOff(''); setGot({}); }}>הפעלתי, לבדוק שוב</button></> : on ? <><b><Ic n="check" size={18} /> מחובר ליומן ולמייל של {link.account}</b>{link.account && link.account.toLowerCase() !== SENDER && <span className="is-bad">שימו לב: זה לא {SENDER}</span>}<a className="rk-link" href={OFFICE_CALENDAR} target="_blank" rel="noopener noreferrer">פתיחת היומן</a><a className="rk-link" href={MEETINGS_PAGE} target="_blank" rel="noopener noreferrer">כל הפגישות עם שלומי</a><button type="button" className="rk-link" onClick={() => window.confirm('לנתק את היומן מהאתר? הזימונים שכבר נשלחו נשארים.') && api('disconnect').then(status)}>ניתוק</button></>
       : <><div><b>{link.expired ? 'החיבור ליומן פג' : 'נשאר לחבר את היומן של אפיק הנחל'}</b><p>מתחברים פעם אחת עם {SENDER}. מאז, בחירת יום בלוח שולחת את הזימון.</p></div><button type="button" className="rk-btn is-main" disabled={!link.can} onClick={connect}>חיבור היומן</button>{!link.can && <small>חסר חיבור Google בשרת (GOOGLE_CLIENT_ID).</small>}</>}</div>
 
     <div className="cin-top"><div className="cin-people" role="group" aria-label="בחירת סטודנט">{people.map((p) => <button key={p.email} type="button" aria-pressed={p.email === email} className={p.email === email ? 'is-on' : ''} onClick={() => choose(p.email)}>{p.name}</button>)}<button type="button" className="is-new" onClick={() => setForm({})}><Ic n="plus" size={18} /> סטודנט חדש</button></div></div>

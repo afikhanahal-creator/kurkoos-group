@@ -380,6 +380,16 @@ await t('S76 on a phone the course is readable: a small size in its sheets asks 
   assert.match(readFileSync(new URL('Memory.jsx', dir), 'utf8'), /<Shot k=\{sceneOf\(x\.n\)\}/)
 })
 
+await t('S82 the practice is a building site: two answers are taken away by the server, three a day, for half the points, and the street is counted from right answers only', async () => {
+  const at = (f) => readFileSync(new URL(`../src/pages/academy/${f}`, import.meta.url), 'utf8'), K = await import('../src/lib/academy/bank.js'), q = K.cleanQuestion({ id: 'z-9', n: 0, lv: 3, k: 'one', t: 'נ', goal: 'מ', q: 'ש', o: ['a', 'b', 'c', 'd'], ok: 1, why: 'כי' })
+  for (let i = 0; i < 30; i++) { const c = K.cutTwo(q, `s${i}`); assert.equal(new Set(c).size, 2); assert.ok(!c.includes('b'), 'the right answer is never taken away'); assert.deepEqual(c, K.cutTwo(q, `s${i}`), 'asking again tells nothing new') }
+  assert.equal(K.cutTwo({ ...q, k: 'many' }, 's'), null); assert.equal(K.prize(3, {}, true), Math.ceil(K.LEVELS[2].pts / 2)); assert.equal(K.helpsLeft({ help: { a: 'd1', b: 'd1', c: 'd0' } }, 'd1'), 1); assert.equal(K.helpsLeft({ help: { a: 1, b: 1, c: 1, d: 1 } }, 1), 0)
+  const srv = readFileSync(new URL('../server/academy.js', import.meta.url), 'utf8'); assert.match(srv, /async half\(\{ id \}, cx\) \{\s+const \{ q \} = await askable\(id, cx\)/); assert.match(srv, /async answer\(\{ id, a, has \}, cx\) \{\s+const \{ c, q \} = await askable\(id, cx\)/)
+  const { cleanProgress } = await import('../src/lib/academy/core.js'); if (cleanProgress) assert.ok(!/help/.test(JSON.stringify(cleanProgress.toString().match(/each\('[a-z]+'/g) || [])), 'a page cannot write its own helps')
+  const { LOT } = await import('../src/pages/academy/lot-anims.js'); for (const [k, f] of Object.entries(LOT)) { const d = f(); assert.ok(d.op <= 120 && d.layers.length && !/NaN|undefined/.test(JSON.stringify(d)), k) }
+  const css = at('play.css'); assert.match(css, /prefers-reduced-motion/); assert.match(css, /data-calm/); assert.ok(!/infinite/.test(css), 'nothing loops'); assert.match(at('Quick.jsx'), /בלי שעון/, 'the clock is never the only way'); assert.match(at('Portal.jsx'), /import '\.\/play\.css'[^\n]*\n(?!import '[^']*\.css)/, 'loaded last')
+})
+
 await t('S77 the five levels stand together as numbered steps, from easy to hard, at every width, and the bottom bar waits for the keyboard to close', () => {
   const at = (f) => readFileSync(new URL(`../src/pages/academy/${f}`, import.meta.url), 'utf8'), tr = at('Train.jsx'), bar = at('bar.js')
   assert.match(tr, /className="ls-s" role="group" aria-label="בחירת רמת קושי, מהקלה לקשה"/); assert.match(tr, /רמות קושי<\/h2>/); assert.match(tr, /<small>רמה <\/small>\{x\.lv\}/); assert.match(at('train.css'), /\.ls-s \{ display: grid; grid-template-columns: repeat\(5/); assert.ok(!/\.ls-(s|b|n) (small )?\{ display: none/.test(at('train.css')), 'the number of a level is never hidden')
@@ -421,4 +431,4 @@ await t('S81 the moments of the mentor: each has a small picture, its own film a
   const act = at('Act.jsx'); assert.match(act, /calm\(el\)/); assert.match(act, /saveData/); assert.match(act, /muted playsInline/); assert.ok(!/<video[^>]* loop/.test(act)); assert.match(act, /aria-hidden="true"/)
 })
 
-console.log(`${n}/81 passed`)
+console.log(`${n}/82 passed`)

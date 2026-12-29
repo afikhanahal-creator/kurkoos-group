@@ -26,30 +26,33 @@ export function reelProblem({ width, height, duration }) {
   return ''
 }
 
-/* ---------- טיקטוק בלי מפתח API ----------
+/* ---------- טיקטוק ויוטיוב בלי מפתח API ----------
    כשאין בשרת מפתח של Metricool, משימה מתוזמנת של Claude מוסרת את הסרטונים ל-Metricool דרך החיבור החינמי שלו, פעמיים ביום
-   (docs/engine/tiktok-bridge.md). היא רושמת בשורה results.tt עם via: 'metricool', ולכן פונקציית השרת לא שולחת אותו שוב */
+   (docs/engine/tiktok-bridge.md). היא רושמת בשורה results.tt או results.yt עם via: 'metricool', ולכן פונקציית השרת לא שולחת אותו שוב */
 export const BRIDGE_RUNS = ['08:07', '18:07']       // שעון ישראל
 const BRIDGE_SPARE = 60 * MIN                       // המשימה יכולה להתחיל באיחור, והמסירה עצמה לוקחת זמן
-export const tiktokBridge = (st) => !!st && !(st.accounts || []).some((a) => a.network === 'tiktok' && a.brand === 'kurkoos') && !st.mc?.networks?.tiktok
+/** הערוצים שיוצאים במסלול הזה: ['tt', 'yt'], או רשימה ריקה כשיש להם דרך ישירה */
+export const bridged = (st) => (!st ? [] : [['tt', 'tiktok'], ['yt', 'youtube']]
+  .filter(([, n]) => !st.mc?.networks?.[n] && !(st.accounts || []).some((a) => a.network === n && a.brand === 'kurkoos')).map(([id]) => id))
 /** המסירה הקרובה אחרי now */
 export function nextBridge(now = Date.now()) {
   const today = isoToIsrael(new Date(now).toISOString()).slice(0, 10)
   return [today, addDays(today, 1)].flatMap((d) => BRIDGE_RUNS.map((t) => Date.parse(israelToIso(`${d}T${t}`)))).find((t) => t > now)
 }
 /** למה המועד מוקדם מדי למסירה, או '' */
-export function bridgeProblem(at, now = Date.now()) {
+export function bridgeProblem(nets, at, now = Date.now()) {
+  const names = nets.map((n) => `ל${NETS[n].name}`).join(' ו')
   const run = nextBridge(now)
   if (Date.parse(at) >= run + BRIDGE_SPARE) return ''
   const t = isoToIsrael(new Date(run + BRIDGE_SPARE).toISOString())
-  return `לטיקטוק המועד המוקדם ביותר הוא ${t.slice(8, 10)}.${t.slice(5, 7)} בשעה ${t.slice(11)}. בוחרים מועד מאוחר יותר, או מורידים את הסימון מטיקטוק`
+  return `${names} המועד המוקדם ביותר הוא ${t.slice(8, 10)}.${t.slice(5, 7)} בשעה ${t.slice(11)}. בוחרים מועד מאוחר יותר, או מורידים את הסימון`
 }
 
 /** אילו ערוצים מחוברים, לפי התשובה של social {a:'status'}: { fb: true, ... } */
 export function connected(st) {
   const acc = (n) => (st?.accounts || []).some((a) => a.network === n && a.brand === 'kurkoos')
   const mc = (n) => !!st?.mc?.networks?.[n]
-  return { fb: acc('facebook'), ig: acc('instagram') || mc('instagram'), tt: acc('tiktok') || mc('tiktok') || tiktokBridge(st), yt: mc('youtube'), gmb: acc('google') || mc('gmb') }
+  return { fb: acc('facebook'), ig: acc('instagram') || mc('instagram'), tt: acc('tiktok') || mc('tiktok') || bridged(st).includes('tt'), yt: mc('youtube') || bridged(st).includes('yt'), gmb: acc('google') || mc('gmb') }
 }
 /** למה ערוץ לא מחובר. טיקטוק ויוטיוב יוצאים רק דרך מפתח ה-API של Metricool ששמור בשרת; החיבור בתוך Metricool עצמו לא מספיק */
 export function mcProblem(st) {
@@ -105,13 +108,14 @@ export function plans(items, now = Date.now()) {
 export const pending = (p) => !!p && p.nets.some((x) => x.state !== 'done')
 
 /** מה חסר לפני שמתזמנים, או '' */
-export function scheduleProblem({ nets, at, caption, bridge = false, now = Date.now() }) {
+export function scheduleProblem({ nets, at, caption, bridge = [], now = Date.now() }) {
   if (!nets.length) return 'בוחרים לפחות ערוץ אחד'
   if (!at) return 'חסרים תאריך ושעה'
   if (Date.parse(at) < now - 2 * MIN) return 'השעה הזאת כבר עברה'
   if (!String(caption || '').trim()) return 'חסר כיתוב. כותבים אותו בחלון "כיתוב"'
   if (caption.length > 2200 && nets.some((n) => n !== 'fb')) return 'הכיתוב ארוך מ-2,200 תווים, ואינסטגרם לא תקבל אותו'
-  if (bridge && nets.includes('tt')) return bridgeProblem(at, now)
+  const late = bridge.filter((n) => nets.includes(n))
+  if (late.length) return bridgeProblem(late, at, now)
   return ''
 }
 

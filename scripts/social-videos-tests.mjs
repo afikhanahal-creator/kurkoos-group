@@ -2,7 +2,7 @@
 // The texts are what Kurkoos really published (read on 2026-12-23), shortened. Run: node scripts/social-videos-tests.mjs
 import assert from 'node:assert/strict'
 import { articles, coverFiles, coverName, driveView, factCheck, firstLine, groupPosts, isoToIsrael, mergedVideos, israelDate, israelToIso, matchPosts, netOfUrl, postKey, published, rewritePrompt, similar, toIso } from '../src/lib/socialVideos/core.js'
-import { REC_HOURS, addDays, bridgeProblem, nextBridge, tiktokBridge, busyDays, canEdit, connected, googleImage, isFile, mcProblem, monthGrid, dayOf, parseTime, pending, plans, queueItems, reelProblem, scheduleProblem } from '../src/lib/socialVideos/schedule.js'
+import { REC_HOURS, addDays, bridgeProblem, nextBridge, bridged, busyDays, canEdit, connected, googleImage, isFile, mcProblem, monthGrid, dayOf, parseTime, pending, plans, queueItems, reelProblem, scheduleProblem } from '../src/lib/socialVideos/schedule.js'
 import { POSTS, VIDEOS } from '../src/lib/socialVideos/seed.js'
 
 let n = 0
@@ -305,17 +305,17 @@ await test('picker: the month grid, typed hours, and what is already in the queu
   assert.deepEqual(by['2026-12-30'].map((x) => [x.id, x.time, x.nets.join()]), [['p-g', '09:00', 'ig'], ['sv-a-1', '19:00', 'fb,gmb']])
   assert.deepEqual(by['2026-12-31'].map((x) => x.time), ['00:30']); assert.equal(busyDays(rows, 'sv-a-1')['2026-12-30'].length, 1)
 })
-await test('schedule: TikTok without an API key goes through the bridge', () => {
+await test('schedule: TikTok and YouTube without an API key go through the bridge', () => {
   const none = { accounts: [], mc: { set: false } }, now = Date.parse('2026-12-29T12:00:00Z')   // 14:00 in Israel
-  assert.equal(tiktokBridge(none), true); assert.equal(connected(none).tt, true); assert.equal(connected(none).yt, false)
-  assert.equal(tiktokBridge(null), false); assert.equal(connected(null).tt, false)
-  assert.equal(tiktokBridge({ mc: { networks: { tiktok: 'x' } } }), false)
-  assert.equal(tiktokBridge({ accounts: [{ network: 'tiktok', brand: 'kurkoos' }] }), false)
+  assert.deepEqual(bridged(none), ['tt', 'yt']); assert.equal(connected(none).tt, true); assert.equal(connected(none).yt, true); assert.equal(connected(none).fb, false)
+  assert.deepEqual(bridged(null), []); assert.equal(connected(null).yt, false); assert.equal(connected(null).tt, false)
+  assert.deepEqual(bridged({ mc: { networks: { tiktok: 'x', youtube: 'y' } } }), [])
+  assert.deepEqual(bridged({ accounts: [{ network: 'tiktok', brand: 'kurkoos' }] }), ['yt'])
   assert.equal(new Date(nextBridge(now)).toISOString(), '2026-12-29T16:07:00.000Z')
   assert.equal(new Date(nextBridge(Date.parse('2026-12-29T17:00:00Z'))).toISOString(), '2026-12-30T06:07:00.000Z')
-  assert.match(bridgeProblem('2026-12-29T17:00:00Z', now), /29\.12 בשעה 19:07/); assert.equal(bridgeProblem('2026-12-29T17:07:00Z', now), '')
+  assert.match(bridgeProblem(['tt', 'yt'], '2026-12-29T17:00:00Z', now), /לטיקטוק וליוטיוב.*29\.12 בשעה 19:07/); assert.equal(bridgeProblem(['tt', 'yt'], '2026-12-29T17:07:00Z', now), '')
   const p = { at: '2026-12-29T15:00:00Z', caption: 'x', now }
-  assert.notEqual(scheduleProblem({ ...p, nets: ['tt'], bridge: true }), ''); assert.equal(scheduleProblem({ ...p, nets: ['fb'], bridge: true }), ''); assert.equal(scheduleProblem({ ...p, nets: ['tt'] }), '')
+  assert.notEqual(scheduleProblem({ ...p, nets: ['tt'], bridge: ['tt', 'yt'] }), ''); assert.equal(scheduleProblem({ ...p, nets: ['fb'], bridge: ['tt', 'yt'] }), ''); assert.equal(scheduleProblem({ ...p, nets: ['tt'] }), '')
   // handed over before the time: the server sees it as sent, and the screen locks it
   const r = { item_id: 'sv-a-1', post_id: 'sv:a', at: '2026-12-30T10:00:00Z', nets: ['tt'], status: 'done', results: { tt: { id: '1', via: 'metricool', at: '2026-12-30T10:00:00Z' } } }
   assert.equal(plans([r], now).a.nets[0].state, 'handed'); assert.equal(plans([r], now).a.edit, false)

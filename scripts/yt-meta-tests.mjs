@@ -16,6 +16,11 @@ let n = 0
 const test = async (name, f) => { await f(); n++; console.log('ok  ', name) }
 
 await test('the engine page has the same rules as the server', () => assert.equal(read('public/engine/yt-meta.js'), read('supabase/functions/social/yt-meta.js')))
+await test('yt-post.mjs gives the scheduled task the same details as the server', () => {
+  const v = Object.values(VIDEOS)[0], ask = (x) => JSON.parse(execFileSync('node', [new URL('./yt-post.mjs', import.meta.url).pathname], { input: JSON.stringify(x), encoding: 'utf8' }))
+  assert.deepEqual(ask({ label: v.title, title: v.title, text: v.caption, link: v.article }), { text: Y.description(v.caption, v.article), youtubeData: Y.data({ name: v.title, text: v.caption }) })
+  assert.equal(ask({ label: 'a', title: 'כותרת שלי', text: 'x' }).youtubeData.title, 'כותרת שלי')
+})
 await test('nothing in the repository marks a video as made for kids', () => {
   let hits = ''
   try { hits = execFileSync('git', ['grep', '-nIiE', '(selfDeclaredMadeForKids|madeForKids)["\']?\\s*[:=]\\s*(true|1|!0)', '--', '.', ':!.claude', ':!scripts/yt-meta-tests.mjs'], { encoding: 'utf8', cwd: new URL('..', import.meta.url) }) } catch (e) { if (e.status !== 1) throw e }

@@ -380,6 +380,12 @@ await t('S76 on a phone the course is readable: a small size in its sheets asks 
   assert.match(readFileSync(new URL('Flip.jsx', dir), 'utf8'), /<Shot k=\{sceneOf\(x\.n\)\}/)
 })
 
+await t('S87 the home page says once where they are, what was learned and what is left, and shows no days without words', () => {
+  const at = (f) => readFileSync(new URL(`../src/pages/academy/${f}`, import.meta.url), 'utf8'), v = at('Views.jsx'), home = v.slice(v.indexOf('export function Home('), v.indexOf('export function Roadmap(')), w = at('Way.jsx'), s = at('State.jsx')
+  assert.equal((home.match(/<Course/g) || []).length, 1); assert.ok(!/Measure|<Where|<Plan/.test(home)); assert.ok(!/אבגדהוש|weekOf/.test(at('Today.jsx')), 'letters of days say nothing here')
+  assert.match(w, /d \? 0 : m\)/, 'the hours that are left are counted from parts that were not finished'); assert.match(w, /c\.closed\.find/, 'a chapter that is still closed is said too'); assert.match(s, /למדתם השבוע <b>/, 'the week is told in words, beside its plan'); assert.match(s, /import \{ bankOn, useTrain \}/)
+})
+
 await t('S86 my progress is one building: a lit window is a part that was finished, each floor says it in words, and one thing comes next', () => {
   const at = (f) => readFileSync(new URL(`../src/pages/academy/${f}`, import.meta.url), 'utf8'), w = at('Where.jsx'), p = at('Progress.jsx'), css = at('progress.css')
   assert.match(w, /units\?\.\[`\$\{n\}-\$\{i\}`\]\?\.d \? 'is-lit'/, 'lit only when finished, never when opened'); assert.match(w, /className="bd-f" aria-hidden="true"/); assert.match(w, /stateOf\(/)
@@ -455,4 +461,4 @@ await t('S81 the moments of the mentor: each has a small picture, its own film a
   const act = at('Act.jsx'); assert.match(act, /calm\(el\)/); assert.match(act, /saveData/); assert.match(act, /muted playsInline/); assert.ok(!/<video[^>]* loop/.test(act)); assert.match(act, /aria-hidden="true"/)
 })
 
-console.log(`${n}/86 passed`)
+console.log(`${n}/87 passed`)

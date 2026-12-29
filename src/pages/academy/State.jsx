@@ -4,14 +4,17 @@ import { adviseLevel, LEVELS, MASTERY, masteryOf, planOf, reviewState } from '..
 import { Icon } from '../library/ui.jsx'
 import Shot, { sceneOf } from './Shot.jsx'
 import { Wait } from './Moments.jsx'
+import { bankOn, useTrain } from './Train.jsx'
 import './state.css'
 
 const DAY = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת']
 /** The week, made from the days that were chosen and from what is left to do */
 export function Plan({ cx }) {
   const { data, order } = cx, p = data.progress, x = useMemo(() => planOf(data.course, p, order, weekOf(p.days), adviseLevel(data.course, p, order)), [data.course, p, order]), rows = x.days.filter((d) => d.tasks.length || (d.on && d.past) || d.today)
+  const tr = useTrain(cx), goal = p.goal || 0, n = weekOf(p.days).filter((d) => d.on).length
   return <section className="pn"><header><h2>התוכנית לשבוע</h2><a href="#/me/set">{x.own ? 'לשנות ימים' : 'לבחור ימים'}</a></header>{!x.own && <p className="ac-dim">הצענו ימים לפי היעד השבועי. אפשר לבחור אחרים, והתוכנית תסתדר מחדש.</p>}
-    <ol>{rows.map((d) => <li key={d.day} className={`${d.today ? 'is-today' : ''}${d.on ? ' is-on' : ''}`}><b>{d.today ? 'היום' : `יום ${DAY[d.w]}`}</b>{d.tasks.length ? <ul>{d.tasks.map((t) => <li key={t.t}><a href={t.href}>{t.t}</a>{t.min && <small>{t.min} דקות</small>}</li>)}</ul> : <span>{d.on ? 'למדתם' : 'יום פנוי. מה שנוח'}</span>}{d.on && <Icon n="check" size={18} />}</li>)}</ol></section>
+    <p className="pn-n">{goal ? n >= goal ? <>למדתם השבוע <b>{n === 1 ? 'יום אחד' : `${n} ימים`}</b>. עמדתם ביעד שלכם.</> : <>למדתם השבוע <b>{n} מתוך {goal} הימים</b> שקבעתם לעצמכם.</> : <>למדתם השבוע <b>{n === 1 ? 'יום אחד' : `${n} ימים`}</b>. <a href="#/me/set">לבחור יעד לשבוע</a></>}</p>
+    <ol>{rows.map((d) => <li key={d.day} className={`${d.today ? 'is-today' : ''}${d.on ? ' is-on' : ''}`}><b>{d.today ? 'היום' : `יום ${DAY[d.w]}`}</b>{d.tasks.length ? <ul>{d.tasks.map((t) => <li key={t.t}><a href={t.href}>{t.t}</a>{t.min && <small>{t.min} דקות</small>}</li>)}</ul> : <span>{d.on ? 'למדתם' : 'יום פנוי. מה שנוח'}</span>}{d.on && <Icon n="check" size={18} />}</li>)}</ol>{bankOn(cx) && !tr.first && <div className="pn-w"><h3>משימות השבוע</h3><ul>{tr.week.slice(1).map((w) => <li key={w.k} className={w.done ? 'is-ok' : ''}><a href={w.href}>{w.title}</a><span>{w.done ? 'הושלם' : `${w.have} מתוך ${w.need}`}</span></li>)}</ul></div>}</section>
 }
 /** What is known, what comes back and when, and every mistake with its explanation. One place, and each line has one thing to do */
 export default function State({ cx }) {

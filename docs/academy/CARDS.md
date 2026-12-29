@@ -61,6 +61,10 @@ Every line says what it is for before it is filled (`src/lib/academy/deal.js`, t
 
 `Progress.jsx`, `Where.jsx`, `progress.css`, test S86. The progress is shown **once**, as a building: a floor for each chapter from the ground up, a window for each of its four parts. A window is lit only when the part was finished, a floor that was not reached is a frame of steel, and the roof goes on when every chapter is complete. Beside it: the name, the share of the course and **one** button, to the next part (or the paper, or which tasks are still missing for it). Then the ladder of the ranks with what is missing for the next one, the five levels, and the signs that were won, in sight and not in a fold. Nothing here moves by itself.
 
+## The home page (2026-12-29)
+
+`Views.jsx` (`Home`), `Way.jsx` (`Course`), `home.css`, test S87. Three answers in this order: **where am I** (the scene, the part and one button), **what did I learn and what is left** (the four stages: the one of now is open, the others are one line), and **what else** (up to two short practices). The building stands at the far side of a computer screen, with air around it, and after the stages on a phone. The days of the week, the weekly goal and the tasks of the week are in "my progress", beside the plan and in words: on the home page seven letters said nothing (owner, 2026-12-29).
+
 ## To add a card
 
 Take `cd` for the sheet and `cd-p` for the place of the model, put `data-tone={toneOf(chapter)}` on it, choose the depth by the level, and draw a model from the parts in `film/iso.jsx`. No new colours and no new shadows. If a list is only to be read, it is rows and not cards.

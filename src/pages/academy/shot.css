@@ -19,7 +19,7 @@
 @media (hover: hover) and (pointer: fine) { .ac .rm-t .rm-c:not(.is-open, .is-shut):hover .sc img { transform: scale(1.04); } }
 @media (min-width: 1000px) { .ac .rm-t ol.rm-g { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.2rem; } }
 /* home: the scene of now, then the building and what else there is today */
-.ac .hm-b { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: clamp(1rem, 4vw, 3.5rem); } .ac .hm-b .hm-say { max-width: 40ch; margin: 0; } .ac .hm-b h2 { font-size: 1.72rem; color: var(--head); } .ac .hm-b .td { margin-top: 1.8rem; } .ac .hm-b .td .td-c { grid-template-columns: minmax(0, 1fr); } .ac .hr .hm-was { max-width: 36ch; font-size: 1.22rem; color: #fff; } .ac .hr .hm-was small { color: #c9dde7; }
+     .ac .hr .hm-was { max-width: 36ch; font-size: 1.22rem; color: #fff; } .ac .hr .hm-was small { color: #c9dde7; }
 /* a small frame in a row */
 .ac i.tl.is-sc { width: calc(var(--t) * 1.42); } .tl.is-sc > span { background: #0b3a50; border: 0; } .tl.is-sc .sc { width: 100%; height: 100%; } .tl.is-sc .sc.is-plan::after { inset: 4px; } .tl.is-sc.is-here > span { border: 0; box-shadow: 0 0 0 2px var(--card), 0 0 0 4px #a90b0c; }
 .ac .td .td-c .cd-p > .sc { width: 100%; height: 100%; min-height: 112px; } .ac .ac-intro__pic > .sc { width: 100%; height: 100%; min-height: 220px; }
@@ -28,7 +28,7 @@
   .ac .bn.is-gable { grid-template-columns: minmax(0, 1fr) 138px; gap: 0.9rem; align-items: start; } .ac .bn-w { align-self: start; } .ac .bn-w .sc { aspect-ratio: 1 / 1; } .ac .is-gable .bn-t { padding-bottom: 1rem; }
   .ac .rm-t .rm-c .rm-c__h { aspect-ratio: 16 / 9; } .ac .rm-t .rm-c .cd-p, .ac .rm-t .rm-c .sc { width: auto; } .ac .rm-t .rm-c .rm-b > b { font-size: 1.22rem; } .ac .rm-t .rm-c.is-open .rm-c__h { min-height: 0; aspect-ratio: 16 / 9; }
   .ac .rm-t .rm-c .rm-b { padding: 2.4rem 0.9rem 0.8rem; } .ac .dl-h i.tl.is-sc { --t: 44px !important; align-self: start; margin-top: 0.2rem; }
-  .ac .hm-b { grid-template-columns: minmax(0, 1fr); } .ac .hm-b > .rs { order: 1; } .ac .hm-b > div:not(.rs) { order: 0; } .ac .td .td-c .cd-p > .sc { min-height: 96px; }
+     .ac .td .td-c .cd-p > .sc { min-height: 96px; }
 }
 @media (prefers-reduced-motion: reduce) { .ac .rm-t .rm-c .sc img { transition: none; transform: none !important; } } .ac[data-calm="1"] .rm-t .rm-c .sc img { transition: none; transform: none !important; }
 .ac .rm-way { max-width: 720px; margin-bottom: 0.4rem; } .ac .rm-way p { margin-top: 0.6rem; color: var(--mut); }

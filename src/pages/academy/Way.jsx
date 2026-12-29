@@ -1,11 +1,10 @@
 import Act from './Act.jsx'
 import { actFor } from '../../lib/academy/shlomi.js'
 import { chapterName, UNITS } from '../../lib/academy/core.js'
-import { around, partsState, stateOf } from '../../lib/academy/way.js'
-import { toneOf } from '../../lib/academy/tone.js'
+import { partsState, stateOf } from '../../lib/academy/way.js'
 import { Icon } from '../library/ui.jsx'
-import Measure from './Measure.jsx'
 import Shot, { sceneOf } from './Shot.jsx'
+import './home.css'
 
 const WORD = { done: 'הושלם', now: 'אתם כאן', new: 'עוד לא התחיל' }
 /** The state of a chapter. A shape, a word and a colour together: never a colour alone */
@@ -14,12 +13,14 @@ export const Stand = ({ s }) => <span className={`wy-s is-${s.k}`}><i aria-hidde
 export function Parts({ progress, n, at = null, link = false, className = '' }) {
   return <ol className={`wy-p ${className}`} aria-label="ארבעת חלקי הפרק">{partsState(progress, n, at).map((x) => { const body = <><i aria-hidden="true">{x.k === 'done' ? <Icon n="check" size={16} /> : x.u + 1}</i><b>{x.short}</b><span className="ac-sr">{WORD[x.k]}</span></>; return <li key={x.u} className={`is-${x.k}`} aria-current={x.k === 'now' ? 'step' : undefined}>{link ? <a href={`#/c/${n}/${x.u}`}>{body}</a> : body}</li> })}</ol>
 }
-/** The home page: how much is behind, where they are, and what comes. Three lines, and the way to all of them */
-export function HomeWay({ cx }) {
-  const { data, sum, order, next } = cx, c = data.course, [n, u] = next ? next.split('-').map(Number) : [null, null], a = around(order, sum, n), all = c.tracks.flatMap((t) => t.ch), full = sum.chapters.filter((x) => x.complete).length, L = (k) => c.lessons.find((l) => l.n === k), S = (k, at) => stateOf(sum.chapters.find((x) => x.n === k), at)
-  const row = (k, at, say) => k !== null && L(k) && <li key={k} data-tone={toneOf(k)} className={`is-${S(k, at).k}`}><a href={at === null ? '#/map' : `#/c/${k}/${at}`}><Shot k={sceneOf(k)} plan={say === 'הבא'} small /><span><small>{say}, {chapterName(k)}</small><b>{L(k).title}</b></span><Stand s={S(k, at)} /></a></li>
-  return <section className="wy" aria-labelledby="wy-t"><header><h2 id="wy-t">איפה אתם בקורס</h2><p><b>{full} מתוך {all.length}</b> פרקים הושלמו</p></header><Measure v={sum.learned / 100} n={order.length} name="ההתקדמות בקורס" text={`${full} מתוך ${all.length} פרקים הושלמו`} />
-    <ol className="wy-l">{row(a.before, null, 'האחרון שסיימתם')}{row(a.now, u, 'עכשיו')}{row(a.after, null, 'הבא')}</ol><a className="ac-btn wy-all" href="#/map">לכל {all.length} הפרקים</a></section>
+/** The home page: what was learned and what is still ahead, by the four stages of a deal. The stage of now is open, chapter by chapter; the others are one line that says what is in them */
+export function Course({ cx, children }) {
+  const { data, sum, next } = cx, c = data.course, p = data.progress, [n, u] = next ? next.split('-').map(Number) : [null, null], all = c.tracks.flatMap((t) => t.ch), S = (k) => sum.chapters.find((x) => x.n === k), full = all.filter((k) => S(k)?.complete).length, left = all.length - full, here = c.tracks.findIndex((t) => t.ch.includes(n)), name = (k) => c.lessons.find((l) => l.n === k)?.title || c.closed.find((x) => x.n === k)?.title || ''
+  const mins = all.reduce((a, k) => a + UNITS.reduce((b, [, m], i) => b + (p.units?.[`${k}-${i}`]?.d ? 0 : m), 0), 0), hours = Math.round(mins / 60)
+  const chapter = (k) => { const l = c.lessons.some((x) => x.n === k), st = stateOf(l && S(k), k === n ? u : null), body = <><Shot k={sceneOf(k)} plan={st.k === 'new' || st.k === 'shut'} small /><span><small>{chapterName(k)}</small><b>{name(k)}</b></span><Stand s={st} /></>; return <li key={k} className={`is-${st.k}`}>{l ? <a href={`#/c/${k}/${k === n ? u : 0}`} aria-current={k === n ? 'step' : undefined}>{body}</a> : <div>{body}</div>}</li> }
+  return <section className="cr" aria-labelledby="cr-t"><header><h2 id="cr-t">{!left ? `סיימתם את כל ${all.length} הפרקים` : !full ? `${all.length} פרקים לפניכם` : <>{full === 1 ? 'סיימתם פרק אחד' : `סיימתם ${full} פרקים`}, {left === 1 ? 'נשאר אחד' : `נשארו ${left}`}</>}</h2><p>{!left ? 'אפשר לחזור לכל פרק, מתי שרוצים.' : <>{here >= 0 && <>אתם בשלב {here + 1} מתוך {c.tracks.length}. </>}{hours > 1 ? `נשארו בערך ${hours} שעות לימוד, בקצב שלכם.` : 'נשארה פחות משעתיים של לימוד.'}</>}</p></header>
+    <ol className="cr-s">{c.tracks.map((t, i) => { const ok = t.ch.filter((k) => S(k)?.complete).length, end = ok === t.ch.length, on = i === here; return <li key={t.title} className={end ? 'is-ok' : on ? 'is-on' : ''}><i aria-hidden="true">{end ? <Icon n="check" size={18} /> : i + 1}</i><div><h3>{t.title}<small>{end ? 'השלב הושלם' : on ? `${ok} מתוך ${t.ch.length} פרקים הושלמו` : ok ? `${ok} מתוך ${t.ch.length} הושלמו` : t.ch.length === 1 ? 'פרק אחד' : `${t.ch.length} פרקים`}</small></h3>{on ? <ol className="cr-c">{t.ch.map(chapter)}</ol> : <p>{t.ch.map(name).join(', ')}</p>}</div></li> })}</ol>
+    <a className="ac-btn" href="#/map">לכל {all.length} הפרקים</a>{children}</section>
 }
 /** A first visit: what a chapter is made of, before the first press */
 export const HowItGoes = () => <section className="wy is-how">{actFor('welcome') && <Act id={actFor('welcome')[0]} className="is-wide" once />}<header><h2>כך נראה כל פרק</h2><p>ארבעה חלקים קצרים. אפשר לעצור בכל רגע, והכול נשמר.</p></header><ol className="wy-h">{UNITS.map(([t, m], i) => <li key={t}><i aria-hidden="true">{i + 1}</i><b>{t}</b><span>{['סיפור קצר, רעיונות ומילים חדשות', 'הדרך צעד אחר צעד, וטעויות נפוצות', 'כלי אמיתי ותרגיל', 'מבחן קצר, ומשימה מהשטח'][i]}</span><em>בערך {m} דקות</em></li>)}</ol></section>

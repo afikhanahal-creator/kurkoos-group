@@ -380,6 +380,12 @@ await t('S76 on a phone the course is readable: a small size in its sheets asks 
   assert.match(readFileSync(new URL('Flip.jsx', dir), 'utf8'), /<Shot k=\{sceneOf\(x\.n\)\}/)
 })
 
+await t('S85 the toolbox: what was started lies first with the real words, the sheets are in a drawer for each stage, and a search opens them all', () => {
+  const at = (f) => readFileSync(new URL(`../src/pages/academy/${f}`, import.meta.url), 'utf8'), f = at('Toolkit.jsx'), css = at('tools.css')
+  assert.match(f, /begun\.filter\(\(x\) => !done\(x\)\), \.\.\.all\.filter/, 'started sheets before empty ones'); assert.match(f, /on = !!find \|\| out\.has\(i\)/, 'a search never hides a result in a closed drawer'); assert.match(f, /aria-expanded=\{on\}/)
+  assert.match(f, /can=\{cx\.rights\.tools\}/, 'the clock of the tools still closes a sheet'); assert.match(f, /cx\.printFolder/); assert.ok(!/localStorage|fetch\(/.test(f)); assert.match(css, /prefers-reduced-motion/); assert.match(css, /data-calm/)
+})
+
 await t('S84 a word card is turned over before it is thrown, by a finger, a button or an arrow, and a second look never counts', () => {
   const at = (f) => readFileSync(new URL(`../src/pages/academy/${f}`, import.meta.url), 'utf8'), f = at('Flip.jsx'), m = at('Memory.jsx'), css = at('play.css')
   assert.match(f, /shut = !back \|\| busy \|\| gone/); assert.equal((f.match(/if \(shut\)|\|\| shut\)|\(shut \|\|/g) || []).length >= 3, true, 'every way in asks first'); assert.match(f, /ArrowLeft: true, ArrowRight: false/); assert.match(f, /calm\(el\) \? null/)
@@ -443,4 +449,4 @@ await t('S81 the moments of the mentor: each has a small picture, its own film a
   const act = at('Act.jsx'); assert.match(act, /calm\(el\)/); assert.match(act, /saveData/); assert.match(act, /muted playsInline/); assert.ok(!/<video[^>]* loop/.test(act)); assert.match(act, /aria-hidden="true"/)
 })
 
-console.log(`${n}/84 passed`)
+console.log(`${n}/85 passed`)

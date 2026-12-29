@@ -1,23 +1,18 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { awayOf, rankOf, clockText, pointsOf, streakOf, daysLeft, milestonesOf, minutesOf, pointsBy, SKILL, skillsOf, UNITS } from '../../lib/academy/core.js'
-import { sheetArt, TONES, toneOf, picOf } from '../../lib/academy/tone.js'
+import { TONES, toneOf } from '../../lib/academy/tone.js'
 import { Icon } from '../library/ui.jsx'
-import { liveTitle, MONEY } from './Live.jsx'
-import { Section, Tool } from './Lesson.jsx'
+import { Section } from './Lesson.jsx'
 import { Helper } from './Memory.jsx'
 import { Milestones } from './App.jsx'
 import Shot, { Hero, sceneOf } from './Shot.jsx'
-import Spot from './film/Spot.jsx'
 import Banner from './Banner.jsx'
-import { Rank, SimCard } from './Sim.jsx'
+import { Rank } from './Sim.jsx'
 import Where from './Where.jsx'
 import Mark from './Mark.jsx'
 import Measure, { stagesOf } from './Measure.jsx'
-import Plate from './Plate.jsx'
-import Tile from './Tile.jsx'
 import Rise from './Rise.jsx'
 import { WordOfDay, SitePass } from './Opening.jsx'
-import { TalkCard } from './Talk.jsx'
 import { Today } from './Today.jsx'
 import Face from './Face.jsx'
 import { ChapterLevels } from './Levels.jsx'
@@ -26,7 +21,6 @@ import { Plan } from './State.jsx'
 import { HomeWay, HowItGoes, Parts, Stand } from './Way.jsx'
 import { CLOSED_WHY, stateOf } from '../../lib/academy/way.js'
 import { CAST } from '../../lib/academy/cast.js'
-import { markOf } from '../../lib/academy/marks.js'
 
 const day = (t) => new Intl.DateTimeFormat('he-IL', { timeZone: 'Asia/Jerusalem', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(t)), hour = (t) => new Intl.DateTimeFormat('he-IL', { timeZone: 'Asia/Jerusalem', weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).format(new Date(t))
 export const Bar = ({ v, l }) => <div className="ac-bar"><span>{l}</span><Measure small v={v / 100} n={10} name={l} text={`${v} אחוז`} /><em>{v}%</em></div>
@@ -58,15 +52,6 @@ export function Roadmap({ cx }) {
         {on && <div className="rm-in" id={`ch-${n}`}><p className="rm-goal">{l.goal}</p>{l.aims.length > 0 && <details className="rm-aims"><summary>מה תדעו בסוף הפרק</summary><ul>{l.aims.map((x) => <li key={x}>{x}</li>)}</ul></details>}
           <ol className="rm-u">{UNITS.map(([u, min], j) => { const ok = !!p.units?.[`${n}-${j}`]?.d, at = me && now[1] === j; return <li key={u} className={ok ? 'is-ok' : at ? 'is-at' : ''}><a href={`#/c/${n}/${j}`}><i aria-hidden="true">{ok ? <Icon n="check" size={18} /> : j + 1}</i><span><b>{u}</b><small>{ok ? 'הושלם' : at ? 'אתם כאן' : `בערך ${min} דקות`}</small></span><Icon n="next" size={18} /></a></li> })}</ol>
           <a className={`ac-btn is-big ${me ? 'is-go' : 'is-main'}`} href={`#/c/${n}/${s.complete ? 0 : go}`}>{s.complete ? 'חוזרים על הפרק' : s.done || (me && begun) ? `ממשיכים בחלק ${go + 1}: ${UNITS[go][0]}` : 'מתחילים את הפרק'}</a>{s.done > 0 && bankOn(cx) && <details className="rm-lv"><summary>תרגול על הפרק הזה, לפי רמת קושי</summary><ChapterLevels cx={cx} n={n} /></details>}</div>}</li> })}</ol></section>)}</>
-}
-export function Toolkit({ cx, open }) {
-  const { data } = cx, [q, setQ] = useState(''), all = data.course.lessons.flatMap((l) => l.tools.map((t, i) => ({ l, t, i, key: `${l.n}-${i}` }))), used = (k) => Object.values(data.progress.fill?.[k] || {}).filter((x) => String(x).trim()).length, sel = all.find((x) => x.key === open), full = sel && cx.lesson(sel.l.n)
-  if (sel) return <><a className="ac-back" href="#/tools"><Icon n="prev" size={18} /> לארגז הכלים</a><Banner title={sel.t.title} sub={sel.t.when} scene={sceneOf(sel.l.n)}><p><a href={`#/c/${sel.l.n}/2`}>{sel.l.title}</a></p></Banner>{full ? <Section><Tool t={full.tools[sel.i]} value={data.progress.fill?.[open]} can={cx.rights.tools} onChange={(v) => cx.save({ fill: { [open]: v } })} big /></Section> : <p role="status">טוען…</p>}</>
-  const hit = all.filter((x) => !q || `${x.t.title} ${x.t.when} ${x.l.title}`.includes(q.trim())), live = data.course.lessons.filter((l) => l.live && (!q || liveTitle(l.live).includes(q.trim())))
-  const begun = all.filter((h) => used(h.key)).length
-  return <><Banner title="ארגז הכלים של היזם" sub="מה שממלאים נשמר, ומצטבר לתיק היזם שלכם." scene="tools" wide have={begun} of={all.length} unit="כלים בשימוש"><button type="button" className="ac-btn is-white is-small" onClick={cx.printFolder}><Icon n="print" size={20} /> הדפסת תיק היזם</button></Banner><label className="ac-search is-wide"><Icon n="find" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="חיפוש כלי" aria-label="חיפוש כלי" /></label>
-    {!q && cx.rights.tools && <><SimCard cx={cx} /><TalkCard cx={cx} /></>}{live.length > 0 && <><h2>כלים חיים</h2><ul className={`ac-grid lv-grid${!q ? ' has-now' : ''}`}>{(() => { const now = q ? null : +(cx.next || '').split('-')[0], mine = live.find((l) => l.n === now), rest = live.filter((l) => l !== mine), card = (l, big) => <li key={l.n} data-tone={toneOf(l.n)} className={big ? 'is-now' : ''}><a href={`#/c/${l.n}/2`} className="is-live cd"><Plate k={picOf(l)} /><b>{liveTitle(l.live)}</b><small>{big ? `הכלי של הפרק שאתם בו: ${l.title}` : `${MONEY.includes(l.live) ? 'מחשבון' : 'סימולציה'}, ${chName(l.n)}`}</small></a></li>; return <>{mine && card(mine, true)}{!q && data.course.lessons.some((l) => l.show === 'plot') && <li data-tone="land"><a href="#/plot" className="is-live cd"><Plate k="plot" /><b>המגרש נבנה מולכם</b><small>המחשה, כמה אפשר לבנות</small></a></li>}{rest.map((l) => card(l))}</> })()}</ul></>}
-    {data.course.tracks.map((t) => { const x = hit.filter((h) => t.ch.includes(h.l.n)); return x.length ? <section key={t.title} className="tk"><h2>{t.title} <small>{x.length === 1 ? 'כלי אחד' : `${x.length} כלים`}</small></h2><ul>{x.map((h) => { const n = Math.min(used(h.key), h.t.n || 0), p = h.t.n ? Math.round((n / h.t.n) * 100) : 0; return <li key={h.key} data-tone={toneOf(h.l.n)}><a href={`#/tools/${h.key}`}><Tile k={sheetArt(markOf(h.t.title), h.t.title)} ok={n > 0 && n >= h.t.n} size={54} /><span><b>{h.t.title}</b><small>{h.t.when}</small><span className="ac-sr">{n ? `מולאו ${n} מתוך ${h.t.n}` : 'עוד לא מולא'}</span></span>{n > 0 && <em className={`tk-n${p === 100 ? ' is-full' : ''}`} aria-hidden="true">{p === 100 ? 'מלא' : `${n} מתוך ${h.t.n}`}</em>}<Icon n="next" size={20} /></a></li> })}</ul></section> : null })}{!hit.length && !live.length && <p>לא נמצא כלי כזה. מנסים מילה אחרת.</p>}</>
 }
 /* a search in the course itself: every answer is a line that is really there, with a link to its chapter */
 export function Words({ cx }) {

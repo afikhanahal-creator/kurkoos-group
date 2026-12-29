@@ -53,6 +53,8 @@ export const ACTS = [
   ['no4', 'no', null, 'v1798523829/kurkoos/academy/cast/sp1wfqss3fkwd0s6zzhl', "He holds a large blank folded map, notices that it is upside down, turns it round with a small amused smile and looks at the street again"],
   ['ok5', 'ok', null, 'v1798523831/kurkoos/academy/cast/phqxjzbpfg6j8zfsw8od', "He puts a key into the lock of a green gate, turns it, the gate opens, and he gives one short happy nod"],
   ['back2', 'back', null, 'v1798523833/kurkoos/academy/cast/kuiouf03njx4sx0aztxd', "He pours coffee into two cups, looks up, notices somebody, and pushes the second cup across the table with a warm smile"],
+  ['c2', 'chapter', 2, 'v1798524490/kurkoos/academy/cast/rl58ed24htknrjvzrpmk', "He puts one gold coin on the right pan of a small low brass balance scale beside him, the two pans come to rest level, and he nods", 40],
+  ['hard2', 'hard', null, 'v1798524492/kurkoos/academy/cast/vyz11muz0jciwibq2b5l', "He holds a small wooden house above the board like a chess piece, thinks, and puts it down on one square with care"],
 ]
 /** The moment for a place. A chapter always gets the same one, so a picture belongs to its card and does not change at every visit */
 export function actFor(at, seed = 0, ch = null) {

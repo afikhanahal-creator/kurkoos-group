@@ -1,101 +1,122 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { adminPost } from '../../lib/adminApi.js'
 import { plainError, toast } from '../../lib/toast.js'
-import { COUNT, MEETINGS_PAGE, MENTOR, MENTOR_NAME, OFFICE_CALENDAR, PLACE, SENDER, calendarLink, icsOf, inviteOf, isMail, israelToUtc, lessonOrder, planDays } from '../../lib/academy/meetInvite.js'
-import { Field } from './offsiteUi.jsx'
+import { COUNT, MEETINGS_PAGE, MENTOR, MENTOR_NAME, OFFICE_CALENDAR, SENDER, calendarLink, clashes, cleanStudent, daysOf, icsOf, inviteOf, isMail, israelOf, israelToUtc, lessonFor, lessonOrder, planDays } from '../../lib/academy/meetInvite.js'
+import CourseCalendar from './CourseCalendar.jsx'
+import { Field, Ic, Modal } from './offsiteUi.jsx'
 import './OffsiteTab.css'
 import './LibraryTab.css'
 import './AcademyTab.css'
 import './CourseInvitesTab.css'
 
 /* ============================================================
-   זימונים לקורס: עשרה מפגשים עם שלומי, נשלחים מהיומן של אפיק הנחל (server/course-invites.js, Google Calendar API).
-   מחברים את היומן פעם אחת. מקלידים את הסטודנט, בוחרים יום ושעה, ולוחצים "שליחה": גוגל שולח את ההזמנה לסטודנט ולשלומי.
-   מה נשלח נקרא מהיומן עצמו. הטיוטה (סטודנט ותאריכים) נשמרת במחשב הזה בלבד (kc_cache_, נמחקת ביציאה מהניהול).
+   זימונים לקורס: סטודנט נרשם פעם אחת. בוחרים אותו, בוחרים מפגש, ולוחצים על יום בלוח: הזימון יוצא מהיומן של אפיק הנחל
+   לסטודנט ולשלומי (server/course-invites.js, Google Calendar API). בין הלחיצה לשליחה יש כמה שניות לביטול, כי ההזמנה מגיעה לאנשים.
+   מה נשלח ומה תפוס נקרא מהיומן עצמו, כשפותחים, כשמחליפים חודש ואחרי שליחה. אין טיימר שקורא.
    ============================================================ */
-const KEY = 'kc_cache_course_invites', api = (type, b) => adminPost('course-invites', { ...b, type })
-const read = () => { try { const { sent, ...x } = JSON.parse(localStorage.getItem(KEY)) || {}; return x } catch { return {} } }
-const BLANK = { name: '', email: '', first: '', time: '18:00', minutes: 90, every: 7, days: Array(COUNT).fill(''), picks: Array(COUNT).fill(null), notes: Array(COUNT).fill('') }
-const dayName = (d) => (d ? new Intl.DateTimeFormat('he-IL', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'numeric', year: 'numeric' }).format(new Date(`${d}T12:00:00Z`)) : '')
-const when = (t) => new Intl.DateTimeFormat('he-IL', { timeZone: 'Asia/Jerusalem', weekday: 'short', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(t))
-const ANSWER = { accepted: 'הסטודנט אישר', declined: 'הסטודנט סירב', tentative: 'הסטודנט אולי יגיע', needsAction: 'ממתין לתשובת הסטודנט' }
+const api = (type, b) => adminPost('course-invites', { ...b, type }), WAIT = 6
+const dayLong = (d) => new Intl.DateTimeFormat('he-IL', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(`${d}T12:00:00Z`))
+const dayShort = (d) => new Intl.DateTimeFormat('he-IL', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'numeric' }).format(new Date(`${d}T12:00:00Z`))
+const ANSWER = { accepted: 'הסטודנט אישר', declined: 'הסטודנט סירב', tentative: 'אולי יגיע', needsAction: 'ממתין לתשובה' }
 const BACK = { ok: 'היומן של אפיק הנחל מחובר', declined: 'החיבור בוטל בחלון של גוגל', scope: 'צריך לסמן בחלון של גוגל את ההרשאה ליומן', staff: 'רק צוות האתר יכול לחבר', state: 'החיבור פג. מנסים שוב', failed: 'החיבור לא הצליח. מנסים שוב' }
+const DONE = { sent: 'הזימון נשלח', moved: 'המועד החדש נשלח', changed: 'הזימון עודכן ונשלח', already: 'הזימון כבר ביומן, בלי שינוי' }
+const none = { state: 'none' }, LAST = 'kc_cache_course_invites'
+const lastOne = () => { try { return JSON.parse(localStorage.getItem(LAST))?.email || '' } catch { return '' } }
+
+function StudentForm({ first, courses, onSave, onClose }) {
+  const [s, setS] = useState(() => ({ time: '18:00', minutes: 90, course: courses[0]?.id || '', name: '', email: '', ...first })), [busy, setBusy] = useState(false), put = (k) => (e) => setS({ ...s, [k]: e.target.value })
+  const bad = s.email && !isMail(s.email), go = async (e) => { e.preventDefault(); setBusy(true); try { await onSave(s) } catch (x) { toast.error(plainError(x)); setBusy(false) } }
+  return <Modal title={first?.email ? 'פרטי הסטודנט' : 'סטודנט חדש'} sub="ממלאים פעם אחת. אחר כך רק בוחרים תאריך." onClose={onClose}><form className="rk-stack" onSubmit={go}>
+    <div className="acd-two"><Field label="שם מלא"><input required minLength={2} value={s.name} onChange={put('name')} autoComplete="off" /></Field><Field label="מייל" hint={bad ? 'המייל לא נראה תקין' : first?.email ? 'המייל קבוע: לפיו מזהים את הזימונים' : 'לכאן יגיעו הזימונים'}><input type="email" dir="ltr" required readOnly={!!first?.email} value={s.email} onChange={put('email')} autoComplete="off" /></Field></div>
+    <div className="acd-two"><Field label="השעה הקבועה"><input type="time" required value={s.time} onChange={put('time')} /></Field><Field label="אורך מפגש"><select value={s.minutes} onChange={put('minutes')}>{[...new Set([45, 60, 90, 120, +s.minutes])].sort((a, b) => a - b).map((m) => <option key={m} value={m}>{m} דקות</option>)}</select></Field></div>
+    {courses.length > 1 && <Field label="קורס"><select value={s.course} onChange={put('course')}>{courses.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}</select></Field>}
+    <p className="ly-dim">{MENTOR_NAME} ({MENTOR}) מוזמן לכל מפגש לבד. אין צורך להוסיף אותו.</p>
+    <div className="rk-acts"><button type="submit" className="rk-btn is-main" disabled={busy || bad}>{busy ? 'שומר…' : 'שמירה'}</button><button type="button" className="rk-btn" onClick={onClose}>ביטול</button></div></form></Modal>
+}
 
 export default function CourseInvitesTab() {
-  const [f, setF] = useState(() => ({ ...BLANK, ...read() })), [data, setData] = useState(null), [err, setErr] = useState('')
-  const [link, setLink] = useState(null), [got, setGot] = useState({}), [busy, setBusy] = useState({})
-  useEffect(() => { adminPost('academy', { type: 's-list' }).then(setData).catch((e) => setErr(plainError(e))) }, [])
-  useEffect(() => { localStorage.setItem(KEY, JSON.stringify(f)) }, [f])
+  const today = israelOf(Date.now()).day
+  const [data, setData] = useState(null), [mine, setMine] = useState(null), [link, setLink] = useState(null), [who, setWho] = useState(lastOne), [form, setForm] = useState(null)
+  const [month, setMonth] = useState(today.slice(0, 7)), [cal, setCal] = useState({ ours: [], busy: [] }), [reading, setReading] = useState(false), [got, setGot] = useState({})
+  const [at, setAt] = useState(null), [ask, setAsk] = useState(null), [left, setLeft] = useState(null), [busy, setBusy] = useState(false), [plans, setPlans] = useState({}), [bulk, setBulk] = useState({ first: '', every: 7 }), bar = useRef(null), ten = useRef(null)
+  useEffect(() => { adminPost('academy', { type: 's-list' }).then(setData).catch(() => setData({ students: [], courses: [] })); api('students').then((r) => setMine(r.students)).catch((e) => { setMine([]); toast.error(plainError(e)) }) }, [])
   const status = useCallback(() => api('status').then(setLink).catch(() => setLink({ connected: false, can: false })), [])
   useEffect(() => {
     const u = new URL(window.location.href), r = u.searchParams.get('cal')
     if (r) { (r === 'ok' ? toast.success : toast.error)(BACK[r] || BACK.failed); u.searchParams.delete('cal'); window.history.replaceState(null, '', u.pathname + u.search + u.hash) }
     status()
   }, [status])
-  const who = f.email.trim().toLowerCase(), on = !!link?.connected
-  /* what is already in the calendar for this student, read again when the mail changes */
-  useEffect(() => {
-    setGot({}); if (!on || !isMail(who)) return undefined
-    const t = setTimeout(() => api('list', { email: who }).then((r) => setGot({ [who]: r.meetings })).catch((e) => toast.error(e.message)), 600)
-    return () => clearTimeout(t)
-  }, [on, who])
-  const course = data?.courses?.find((c) => c.id === f.course) || data?.courses?.[0], order = useMemo(() => lessonOrder(course), [course])
-  const courseName = course?.title || 'ליווי יזמי נדל"ן'
-  const put = (p) => setF((x) => ({ ...x, ...p })), at = (k, i, v) => setF((x) => ({ ...x, [k]: x[k].map((y, j) => (j === i ? v : y)) }))
-  const lessonAt = (i) => { const n = f.picks[i]; return n === null || n === undefined ? order[i] : order.find((l) => l.n === n) }
-  const invites = Array.from({ length: COUNT }, (_, i) => inviteOf({ i: i + 1, lesson: lessonAt(i), course: courseName, student: { name: f.name, email: f.email }, day: f.days[i], time: f.time, minutes: +f.minutes || 90, note: f.notes[i] }))
-  const meet = (i) => got[who]?.[i] || { state: 'none' }
-  const moved = (x, m) => m.state === 'sent' && x.ready && israelToUtc(x.day, x.time).getTime() !== Date.parse(m.start)
-  const todo = invites.filter((x, i) => x.ready && (meet(i).state !== 'sent' || moved(x, meet(i))))
-  const keep = (i, m) => setGot((g) => ({ ...g, [who]: Array.from({ length: COUNT }, (_, k) => (k === i ? m : g[who]?.[k] || { state: 'none' })) }))
+  const on = !!link?.connected, courses = data?.courses || []
+  /* the students of the academy are here by themselves; what the office wrote about them wins */
+  const people = useMemo(() => { const m = new Map(); for (const s of data?.students || []) if (isMail(s.email)) m.set(s.email.toLowerCase(), cleanStudent({ name: s.name, email: s.email, course: s.course_id })); for (const s of mine || []) m.set(s.email, { ...s, own: true }); return [...m.values()].sort((a, b) => a.name.localeCompare(b.name, 'he')) }, [data, mine])
+  const st = people.find((p) => p.email === who) || null, email = st?.email || ''
+  const choose = (e) => { setWho(e); setAsk(null); setAt(null); setPlans({}); try { localStorage.setItem(LAST, JSON.stringify({ email: e })) } catch { /* a convenience only */ } }
+  const course = courses.find((c) => c.id === st?.course) || courses[0], order = useMemo(() => lessonOrder(course), [course]), courseName = course?.title || 'ליווי יזמי נדל"ן'
+  const fail = useCallback((e) => { toast.error(plainError(e)); if (/פג|מחובר/.test(e.message)) status() }, [status])
+  const readMonth = useCallback(async () => { if (!on) return; const g = daysOf(month, today); setReading(true); try { setCal(await api('month', { from: g[0], to: g.at(-1) })) } catch (e) { fail(e) } finally { setReading(false) } }, [on, month, today, fail])
+  useEffect(() => { readMonth() }, [readMonth])
+  useEffect(() => { if (!on || !email) return undefined; let off = false; api('list', { email }).then((r) => !off && setGot((g) => ({ ...g, [email]: r.meetings }))).catch((e) => !off && fail(e)); return () => { off = true } }, [on, email, fail])
+  const meets = got[email], known = !on || !!meets, meet = (i) => meets?.[i - 1] || none, sent = Array.from({ length: COUNT }, (_, k) => meet(k + 1)).filter((m) => m.state === 'sent')
+  const next = Array.from({ length: COUNT }, (_, k) => k + 1).find((i) => meet(i).state !== 'sent' && !plans[i]) || null, i = at || next || 1, m = meet(i)
+  const lesson = (k) => lessonFor(order, k, st?.picks?.[k])
+  const invite = (k, day, time = st?.time) => inviteOf({ i: k, lesson: lesson(k), course: courseName, student: st, day, time, minutes: st?.minutes || 90, note: st?.notes?.[k] || '' })
+  /* everything that already stands at that hour, without the meeting itself */
+  const taken = (k, day, time) => [...clashes(cal.busy, day, time, st?.minutes || 90), ...clashes(cal.ours.filter((e) => !(e.email === email && e.i === k)), day, time, st?.minutes || 90)]
+  const crash = ask ? taken(ask.i, ask.day, ask.time) : []
 
-  const send = async (x) => {
-    setBusy((b) => ({ ...b, [x.i]: true }))
-    try { const r = await api('send', { invite: x }); keep(x.i - 1, r.meeting); return r.how } catch (e) { toast.error(`מפגש ${x.i}: ${e.message}`); if (/פג|מחובר/.test(e.message)) status(); return null } finally { setBusy((b) => ({ ...b, [x.i]: false })) }
+  const pick = (day) => { if (!st || !known || busy) return; const time = m.state === 'sent' ? israelOf(m.start).time : st.time, hot = taken(i, day, time).length > 0, past = israelToUtc(day, time) < new Date(); if (m.state === 'sent' && israelOf(m.start).day === day) { toast.info?.('המפגש כבר נמצא ביום הזה'); return } setAsk({ i, day, time, move: m.state === 'sent' }); setLeft(on && !hot && !past ? WAIT : null) }
+  const send = async (a) => {
+    setLeft(null); setBusy(true)
+    try { const r = await api('send', { invite: invite(a.i, a.day, a.time) }); setGot((g) => ({ ...g, [email]: Array.from({ length: COUNT }, (_, k) => (k === a.i - 1 ? r.meeting : g[email]?.[k] || none)) })); setPlans((p) => { const { [a.i]: _, ...x } = p; return x }); return r.how } catch (e) { fail(e); return null } finally { setBusy(false) }
   }
-  const one = async (x) => { const how = await send(x); if (how) toast.success({ sent: `מפגש ${x.i} נשלח לסטודנט ולשלומי`, moved: `מפגש ${x.i} עודכן, והמועד החדש נשלח`, already: `מפגש ${x.i} כבר ביומן, באותו מועד` }[how]) }
-  const all = async () => { if (!window.confirm(`לשלוח ${todo.length} זימונים ל-${f.name} ולשלומי, מהיומן של אפיק הנחל?`)) return; let n = 0; for (const x of todo) { if (await send(x)) n++ } toast.success(`נשלחו ${n} זימונים`) }
-  const cancel = async (x) => { if (!window.confirm(`לבטל את מפגש ${x.i}? הסטודנט ושלומי יקבלו הודעת ביטול.`)) return; try { const r = await api('cancel', { email: who, i: x.i }); keep(x.i - 1, r.meeting); toast.success(`מפגש ${x.i} בוטל`) } catch (e) { toast.error(e.message) } }
-  const connect = () => api('connect').then((r) => window.location.assign(r.url)).catch((e) => toast.error(e.message))
-  const plan = () => { if (!f.first) { toast.error('בוחרים את תאריך המפגש הראשון'); return } put({ days: planDays(f.first, +f.every) }) }
-  const pick = (id) => { const s = data.students.find((x) => x.id === id); if (s) put({ name: s.name, email: s.email, course: s.course_id || f.course }) }
-  const ics = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([icsOf(invites)], { type: 'text/calendar;charset=utf-8' })); a.download = `מפגשי הקורס - ${f.name || 'סטודנט'}.ics`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000) }
-  const ok = f.name.trim() && isMail(f.email), ready = invites.filter((x) => x.ready).length, sentN = (got[who] || []).filter((m) => m.state === 'sent').length
+  const go = async () => { const a = ask; if (!a || busy) return; const how = await send(a); if (how) { toast.success(`${DONE[how]}: מפגש ${a.i}, ${dayLong(a.day)} ב-${a.time}. ל${st.name} ולשלומי`); setAsk(null); setAt(null); readMonth() } }
+  const later = useRef(go); later.current = go
+  useEffect(() => { if (left === null) return undefined; if (left <= 0) { later.current(); return undefined } const t = setTimeout(() => setLeft((n) => (n === null ? null : n - 1)), 1000); return () => clearTimeout(t) }, [left])
+  useEffect(() => { if (ask) bar.current?.scrollIntoView({ block: 'nearest' }) }, [ask])
+  useEffect(() => { const el = ten.current?.children[i - 1], box = ten.current; if (el && box && box.scrollWidth > box.clientWidth) box.scrollTo({ left: el.offsetLeft - (box.clientWidth - el.offsetWidth) / 2, behavior: 'smooth' }) }, [i, email])
+  const cancel = async () => { if (!window.confirm(`לבטל את מפגש ${i}? ${st.name} ושלומי יקבלו הודעת ביטול.`)) return; try { const r = await api('cancel', { email, i }); setGot((g) => ({ ...g, [email]: g[email].map((x, k) => (k === i - 1 ? r.meeting : x)) })); toast.success(`מפגש ${i} בוטל, וההודעה נשלחה`); readMonth() } catch (e) { fail(e) } }
+  const again = async () => { const x = israelOf(m.start), how = await send({ i, day: x.day, time: x.time }); if (how) { toast.success(`${DONE[how]}: מפגש ${i}`); readMonth() } }
+  const save = async (s) => { const r = await api('student', { student: s }); setMine((l) => [...(l || []).filter((x) => x.email !== r.student.email), r.student]); return r.student }
+  const keep = (p) => save({ ...st, ...p }).catch(fail)
+  const forget = async () => { if (!window.confirm(`להסיר את ${st.name} מהרשימה? זימונים שנשלחו נשארים ביומן.`)) return; try { await api('forget', { email }); setMine((l) => l.filter((x) => x.email !== email)); choose('') } catch (e) { fail(e) } }
+  const connect = () => api('connect').then((r) => window.location.assign(r.url)).catch(fail)
+  const fill = () => { const free = Array.from({ length: COUNT }, (_, k) => k + 1).filter((k) => meet(k).state !== 'sent'), d = planDays(bulk.first, bulk.every, free.length); setPlans(Object.fromEntries(free.map((k, n) => [k, d[n]]))); setMonth(bulk.first.slice(0, 7)) }
+  const planned = Object.entries(plans).map(([k, day]) => ({ i: +k, day })), hits = planned.filter((p) => taken(p.i, p.day, st?.time).length)
+  const sendAll = async () => { if (!window.confirm(`לשלוח ${planned.length} זימונים ל${st.name} ולשלומי?${hits.length ? ` שימו לב: ב-${hits.length} מהם השעה תפוסה ביומן.` : ''}`)) return; let n = 0; for (const p of planned) { if (await send({ i: p.i, day: p.day, time: st.time })) n++; else break } toast.success(`נשלחו ${n} זימונים`); readMonth() }
+  const ics = () => { const all = Array.from({ length: COUNT }, (_, k) => k + 1).map((k) => { const x = meet(k); if (x.state === 'sent') { const w = israelOf(x.start); return invite(k, w.day, w.time) } return invite(k, plans[k] || '') }), a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([icsOf(all)], { type: 'text/calendar;charset=utf-8' })); a.download = `מפגשי הקורס - ${st.name}.ics`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000) }
+  const names = Object.fromEntries(people.map((p) => [p.email, p.name])), events = [...cal.ours.map((e) => ({ ...e, kind: e.email === email ? 'mine' : 'other', name: e.email === email ? '' : names[e.email] || 'סטודנט' })), ...cal.busy.map((e) => ({ ...e, kind: 'busy' }))]
+  const drafts = [...planned.map((p) => ({ ...p, time: st?.time, kind: 'plan' })), ...(ask ? [{ i: ask.i, day: ask.day, time: ask.time, kind: 'plan' }] : [])]
+  const show = ask ? invite(ask.i, ask.day, ask.time) : m.state === 'sent' ? invite(i, israelOf(m.start).day, israelOf(m.start).time) : invite(i, '')
 
   return <div className="rk acd cin">
-    <section className="ly-hero"><div><p>Kurkoos Academy · זימונים</p><h3>עשרה מפגשים עם {MENTOR_NAME}</h3><span>{courseName} · {PLACE}</span><div className="rk-acts"><a className="rk-btn ly-white" href={MEETINGS_PAGE} target="_blank" rel="noopener noreferrer">יומן הפגישות עם שלומי</a><a className="rk-btn ly-line" href={OFFICE_CALENDAR} target="_blank" rel="noopener noreferrer">היומן של אפיק הנחל</a></div></div></section>
+    <div className={`cin-link ${on ? 'is-on' : ''}`} role="status">{!link ? <span>בודק את החיבור ליומן…</span> : on ? <><b><Ic n="check" size={18} /> מחובר ליומן ולמייל של {link.account}</b>{link.account && link.account.toLowerCase() !== SENDER && <span className="is-bad">שימו לב: זה לא {SENDER}</span>}<a className="rk-link" href={OFFICE_CALENDAR} target="_blank" rel="noopener noreferrer">פתיחת היומן</a><a className="rk-link" href={MEETINGS_PAGE} target="_blank" rel="noopener noreferrer">כל הפגישות עם שלומי</a><button type="button" className="rk-link" onClick={() => window.confirm('לנתק את היומן מהאתר? הזימונים שכבר נשלחו נשארים.') && api('disconnect').then(status)}>ניתוק</button></>
+      : <><div><b>{link.expired ? 'החיבור ליומן פג' : 'נשאר לחבר את היומן של אפיק הנחל'}</b><p>מתחברים פעם אחת עם {SENDER}. מאז, בחירת יום בלוח שולחת את הזימון.</p></div><button type="button" className="rk-btn is-main" disabled={!link.can} onClick={connect}>חיבור היומן</button>{!link.can && <small>חסר חיבור Google בשרת (GOOGLE_CLIENT_ID).</small>}</>}</div>
 
-    <div className={`rk-card acd-pad cin-link ${on ? 'is-on' : ''}`} role="status">{!link ? <span>בודק את החיבור ליומן…</span> : on ? <><b>היומן מחובר: {link.account}</b><span className="ly-dim">{link.account && link.account.toLowerCase() !== SENDER ? `שימו לב: הזימונים יוצאים מ-${link.account} ולא מ-${SENDER}. ` : ''}לוחצים "שליחה", וגוגל שולח את ההזמנה לסטודנט ולשלומי.</span><button type="button" className="rk-link" onClick={() => window.confirm('לנתק את היומן מהאתר? הזימונים שכבר נשלחו נשארים.') && api('disconnect').then(status)}>ניתוק</button></> : <><b>{link.expired ? 'החיבור ליומן פג' : 'היומן של אפיק הנחל עוד לא מחובר'}</b><span className="ly-dim">מתחברים פעם אחת עם {SENDER}, ומאז כל זימון נשלח בלחיצה אחת מכאן.</span><button type="button" className="rk-btn is-main" disabled={!link.can} onClick={connect}>חיבור היומן של אפיק הנחל</button>{!link.can && <small className="ly-dim">חסר חיבור Google בשרת (GOOGLE_CLIENT_ID).</small>}</>}</div>
+    <div className="cin-top"><div className="cin-people" role="group" aria-label="בחירת סטודנט">{people.map((p) => <button key={p.email} type="button" aria-pressed={p.email === email} className={p.email === email ? 'is-on' : ''} onClick={() => choose(p.email)}>{p.name}</button>)}<button type="button" className="is-new" onClick={() => setForm({})}><Ic n="plus" size={18} /> סטודנט חדש</button></div></div>
 
-    <div className="rk-card acd-pad rk-stack"><h4>1. הסטודנט</h4>
-      {data?.students?.length > 0 && <Field label="סטודנט מהאקדמיה (או מקלידים למטה)"><select value="" onChange={(e) => pick(e.target.value)}><option value="">בחירה מהרשימה…</option>{data.students.map((s) => <option key={s.id} value={s.id}>{s.name} · {s.email}</option>)}</select></Field>}
-      <div className="acd-two"><Field label="שם מלא"><input value={f.name} onChange={(e) => put({ name: e.target.value })} autoComplete="off" /></Field><Field label="מייל הסטודנט" hint={f.email && !isMail(f.email) ? 'המייל לא נראה תקין' : ''}><input type="email" dir="ltr" value={f.email} onChange={(e) => put({ email: e.target.value })} autoComplete="off" /></Field></div>
-      <p className="ly-dim">בכל זימון כבר נמצאים: {MENTOR_NAME} ({MENTOR}) כאורח, שם הקורס, נושא הפרק והכתובת.</p>
-      {data?.courses?.length > 1 && <Field label="קורס"><select value={course?.id} onChange={(e) => put({ course: e.target.value, picks: Array(COUNT).fill(null) })}>{data.courses.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}</select></Field>}
-      {err && !data && <p className="ly-dim">פרקי הקורס לא נטענו כרגע. אפשר לשלוח, ונושא כל מפגש יהיה "מפגש ליווי".</p>}
-    </div>
+    {!st ? <div className="cin-none"><h3>{mine === null || !data ? 'טוען את הסטודנטים…' : people.length ? 'למי שולחים זימון?' : 'מוסיפים את הסטודנט הראשון'}</h3><p>{people.length ? 'בוחרים סטודנט מהרשימה למעלה.' : 'שם ומייל, פעם אחת. אחר כך רק בוחרים יום בלוח השנה.'}</p>{mine && data && !people.length && <button type="button" className="rk-btn is-main" onClick={() => setForm({})}>סטודנט חדש</button>}</div> : <div className="cin-desk">
+      <aside className="cin-side"><header><div><h3>{st.name}</h3><p><bdi dir="ltr">{st.email}</bdi></p><p>{st.time}, {st.minutes} דקות. {sent.length} מתוך {COUNT} נשלחו</p></div><button type="button" className="rk-link" onClick={() => setForm(st)}>עריכה</button></header>
+        <ol className="cin-ten" ref={ten}>{Array.from({ length: COUNT }, (_, k) => k + 1).map((k) => { const x = meet(k), w = x.state === 'sent' ? israelOf(x.start) : null, d = plans[k]; return <li key={k}><button type="button" aria-pressed={k === i} className={`${k === i ? 'is-on ' : ''}${w ? 'is-sent' : ''}`} onClick={() => { setAt(k); setAsk(null); setLeft(null); if (w) setMonth(w.day.slice(0, 7)) }}><b>{k}</b><span>{lesson(k)?.title || 'מפגש ליווי'}<small className={x.answers?.[0] === 'declined' ? 'is-bad' : ''}>{w ? `${dayShort(w.day)}, ${w.time} · ${ANSWER[x.answers?.[0]] || 'נשלח'}` : d ? `${dayShort(d)}, עוד לא נשלח` : x.state === 'cancelled' ? 'בוטל' : known ? 'עוד לא נקבע' : 'בודק…'}</small></span></button></li> })}</ol></aside>
 
-    <div className="rk-card acd-pad rk-stack"><h4>2. מתי</h4>
-      <div className="cin-when"><Field label="המפגש הראשון"><input type="date" value={f.first} onChange={(e) => put({ first: e.target.value })} /></Field><Field label="שעה"><input type="time" value={f.time} onChange={(e) => put({ time: e.target.value })} /></Field><Field label="אורך, בדקות"><input type="number" min="15" max="480" step="15" value={f.minutes} onChange={(e) => put({ minutes: e.target.value })} /></Field><Field label="כל כמה ימים"><select value={f.every} onChange={(e) => put({ every: +e.target.value })}><option value={7}>כל שבוע</option><option value={14}>כל שבועיים</option><option value={3}>כל 3 ימים</option><option value={1}>כל יום</option></select></Field></div>
-      <div className="rk-acts"><button type="button" className="rk-btn is-main" onClick={plan}>מילוי עשרת התאריכים</button><span className="ly-dim">אחר כך אפשר לשנות כל תאריך לבד.</span></div>
-    </div>
+      <div className="cin-main">
+        <div className="cin-say"><h3>{m.state === 'sent' ? `להעביר את מפגש ${i}? לוחצים על יום אחר` : `באיזה יום מפגש ${i}?`}</h3><p>{lesson(i)?.title || 'מפגש ליווי'}{m.state === 'sent' && `. עכשיו: ${dayLong(israelOf(m.start).day)} ב-${israelOf(m.start).time}`}</p></div>
+        <CourseCalendar month={month} onMonth={setMonth} today={today} events={events} plans={drafts} chosen={ask?.day} onPick={pick} off={!known || busy} loading={reading} label={`לקביעת מפגש ${i}`} />
+        {ask && <div className={`cin-go${crash.length ? ' is-hot' : ''}`} ref={bar} role="status"><div><b>{ask.move ? 'העברת' : ''} מפגש {ask.i}, {dayLong(ask.day)}</b><p>{crash.length ? `השעה תפוסה ביומן (${crash.map((c) => `${israelOf(c.start).time} עד ${israelOf(c.end).time}`).join(', ')}). אפשר לשנות שעה או לשלוח בכל זאת.` : left !== null ? `נשלח לבד בעוד ${left} שניות, ל${st.name} ולשלומי.` : `ל${st.name} ולשלומי, מהיומן של אפיק הנחל.`}</p></div>
+          <label><span>שעה</span><input type="time" value={ask.time} onFocus={() => setLeft(null)} onChange={(e) => { setLeft(null); setAsk({ ...ask, time: e.target.value }) }} /></label>
+          {on ? <button type="button" className="rk-btn is-main" disabled={busy || !show.ready} onClick={go}>{busy ? 'שולח…' : left !== null ? `לשלוח עכשיו (${left})` : crash.length ? 'לשלוח בכל זאת' : 'שליחת הזימון'}</button> : <a className="rk-btn is-main" href={calendarLink(show)} target="_blank" rel="noopener noreferrer">פתיחה ביומן ושליחה משם</a>}
+          <button type="button" className="rk-btn" disabled={busy} onClick={() => { setLeft(null); setAsk(null) }}>ביטול</button>{left !== null && <i className="cin-time" style={{ '--s': `${WAIT}s` }} aria-hidden="true" />}</div>}
 
-    <div className="rk-card acd-pad rk-stack"><div className="cin-head"><h4>3. עשרת הזימונים</h4><span className="ly-dim">{ok ? `${ready} מוכנים · ${sentN} נשלחו` : 'קודם שם ומייל של הסטודנט'}</span>{on && <button type="button" className="rk-btn is-main" disabled={!ok || !todo.length || Object.values(busy).some(Boolean)} onClick={all}>{todo.length ? `שליחת ${todo.length} הזימונים המוכנים` : 'אין מה לשלוח'}</button>}</div>
-      <ol className="cin-list">{invites.map((x, i) => { const m = meet(i), sent = m.state === 'sent', move = moved(x, m), wait = busy[x.i]; return <li key={x.i} className={sent && !move ? 'is-sent' : ''}>
-        <b className="cin-n">{x.i}</b>
-        <div className="cin-body"><select aria-label={`נושא מפגש ${x.i}`} value={lessonAt(i)?.n ?? ''} onChange={(e) => at('picks', i, e.target.value === '' ? null : +e.target.value)}>{!order.length && <option value="">מפגש ליווי</option>}{order.map((l) => <option key={l.n} value={l.n}>{l.title}</option>)}</select>
-          <div className="cin-row"><input type="date" aria-label={`תאריך מפגש ${x.i}`} value={f.days[i]} onChange={(e) => at('days', i, e.target.value)} /><small>{dayName(f.days[i])}{f.days[i] && `, ${f.time}`}</small></div>
-          <input aria-label={`הערה למפגש ${x.i}`} placeholder="הערה לסטודנט (לא חובה): מה להביא, מה להכין" value={f.notes[i]} onChange={(e) => at('notes', i, e.target.value)} />
-          {sent && <p className="cin-state">נשלח · {when(m.start)}{m.answers?.[0] && ` · ${ANSWER[m.answers[0]] || ''}`}{move && ' · המועד כאן שונה מהיומן'}{m.link && <> · <a href={m.link} target="_blank" rel="noopener noreferrer">ביומן</a></>}</p>}
-          {m.state === 'cancelled' && <p className="cin-state is-off">הזימון בוטל. שליחה חוזרת מחזירה אותו.</p>}
-          <details><summary>מה ייכתב בזימון</summary><p><b>{x.title}</b></p><pre>{x.details}</pre><p className="ly-dim">אורחים: {x.guests.join(', ') || 'עוד אין'}</p></details></div>
-        <div className="cin-act">{!x.ready ? <span className="rk-btn is-small" aria-disabled="true">{!ok ? 'חסר סטודנט' : !f.days[i] ? 'חסר תאריך' : 'חסרה שעה'}</span>
-          : on ? <button type="button" className={`rk-btn is-small ${sent && !move ? '' : 'is-main'}`} disabled={wait || (sent && !move)} onClick={() => one(x)}>{wait ? 'שולח…' : move ? 'עדכון המועד' : sent ? 'נשלח' : 'שליחה'}</button>
-          : <a className="rk-btn is-small" href={calendarLink(x)} target="_blank" rel="noopener noreferrer">פתיחה ביומן</a>}
-          {on && sent && <button type="button" className="rk-link is-bad" onClick={() => cancel(x)}>ביטול הזימון</button>}</div>
-      </li> })}</ol>
-      <div className="rk-acts"><button type="button" className="rk-btn" disabled={!ready} onClick={ics}>הורדת כל המפגשים כקובץ יומן (.ics)</button><button type="button" className="rk-link" onClick={() => window.confirm('לנקות את הסטודנט והתאריכים, ולהתחיל זימון חדש?') && setF({ ...BLANK, time: f.time, minutes: f.minutes, every: f.every })}>סטודנט חדש</button></div>
-      <p className="ly-dim">{on ? 'שינוי תאריך אחרי ששלחתם: לוחצים "עדכון המועד", והסטודנט ושלומי מקבלים את המועד החדש באותו זימון.' : `עד שהיומן מחובר, "פתיחה ביומן" פותח את הזימון מלא ב-Google Calendar של ${SENDER}, ושולחים משם.`} הקובץ (.ics) מיועד ליומן אחר, כמו Outlook, ולא שולח הזמנות בעצמו.</p>
-    </div>
+        <div className="cin-more">
+          {m.state === 'sent' && !ask && <div className="rk-acts">{m.link && <a className="rk-btn is-small" href={m.link} target="_blank" rel="noopener noreferrer">פתיחת הזימון ביומן</a>}<button type="button" className="rk-btn is-small" disabled={busy} onClick={again}>שליחת הטקסט המעודכן</button><button type="button" className="rk-link is-bad" onClick={cancel}>ביטול מפגש {i}</button></div>}
+          <details key={`${email}-${i}`}><summary>נושא, הערה ומה ייכתב במפגש {i}</summary><div className="rk-stack">
+            {order.length > 0 && <Field label="נושא המפגש"><select value={lesson(i)?.n ?? ''} onChange={(e) => { setLeft(null); keep({ picks: { ...st.picks, [i]: +e.target.value } }) }}>{order.map((l) => <option key={l.n} value={l.n}>{l.title}</option>)}</select></Field>}
+            <Field label="הערה לסטודנט" hint="לא חובה: מה להביא, מה להכין"><textarea rows={2} maxLength={600} defaultValue={st.notes?.[i] || ''} onFocus={() => setLeft(null)} onBlur={(e) => e.target.value.trim() !== (st.notes?.[i] || '') && keep({ notes: { ...st.notes, [i]: e.target.value } })} /></Field>
+            <div className="cin-text"><b>{show.title}</b><pre>{show.details}</pre><p>מוזמנים: {show.guests.join(', ')}</p></div></div></details>
+          <details><summary>לקבוע כמה מפגשים יחד</summary><div className="rk-stack"><p className="ly-dim">ממלא תאריכים לכל המפגשים שעוד לא נשלחו. שום דבר לא נשלח עד שלוחצים.</p><div className="cin-when"><Field label="מתחילים ב"><input type="date" min={today} value={bulk.first} onChange={(e) => setBulk({ ...bulk, first: e.target.value })} /></Field><Field label="כל כמה זמן"><select value={bulk.every} onChange={(e) => setBulk({ ...bulk, every: +e.target.value })}><option value={7}>כל שבוע</option><option value={14}>כל שבועיים</option><option value={3}>כל 3 ימים</option><option value={1}>כל יום</option></select></Field></div>
+            <div className="rk-acts"><button type="button" className="rk-btn" disabled={!bulk.first || !known} onClick={fill}>סימון בלוח</button>{planned.length > 0 && <><button type="button" className="rk-btn is-main" disabled={!on || busy} onClick={sendAll}>{busy ? 'שולח…' : `שליחת ${planned.length} הזימונים`}</button><button type="button" className="rk-link" onClick={() => setPlans({})}>ניקוי הסימון</button></>}</div>{hits.length > 0 && <p className="is-bad">השעה תפוסה ביומן ב: {hits.map((h) => dayShort(h.day)).join(', ')}</p>}</div></details>
+          <div className="rk-acts"><button type="button" className="rk-link" disabled={!sent.length && !planned.length} onClick={ics}>הורדת המפגשים כקובץ יומן</button>{st.own && <button type="button" className="rk-link is-bad" onClick={forget}>הסרת {st.name} מהרשימה</button>}</div>
+        </div>
+      </div></div>}
+    {form && <StudentForm first={form.email ? form : null} courses={courses} onClose={() => setForm(null)} onSave={async (s) => { const r = await save(s.email && form.email ? { ...form, ...s } : s); setForm(null); choose(r.email); toast.success('נשמר') }} />}
   </div>
 }

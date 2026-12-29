@@ -31,7 +31,7 @@ export function inviteOf({ i, lesson, course, student, day, time, minutes = 90, 
   const first = String(student?.name || '').trim().split(/\s+/)[0] || ''
   const title = `מפגש ${i} מתוך ${COUNT}: ${lesson?.title || 'מפגש ליווי'} | ${course} עם ${MENTOR_NAME}`
   const top = [first && `שלום ${first},`, `מפגש ${i} מתוך ${COUNT} ב${course}, עם ${MENTOR_NAME}.`, lesson?.title && `הנושא: ${lesson.title}.`, String(note || '').trim()].filter(Boolean)
-  const details = [...top, '', `איפה: ${PLACE}.`, `לפני המפגש כדאי לעבור על הפרק באקדמיה: ${ACADEMY}`, '', 'קבוצת קורקוס'].join('\n')
+  const details = [...top, '', `איפה: ${PLACE}.`, ...(student?.name ? [`סטודנט: ${String(student.name).trim()}.`] : []), `לפני המפגש כדאי לעבור על הפרק באקדמיה: ${ACADEMY}`, '', 'קבוצת קורקוס'].join('\n')
   const guests = [String(student?.email || '').trim(), MENTOR].filter(isMail)
   return { i, title, details, guests, day, time, minutes, ready: isDay(day) && isTime(time) && isMail(student?.email) }
 }
@@ -54,6 +54,26 @@ export function icsOf(invites, now = new Date()) {
 /** the chapters in the order the course teaches them (its tracks), so meeting k is the k-th chapter */
 export function lessonOrder(course) { const all = course?.lessons || [], seen = new Set(), out = []; for (const n of (course?.tracks || []).flatMap((t) => t.ch || [])) { const l = all.find((x) => x.n === n); if (l && !seen.has(n)) { seen.add(n); out.push(l) } } for (const l of all) if (!seen.has(l.n)) out.push(l); return out }
 
+/** meeting 3 teaches chapter 3: the ten meetings are the ten chapters, without the opening and the last challenge.
+    A course that is numbered in another way goes by its own order. `pick` is a chapter that was chosen by hand */
+export function lessonFor(order, i, pick = null) { const by = (n) => order.find((l) => l.n === n); return (pick !== null && pick !== undefined && by(pick)) || (Array.from({ length: COUNT }, (_, k) => k + 1).every(by) ? by(i) : order[i - 1]) }
+
+/** six weeks that hold the month, from a Sunday. `month` is 2027-01 */
+export function gridOf(month) { const first = `${month}-01`, back = new Date(`${first}T00:00:00Z`).getUTCDay(); return Array.from({ length: 42 }, (_, i) => addDays(first, i - back)) }
+/** the days that are shown: a month from its Sunday, and this month from this week, because nobody invites to a day that passed */
+export function daysOf(month, today) { if (month !== today.slice(0, 7)) { const g = gridOf(month); return g[35].slice(0, 7) === month ? g : g.slice(0, 35) } const back = new Date(`${today}T00:00:00Z`).getUTCDay(); return Array.from({ length: 35 }, (_, i) => addDays(today, i - back)) }
+export const shiftMonth = (month, n) => { const [y, m] = month.split('-').map(Number), d = new Date(Date.UTC(y, m - 1 + n, 1)); return d.toISOString().slice(0, 7) }
+/** a moment, as the day and the hour in Israel */
+export function israelOf(t) { const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: TZ, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(t)).map((x) => [x.type, x.value])); return { day: `${p.year}-${p.month}-${p.day}`, time: `${p.hour}:${p.minute}` } }
+/** what already stands at that time: [{ start, end }] that overlaps the meeting. Touching ends do not count */
+export function clashes(list, day, time, minutes) { if (!isDay(day) || !isTime(time)) return []; const a = israelToUtc(day, time).getTime(), b = a + minutes * 60e3; return (list || []).filter((x) => Date.parse(x.start) < b && Date.parse(x.end) > a) }
+
+/** one student of the course, as the office keeps them: typed once */
+export function cleanStudent(s = {}) {
+  const line = (v, n) => String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, n), minutes = Math.round(+s.minutes), at = (o, f) => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).filter(([k]) => +k >= 1 && +k <= COUNT && Number.isInteger(+k)).map(([k, v]) => [k, f(v)]).filter(([, v]) => v !== '' && v !== null))
+  return { name: line(s.name, 80), email: line(s.email, 160).toLowerCase(), course: line(s.course, 60), time: isTime(s.time) ? s.time : '18:00', minutes: minutes >= 15 && minutes <= 480 ? minutes : 90, notes: at(s.notes, (v) => String(v ?? '').trim().slice(0, 600)), picks: at(s.picks, (v) => (Number.isInteger(+v) && v !== '' && v !== null ? +v : null)) }
+}
+
 /** the end of a meeting, as a day and an hour in Israel */
 export function endOf(day, time, minutes) { const x = local(day, time, minutes); return { day: `${x.slice(0, 4)}-${x.slice(4, 6)}-${x.slice(6, 8)}`, time: `${x.slice(9, 11)}:${x.slice(11, 13)}` } }
 
@@ -61,9 +81,12 @@ export function endOf(day, time, minutes) { const x = local(day, time, minutes);
     and a second press never makes a second invite. Google takes an id of 0-9 and a-v, so a hex digest fits as it is */
 export async function eventId(email, i) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`kurkoos-course|${String(email).trim().toLowerCase()}|${i}`)); return `kc${[...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('').slice(0, 40)}` }
 
+/** a short print of the words and the length, kept on the event: how a second press knows that nothing changed */
+export function saidOf(inv) { let h = 5381; for (const c of `${inv.title}|${inv.details}|${inv.minutes}`) h = (Math.imul(h, 33) ^ c.codePointAt(0)) >>> 0; return h.toString(36) }
+
 /** what the server sends to Google Calendar. The place and Shlomi are always there, whatever the screen sent; at most 6 guests */
 export function eventOf(inv) {
   const e = endOf(inv.day, inv.time, inv.minutes), guests = [...[...new Set((inv.guests || []).map((g) => String(g).trim().toLowerCase()))].filter((g) => isMail(g) && g !== MENTOR).slice(0, 5), MENTOR]
-  return { summary: String(inv.title || '').slice(0, 300), description: String(inv.details || '').slice(0, 4000), location: PLACE, start: { dateTime: `${inv.day}T${inv.time}:00`, timeZone: TZ }, end: { dateTime: `${e.day}T${e.time}:00`, timeZone: TZ }, attendees: guests.map((email) => ({ email })), status: 'confirmed', guestsCanModify: false, reminders: { useDefault: true } }
+  return { summary: String(inv.title || '').slice(0, 300), description: String(inv.details || '').slice(0, 4000), location: PLACE, start: { dateTime: `${inv.day}T${inv.time}:00`, timeZone: TZ }, end: { dateTime: `${e.day}T${e.time}:00`, timeZone: TZ }, attendees: guests.map((email) => ({ email })), status: 'confirmed', extendedProperties: { private: { course: 'kurkoos', i: String(inv.i || ''), said: saidOf(inv) } }, guestsCanModify: false, reminders: { useDefault: true } }
 }
 export const canSend = (inv) => isDay(inv?.day) && isTime(inv?.time) && Number.isFinite(+inv?.minutes) && +inv.minutes >= 15 && +inv.minutes <= 480 && (inv.guests || []).some((g) => isMail(g) && String(g).trim().toLowerCase() !== MENTOR)

@@ -49,6 +49,10 @@ The end of a part, on a computer: the mentor waving takes more than half of the 
 
 Every line says what it is for before it is filled (`src/lib/academy/deal.js`, test S52): one sentence on the line itself, "what to write here" on hover with a mouse, and when it is open also a made-up example, marked as one and without sums of money.
 
+## The library of the student (2026-12-29)
+
+`Files.jsx`, `lib.css`, test S83. A page of a building office: a **desk** with the one document to take now and the reason (where they stopped, their chapter, or a mark of the office), and **shelves** by what a document is for. Every document always stands on its own shelf, also when it lies on the desk. It is its own first page, as thick as it has pages (up to 4, up to 20, more), with a red ribbon when it was saved, a yellow tab when there is a note and a green strip up to the page that was reached: all four are real. A shelf is as wide as what stands on it. No date of a document, and the time left for downloads is at the end.
+
 ## To add a card
 
 Take `cd` for the sheet and `cd-p` for the place of the model, put `data-tone={toneOf(chapter)}` on it, choose the depth by the level, and draw a model from the parts in `film/iso.jsx`. No new colours and no new shadows. If a list is only to be read, it is rows and not cards.

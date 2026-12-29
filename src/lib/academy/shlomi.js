@@ -31,6 +31,10 @@ export const ACTS = [
   ['w3', 'terms', null, 'v1798520173/kurkoos/academy/cast/urh2bfgahxls6f68ye7p', "He holds a hollow red clay block in both hands and turns it slowly to show its side, its top and its holes"],
   ['w4', 'terms', null, 'v1798520174/kurkoos/academy/cast/rvzyt8du7khaivlwsvpi', "He unfolds a yellow folding ruler, one joint after the other, until it is as long as his arms are wide, and looks along it"],
   ['nt', 'notes', null, 'v1798520176/kurkoos/academy/cast/vjaf9i035oosr9v6iq32', "He writes in a small black notebook, stops, underlines, closes it with its elastic band and puts it in his jacket pocket"],
+  ['d1', 'deep', null, 'v1798520618/kurkoos/academy/cast/ae4jlb9obfxagbyrvoub', "He stands on a rolling library ladder, pulls a thick red book from a high shelf and opens it with one hand"],
+  ['d3', 'deep', null, 'v1798520620/kurkoos/academy/cast/nofoewydqrit8o1ektjj', "A tall glass box on the table shows layers of earth, sand and stone"],
+  ['d4', 'deep', null, 'v1798520622/kurkoos/academy/cast/tciemc7oxopzm02fpip4', "He bends to a brass telescope on a stand, turns its wheel with two fingers and looks through it, then lifts his head, amazed", 40],
+  ['tb', 'teach', null, 'v1798520624/kurkoos/academy/cast/il6rqnypy4vnwnyimrlv', "Two wooden towers stand apart on the table"],
 ]
 /** The moment for a place. A chapter always gets the same one, so a picture belongs to its card and does not change at every visit */
 export function actFor(at, seed = 0, ch = null) {

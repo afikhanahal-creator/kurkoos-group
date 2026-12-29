@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import Icon from '../../components/ui/Icon.jsx'
 import { israelDate, israelToIso, isoToIsrael } from '../../lib/socialVideos/core.js'
-import { PUB_IDS, PUB_NETS, connected, isFile, pending, queueItems, scheduleProblem, tiktokDraft } from '../../lib/socialVideos/schedule.js'
+import { PUB_IDS, PUB_NETS, busyDays, connected, isFile, mcProblem, pending, queueItems, scheduleProblem, tiktokDraft } from '../../lib/socialVideos/schedule.js'
 import { cancelQueued, channels, enqueue, retryQueued, uploadReel } from '../../lib/socialVideos/api.js'
+import SchedulePicker, { whenText } from './SchedulePicker.jsx'
 
 /* ============================================================
    חלון התזמון של סרטון, והשורה שמראה את התזמון על הכרטיס.
@@ -36,7 +37,7 @@ export function PlanLine({ plan }) {
   )
 }
 
-export function ScheduleDialog({ v, plan, onClose, onChange, onFile }) {
+export function ScheduleDialog({ v, plan, queue, onClose, onChange, onFile }) {
   const ref = useRef(null), pick = useRef(null)
   useModal(ref)
   const live = pending(plan) ? plan : null            // תזמון פתוח. תזמון שהסתיים לא חוסם תזמון נוסף
@@ -48,9 +49,12 @@ export function ScheduleDialog({ v, plan, onClose, onChange, onFile }) {
   const [at, setAt] = useState(() => (live && Date.parse(live.at) > Date.now() ? isoToIsrael(live.at) : tomorrow()))
   const [busy, setBusy] = useState('')                // 'save' | 'now' | 'cancel' | 'retry' | 'file'
   const [msg, setMsg] = useState(null)
+  const [picking, setPicking] = useState(false)       // הלוח פתוח
   const [sure, setSure] = useState(false)             // "פרסום עכשיו" יוצא לרשתות, ולכן לוחצים פעמיים
   const on = st ? connected(st) : {}
   const file = isFile(v.file)
+  const busyBy = useMemo(() => busyDays(queue, live?.base), [queue, live?.base])
+  const cut = st ? ['tt', 'yt'].filter((n) => !on[n]) : []
 
   useEffect(() => {
     let ok = true
@@ -95,6 +99,7 @@ export function ScheduleDialog({ v, plan, onClose, onChange, onFile }) {
   }
 
   return (
+    <>
     <dialog ref={ref} className="sv-dlg sv-dlg--plan" aria-labelledby="sv-plan-h" onClose={onClose} onCancel={(e) => { e.preventDefault(); close() }}
       onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close() } }} onMouseDown={(e) => { if (e.target === ref.current) close() }}>
       <div className="sv-dlg__box">
@@ -132,10 +137,18 @@ export function ScheduleDialog({ v, plan, onClose, onChange, onFile }) {
                 })}
               </fieldset>
               {stErr ? <p className="sv-plan__p is-bad" role="alert">הערוצים לא נטענו. {stErr}</p> : !st && <p className="sv-plan__p">בודק אילו ערוצים מחוברים…</p>}
+              {cut.length > 0 && !locked && (
+                <div className="sv-note is-warn">
+                  <p><b>{names(cut)} לא יעלו לבד.</b> {mcProblem(st)} עד שזה מסודר מעלים אותם ידנית מהדרייב.</p>
+                  <a className="sv-link" href="/engine/" target="_blank" rel="noopener noreferrer">חיבור במנוע התוכן</a>
+                </div>
+              )}
               {!locked && (
-                <label className="sv-plan__at">תאריך ושעה (שעון ישראל)
-                  <input type="datetime-local" value={at} min={isoToIsrael(new Date())} disabled={!!busy} onChange={(e) => { setMsg(null); setAt(e.target.value) }} />
-                </label>
+                <div className="sv-plan__at"><span id="sv-when-l">תאריך ושעה (שעון ישראל)</span>
+                  <button type="button" className="sv-when" aria-haspopup="dialog" aria-labelledby="sv-when-l sv-when-v" disabled={!!busy} onClick={() => setPicking(true)}>
+                    <Icon name="calendar" size={20} /> <span id="sv-when-v">{whenText(at)}</span> <em>שינוי</em>
+                  </button>
+                </div>
               )}
               <details className="sv-plan__cap"><summary>הכיתוב שיעלה</summary><p>{v.caption || 'אין עדיין כיתוב'}</p></details>
             </>
@@ -151,5 +164,7 @@ export function ScheduleDialog({ v, plan, onClose, onChange, onFile }) {
         </footer>
       </div>
     </dialog>
+    {picking && <SchedulePicker value={at} busy={busyBy} onClose={() => setPicking(false)} onPick={(x) => { setPicking(false); setMsg(null); setSure(false); setAt(x) }} />}
+    </>
   )
 }

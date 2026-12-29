@@ -2,7 +2,7 @@
 // The texts are what Kurkoos really published (read on 2026-12-23), shortened. Run: node scripts/social-videos-tests.mjs
 import assert from 'node:assert/strict'
 import { articles, coverFiles, coverName, driveView, factCheck, firstLine, groupPosts, isoToIsrael, mergedVideos, israelDate, israelToIso, matchPosts, netOfUrl, postKey, published, rewritePrompt, similar, toIso } from '../src/lib/socialVideos/core.js'
-import { canEdit, connected, googleImage, isFile, pending, plans, queueItems, reelProblem, scheduleProblem } from '../src/lib/socialVideos/schedule.js'
+import { REC_HOURS, addDays, busyDays, canEdit, connected, googleImage, isFile, mcProblem, monthGrid, dayOf, parseTime, pending, plans, queueItems, reelProblem, scheduleProblem } from '../src/lib/socialVideos/schedule.js'
 import { POSTS, VIDEOS } from '../src/lib/socialVideos/seed.js'
 
 let n = 0
@@ -284,5 +284,28 @@ await test('schedule: Facebook gets a Reel, and once it may be out there is neve
   assert.deepEqual(good.r, { id: '9', reel: true }); assert.ok(!good.calls.some((c) => c.includes('/videos')))
   assert.equal((await go({ up: false })).r.id, 'V'); assert.equal((await go({ status: { video_status: 'error' } })).r.id, 'V')
   const lost = await go({ fin: 'timeout' }); assert.ok(lost.err); assert.ok(!lost.calls.some((c) => c.includes('/videos')))
+})
+await test('picker: the recommended hours are the ones of the content engine', async () => {
+  const { readFileSync } = await import('node:fs')
+  const src = readFileSync(new URL('../public/engine/index.html', import.meta.url), 'utf8')
+  const cut = (a, b) => { const i = src.indexOf(a), j = src.indexOf(b, i); assert.ok(i > 0 && j > i, `the engine moved: ${a}`); return src.slice(i, j) }
+  const slots = new Function([cut('const HEAT={', '\n(function(){'), cut('const HOURS=(function(){', '\nwindow.__hours'), cut('function recSlots(){', '\nfunction recWhy')].join('\n') + '\nreturn recSlots()')()
+  const by = {}
+  for (const r of slots.slice(0, 12)) (by[r.d] = by[r.d] || []).push(r.h)
+  for (const l of Object.values(by)) l.sort((a, b) => a - b)
+  assert.deepEqual(REC_HOURS, by)
+})
+await test('picker: the month grid, typed hours, and what is already in the queue', () => {
+  const g = monthGrid('2026-12'); assert.deepEqual([g.length, g[0], g[2], g[41]], [42, '2026-11-29', '2026-12-01', '2027-01-09'])
+  assert.deepEqual([dayOf('2026-12-29'), addDays('2026-12-31', 1), addDays('2027-03-26', 1)], [2, '2027-01-01', '2027-03-27'])
+  assert.deepEqual(['9', '930', '14.35', '1435', '24:00', '12:60', 'x', ''].map(parseTime), [[9, 0], [9, 30], [14, 35], [14, 35], null, null, null, null])
+  const q = (item_id, at, nets, o) => ({ item_id, at, nets, label: item_id, brand: 'kurkoos', status: 'queued', ...o })
+  const rows = [q('sv-a-1', '2026-12-30T17:00:00Z', ['fb']), q('sv-a-1-g', '2026-12-30T17:00:00Z', ['gmb']), q('p-g', '2026-12-30T07:00:00Z', ['ig']), q('n', '2026-12-30T22:30:00Z', ['fb']), q('c', '2026-12-30T07:00:00Z', ['fb'], { status: 'cancelled' }), q('f', '2026-12-30T07:00:00Z', ['fb'], { brand: 'afik' })]
+  const by = busyDays(rows)
+  assert.deepEqual(by['2026-12-30'].map((x) => [x.id, x.time, x.nets.join()]), [['p-g', '09:00', 'ig'], ['sv-a-1', '19:00', 'fb,gmb']])
+  assert.deepEqual(by['2026-12-31'].map((x) => x.time), ['00:30']); assert.equal(busyDays(rows, 'sv-a-1')['2026-12-30'].length, 1)
+})
+await test('schedule: why TikTok and YouTube are not connected', () => {
+  assert.equal(mcProblem(null), ''); assert.match(mcProblem({ mc: { set: false } }), /API/); assert.match(mcProblem({ mc: { set: true, error: 'boom' } }), /boom/); assert.match(mcProblem({ mc: { set: true, networks: {} } }), /לא מחובר/)
 })
 console.log(`\n${n} tests passed`)

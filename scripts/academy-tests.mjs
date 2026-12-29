@@ -380,6 +380,12 @@ await t('S76 on a phone the course is readable: a small size in its sheets asks 
   assert.match(readFileSync(new URL('Memory.jsx', dir), 'utf8'), /<Shot k=\{sceneOf\(x\.n\)\}/)
 })
 
+await t('S83 the library is a desk and shelves: every document has one place, the desk says why, and a closed download is said and never hidden', () => {
+  const at = (f) => readFileSync(new URL(`../src/pages/academy/${f}`, import.meta.url), 'utf8'), f = at('Files.jsx'), css = at('lib.css')
+  assert.match(f, /byShelf\(list\)\.map/, 'the shelves hold everything, also what lies on the desk'); assert.match(f, /lb-d__w">\{why\(desk\)\}/); assert.equal((f.match(/disabled=\{!cx\.rights\.download\}/g) || []).length, 1, 'one place decides if a file may be taken'); assert.match(f, /תקופת ההורדות הסתיימה/)
+  assert.ok(!/<select/.test(f), 'no list of the browser'); assert.match(f, /<Banner title="הספרייה שלי" scene="files"/); assert.match(css, /prefers-reduced-motion/); assert.match(css, /data-calm/)
+})
+
 await t('S82 the practice is a building site: two answers are taken away by the server, three a day, for half the points, and the street is counted from right answers only', async () => {
   const at = (f) => readFileSync(new URL(`../src/pages/academy/${f}`, import.meta.url), 'utf8'), K = await import('../src/lib/academy/bank.js'), q = K.cleanQuestion({ id: 'z-9', n: 0, lv: 3, k: 'one', t: 'נ', goal: 'מ', q: 'ש', o: ['a', 'b', 'c', 'd'], ok: 1, why: 'כי' })
   for (let i = 0; i < 30; i++) { const c = K.cutTwo(q, `s${i}`); assert.equal(new Set(c).size, 2); assert.ok(!c.includes('b'), 'the right answer is never taken away'); assert.deepEqual(c, K.cutTwo(q, `s${i}`), 'asking again tells nothing new') }
@@ -431,4 +437,4 @@ await t('S81 the moments of the mentor: each has a small picture, its own film a
   const act = at('Act.jsx'); assert.match(act, /calm\(el\)/); assert.match(act, /saveData/); assert.match(act, /muted playsInline/); assert.ok(!/<video[^>]* loop/.test(act)); assert.match(act, /aria-hidden="true"/)
 })
 
-console.log(`${n}/82 passed`)
+console.log(`${n}/83 passed`)

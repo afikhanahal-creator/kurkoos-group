@@ -163,7 +163,10 @@ Test: `node scripts/wa-lead-tests.mjs`.
 Every Kurkoos video (never a private one) with its cover, Drive link, caption and exact publish time per network: `src/pages/admin/SocialVideosTab.jsx`,
 rules in `src/lib/socialVideos/core.js`, starting data in `seed.js` there, sync in `server/social-videos.js` (it only reads the networks: on
 opening the tab, and by itself a few times a day through the crons in `vercel.json`, one entry per hour because the free Vercel plan refuses a cron that
-runs more than once a day). TikTok needs no key: without Metricool's it is read from TikTok's public embed of the channel. No video file
+runs more than once a day). TikTok needs no key: without Metricool's it is read from TikTok's public embed of the channel. The "תזמון" button
+(`SocialSchedule.jsx`, rules in `schedule.js` there) puts the video in the content engine's own queue (the `social` edge function): a Reel on Facebook, Instagram and
+TikTok, a Short on YouTube, and on Google Business the cover with a link, because Google posts take no video. It needs `file`, the mp4 on Cloudinary, in every new
+entry; a queue row that partly went out is retried, never queued again. No video file
 is kept on the site or in Supabase, only a cover of at most 720px webp, and for the "הורדת קאבר" button a
 1080x1920 copy in `public/social-videos/full/<same name>.webp` (under 160 KB, loaded only on a click). Saved in `engine_docs` (collections `social_videos`, `social_posts`, `social_sync`);
 a saved row wins over the seed. What a person assigned by hand (`how: 'hand'`) is never changed by the sync. Run

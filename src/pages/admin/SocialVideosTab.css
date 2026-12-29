@@ -83,7 +83,7 @@
 .sv-card__wait.is-checking, .adm[data-theme='dark'] .sv-card__wait.is-checking { color: var(--adm-muted); font-weight: 400; }
 .sv-card__acts { margin-top: auto; display: grid; grid-template-columns: 1.35fr 1fr; gap: 0.5rem; }
 .sv-card__acts .sv-btn { padding: 0 0.4rem; }
-.sv-card__acts .sv-btn--dl { grid-column: 1 / -1; }
+.sv-card__acts .sv-btn--dl, .sv-card__acts .sv-btn--plan { grid-column: 1 / -1; }
 .sv-empty { padding: 3.5rem 1rem; text-align: center; color: var(--adm-muted); background: var(--adm-surface); border: 1.5px dashed var(--adm-border-strong); border-radius: var(--adm-radius); }
 
 /* פורסמו ולא ברשימה */
@@ -145,6 +145,35 @@
 .sv-pub__form { display: grid; grid-template-columns: 0.8fr 1.2fr 1.6fr; gap: 0.8rem; padding: 0.8rem 0; align-items: end; }
 .sv-pub__form small, .sv-pub__form > div { grid-column: 1 / -1; }
 .sv-dlg__foot { display: flex; align-items: center; gap: 0.6rem; padding: 0.8rem 1.4rem calc(0.8rem + env(safe-area-inset-bottom)); border-top: 1px solid var(--adm-border); }
+
+/* התזמון: השורה על הכרטיס, והחלון */
+.sv-plan { display: flex; align-items: flex-start; gap: 0.45rem; margin: 0 0 0.8rem; font-size: max(0.88rem, var(--adm-min, 0px)); font-weight: 600; color: var(--adm-ink); }
+.sv-plan svg { flex: none; margin-top: 0.15em; color: var(--sv-link); }
+.sv-plan time { font-variant-numeric: tabular-nums; }
+.sv-plan.is-bad, .sv-plan.is-bad svg, .sv-plan__p.is-bad { color: var(--color-accent); }
+.adm[data-theme='dark'] :is(.sv-plan.is-bad, .sv-plan.is-bad svg, .sv-plan__p.is-bad, .sv-plan__nets .is-bad) { color: #ff9d9e; }
+.sv-dlg--plan { width: min(560px, calc(100vw - 2rem)); }
+.sv-dlg--plan .sv-dlg__body { display: flex; flex-direction: column; gap: 1.2rem; }
+.sv-dlg--plan .sv-dlg__foot { flex-wrap: wrap; }
+.sv-dlg--plan .sv-msg { order: -1; flex: 1 1 100%; margin: 0; }
+.sv-dlg--plan .sv-msg:empty { display: none; }
+.sv-dlg--plan .sv-note { margin: 0; }
+.sv-plan__file { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.sv-plan__file p { flex: 1 1 100%; margin: 0; line-height: 1.6; }
+.sv-plan__p { margin: 0; color: var(--adm-muted); font-size: max(0.92rem, var(--adm-min, 0px)); }
+.sv-plan__nets { border: 0; margin: 0; padding: 0; min-width: 0; }
+.sv-plan__nets legend, .sv-plan__at { font-family: var(--font-heading); font-weight: 600; font-size: max(0.92rem, var(--adm-min, 0px)); }
+.sv-plan__nets label { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.6rem; min-height: 46px; border-bottom: 1px solid var(--adm-border); cursor: pointer; font-size: max(0.95rem, var(--adm-min, 0px)); }
+.sv .sv-plan__nets label > input[type='checkbox'] { flex: none; width: 20px; height: 20px; min-height: 0; padding: 0; margin: 0; accent-color: var(--color-primary-500); }
+.sv-plan__nets svg { color: var(--sv-link); }
+.sv-plan__nets b { font-weight: 600; }
+.sv-plan__nets span { margin-inline-start: auto; color: var(--adm-muted); font-size: max(0.88rem, var(--adm-min, 0px)); }
+.sv-plan__nets .is-bad { color: var(--color-accent); font-weight: 600; }
+.sv-plan__nets small { flex: 1 1 100%; padding-bottom: 0.5rem; color: var(--adm-muted); overflow-wrap: anywhere; }
+.sv-plan__nets .is-off { cursor: default; opacity: 0.6; }
+.sv-plan__at { display: grid; gap: 0.35rem; }
+.sv-plan__cap summary { cursor: pointer; font-family: var(--font-heading); font-weight: 600; min-height: 32px; }
+.sv-plan__cap p { white-space: pre-line; margin: 0.4rem 0 0; line-height: 1.6; color: var(--adm-muted); }
 
 .sv-msg { flex: 1; min-width: 0; margin: 0 0.4rem; font-size: max(0.9rem, var(--adm-min, 0px)); font-weight: 600; color: #1d7a4c; }
 .sv-msg.is-bad { color: var(--color-accent); }

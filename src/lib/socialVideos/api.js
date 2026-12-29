@@ -1,7 +1,9 @@
 /* הצד של הדפדפן: רשימת הסרטונים והפוסטים מ-engine_docs (רק עובדי האתר, לפי ה-RLS),
    הסנכרון מול הרשתות (server/social-videos.js) ושינוי הכיתוב לפי סגנון (‎/api/claude). */
 import { supabase } from '../supabase.js'
-import { merged, rewritePrompt } from './core.js'
+import { uploadToCloudinary } from '../cms.js'
+import { merged, mergedVideos, rewritePrompt } from './core.js'
+import { reelProblem } from './schedule.js'
 import { POSTS, VIDEOS } from './seed.js'
 
 const T = () => supabase.from('engine_docs')
@@ -12,7 +14,7 @@ const rowsOf = async (collection) => {
 }
 export async function loadAll() {
   const [v, p, s] = await Promise.all([rowsOf('social_videos'), rowsOf('social_posts'), rowsOf('social_sync')])
-  return { videos: merged(VIDEOS, v), posts: merged(POSTS, p), sync: (s[0] && s[0].data) || null }
+  return { videos: mergedVideos(VIDEOS, v), posts: merged(POSTS, p), sync: (s[0] && s[0].data) || null }
 }
 async function put(collection, id, data) {
   // בלי שורה חזרה אין שגיאה כשההרשאה חסרה, ולכן מבקשים אותה: שמירה שלא נכתבה לא מוצגת כהצלחה
@@ -38,4 +40,33 @@ export async function rewrite(input) {
   const text = String(d.text || '').trim().replace(/^```\w*\n?|```$/g, '').trim()
   if (!text || d.truncated) throw new Error('לא התקבל נוסח מלא. נסו שוב')
   return text
+}
+
+/* ---------- תזמון: התור של פונקציית השרת social, המשותף עם מנוע התוכן ---------- */
+const social = (a, body) => call(`${import.meta.env.VITE_SUPABASE_URL || 'https://filnzlnvujnlazwcxbuq.supabase.co'}/functions/v1/social`, { a, ...body })
+export const queueList = async () => (await social('list')).items || []
+export const channels = () => social('status')
+export async function enqueue(items) {
+  const d = await social('enqueue', { items })
+  if ((d.queued || []).length !== items.length) throw new Error('חלק מהערוצים כבר יצאו לפרסום. סוגרים ופותחים שוב כדי לראות את המצב')
+}
+export const cancelQueued = (item_ids) => social('cancel', { item_ids })
+export const retryQueued = (only) => social('run', { only })
+
+/* הסרטון לפרסום עולה ל-Cloudinary בלבד: סרטונים לא נשמרים ב-Supabase (CLAUDE.md), ולכן אין כאן מסלול חלופי */
+export async function uploadReel(file) {
+  if (file.size > 100 * 1048576) throw new Error('הקובץ גדול מ-100MB')
+  const url = URL.createObjectURL(file)
+  try {
+    const meta = await new Promise((ok) => {
+      const el = document.createElement('video')
+      el.preload = 'metadata'; el.muted = true
+      el.onloadedmetadata = () => ok({ width: el.videoWidth, height: el.videoHeight, duration: el.duration })
+      el.onerror = () => ok({})
+      el.src = url
+    })
+    const bad = file.type === 'video/mp4' ? reelProblem(meta) : 'צריך קובץ MP4'
+    if (bad) throw new Error(bad)
+    return { file: await uploadToCloudinary(file, 'social-videos'), dur: Math.round(meta.duration) }
+  } finally { URL.revokeObjectURL(url) }
 }

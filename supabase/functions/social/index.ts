@@ -321,8 +321,31 @@ async function callback(url: URL) {
 }
 
 // ---------- publishing
+// A Page Reel. null when Facebook does not take the file as a Reel (not 9:16, over 90 seconds): nothing was published then
+async function pubFbReel(acc: Record<string, string>, q: Record<string, unknown>) {
+  let id = ''
+  try {
+    const s = await graph(`/${acc.account_id}/video_reels`, { upload_phase: 'start', access_token: acc.token }, 'POST')
+    if (!s.video_id || !/^https:\/\/rupload\.facebook\.com\//.test(String(s.upload_url || ''))) return null
+    const up = await fetch(s.upload_url, { method: 'POST', headers: { Authorization: 'OAuth ' + acc.token, file_url: String(q.media_url) } })
+    const u = await up.json().catch(() => ({}))
+    if (!up.ok || !u.success) return null
+    id = String(s.video_id)
+  } catch { return null }
+  // from here on the Reel may be out, so an error is reported and never followed by a second post
+  await graph(`/${acc.account_id}/video_reels`, { upload_phase: 'finish', video_id: id, video_state: 'PUBLISHED', description: String(q.text_fb || ''), title: String(q.title || '').slice(0, 250), access_token: acc.token }, 'POST')
+  for (let i = 0; i < 12; i++) {
+    await new Promise((r) => setTimeout(r, 2500))
+    const st = (await graph(`/${id}`, { fields: 'status', access_token: acc.token }).catch(() => ({}))).status || {}
+    if (st.video_status === 'error' || st.video_status === 'expired') return null
+    if (st.publishing_phase && st.publishing_phase.status === 'complete') break
+  }
+  return { id, reel: true }
+}
 async function pubFacebook(acc: Record<string, string>, q: Record<string, unknown>) {
   if (q.media_kind === 'video') {
+    const reel = await pubFbReel(acc, q)
+    if (reel) return reel
     const v = await graph(`/${acc.account_id}/videos`, { file_url: String(q.media_url), description: String(q.text_fb || ''), title: String(q.title || '').slice(0, 250), access_token: acc.token }, 'POST')
     return { id: v.id }
   }

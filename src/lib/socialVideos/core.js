@@ -2,7 +2,8 @@
    סרטונים לסושיאל: הכללים, בלי מסך ובלי רשת (משמש את הדפדפן, את server/social-videos.js ואת הבדיקות).
 
    שני סוגי רשומות ב-engine_docs:
-     social_videos  סרטון: { title, drive, cover, caption, article, made, dur, series, hidden }
+     social_videos  סרטון: { title, drive, file, cover, caption, article, made, dur, series, hidden }
+                    file  הסרטון עצמו ב-Cloudinary (mp4), ממנו הרשתות מושכות אותו בפרסום
      social_posts   פוסט שעלה לרשת: { net, at, url, text, thumb, video, how }
                     at    שעת הפרסום המדויקת כפי שהרשת מדווחת, ב-UTC
                     video ה-id של הסרטון ברשימה, או null
@@ -40,6 +41,14 @@ export function israelToIso(local) {
     t += want - Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute)
   }
   return new Date(t).toISOString()
+}
+
+/** ההפך: ISO כערך של שדה datetime-local, בשעון ישראל */
+export function isoToIsrael(iso) {
+  const d = new Date(iso)
+  if (!iso || isNaN(d)) return ''
+  const p = parts(d)
+  return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`
 }
 
 /** תאריך כפי שהרשתות מחזירות: ISO, "2026-12-14T07:20:42+0000", מספר שניות, או { dateTime, timezone } של Metricool */
@@ -212,6 +221,9 @@ export function firstLine(text) {
 
 /** רשומות ידועות מהקוד + מה שבמסד. המסד גובר */
 export const merged = (seed, rows) => ({ ...seed, ...Object.fromEntries((rows || []).map((r) => [r.id, r.data])) })
+
+/** כמו merged, ועם הקובץ לפרסום: רשומה שנשמרה לפני שהיה קובץ לא מסתירה את הקובץ שבקוד */
+export const mergedVideos = (seed, rows) => Object.fromEntries(Object.entries(merged(seed, rows)).map(([id, v]) => [id, !v.file && seed[id]?.file ? { ...v, file: seed[id].file } : v]))
 
 // ---------- שינוי כיתוב לפי סגנון ----------
 export const STYLES = [

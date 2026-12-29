@@ -2,7 +2,7 @@
 // The texts are what Kurkoos really published (read on 2026-12-23), shortened. Run: node scripts/social-videos-tests.mjs
 import assert from 'node:assert/strict'
 import { articles, coverFiles, coverName, driveView, factCheck, firstLine, groupPosts, isoToIsrael, mergedVideos, israelDate, israelToIso, matchPosts, netOfUrl, postKey, published, rewritePrompt, similar, toIso } from '../src/lib/socialVideos/core.js'
-import { REC_HOURS, addDays, bridgeProblem, nextBridge, bridged, busyDays, canEdit, connected, googleImage, isFile, mcProblem, monthGrid, dayOf, parseTime, pending, plans, queueItems, reelProblem, scheduleProblem } from '../src/lib/socialVideos/schedule.js'
+import { BRIDGE_RUNS, REC_HOURS, addDays, bridgeProblem, nextBridge, bridged, busyDays, canEdit, connected, googleImage, isFile, mcProblem, monthGrid, dayOf, parseTime, pending, plans, queueItems, reelProblem, scheduleProblem } from '../src/lib/socialVideos/schedule.js'
 import { POSTS, VIDEOS } from '../src/lib/socialVideos/seed.js'
 
 let n = 0
@@ -294,6 +294,23 @@ await test('picker: the recommended hours are the ones of the content engine', a
   for (const r of slots.slice(0, 12)) (by[r.d] = by[r.d] || []).push(r.h)
   for (const l of Object.values(by)) l.sort((a, b) => a - b)
   assert.deepEqual(REC_HOURS, by)
+})
+await test('engine: TikTok and YouTube use the same hand over hours, and old videos reach the queue', async () => {
+  const { readFileSync } = await import('node:fs')
+  const src = readFileSync(new URL('../public/engine/index.html', import.meta.url), 'utf8')
+  const cut = (a, b) => { const i = src.indexOf(a), j = src.indexOf(b, i); assert.ok(i > 0 && j > i, `the engine moved: ${a}`); return src.slice(i, j) }
+  const make = (st, rows = {}) => new Function('ST', cut('function accFor(net', '\nfunction anyConn') + "\nconst MCN={ig:'instagram',tt:'tiktok',yt:'youtube',gmb:'gmb'};\n" + cut('function routeOk(', '\nconst anyNet') + '\n' + cut('const reelUrl=', '\n// the brand of a scheduled')
+    + '\nreturn {routeOk,bridge,bridgeFrom,reelUrl,handedOver,BRIDGE_RUNS}')({ st, q: new Map(Object.entries(rows)) })
+  const e = make({ accounts: [], mc: { set: false } })
+  assert.deepEqual(e.BRIDGE_RUNS, BRIDGE_RUNS)
+  for (const t of ['2026-12-29T12:00:00Z', '2026-12-29T16:07:00Z', '2026-12-29T17:00:00Z', '2027-03-25T21:30:00Z', '2027-06-01T02:00:30Z']) assert.equal(e.bridgeFrom(Date.parse(t)), nextBridge(Date.parse(t)) + 3600000, t)
+  assert.deepEqual([e.routeOk('tt', 'kurkoos', true), e.routeOk('yt', 'kurkoos', true), e.routeOk('tt', 'kurkoos', false), e.routeOk('tt', 'afik', true), e.routeOk('ig', 'kurkoos', true)], [true, true, false, false, false])
+  assert.equal(make(null).routeOk('tt', 'kurkoos', true), false); assert.equal(make({ accounts: [], mc: { networks: { tiktok: 'x' } } }).bridge('tt', 'kurkoos'), false)
+  const id = '84021e1ee001c68e06d58173d07396da', to = `https://filnzlnvujnlazwcxbuq.supabase.co/storage/v1/object/public/engine-media/blob/${id}`
+  assert.equal(e.reelUrl({ reel: { file: `/_blob/${id}` } }), to); assert.equal(e.reelUrl({ reel: { file: `https://www.kurkoos-group.co.il/_blob/${id}` } }), to)
+  assert.equal(e.reelUrl({ reel: { file: 'https://evil.example/_blob/' + id } }), ''); assert.equal(e.reelUrl({ reel: { file: '/_blob/../x' } }), '')
+  const q = make({ accounts: [] }, { a: { status: 'done', nets: ['tt'], results: { tt: { id: '1', via: 'metricool' } } }, b: { status: 'cancelled', nets: ['tt'], results: { tt: { id: '1', via: 'metricool' } } } })
+  assert.deepEqual([q.handedOver({ id: 'a' }, 'tt'), q.handedOver({ id: 'a' }, 'yt'), q.handedOver({ id: 'b' }, 'tt'), q.handedOver({ id: 'c' }, 'tt')], [true, false, false, false])
 })
 await test('picker: the month grid, typed hours, and what is already in the queue', () => {
   const g = monthGrid('2026-12'); assert.deepEqual([g.length, g[0], g[2], g[41]], [42, '2026-11-29', '2026-12-01', '2027-01-09'])

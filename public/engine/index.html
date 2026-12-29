@@ -25187,6 +25187,7 @@ function sheetHtml(){const p=postOf(S.it,S.p),title=S.video?S.video.name:p?((p.v
  ${`<div class="v131nets" role="group" aria-label="רשתות"><span>איפה</span><label><input type="checkbox" data-v131net="fb" ${S.nets.fb?'checked':''}> פייסבוק</label><label><input type="checkbox" data-v131net="ig" ${S.nets.ig?'checked':''}> אינסטגרם</label>${S.video||(S.it&&S.it.reel)?`<label><input type="checkbox" data-v131net="tt" ${S.nets.tt?'checked':''}> טיקטוק</label>${ytCan()?`<label><input type="checkbox" data-v131net="yt" ${S.nets.yt?'checked':''}> יוטיוב</label>`:''}`:`<label><input type="checkbox" data-v131net="gmb" ${S.nets.gmb?'checked':''}> גוגל עסקים</label>`}</div>${S.video?`<label class="v261au"><input type="checkbox" data-v131au ${S.auto===false?'':'checked'}> פרסום אוטומטי במועד</label>`:''}${ytCan()&&S.nets.yt?`<label class="v269yt"><span>הכותרת ביוטיוב</span><input type="text" maxlength="100" data-v131yt value="${esc(S.yt)}"><small>כותבים את מה שאנשים מחפשים, למשל: "היטל השבחה: מה בודקים לפני שקונים מגרש". ${ytAuto()?'התיאור, הקישור והתגיות נוספים לבד.':'יוטיוב עוד לא מחובר לפרסום אוטומטי. במועד הסרטון יופיע ב"להעלות עכשיו" בעמוד "היום", עם הכותרת והתיאור מוכנים להעתקה.'}</small></label>`:''}`}
  ${clash.length&&!past?`<p class="v131warn">בשעה הזאת כבר מתוזמן פוסט אחר. אפשר לבחור שעה אחרת, או <button type="button" data-v131="swap">להחליף ביניהם</button>.</p>`:''}
  ${past?'<p class="v131warn">השעה הזאת כבר עברה. בחרו שעה עתידית.</p>':''}
+ ${past?'':soonNote()}
  <footer><div class="v131sum">${S.at?`יפורסם: <b>${esc(nice(S.at))}</b>`:'בחרו יום ושעה'}</div>
   ${S.it&&S.it.at&&!S.video?'<button type="button" class="px-btn" data-v131="unsched">הסרה מהתזמון</button>':''}
   ${!S.video&&postOf(S.it,S.p)?'<button type="button" class="px-btn" data-v131="text">עריכת טקסט</button>':''}
@@ -25195,6 +25196,8 @@ function sheetHtml(){const p=postOf(S.it,S.p),title=S.video?S.video.name:p?((p.v
 const isReel=()=>!!(S.video||(S.it&&S.it.reel)),ytBrand=()=>((S.video||S.it||{}).brand==='afik'?'afik':'kurkoos');
 const ytCan=()=>isReel()&&ytBrand()==='kurkoos';
 // with no Metricool key the video waits in "להעלות עכשיו" at its time, with the title and the description ready to copy
+function soonNote(){const V=window.__v177;if(!V||!V.bridge||!isReel()||!S.at)return '';const l=['tt','yt'].filter(n=>S.nets[n]&&V.bridge(n,ytBrand())),from=l.length&&V.bridgeFrom();
+ return l.length&&new Date(S.at).getTime()<from?`<p class="v131warn">${l.map(n=>n==='tt'?'טיקטוק':'יוטיוב').join(' ו')}: אוטומטית רק מ-${new Date(from).toLocaleString('he-IL',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})}. במועד מוקדם יותר מעלים ידנית מ"להעלות עכשיו".</p>`:''}
 function ytAuto(){const V=window.__v177;return !V||!V.ST||!V.ST.st||V.routeOk('yt','kurkoos',true)}
 function ytTitle(){const it=S.it,v=S.video;if(it&&it.ytTitle)return it.ytTitle;const name=v?v.name:it&&it.label,text=v?v.caption:it&&it.reel&&it.reel.caption;return window.ytMeta?ytMeta.title(name||'',text||''):String(name||'').slice(0,100)}
 function paint(){const r=document.getElementById('v131');if(r){r.innerHTML=sheetHtml();const f=r.querySelector('.v131tm.on')||r.querySelector('.v131d.on');if(f&&f.scrollIntoView)f.scrollIntoView({block:'nearest'})}}
@@ -25237,7 +25240,7 @@ document.addEventListener('click',e=>{const r=document.getElementById('v131');if
 document.addEventListener('change',e=>{const r=document.getElementById('v131');if(!r||!r.contains(e.target))return;const t=e.target;
  if(t.dataset.v131==='exact'&&t.value){S.at=(S.at.slice(0,10)||dk(new Date()))+'T'+t.value;S.swap=null;paint()}
  if(t.hasAttribute('data-v131au')){S.auto=t.checked;return}
- if(t.dataset.v131net==='yt')setTimeout(paint);
+ if(t.dataset.v131net==='yt'||t.dataset.v131net==='tt')setTimeout(paint);
  if(t.dataset.v131net){S.nets[t.dataset.v131net]=t.checked;if(!['fb','ig','tt','gmb','yt'].some(k=>S.nets[k])){S.nets[t.dataset.v131net]=true;t.checked=true;toastSafe('צריך לפחות רשת אחת')}}});
 document.addEventListener('input',e=>{if(e.target.matches&&e.target.matches('#v131 [data-v131yt]'))S.yt=e.target.value});
 document.addEventListener('keydown',e=>{if(!S.open)return;if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close()}},true);
@@ -27842,9 +27845,18 @@ const NET_HE={fb:'פייסבוק',ig:'אינסטגרם',tt:'טיקטוק',yt:'י
 const MCN={ig:'instagram',tt:'tiktok',yt:'youtube',gmb:'gmb'};
 // can this channel of this brand be published to: Facebook and Instagram straight, the rest (and Instagram without a linked account) through Metricool
 // V261: Google Business Profile (pictures) and TikTok (videos) also have a direct route
-function routeOk(n,brand,video){if(n==='fb')return connected('facebook',brand);if(n==='gmb'&&!video&&connected('google',brand))return true;if(n==='tt'&&video&&connected('tiktok',brand))return true;if(n==='ig'&&connected('instagram',brand))return true;return brand==='kurkoos'&&!!MCN[n]&&mcHas(MCN[n])}
+function routeOk(n,brand,video){if(n==='fb')return connected('facebook',brand);if(n==='gmb'&&!video&&connected('google',brand))return true;if(n==='tt'&&video&&connected('tiktok',brand))return true;if(n==='ig'&&connected('instagram',brand))return true;return (brand==='kurkoos'&&!!MCN[n]&&mcHas(MCN[n]))||(!!video&&bridge(n,brand))}
+// V280: with no Metricool API key, a scheduled task of Claude hands Kurkoos videos for TikTok and YouTube to Metricool, twice a day
+// (docs/engine/tiktok-bridge.md). The hours are a copy of BRIDGE_RUNS in src/lib/socialVideos/schedule.js, and the tests fail when the two differ
+const BRIDGE_RUNS=['08:07','18:07'];
+function bridge(n,brand){return (n==='tt'||n==='yt')&&brand==='kurkoos'&&!!ST.st&&!mcHas(MCN[n])&&!connected(MCN[n],brand)}
+const ilHM=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Jerusalem',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});let bAt=0,bFor=0;
+// the first time a video can still go out by itself: an hour after the next hand over
+function bridgeFrom(now){now=now||Date.now();if(now<bAt&&now>=bFor)return bAt+36e5;let t=Math.floor(now/6e4)*6e4;for(let i=0;i<1500;i++){t+=6e4;if(BRIDGE_RUNS.includes(ilHM.format(t)))break}bAt=t;bFor=now;return t+36e5}
+const qRes=(it,n)=>{const q=ST.q.get(it.id);return q&&q.status!=='cancelled'&&(q.nets||[]).includes(n)?(q.results&&q.results[n])||{}:null};
+const handedOver=(it,n)=>{const x=qRes(it,n);return !!(x&&x.id&&x.via==='metricool')};
 const anyNet=it=>!!(it&&it.nets&&['fb','ig','tt','yt','gmb'].some(n=>it.nets[n]));
-const reelUrl=it=>{const u=it&&it.reel&&it.reel.file;return /^https:\/\/(filnzlnvujnlazwcxbuq\.supabase\.co\/storage\/v1\/object\/public|res\.cloudinary\.com\/hb7875r8)\//.test(String(u||''))?u:''};
+const reelUrl=it=>{const f=String(it&&it.reel&&it.reel.file||''),b=/^(?:https:\/\/www\.kurkoos-group\.co\.il)?\/_blob\/([0-9a-f]{32})$/.exec(f);const u=b?'https://filnzlnvujnlazwcxbuq.supabase.co/storage/v1/object/public/engine-media/blob/'+b[1]:f;return /^https:\/\/(filnzlnvujnlazwcxbuq\.supabase\.co\/storage\/v1\/object\/public|res\.cloudinary\.com\/hb7875r8)\//.test(String(u||''))?u:''};
 // the brand of a scheduled post: the Afik HaNahal tab marks its posts brand 'afik', everything else is Kurkoos
 function brandOf(it){const p=itemPost(it);return (it&&it.brand==='afik')||(p&&p.brand==='afik')?'afik':'kurkoos'}
 let loading=null;
@@ -27857,7 +27869,7 @@ async function load(){if(!ON_SITE()){ST.state='off';paint();return}
 let qSig='';
 async function syncQueue(quiet){if(!ON_SITE())return;try{const d=await call('list');ST.q=new Map((d.items||[]).map(x=>[x.item_id,x]));const sg=[...ST.q.values()].map(x=>x.item_id+x.status+x.at).join(),moved=sg!==qSig;qSig=sg;
  // the engine's schedule item remembers what happened to its automatic post
- let ch=false;((APP.sched&&APP.sched.items)||[]).forEach(it=>{const q=ST.q.get(it.id);if(!q)return;const s=q.status;if(it.pub&&it.pub.state!==s){it.pub.state=s;it.pub.err=q.last_error||'';ch=true}if(s==='done'&&it.status!=='published'){it.status='published';ch=true}});
+ let ch=false;((APP.sched&&APP.sched.items)||[]).forEach(it=>{const q=ST.q.get(it.id);if(!q)return;const s=q.status;if(it.pub&&it.pub.state!==s){it.pub.state=s;it.pub.err=q.last_error||'';ch=true}if(s==='done'&&it.status!=='published'&&!Object.values(q.results||{}).some(x=>x&&x.via==='metricool'&&Date.parse(x.at)>Date.now())){it.status='published';ch=true}});
  if(ch){try{saveSched()}catch(e){}}if(moved)document.dispatchEvent(new Event('kc-queue'));if(!quiet)paint()}catch(e){}}
 
 /* ---------- the image that goes out: the rendered post as JPEG (Instagram takes JPEG only) ---------- */
@@ -27874,7 +27886,9 @@ function want(it){return !!(it&&it.pub&&it.pub.on&&(!it.reel||reelUrl(it)))}
 async function enqueue(it,force,atNow){if(!ON_SITE()||!want(it)||!it.at)return;
  if(!ST.st)await load();
  const video=!!it.reel;const p=video?null:itemPost(it);if(!video&&!p)return;const brand=it.reel?(it.brand==='afik'?'afik':'kurkoos'):brandOf(it);
- const asked=['fb','ig','tt','yt','gmb'].filter(n=>it.nets&&it.nets[n]);const nets=asked.filter(n=>routeOk(n,brand,video)&&!(n==='yt'&&!video));const off=asked.filter(n=>!nets.includes(n));
+ const asked=['fb','ig','tt','yt','gmb'].filter(n=>it.nets&&it.nets[n]);const atT=atNow?Date.now():atMs(it);
+ const nets=asked.filter(n=>routeOk(n,brand,video)&&!(n==='yt'&&!video)&&(!video||!bridge(n,brand)||handedOver(it,n)||atT>=bridgeFrom()));
+ const moved=asked.filter(n=>handedOver(it,n)&&Math.abs(Date.parse(qRes(it,n).at)-atT)>6e4);if(moved.length)toast(moved.map(n=>NET_HE[n]).join(', ')+': כבר נמסר ל-Metricool למועד הקודם. את השינוי עושים שם');const off=asked.filter(n=>!nets.includes(n));
  const man=off.filter(n=>n!=='fb'&&!(n==='yt'&&!video)),bad=off.filter(n=>!man.includes(n));
  if(off.length)toast((nets.length?'אוטומטית: '+nets.map(n=>NET_HE[n]).join(', ')+'. ':'')+(man.length?man.map(n=>NET_HE[n]).join(', ')+': יופיע במועד ב"להעלות עכשיו", העלאה בלחיצה. ':'')+(bad.length?bad.map(n=>NET_HE[n]+(n==='yt'?' מקבל רק סרטון':' לא מחובר')).join(', '):''));
  if(!nets.length&&man.length){it.pub.state='manual';it.pub.err='';try{saveSched(it)}catch(e){}return}
@@ -27891,7 +27905,7 @@ async function enqueue(it,force,atNow){if(!ON_SITE()||!want(it)||!it.at)return;
  try{saveSched(it)}catch(e){}}
 function later(it,force){clearTimeout(pending.get(it.id));pending.set(it.id,setTimeout(()=>{pending.delete(it.id);enqueue(it,force)},600))}
 const drop=id=>{clearTimeout(pending.get(id));pending.delete(id)};
-async function cancel(ids){if(!ids.length||!ON_SITE())return;try{await call('cancel',{item_ids:ids});ids.forEach(id=>{const q=ST.q.get(id);if(q&&['queued','error','partial'].includes(q.status))q.status='cancelled'})}catch(e){toast('הפרסום האוטומטי לא בוטל בשרת. בדקו ברשימה שבלוח השנה')}}
+async function cancel(ids){if(!ids.length||!ON_SITE())return;const over=[...new Set(ids.flatMap(id=>['tt','yt'].filter(n=>handedOver({id},n)&&Date.parse(qRes({id},n).at)>Date.now())))];if(over.length)toast(over.map(n=>NET_HE[n]).join(', ')+': כבר נמסר ל-Metricool. מבטלים גם שם');try{await call('cancel',{item_ids:ids});ids.forEach(id=>{const q=ST.q.get(id);if(q&&['queued','error','partial'].includes(q.status))q.status='cancelled'})}catch(e){toast('הפרסום האוטומטי לא בוטל בשרת. בדקו ברשימה שבלוח השנה')}}
 
 /* schedule sheet: one switch, remembered */
 function autoDefault(){try{return lsGet(LS_AUTO,true)!==false}catch(e){return true}}
@@ -27915,7 +27929,7 @@ try{saveSched=(f=>function(it){const r=f.apply(this,arguments);try{
  if(it&&Date.now()-armed<4000&&ON_SITE()){armed=0;it.pub=Object.assign({},it.pub||{},{on:armedOn});lastAuto=armedOn?Date.now():0;if(armedOn)later(it,true);else if(ST.q.has(it.id))cancel([it.id])}
  else if(it&&!it.at){if((it.pub&&it.pub.on)||ST.q.has(it.id)){drop(it.id);cancel([it.id])}}
  else if(it&&!want(it)&&(ST.q.get(it.id)||{}).status==='queued'){drop(it.id);cancel([it.id])}
- else if(want(it)){const q=ST.q.get(it.id);const at=new Date(it.at.length===16?it.at+':00':it.at).toISOString();if(!q||q.at!==at||(q.status==='cancelled'))later(it,false)}
+ else if(want(it)&&atMs(it)>Date.now()-3e5){/* a save of an old post never publishes it: that is only the button's job */const q=ST.q.get(it.id);const at=new Date(it.at.length===16?it.at+':00':it.at).toISOString();if(!q||q.at!==at||(q.status==='cancelled'))later(it,false)}
 }catch(e){}return r})(saveSched)}catch(e){}
 try{removeItem=(f=>function(it){try{if(it&&it.pub&&it.pub.on){drop(it.id);cancel([it.id])}}catch(e){}return f.apply(this,arguments)})(removeItem)}catch(e){}
 
@@ -27940,7 +27954,7 @@ function rowsHtml(){const accs=ST.st&&ST.st.accounts||[];
  const mc=(ST.st&&ST.st.mc)||{};const N=mc.networks||{};
  const gg=accs.filter(a=>a.network==='google'),tk=accs.filter(a=>a.network==='tiktok');
  const dir=(k,a)=>row(k,a).replace('חשבון אינסטגרם',k==='gmb'?'פרופיל עסק בגוגל · תמונות, עם כפתור קישור':'חשבון טיקטוק · סרטונים, '+(ST.st.tiktokMode==='direct'?'פרסום ישיר':'מגיע כטיוטה לאפליקציה'));
- const viaMc=(k,name,net,note)=>`<li class="v173row"><span class="v173b" style="background:${(NETS[k]||{}).c||'#105572'}" aria-hidden="true">${(NETS[k]||{}).l||k.toUpperCase()}</span><span class="v173n"><b>${name}</b><span>${N[net]?E(String(N[net]).slice(0,40))+' · דרך Metricool, אוטומטי':E(note)}</span></span><span class="v173c ${N[net]?'ok':'mid'}">${N[net]?'מחובר':'ידני מהיר'}</span><span></span></li>`;
+ const viaMc=(k,name,net,note)=>`<li class="v173row"><span class="v173b" style="background:${(NETS[k]||{}).c||'#105572'}" aria-hidden="true">${(NETS[k]||{}).l||k.toUpperCase()}</span><span class="v173n"><b>${name}</b><span>${N[net]?E(String(N[net]).slice(0,40))+' · דרך Metricool, אוטומטי':bridge(k,'kurkoos')?'סרטונים של קבוצת קורקוס, אוטומטית דרך Metricool. נמסרים ב-'+BRIDGE_RUNS.join(' וב-')+', עד 20 בחודש':E(note)}</span></span><span class="v173c ${N[net]||bridge(k,'kurkoos')?'ok':'mid'}">${N[net]||bridge(k,'kurkoos')?'מחובר':'ידני מהיר'}</span><span></span></li>`;
  return (fb.length?fb.map(a=>row('fb',a)).join(''):none('fb','פייסבוק','עמוד קבוצת קורקוס'))+(ig.length?ig.map(a=>row('ig',a)).join(''):viaMc('ig','אינסטגרם','instagram','לא מחובר ישירות. עד החיבור: העלאה בלחיצה מ"להעלות עכשיו". איך מחברים: במדריך למטה'))
   +(tk.length?tk.map(a=>dir('tt',a)).join(''):viaMc('tt','טיקטוק','tiktok','במועד הפוסט מופיע ב"להעלות עכשיו": שיתוף לאפליקציה בלחיצה'))+viaMc('yt','יוטיוב','youtube','סרטונים בלבד. במועד מופיע ב"להעלות עכשיו"')+(gg.length?gg.map(a=>dir('gmb',a)).join(''):viaMc('gmb','גוגל עסקים','gmb','במועד מופיע ב"להעלות עכשיו"'))}
 function mcHtml(){const mc=(ST.st&&ST.st.mc)||{};const n=Object.keys(mc.networks||{}).length;
@@ -27951,8 +27965,7 @@ function mcHtml(){const mc=(ST.st&&ST.st.mc)||{};const n=Object.keys(mc.networks
 function guideAll(){return `<details class="v177g v192g" open><summary>מה לעשות בכל ערוץ, שלב אחרי שלב</summary>
  <h4>פייסבוק · ישיר, אוטומטי</h4><ol><li>אם עוד לא: ממלאים את פרטי האפליקציה של פייסבוק (הכפתור "פרטי האפליקציה").</li><li>"חיבור מחדש", ובחלון של פייסבוק מסמנים את העמודים.</li><li>ליד כל עמוד בוחרים "מפרסם עבור": קבוצת קורקוס, אפיק הנחל, או "לא בשימוש".</li></ol>
  <h4>אינסטגרם · ישיר, אוטומטי, חינם</h4><ol><li>באפליקציית אינסטגרם של @kurkoos_group: הגדרות, "סוג חשבון וכלים", ועוברים לחשבון מקצועי מסוג עסק.</li><li>באותו מקום, או ב Meta Business Suite: מקשרים את החשבון לעמוד הפייסבוק "Kurkoos Group".</li><li>חוזרים לכאן, "חיבור מחדש", ובחלון של פייסבוק מסמנים גם את חשבון האינסטגרם.</li><li>השורה של אינסטגרם תהפוך ל"מחובר", ומאז כל פוסט יוצא לבד במועד.</li></ol>
- <h4>טיקטוק · היום: העלאה מהירה</h4><ol><li>במועד הפוסט הוא מופיע ב"להעלות עכשיו" (בעמוד "היום" ובכרטיס הזה). בטלפון: "שיתוף לאפליקציה" פותח את טיקטוק עם הסרטון או התמונה, והטקסט מועתק. מדביקים ומפרסמים.</li><li>אחרי הפרסום: "סימנתי שהועלה".</li><li>פרסום אוטומטי ישיר בעתיד: אפליקציה ב developers.tiktok.com עם Content Posting API, ובדיקה של טיקטוק (בדרך כלל כמה שבועות). עד שהבדיקה עוברת, טיקטוק מפרסם רק כפרטי.</li></ol>
- <h4>יוטיוב · היום: העלאה מהירה, סרטונים בלבד</h4><ol><li>במועד: "שיתוף לאפליקציה" או "פתיחה" ל YouTube Studio, מעלים את הסרטון שהורד, מדביקים כותרת וטקסט.</li><li>פרסום אוטומטי ישיר בעתיד: פרויקט ב Google Cloud עם YouTube Data API ובדיקה של גוגל. עד שהבדיקה עוברת, יוטיוב נועל כל העלאה כפרטית.</li></ol>
+ <h4>טיקטוק ויוטיוב · אוטומטי, סרטונים של קבוצת קורקוס</h4><ol><li>בחלון התזמון של סרטון מסמנים טיקטוק או יוטיוב, ומשאירים "פרסום אוטומטי".</li><li>פעמיים ביום, ב-${BRIDGE_RUNS.join(' וב-')}, הסרטונים שמתוזמנים לשעות הקרובות נמסרים ל-Metricool, והוא מפרסם במועד. לכן בוחרים מועד לפחות שעה אחרי המסירה הקרובה.</li><li>מועד מוקדם יותר, או תמונה לטיקטוק: מופיעים במועד ב"להעלות עכשיו", ומעלים בלחיצה.</li><li>אחרי המסירה משנים ומבטלים רק ב-Metricool. עד 20 פוסטים בחודש, לשתי הרשתות יחד.</li></ol>
  <h4>גוגל עסקים · ישיר, אוטומטי, תמונות בלבד</h4><ol><li>מתחברים כאן, ב"גוגל עסקים · חיבור ישיר", וליד הפרופיל בוחרים "מפרסם עבור".</li><li>מאז כל תזמון מרוכז כולל גם את גוגל. אפשר לכבות ב"גם לגוגל עסקים", ליד כפתור התזמון.</li><li>פוסטים שכבר בלוח: בלוח השנה, ברשימה, "הוספת גוגל עסקים".</li></ol>
  <p class="muted">Metricool בלי API: אפשר להמשיך לתזמן בו ידנית. הטקסט והתמונה מוכנים כאן בלחיצה.</p></details>`}
 function queueHtml(){const items=[...ST.q.values()].filter(x=>x.status!=='cancelled').sort((a,b)=>String(a.at).localeCompare(String(b.at)));
@@ -27992,7 +28005,7 @@ function cardHtml(){const s=ST.st;let head='',body='';
    ${on?bulkHtml():''}`}
  return `<section class="v173card v177card" id="v177card" aria-labelledby="v177h"><div class="v173top"><h2 class="vh" id="v177h" style="margin:0">פרסום ותזמון לכל הערוצים</h2>${head}<button type="button" class="px-btn sm" data-v177="re">רענון</button></div>
   <p class="muted v173p">המערכת מפרסמת בעצמה, בדיוק במועד שנקבע, בכל הערוצים שסימנתם: לעמוד ולחשבון של המותג (קבוצת קורקוס או אפיק הנחל). ערוץ שעוד לא מחובר מחכה במועד ב"להעלות עכשיו". עמוד שמסומן "לא בשימוש" לא מקבל כלום. רק פוסטים שסימנתם "פרסום אוטומטי" יוצאים.</p>${body}</section>`}
-function lateList(){const now=Date.now();return ((APP.sched&&APP.sched.items)||[]).filter(it=>(!it.reel||reelUrl(it))&&it.at&&it.status==='ready'&&anyNet(it)&&['fb','ig','tt','yt','gmb'].some(n=>it.nets[n]&&routeOk(n,brandOf(it),!!it.reel))&&!(ST.q.get(it.id)&&['done','publishing','queued'].includes(ST.q.get(it.id).status))&&(()=>{const t=new Date(it.at.length===16?it.at+':00':it.at).getTime();return t<now&&now-t<7*864e5})())}
+function lateList(){const now=Date.now();return ((APP.sched&&APP.sched.items)||[]).filter(it=>(!it.reel||reelUrl(it))&&it.at&&it.status==='ready'&&anyNet(it)&&['fb','ig','tt','yt','gmb'].some(n=>it.nets[n]&&routeOk(n,brandOf(it),!!it.reel)&&!bridge(n,brandOf(it)))&&!(ST.q.get(it.id)&&['done','publishing','queued'].includes(ST.q.get(it.id).status))&&(()=>{const t=new Date(it.at.length===16?it.at+':00':it.at).getTime();return t<now&&now-t<7*864e5})())}
 function lateHtml(){const l=lateList();if(!l.length)return '';
  return `<h3 class="v177h3">המועד עבר והפוסט לא יצא</h3><ul class="v177ql">${l.map(it=>`<li class="v177q s-error"><span class="v177qt"><b>${E(it.label||'פוסט')}</b><span>${fmt(new Date(it.at.length===16?it.at+':00':it.at).toISOString())} · ${BRAND_HE[brandOf(it)]}</span><span class="v177err">${it.pub&&it.pub.on?E(it.pub.err||'לא נשלח לתור'):'נשמר בלי פרסום אוטומטי'}</span></span><span class="v177qa"><button type="button" class="px-btn sm red" data-v177="late" data-id="${E(it.id)}">פרסום עכשיו</button></span></li>`).join('')}</ul>`}
 function bulkHtml(){const n=((APP.sched&&APP.sched.items)||[]).filter(it=>(!it.reel||reelUrl(it))&&it.at&&new Date(it.at)>new Date()&&!(it.pub&&it.pub.on)&&anyNet(it)).length;
@@ -28035,7 +28048,7 @@ setInterval(()=>{if(ON_SITE()&&document.visibilityState==='visible'&&anyConn())s
 
 /* ---------- V193 · channels with no automatic route: at the post's time it waits in "להעלות עכשיו" ---------- */
 const MAN={ig:{open:'https://www.instagram.com/'},tt:{open:'https://www.tiktok.com/upload'},yt:{open:'https://studio.youtube.com/'},gmb:{open:'https://business.google.com/'}};
-function manNets(it){if(!it||!it.nets)return [];const brand=it.reel?(it.brand==='afik'?'afik':'kurkoos'):brandOf(it);return ['ig','tt','yt','gmb'].filter(n=>it.nets[n]&&!routeOk(n,brand,!!it.reel)&&!(n==='yt'&&!it.reel)&&!(it.man&&it.man[n]))}
+function manNets(it){if(!it||!it.nets)return [];const brand=it.reel?(it.brand==='afik'?'afik':'kurkoos'):brandOf(it);return ['ig','tt','yt','gmb'].filter(n=>{if(!it.nets[n]||(n==='yt'&&!it.reel)||(it.man&&it.man[n]))return false;if(!routeOk(n,brand,!!it.reel))return true;if(!it.reel||!bridge(n,brand))return false;const x=qRes(it,n);return !x||(!x.id&&(!!x.error||atMs(it)<Date.now()))})}
 const atMs=it=>new Date(it.at.length===16?it.at+':00':it.at).getTime();
 function manList(){const now=Date.now();return ((APP.sched&&APP.sched.items)||[]).filter(it=>it.at&&['ready','approved','published'].includes(it.status)&&(!it.reel||reelUrl(it))&&(()=>{const t=atMs(it);return t<now+3*3600e3&&now-t<4*864e5})()&&manNets(it).length).sort((a,b)=>atMs(a)-atMs(b))}
 function manHtml(){const l=manList();if(!l.length)return '';
@@ -28065,7 +28078,7 @@ const gOk=brand=>connected('google',brand==='afik'?'afik':'kurkoos');
 const bulkNets=p=>Object.assign({fb:true,ig:true},gPref()&&gOk(p&&p.brand)?{gmb:true}:{});
 const gSwitch=brand=>gOk(brand)?`<label class="v267"><input type="checkbox" data-v267 ${gPref()?'checked':''}><span>גם לגוגל עסקים</span></label>`:'';
 document.addEventListener('change',e=>{const t=e.target;if(!t.matches||!t.matches('[data-v267]'))return;try{lsSet(G_KEY,t.checked)}catch(x){}document.querySelectorAll('[data-v267]').forEach(x=>{x.checked=t.checked})});
-window.__v177={routeOk,load,ST,enqueue,syncQueue,call,manList,drop,bulkNets,gSwitch,gOk};
+window.__v177={bridge,bridgeFrom,reelUrl,BRIDGE_RUNS,routeOk,load,ST,enqueue,syncQueue,call,manList,drop,bulkNets,gSwitch,gOk};
 })();
 
 // ================= V178 · "שכפול לאפיק הנחל": any post becomes a copy in the brand of Afik HaNahal, the group's
@@ -34645,7 +34658,7 @@ window.__v266 = { card, opened, bulk, slots, at, to, ofItem, items, K, mc: (it) 
 const H = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';'), say = (m) => { try { toast(m) } catch (e) {} }
 const LS = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || 'null') ?? d } catch (e) { return d } }, SS = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch (e) {} }
 const items = () => (APP.sched || {}).items || [], item = (id) => items().find((i) => i.id === id), byId = (id) => AG.posts.find((x) => x.id === id)
-const DAYS = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'], NN = { fb: 'פייסבוק', ig: 'אינסטגרם', tt: 'טיקטוק', gmb: 'גוגל עסקים' }
+const DAYS = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'], NN = { fb: 'פייסבוק', ig: 'אינסטגרם', tt: 'טיקטוק', yt: 'יוטיוב', gmb: 'גוגל עסקים' }
 const titleOf = (it) => { const p = itemPost(it); return String(it.label || (p && pxHead(p)) || itemText(it, 'fb') || 'פוסט').replace(/\s+/g, ' ').trim() }
 // one state for a person: is it going out by itself, does it wait for me, or is it already out
 function stateOf(it) {
@@ -34656,7 +34669,7 @@ function stateOf(it) {
   if (it.pub && it.pub.on) return ['auto', 'יתפרסם לבד']
   return ['wait', 'מחכה לאישור']
 }
-const net = (k, on) => `<i class="cw-n ${k}${on ? '' : ' off'}" title="${NN[k]}"></i>`, nets = (it) => ['fb', 'ig', 'tt', 'gmb'].filter((k) => it.nets && it.nets[k]).map((k) => net(k, 1)).join('')
+const net = (k, on) => `<i class="cw-n ${k}${on ? '' : ' off'}" title="${NN[k]}"></i>`, nets = (it) => ['fb', 'ig', 'tt', 'yt', 'gmb'].filter((k) => it.nets && it.nets[k]).map((k) => net(k, 1)).join('')
 const pic = (it, w, h) => it.reel ? `<img src="${H(it.reel.poster || '')}" alt="" loading="lazy">` : `<canvas data-ti="${it.id}" width="${w}" height="${h}" aria-hidden="true"></canvas>`
 const card = (it) => { const [c, l] = stateOf(it); return `<button type="button" class="cw-c ${c}" draggable="true" data-drag="${it.id}" data-app="edit" data-id="${it.id}" aria-label="${H(hm(it.at) + ', ' + titleOf(it) + ', ' + l)}"><span class="cw-p">${pic(it, 240, 300)}${it.reel ? '<em>ריל</em>' : ''}</span><span class="cw-t"><b>${hm(it.at)}</b>${nets(it)}</span><span class="cw-h">${__v266.ofItem(it) ? '<b class="v266tag">אפיק הנחל</b> ' : ''}${H(titleOf(it))}</span><span class="cw-s">${l}</span></button>` }
 const row = (it) => { const [c, l] = stateOf(it); return `<button type="button" class="cw-r ${c}" draggable="true" data-drag="${it.id}" data-app="edit" data-id="${it.id}" title="${H(titleOf(it) + ' · ' + l)}">${pic(it, 64, 80)}<span><b>${hm(it.at)}</b><small>${H(titleOf(it))}</small></span></button>` }
@@ -34686,7 +34699,7 @@ function openWin(it) {
   W = { it, p, net: it.nets && !it.nets.fb && it.nets.ig ? 'ig' : 'fb', at: String(it.at || '').slice(0, 16), nets: { ...it.nets }, auto: !!(it.pub && it.pub.on), fb: it.reel ? it.reel.caption || '' : p.fb || '', ig: it.reel ? it.reel.caption || '' : p.ig || p.fb || '', back: document.activeElement, sure: 0 }
   W.was = snap(); drawWin(); return true
 }
-const snap = () => JSON.stringify([W.at, W.nets, W.auto, W.fb, W.ig]), ready = (k) => { const X = window.__v177; if (!X || !X.ST || X.ST.state !== 'ok') return true; const b = W.it.brand === 'afik' || (W.p && W.p.brand === 'afik') ? 'afik' : 'kurkoos', a = X.ST.st.accounts || [], m = { fb: 'facebook', ig: 'instagram', tt: 'tiktok', gmb: 'google' }[k]; return a.some((x) => x.network === m && x.brand === b) || !!(b === 'kurkoos' && X.ST.st.mc && X.ST.st.mc.networks && X.ST.st.mc.networks[k === 'gmb' ? 'gmb' : m]) }
+const snap = () => JSON.stringify([W.at, W.nets, W.auto, W.fb, W.ig]), ready = (k) => { const X = window.__v177; if (!X || !X.ST || X.ST.state !== 'ok') return true; const b = W.it.brand === 'afik' || (W.p && W.p.brand === 'afik') ? 'afik' : 'kurkoos', a = X.ST.st.accounts || [], m = { fb: 'facebook', ig: 'instagram', tt: 'tiktok', yt: 'youtube', gmb: 'google' }[k]; return (!!W.it.reel && X.bridge(k, b)) || a.some((x) => x.network === m && x.brand === b) || !!(b === 'kurkoos' && X.ST.st.mc && X.ST.st.mc.networks && X.ST.st.mc.networks[k === 'gmb' ? 'gmb' : m]) }
 const nice = (at) => at ? new Date(at).toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long' }) + ' בשעה ' + at.slice(11, 16) : 'בלי מועד'
 function lineWin() {
   const [c] = stateOf(W.it); if (c === 'out') return ['out', 'הפוסט כבר פורסם']; if (!W.at) return ['wait', 'עוד לא נקבע מועד']; if (new Date(W.at) < new Date()) return ['late', 'המועד הזה כבר עבר. בחרו מועד חדש']
@@ -34694,7 +34707,7 @@ function lineWin() {
 }
 function drawWin() {
   let el = document.getElementById('pw'); if (!el) { el = document.createElement('div'); el.id = 'pw'; document.body.append(el) }
-  const { it, p } = W, [c, l] = lineWin(), done = c === 'out', reel = it.reel, keys = ['fb', 'ig', reel ? 'tt' : 'gmb']
+  const { it, p } = W, [c, l] = lineWin(), done = c === 'out', reel = it.reel, keys = reel ? ['fb', 'ig', 'tt', 'yt'] : ['fb', 'ig', 'gmb']
   let recs = []; try { recs = nextRecs(kindOf(p), 6).map((x) => String(x.at).slice(0, 16)).filter((a) => a !== W.at && !items().some((i) => i !== it && String(i.at).slice(0, 16) === a)).slice(0, 3) } catch (e) {}
   el.innerHTML = `<div class="pw-bk" data-pw="x"></div><section class="pw" role="dialog" aria-modal="true" aria-labelledby="pw-t"><header><h2 id="pw-t">${H(titleOf(it))}</h2><button type="button" class="pw-i" data-pw="x" aria-label="סגירה">${ico('x', 18)}</button></header>
   <p class="pw-l ${c}" id="pw-l" role="status">${H(l)}</p>

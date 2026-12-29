@@ -7,7 +7,7 @@
      sv-<id>-<זמן>-g    גוגל עסקים. גוגל לא מקבלת סרטון בפוסט, ולכן יוצאים תמונת הקאבר, הכיתוב והקישור לכתבה
    post_id הוא sv:<id>, וכך השורות נמצאות שוב.
    ============================================================ */
-import { NETS } from './core.js'
+import { NETS, isoToIsrael } from './core.js'
 
 export const REELS = ['fb', 'ig', 'tt', 'yt']
 export const PUB_NETS = { ...NETS, gmb: { name: 'גוגל עסקים', icon: 'location' } }
@@ -31,6 +31,12 @@ export function connected(st) {
   const acc = (n) => (st?.accounts || []).some((a) => a.network === n && a.brand === 'kurkoos')
   const mc = (n) => !!st?.mc?.networks?.[n]
   return { fb: acc('facebook'), ig: acc('instagram') || mc('instagram'), tt: acc('tiktok') || mc('tiktok'), yt: mc('youtube'), gmb: acc('google') || mc('gmb') }
+}
+/** למה ערוץ לא מחובר. טיקטוק ויוטיוב יוצאים רק דרך מפתח ה-API של Metricool ששמור בשרת; החיבור בתוך Metricool עצמו לא מספיק */
+export function mcProblem(st) {
+  if (!st) return ''
+  if (!st.mc?.set) return 'השרת שלנו עוד לא מחובר ל-Metricool: חסר בו מפתח ה-API.'
+  return st.mc.error ? `Metricool לא ענה: ${st.mc.error}` : 'הערוץ לא מחובר בחשבון Metricool.'
 }
 /** טיקטוק בחיבור ישיר לפני אישור: הסרטון מחכה כטיוטה באפליקציה */
 export const tiktokDraft = (st) => (st?.accounts || []).some((a) => a.network === 'tiktok' && a.brand === 'kurkoos') && st.tiktokMode !== 'direct'
@@ -87,4 +93,37 @@ export function scheduleProblem({ nets, at, caption, now = Date.now() }) {
   if (!String(caption || '').trim()) return 'חסר כיתוב. כותבים אותו בחלון "כיתוב"'
   if (caption.length > 2200 && nets.some((n) => n !== 'fb')) return 'הכיתוב ארוך מ-2,200 תווים, ואינסטגרם לא תקבל אותו'
   return ''
+}
+
+/* ---------- הלוח של חלון התזמון (SchedulePicker.jsx) ---------- */
+/** השעות המומלצות לכל יום, 0 = ראשון. המקור הוא HOURS שבמנוע התוכן (docs/engine/posting-hours.md), והבדיקות נכשלות כשהשניים לא זהים */
+export const REC_HOURS = { 0: [10, 12], 1: [12, 20], 2: [12, 18], 3: [12, 18], 4: [9, 12], 5: [10, 12] }
+const utc = (ds) => new Date(`${ds}T00:00:00Z`)
+export const dayOf = (ds) => utc(ds).getUTCDay()
+export const addDays = (ds, n) => new Date(utc(ds).getTime() + n * 86400000).toISOString().slice(0, 10)
+/** 42 הימים שמוצגים בחודש "2026-12", מתחילים ביום ראשון */
+export const monthGrid = (month) => { const first = `${month}-01`, start = addDays(first, -dayOf(first)); return Array.from({ length: 42 }, (_, i) => addDays(start, i)) }
+/** "9", "930", "9:30", "14.35" → [שעה, דקה], או null */
+export function parseTime(s) {
+  const t = String(s || '').trim().replace(/[.,;\s]+/g, ':')
+  const m = /^(\d{1,2}):(\d{1,2})$/.exec(t) || /^(\d{1,2})(\d\d)$/.exec(t) || /^(\d{1,2})$/.exec(t)
+  if (!m) return null
+  const h = +m[1], min = +(m[2] || 0)
+  return h < 24 && min < 60 ? [h, min] : null
+}
+/** מה כבר בתור (של הסרטונים ושל מנוע התוכן), לפי יום בשעון ישראל: { "2026-12-30": [{ id, time, label, nets }] }.
+    שתי השורות של סרטון אחד הן פרסום אחד. skip: ה-base של התזמון שמשנים עכשיו */
+export function busyDays(items, skip) {
+  const by = {}
+  for (const r of items || []) {
+    const id = String(r.item_id).replace(/^(sv-.+)-g$/, '$1')
+    if (r.status === 'cancelled' || (r.brand && r.brand !== 'kurkoos') || id === skip) continue
+    const at = isoToIsrael(r.at)
+    if (!at) continue
+    const day = (by[at.slice(0, 10)] = by[at.slice(0, 10)] || []), was = day.find((x) => x.id === id)
+    const nets = (r.nets || []).filter((n) => PUB_NETS[n])
+    if (was) was.nets.push(...nets); else day.push({ id, time: at.slice(11), label: r.label || 'פוסט', nets })
+  }
+  for (const l of Object.values(by)) l.sort((a, b) => (a.time < b.time ? -1 : 1))
+  return by
 }

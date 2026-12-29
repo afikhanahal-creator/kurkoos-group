@@ -131,7 +131,7 @@ export default function SocialVideosTab() {
       )}
 
       {planned && (
-        <ScheduleDialog key={planned.id} v={planned} plan={byVideo[planned.id]} onClose={() => setPlan(null)} onChange={readQueue}
+        <ScheduleDialog key={planned.id} v={planned} plan={byVideo[planned.id]} queue={queue} onClose={() => setPlan(null)} onChange={readQueue}
           onFile={async ({ file, dur }) => { const { id, pub, first, ...v } = planned; await setVideo(id, { ...v, file, dur: v.dur || dur }) }} />
       )}
       {(open === 'new' || current) && (

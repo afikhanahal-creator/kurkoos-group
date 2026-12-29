@@ -169,7 +169,7 @@ TikTok, a Short on YouTube, and on Google Business the cover with a link, becaus
 entry; a queue row that partly went out is retried, never queued again. No video file
 is kept on the site or in Supabase, only a cover of at most 720px webp, and for the "הורדת קאבר" button a
 1080x1920 copy in `public/social-videos/full/<same name>.webp` (under 160 KB, loaded only on a click). Saved in `engine_docs` (collections `social_videos`, `social_posts`, `social_sync`);
-a saved row wins over the seed. What a person assigned by hand (`how: 'hand'`) is never changed by the sync. Run
+a saved row wins over the seed. What a person assigned by hand (`how: 'hand'`) is never changed by the sync. The date and hour picker (`SchedulePicker.jsx`) looks and works like the content engine's (V191); its recommended hours are a copy of the engine's `HOURS`, and the tests fail when the two differ. Run
 `node scripts/social-videos-tests.mjs` after touching it.
 
 ## Videos: motion follows the 12 principles of animation

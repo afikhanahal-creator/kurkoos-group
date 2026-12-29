@@ -90,6 +90,9 @@ Compared on 2026-12-28 with Carbon (no crane) and Material Symbols Light Sharp (
 | `marked` | `ph:bookmark-simple-fill` | נשמר | שיעור, מילון | 14 עד 24 |
 | `files` | `ph:files-bold` | מסמכים | מרכז הידע | 14 עד 24 |
 | `find` | `ph:magnifying-glass-bold` | חיפוש | ניווט ושדות חיפוש | 14 עד 24 |
+| `caret` | `ph:caret-down-bold` | פתיחת רשימה | זימונים לקורס | 14 עד 24 |
+| `clock` | `ph:clock-bold` | בחירת שעה | זימונים לקורס | 14 עד 24 |
+| `day` | `ph:calendar-blank-bold` | בחירת יום | זימונים לקורס | 14 עד 24 |
 | `print` | `ph:printer-bold` | הדפסה | תיק העסקה, כלים | 14 עד 24 |
 | `go` | `ph:check-circle-bold` | החלטה: ממשיכים | תיק העסקה | 14 עד 24 |
 | `wait` | `ph:hourglass-medium-bold` | החלטה: ממשיכים רק אם | תיק העסקה | 14 עד 24 |

@@ -68,6 +68,9 @@ export function israelOf(t) { const p = Object.fromEntries(new Intl.DateTimeForm
 /** what already stands at that time: [{ start, end }] that overlaps the meeting. Touching ends do not count */
 export function clashes(list, day, time, minutes) { if (!isDay(day) || !isTime(time)) return []; const a = israelToUtc(day, time).getTime(), b = a + minutes * 60e3; return (list || []).filter((x) => Date.parse(x.start) < b && Date.parse(x.end) > a) }
 
+/** What was typed, as an hour: 18, 1830, 18:30, 9.15. Empty when it is not one */
+export function hourOf(text) { const m = /^\s*(\d{1,2})(?:[:.\s]?(\d{2}))?\s*$/.exec(String(text || '')); return m && +m[1] < 24 && +(m[2] || 0) < 60 ? `${pad(+m[1])}:${m[2] || '00'}` : '' }
+
 /** one student of the course, as the office keeps them: typed once */
 export function cleanStudent(s = {}) {
   const line = (v, n) => String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, n), minutes = Math.round(+s.minutes), at = (o, f) => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).filter(([k]) => +k >= 1 && +k <= COUNT && Number.isInteger(+k)).map(([k, v]) => [k, f(v)]).filter(([, v]) => v !== '' && v !== null))

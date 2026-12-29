@@ -1,5 +1,5 @@
 /* Shlomi in the course: one short silent moment for each kind of place (owner, 2026-12-28: dozens of different ones, never the same wave).
-   A row is [id, place, chapter or null, film on Cloudinary, what he does]. The still picture is /academy-cast/act/<id>.webp, and it is what shows with less motion, with data saving and without a connection.
+   A row is [id, place, chapter or null, film on Cloudinary, what he does, where he stands from left to right in percent, 50 when it is left out]. The still picture is /academy-cast/act/<id>.webp, and it is what shows with less motion, with data saving and without a connection.
    A place that has no moment yet keeps the drawing it had, so a new batch only adds rows here. The words are for whoever chooses a scene; a student is never told them, because the picture repeats what the card says */
 export const ACTS = [
   ['open', 'welcome', null, 'v1798490119/kurkoos/academy/cast/bjxntgnxyaveineojuju', "He opens a very large old book that lies on the table"],
@@ -11,6 +11,15 @@ export const ACTS = [
   ['c1', 'chapter', 1, 'v1798493901/kurkoos/academy/cast/tjevchonnwhejt6pdfdy', "He bends down, lifts a handful of brown earth, lets it run through his fingers and looks along the plot with interest"],
   ['c3', 'chapter', 3, 'v1798493904/kurkoos/academy/cast/zynzv6ncfb2ayjp9lfku', "He slowly pushes a small bowl of oranges across the table towards the viewer with one open hand and tilts his head with a listening look"],
   ['c4', 'chapter', 4, 'v1798493906/kurkoos/academy/cast/qml10pmbhyal22dh7laf', "He holds a pen above a thick stack of blank papers, stops, lays the pen down, lifts the first sheet to the lamp and studies it closely"],
+  ['c5', 'chapter', 5, 'v1798518964/kurkoos/academy/cast/nba9gqjhnanc4qzitayg', "He pushes the big yellow block with his flat hand to test that it stands firmly, it does not move, and he nods", 22],
+  ['c6', 'chapter', 6, 'v1798518966/kurkoos/academy/cast/xb8qq34s5ughy7ghfbbi', "He lowers a white model house into an empty rectangular wooden frame on the table"],
+  ['c7', 'chapter', 7, 'v1798518968/kurkoos/academy/cast/ntffzmdfo9uwcpbare0k', "He turns the sand timer over, puts it next to the jar of coins, and looks from the running sand to the jar"],
+  ['c8', 'chapter', 8, 'v1798518970/kurkoos/academy/cast/t0seizlbn2vtajzwbhzi', "He knocks twice on the wall with his knuckles, puts his ear close to it and listens, then looks at the open pipes"],
+  ['c9', 'chapter', 9, 'v1798518972/kurkoos/academy/cast/fzbtmhv4fidospuvm4ni', "He opens the window wide, a light curtain moves in the wind, and he stops and listens to the outside with a small smile"],
+  ['c10', 'chapter', 10, 'v1798518999/kurkoos/academy/cast/z9jnftn0ouna8xpaykrr', "He takes a key on a wooden key ring from his jacket pocket, looks at it for a moment and holds it out on his open palm"],
+  ['c11', 'chapter', 11, 'v1798519002/kurkoos/academy/cast/ojkzszolrxfnvibzyjgb', "He looks to the left path, then to the right path, strokes his chin, and takes one sure step towards the right one"],
+  ['empty', 'empty', null, 'v1798519004/kurkoos/academy/cast/zjqkxyer8zvvvy6zvl6f', "He puts one single blue folder on an empty shelf, sets it straight with two fingers and looks at the empty places beside it, inviting"],
+  ['back', 'back', null, 'v1798519006/kurkoos/academy/cast/kwvkhj9a9elk5kts4q9i', "He is watering a pot of red flowers, notices somebody, straightens up with a surprised happy smile and opens the gate wide with one hand"],
 ]
 /** The moment for a place. A chapter always gets the same one, so a picture belongs to its card and does not change at every visit */
 export function actFor(at, seed = 0, ch = null) {

@@ -25,3 +25,11 @@
 
 Chapter by chapter, who and where: 1 Maya and Rachel, the street. 2 Shlomi and Noam, the plan room. 3 Rachel and Noam, the orange tree. 4 Noam, the old house. 5 Noam and Shlomi, the plan room.
 6 Shlomi, `Plot.jsx`. 7 Baruch and Noam, the site. 8 Baruch, the site. 9 Maya, the new building. 10 Noam, the new building. 11 everybody, the plan room.
+
+## The mentor's short moments (2026-12-29)
+53 clips of about three seconds are in the course: `src/lib/academy/shlomi.js` lists them, with the place of each. Made in groups of five (one 15 second film, five shots, one reference: the approved Shlomi). What failed and why, so it is not paid for again:
+- "Medium close shot" cuts the top of his head. Write "medium shot, his whole head and air above it in the frame".
+- A notebook, a puzzle or a rope as the subject pulls the camera to the hands and loses the face: give the prop a place beside him.
+- Rulers and dials invent numbers: cut before they show, or choose another prop. "Medium wide" on a staircase made him tiny.
+- After a hand lets go of a key or a watering can it may float: end the clip before it.
+Still without a scene: practice on earlier mistakes (`fixed`).

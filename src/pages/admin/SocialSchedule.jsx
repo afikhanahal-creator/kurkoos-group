@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Icon from '../../components/ui/Icon.jsx'
 import { israelDate, israelToIso, isoToIsrael } from '../../lib/socialVideos/core.js'
-import { PUB_IDS, PUB_NETS, busyDays, connected, isFile, mcProblem, pending, queueItems, scheduleProblem, tiktokBridge, tiktokDraft } from '../../lib/socialVideos/schedule.js'
+import { PUB_IDS, PUB_NETS, busyDays, connected, isFile, mcProblem, pending, queueItems, scheduleProblem, bridged, tiktokDraft } from '../../lib/socialVideos/schedule.js'
 import { cancelQueued, channels, enqueue, retryQueued, uploadReel } from '../../lib/socialVideos/api.js'
 import SchedulePicker, { whenText } from './SchedulePicker.jsx'
 
@@ -76,7 +76,7 @@ export function ScheduleDialog({ v, plan, queue, onClose, onChange, onFile }) {
   const send = (now) => {
     const iso = now ? new Date().toISOString() : israelToIso(at)
     const chosen = (nets || []).filter((n) => on[n])
-    const bad = scheduleProblem({ nets: chosen, at: iso, caption: v.caption, bridge: tiktokBridge(st) })
+    const bad = scheduleProblem({ nets: chosen, at: iso, caption: v.caption, bridge: bridged(st) })
     if (bad) { setMsg({ ok: false, text: bad }); return }
     if (now && !sure) { setSure(true); setMsg(null); return }
     const items = queueItems(v.id, v, { nets: chosen, at: iso, base: live?.base })
@@ -126,7 +126,7 @@ export function ScheduleDialog({ v, plan, queue, onClose, onChange, onFile }) {
                 <legend>איפה לפרסם</legend>
                 {PUB_IDS.map((n) => {
                   const x = live?.nets.find((y) => y.net === n), off = !!st && !on[n]
-                  const note = x && (locked || x.state === 'error') ? STATE[x.state] : off ? 'לא מחובר' : out.has(n) ? 'כבר פורסם' : n === 'gmb' ? 'תמונה וקישור, בלי וידאו' : n === 'tt' && st && tiktokDraft(st) ? 'טיוטה באפליקציה, מאשרים שם' : n === 'tt' && tiktokBridge(st) ? 'דרך Metricool, נמסר פעמיים ביום' : n === 'yt' ? 'שורט' : 'ריל'
+                  const note = x && (locked || x.state === 'error') ? STATE[x.state] : off ? 'לא מחובר' : out.has(n) ? 'כבר פורסם' : n === 'gmb' ? 'תמונה וקישור, בלי וידאו' : n === 'tt' && st && tiktokDraft(st) ? 'טיוטה באפליקציה, מאשרים שם' : bridged(st).includes(n) ? `${n === 'yt' ? 'שורט, ' : ''}דרך Metricool, נמסר פעמיים ביום` : n === 'yt' ? 'שורט' : 'ריל'
                   return (
                     <label key={n} className={off ? 'is-off' : undefined}>
                       <input type="checkbox" checked={!!nets?.includes(n) && !off} disabled={!st || off} onChange={(e) => { setSure(false); setNets((l) => (e.target.checked ? [...(l || []), n] : l.filter((y) => y !== n))) }} />

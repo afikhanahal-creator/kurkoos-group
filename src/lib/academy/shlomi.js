@@ -35,6 +35,10 @@ export const ACTS = [
   ['d3', 'deep', null, 'v1798520620/kurkoos/academy/cast/nofoewydqrit8o1ektjj', "A tall glass box on the table shows layers of earth, sand and stone"],
   ['d4', 'deep', null, 'v1798520622/kurkoos/academy/cast/tciemc7oxopzm02fpip4', "He bends to a brass telescope on a stand, turns its wheel with two fingers and looks through it, then lifts his head, amazed", 40],
   ['tb', 'teach', null, 'v1798520624/kurkoos/academy/cast/il6rqnypy4vnwnyimrlv', "Two wooden towers stand apart on the table"],
+  ['p2', 'part', null, 'v1798522585/kurkoos/academy/cast/h0ccqw7rfqvzb09utw9i', "He paints the last white strip of a wall with a paint roller, steps back and looks at the clean wall, content", 36],
+  ['p4', 'part', null, 'v1798522587/kurkoos/academy/cast/fr81uob8enj3xrwhiafh', "Two keys hang on the first two hooks", 72],
+  ['st', 'streak', null, 'v1798522589/kurkoos/academy/cast/ii7n0vomgigkpc22pbps', "A row of small glass lanterns stands on the sill, two are lit"],
+  ['rv', 'review', null, 'v1798522592/kurkoos/academy/cast/en0zy1knf0tbo21df5tz', "He opens the glass door of the clock, winds it with a small key, closes the door, and the pendulum begins to swing"],
 ]
 /** The moment for a place. A chapter always gets the same one, so a picture belongs to its card and does not change at every visit */
 export function actFor(at, seed = 0, ch = null) {

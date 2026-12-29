@@ -44,6 +44,11 @@ export const ACTS = [
   ['a3', 'won', null, 'v1798523333/kurkoos/academy/cast/m2nyojjqjmdsgl8axcuc', "He pulls the curtains open with both hands, bright light comes in, and outside stands a finished white building", 40],
   ['fin', 'finish', null, 'v1798523335/kurkoos/academy/cast/qqb0mem5xmucgnrp7v4p', "He cuts the red ribbon with large scissors, the two ends fall, and he opens his arms with a big closed-mouth smile"],
   ['lv1', 'levels', null, 'v1798523337/kurkoos/academy/cast/jmbmes1fnpm4mcayawvh', "He sharpens a red pencil with a small sharpener, blows on the tip, checks it with one eye closed and nods"],
+  ['lv3', 'levels', null, 'v1798523440/kurkoos/academy/cast/lromzjopg6fbzde7mrpe', "He rolls up both sleeves, puts his hands on the table and leans over a wooden model of a street, ready"],
+  ['lv5', 'levels', null, 'v1798523442/kurkoos/academy/cast/iab0uqqnypv2snpobvff', "He buttons his blazer, takes a white helmet from a hook, puts it on and looks ahead with calm determination"],
+  ['tl', 'tool', null, 'v1798523445/kurkoos/academy/cast/hggovhmzwuwssdstuozi', "He opens a red metal toolbox, lifts out a tape measure, pulls the tape a little and lets it snap back, and raises his eyebrows"],
+  ['sm', 'sim', null, 'v1798523447/kurkoos/academy/cast/bu0dniqbpnguu6iza1vn', "A small yellow toy crane stands on the table", 38],
+  ['sd', 'send', null, 'v1798523449/kurkoos/academy/cast/e7sfvytw15edcbqbe3mc', "He pulls on a pair of brown work boots, stands up, takes a clipboard with a blank page and walks out into the light"],
 ]
 /** The moment for a place. A chapter always gets the same one, so a picture belongs to its card and does not change at every visit */
 export function actFor(at, seed = 0, ch = null) {

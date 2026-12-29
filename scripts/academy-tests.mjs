@@ -380,6 +380,12 @@ await t('S76 on a phone the course is readable: a small size in its sheets asks 
   assert.match(readFileSync(new URL('Flip.jsx', dir), 'utf8'), /<Shot k=\{sceneOf\(x\.n\)\}/)
 })
 
+await t('S86 my progress is one building: a lit window is a part that was finished, each floor says it in words, and one thing comes next', () => {
+  const at = (f) => readFileSync(new URL(`../src/pages/academy/${f}`, import.meta.url), 'utf8'), w = at('Where.jsx'), p = at('Progress.jsx'), css = at('progress.css')
+  assert.match(w, /units\?\.\[`\$\{n\}-\$\{i\}`\]\?\.d \? 'is-lit'/, 'lit only when finished, never when opened'); assert.match(w, /className="bd-f" aria-hidden="true"/); assert.match(w, /stateOf\(/)
+  assert.equal((p.match(/<Where/g) || []).length, 1); assert.match(p, /sum\.complete \? <button[^>]*cx\.printPaper/, 'the paper only when everything is done'); assert.match(p, /היא לא תעודה ולא רישיון/); assert.match(p, /cx\.leave\('logout'\)/); assert.match(p, /<Shot k="me" first/); assert.ok(!/@keyframes|animation:/.test(css), 'nothing moves here by itself')
+})
+
 await t('S85 the toolbox: what was started lies first with the real words, the sheets are in a drawer for each stage, and a search opens them all', () => {
   const at = (f) => readFileSync(new URL(`../src/pages/academy/${f}`, import.meta.url), 'utf8'), f = at('Toolkit.jsx'), css = at('tools.css')
   assert.match(f, /begun\.filter\(\(x\) => !done\(x\)\), \.\.\.all\.filter/, 'started sheets before empty ones'); assert.match(f, /on = !!find \|\| out\.has\(i\)/, 'a search never hides a result in a closed drawer'); assert.match(f, /aria-expanded=\{on\}/)
@@ -449,4 +455,4 @@ await t('S81 the moments of the mentor: each has a small picture, its own film a
   const act = at('Act.jsx'); assert.match(act, /calm\(el\)/); assert.match(act, /saveData/); assert.match(act, /muted playsInline/); assert.ok(!/<video[^>]* loop/.test(act)); assert.match(act, /aria-hidden="true"/)
 })
 
-console.log(`${n}/85 passed`)
+console.log(`${n}/86 passed`)

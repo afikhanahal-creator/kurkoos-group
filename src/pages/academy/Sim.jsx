@@ -1,10 +1,10 @@
 import Act from './Act.jsx'
 import { actFor } from '../../lib/academy/shlomi.js'
 import { useEffect, useRef, useState } from 'react'
-import { RANKS, runOf } from '../../lib/academy/core.js'
+import { runOf } from '../../lib/academy/core.js'
 import { Icon } from '../library/ui.jsx'
 import Measure from './Measure.jsx'
-import { Buddy, Verdict } from './Game.jsx'
+import { Verdict } from './Game.jsx'
 import Plate, { Art } from './Plate.jsx'
 import { Site } from './film/Site.jsx'
 import { useWalk } from './motion.js'
@@ -47,4 +47,3 @@ function End({ s, sim, best, cx, site, again }) {
 /** The way in, on the home page and in the toolbox */
 export function SimCard({ cx }) { const sim = cx.data.course.run; if (!sim) return null; const r = cx.data.progress.run || {}, best = r.best && runOf(sim, r.best), mid = r.now && !runOf(sim, r.now).over; return <a className="sm-in" href="#/sim"><span className="sm-in__p" aria-hidden="true"><Plate k="crane" blue className="ac-spot" /></span><span><small className="sm-tag">סימולטור יזמות</small><b>{sim.title}</b><em>{mid ? `באמצע: החלטה ${r.now.length + 1} מתוך ${sim.steps.length}` : best ? `התוצאה שלכם: ${best.score} מתוך 100` : `${sim.steps.length} החלטות, מהטלפון הראשון ועד המפתח`}</em></span><Icon n="next" size={24} /></a> }
 /** The level in the programme, and what is still missing for the next one */
-export const Rank = ({ r }) => <section className="sm-rank"><Buddy pose="hi" /><div><small>הדרגה שלכם בתוכנית</small><h2>{r.name}</h2><ol aria-hidden="true">{RANKS.map((x, i) => <li key={x} className={i <= r.k ? 'is-on' : ''} />)}</ol>{r.next ? <p>לדרגה הבאה, <b>{r.next}</b>: {r.missing.map((m) => `${m.t} (${m.have} מתוך ${m.need})`).join(', ')}</p> : <p>הגעתם לדרגה הגבוהה בתוכנית.</p>}<small>דרגת לימוד בלבד. היא לא תעודה ולא רישיון.</small></div></section>

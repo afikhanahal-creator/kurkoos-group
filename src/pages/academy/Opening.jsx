@@ -28,8 +28,3 @@ export function CaseFile({ parts, at, onPick, plot, children }) {
   return <header className="op-d"><p className="op-d__tab">{plot || 'עוד בלי גוש וחלקה'}</p><div className="op-d__c"><div className="op-d__l"><h1>תיק העסקה שלי</h1><p>עסקה אחת, אמיתית או לתרגול, שגדלה עם כל פרק.</p><p><b>{say}</b></p>{children}</div><span className="op-d__p"><Shot k="deal" first /></span></div>
     <ol className="op-d__i" aria-label="חלקי התיק">{parts.map((x) => <li key={x.n}><button type="button" aria-label={`${x.name}: ${x.full ? 'כתוב' : 'ריק'}`} aria-current={at === x.n ? 'true' : undefined} title={x.name} className={`${x.full ? 'is-full' : ''}${x.go ? ` is-${x.go}` : ''}`} onClick={() => onPick(x.n)}>{x.n}</button></li>)}</ol></header>
 }
-/** The student's own pass to the site: the name, the grade, and the floors that stand */
-export function SitePass({ name, grade, facts, floors, of, children }) {
-  return <header className="op-p"><Shot k="me" first /><div className="op-p__b"><p>כרטיס כניסה לאתר</p><h1>{name}</h1><p className="op-p__g">{grade}</p><dl>{facts.map(([v, t]) => <div key={t}><dt>{t}</dt><dd>{v}</dd></div>)}</dl>{children}</div>
-    <div className="op-p__f" role="img" aria-label={`${floors} מתוך ${of} פרקים הושלמו`}>{Array.from({ length: of }, (_, i) => <i key={i} className={i < floors ? 'is-on' : ''} />)}</div></header>
-}

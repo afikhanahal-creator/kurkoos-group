@@ -1,21 +1,15 @@
 import { chapterName, UNITS } from '../../lib/academy/core.js'
 import { stateOf } from '../../lib/academy/way.js'
-import { toneOf } from '../../lib/academy/tone.js'
-import { Icon } from '../library/ui.jsx'
-import { sceneOf } from './Shot.jsx'
-import Tile from './Tile.jsx'
-import Measure, { stagesOf } from './Measure.jsx'
 
-/* "Where am I?": where it began, what is behind, where they stand, what is left and what is next. Only what really happened, with its date */
-const D = (t) => (typeof t === 'string' ? new Intl.DateTimeFormat('he-IL', { timeZone: 'Asia/Jerusalem', day: 'numeric', month: 'long' }).format(new Date(t)) : 'היום')
-const Pct = ({ v }) => <b className="wh-pct" role="img" aria-label={`${v} אחוז`}><bdi>{v}%</bdi></b>
+/* The whole way as one building: a floor for each chapter, from the ground up, and a window for each of its four parts. A window is lit only when the part was finished.
+   Every floor leads to its chapter, and says in words what the picture shows: the state, the date and the mark. Only what really happened */
+export const D = (t) => (typeof t === 'string' ? new Intl.DateTimeFormat('he-IL', { timeZone: 'Asia/Jerusalem', day: 'numeric', month: 'long' }).format(new Date(t)) : 'היום')
 export default function Where({ cx }) {
-  const { data, sum, order } = cx, p = data.progress, c = data.course, L = Object.fromEntries(c.lessons.map((l) => [l.n, l])), next = cx.next && cx.next.split('-').map(Number), full = sum.chapters.filter((x) => x.complete).length, starts = Object.values(p.units || {}).map((u) => u.o).filter((x) => typeof x === 'string').sort()[0]
-  const left = c.lessons.length - full, parts = order.length * UNITS.length, done = sum.chapters.reduce((a, x) => a + x.done, 0)
-  return <section className="wh"><header><Pct v={sum.learned} /><div><h2>כמה מהקורס סיימתם</h2><p><b>{done} מתוך {parts} חלקים.</b> {starts ? `התחלתם ב-${D(starts)}. ` : done ? '' : 'עוד לא התחלתם. '}{full === 0 ? 'עוד לא הושלם פרק.' : full === 1 ? 'פרק אחד הושלם' : `${full} פרקים הושלמו`}{full > 0 && (left ? `, ונשארו ${left === 1 ? 'פרק אחד' : `${left} פרקים`}.` : '. סיימתם את הכול.')}</p>{next && <a className="ac-btn is-main" href={`#/c/${next[0]}/${next[1]}`}><Icon n="play" size={20} /> {L[next[0]].title}: {UNITS[next[1]][0]}</a>}</div></header>
-    <Measure v={sum.learned / 100} n={order.length} labels={stagesOf(c, order)} name="ההתקדמות בתוכנית" text={`${full} מתוך ${order.length} פרקים הושלמו`} />
-    <details className="wh-d" open={!cx.phone}><summary>פרק אחרי פרק, עם תאריכים וציונים</summary><ol className="wh-l">{order.map((n) => { const s = sum.chapters.find((x) => x.n === n), at = next?.[0] === n, dates = UNITS.map((_, u) => p.units?.[`${n}-${u}`]?.d).filter(Boolean), end = s.complete ? dates.filter((x) => typeof x === 'string').sort().at(-1) || 1 : null, weak = s.score !== null && s.score < 60
-      const st = stateOf(s, at ? next[1] : null), say = s.complete ? `הושלם, ${D(end)}` : st.why ? `${st.t}: ${st.why}` : st.t
-      return <li key={n} data-tone={toneOf(n)} className={`${s.complete ? 'is-ok' : at ? 'is-at' : s.done ? 'is-mid' : ''}`}><a href={`#/c/${n}/${at ? next[1] : 0}`}><Tile scene={sceneOf(n)} ok={s.complete} now={at} size={56} /><span><small>{chapterName(n)}</small><b>{L[n].title}</b><em>{say}{s.score !== null && `, מבחן ${s.score}%`}{weak && ', כדאי לחזור'}</em></span></a></li> })}</ol></details>
-    <p className="ac-dim">כניסה לשיעור לא נחשבת, רק חלק שסיימתם.</p></section>
+  const { data, sum, order } = cx, p = data.progress, L = Object.fromEntries(data.course.lessons.map((l) => [l.n, l])), next = cx.next && cx.next.split('-').map(Number), all = order.length > 0 && sum.chapters.every((x) => x.complete)
+  return <section className={`bd${all ? ' is-all' : ''}`} aria-labelledby="bd"><header><h2 id="bd">הבניין שלכם</h2><p>כל פרק הוא קומה, וכל חלק שסיימתם מדליק בה חלון.</p></header>
+    <div className="bd-top" aria-hidden="true"><i /></div>
+    <ol>{order.map((n) => { const s = sum.chapters.find((x) => x.n === n), at = next?.[0] === n, dates = UNITS.map((_, u) => p.units?.[`${n}-${u}`]?.d).filter(Boolean), end = s.complete ? dates.filter((x) => typeof x === 'string').sort().at(-1) || 1 : null, st = stateOf(s, at ? next[1] : null)
+      const say = s.complete ? `הושלם, ${D(end)}` : st.k === 'mid' ? `${s.done} מתוך ${UNITS.length} חלקים` : st.t, k = s.complete ? 'is-ok' : at ? 'is-at' : s.done ? 'is-mid' : 'is-new'
+      return <li key={n} className={k}><a href={`#/c/${n}/${at ? next[1] : 0}`}><span className="bd-t"><b><small>{chapterName(n)}</small> {L[n].title}</b><em>{say}{s.score !== null && `, מבחן ${s.score}%`}{s.score !== null && s.score < 60 && ', כדאי לחזור'}</em></span><span className="bd-f" aria-hidden="true">{UNITS.map((u, i) => <i key={u[0]} className={p.units?.[`${n}-${i}`]?.d ? 'is-lit' : at && next[1] === i ? 'is-next' : ''} />)}</span></a></li> })}</ol>
+    <div className="bd-land" aria-hidden="true" /></section>
 }

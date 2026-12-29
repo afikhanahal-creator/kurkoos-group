@@ -43,7 +43,7 @@
 .ac .tr-g { margin-top: 1.4rem; } .ac .tr-g h3 { margin: 0; font-size: 1.22rem; color: var(--head); } .ac .tr-g .tr-ws { margin-top: 0.4rem; }
 .ac .ac-top .ac-ic:has(> span) { display: inline-flex; align-items: center; gap: 0.35rem; width: auto; padding-inline: 0.5rem; font-size: 1rem; font-weight: 700; color: var(--head); }
 .ac .it-a .ac-ic { display: inline-flex; align-items: center; gap: 0.3rem; width: auto; padding-inline: 0.45rem; font-size: 1rem; }
-.ac .hm-b .td { margin: 0 0 2rem; } .ac .wh-d summary { display: flex; align-items: center; min-height: 48px; cursor: pointer; color: var(--link); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+.ac .hm-b .td { margin: 0 0 2rem; } 
 @media (max-width: 820px) {
   .ac .qa-q { font-size: 1.5rem; line-height: 1.3; } .ac .qa-o { min-height: 62px; font-size: 1.12rem; }
   .ac .qa-doc.is-wide { overflow: visible; border: 0; background: none; } .ac .qa-doc.is-wide figcaption { padding: 0 0 0.5rem; border: 0; } .ac .qa-doc.is-wide :is(table, tbody) { display: block; } .ac .qa-doc.is-wide tr:first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .ac .qa-doc.is-wide tr:not(:first-child) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 0.6rem; border: 1px solid var(--edge); border-radius: var(--r); background: var(--card); overflow: hidden; } .ac .qa-doc.is-wide tr:not(:first-child) th { grid-column: 1 / -1; padding: 0.4rem 0.9rem; border: 0; background: var(--soft); color: var(--head); font-size: 1.15rem; } .ac .qa-doc.is-wide td { display: block; padding: 0.45rem 0.9rem; border: 0; font-weight: 700; color: var(--head); line-height: 1.3; } .ac .qa-doc.is-wide td::before { content: attr(data-l); display: block; font-size: 1rem; font-weight: 400; color: var(--mut); }
@@ -68,6 +68,6 @@
 /* on a phone a title has one line and not two that say the same, and five levels are five lines */
 @media (max-width: 820px) {
   .ac .ac-sec:not(.sp) > h3 + .ac-kick { display: none; }
-  .ac .lvl { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); align-items: center; column-gap: 0.9rem; padding: 0.7rem 0; } .ac .lvl header { flex-direction: column; gap: 0; } .ac .lvl .ms { grid-column: 2; grid-row: 1; } .ac .lvl > small { display: none; }
+     
 }
 @media (max-width: 380px) { .ac .lv-fig.is-row { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 0.6rem; } .ac .lv-fig.is-row b { font-size: 1.4rem; } }

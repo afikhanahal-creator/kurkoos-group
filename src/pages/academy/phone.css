@@ -13,4 +13,4 @@
     
 }
 @media (max-width: 380px) { .ac .ac-days { gap: 3px; margin-inline: -0.6rem; } .ac .ac-clock.is-huge { padding-inline: 0.5rem; } .ac .ac-clock.is-huge bdi { font-size: 2rem; } }
-.ac .qa .ac-field textarea { min-height: 9.5rem; } .ac .ac-logo img { min-width: 64px; } .ac .sm-rank { margin-bottom: 1.4rem; }
+.ac .qa .ac-field textarea { min-height: 9.5rem; } .ac .ac-logo img { min-width: 64px; } 

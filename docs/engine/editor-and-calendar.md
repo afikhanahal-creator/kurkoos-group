@@ -13,3 +13,8 @@
 - **Animations in the video studio (V204):** a transition is `clip.trans.type = 'x:<id>'`, text is `layer.anim.in / out = 'x:<id>'`, a camera
   move is `clip.cam = {id, at}`, an overlay is a layer of type `fx`. Preview and export use the same compositor.
 - **Licenses:** only MIT, ISC, BSD, Apache 2.0 and CC0. A new animation needs its source and notice in `LICENSES.md`.
+- **Choosing a date (2026-12-29):** in the three schedule windows (the picker V191, "שמירה ותזמון" V157, the window of a scheduled post V131) every post of
+  a day is one dot in a colour of its own, the same colour in the calendar, under its hour, in the hover card and in the list of the day. A full dot is
+  published or goes out by itself; a ring needs a person. Only the posts of the same brand count, never the post that is being scheduled. One source for all:
+  `__v191.dayPosts(ctx)`, `dots()`, `rows()`; an element with `data-v191tip="<day>"` (and `data-tiph="<hour>"`) gets the card. Touch screens have no hover,
+  so they show the list of the chosen day.

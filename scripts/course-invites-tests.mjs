@@ -1,5 +1,5 @@
 // Tests for the ten course invites (admin tab "זימונים לקורס", src/lib/academy/meetInvite.js). Run: node scripts/course-invites-tests.mjs
-import { COUNT, MENTOR, PLACE, SENDER, addDays, canSend, endOf, eventId, eventOf, calendarLink, icsOf, inviteOf, isMail, israelToUtc, lessonOrder, planDays } from '../src/lib/academy/meetInvite.js'
+import { COUNT, MENTOR, PLACE, SENDER, addDays, canSend, clashes, cleanStudent, daysOf, endOf, gridOf, lessonFor, shiftMonth, eventId, eventOf, calendarLink, icsOf, inviteOf, isMail, israelToUtc, lessonOrder, planDays } from '../src/lib/academy/meetInvite.js'
 let fail = 0; const t = (name, ok) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}`); if (!ok) fail = 1 }
 const course = { lessons: [{ n: 3, title: 'ג' }, { n: 1, title: 'א' }, { n: 2, title: 'ב' }, { n: 9, title: 'ט' }], tracks: [{ title: 'x', ch: [1, 2] }, { title: 'y', ch: [3] }] }
 t('I1 chapters follow the tracks, the rest after', lessonOrder(course).map((l) => l.n).join() === '1,2,3,9')
@@ -30,21 +30,32 @@ const id1 = await eventId('Dana@Example.com ', 3), id2 = await eventId('dana@exa
 t('I20 one event per student and meeting: same id for the same mail, a Google-valid id', id1 === id2 && id1 !== id3 && /^[a-v0-9]{5,1024}$/.test(id1))
 t('I21 nothing is sent without a student, a date or a sane length', canSend(inv) && !canSend({ ...inv, guests: [MENTOR] }) && !canSend({ ...inv, day: '' }) && !canSend({ ...inv, minutes: 2000 }))
 
+const ten = Array.from({ length: 12 }, (_, n) => ({ n, title: `פרק ${n}` }))
+t('I22 meeting 3 teaches chapter 3, a topic chosen by hand wins, and another numbering goes by its order', lessonFor(ten, 3).n === 3 && lessonFor(ten, 10).n === 10 && lessonFor(ten, 3, 0).n === 0 && lessonFor(lessonOrder(course), 4).n === 9)
+t('I23 a month is whole weeks from a Sunday, and this month starts at this week', gridOf('2027-01')[0] === '2026-12-27' && daysOf('2027-01', '2026-12-29').length === 42 && daysOf('2027-02', '2026-12-29').length === 35 && daysOf('2026-12', '2026-12-29')[0] === '2026-12-27' && daysOf('2026-12', '2026-12-29').at(-1) === '2027-01-30' && shiftMonth('2026-12', 1) === '2027-01')
+const at = (a, b) => ({ start: `2027-01-05T${a}:00+02:00`, end: `2027-01-05T${b}:00+02:00` })
+t('I24 an hour that is taken is found, and a meeting that ends when ours starts is not', clashes([at('17:00', '18:30')], '2027-01-05', '18:00', 90).length === 1 && clashes([at('16:00', '18:00'), at('19:30', '20:00')], '2027-01-05', '18:00', 90).length === 0)
+const cs = cleanStudent({ name: ' דנה\nכהן ', email: 'Dana@Example.com ', time: '99:00', minutes: 5, notes: { 3: ' מחברת ', 77: 'x' }, picks: { 2: '4' }, admin: true })
+t('I25 a student is kept clean: known fields only, a sane hour and length', cs.name === 'דנה כהן' && cs.email === 'dana@example.com' && cs.time === '18:00' && cs.minutes === 90 && cs.notes[3] === 'מחברת' && !cs.notes[77] && cs.picks[2] === 4 && !('admin' in cs))
+
 /* ---------- the server, against a fake Supabase and a fake Google Calendar ---------- */
 Object.assign(process.env, { SUPABASE_URL: 'https://db.test', SUPABASE_SERVICE_ROLE_KEY: 'k'.repeat(40), SUPABASE_ANON_KEY: 'anon', GOOGLE_CLIENT_ID: 'cid', GOOGLE_CLIENT_SECRET: 'cs', SITE_URL: 'https://site.test' })
 const config = new Map(), events = new Map(), calls = [], json = (status, body) => new Response(body === undefined ? null : JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
 let staff = true
+const docsRows = new Map()
 globalThis.fetch = async (u, init = {}) => {
   const url = new URL(u), m = init.method || 'GET', body = init.body ? (typeof init.body === 'string' ? (init.body.startsWith('{') ? JSON.parse(init.body) : Object.fromEntries(new URLSearchParams(init.body))) : Object.fromEntries(init.body)) : null
   if (url.host === 'db.test' && url.pathname === '/auth/v1/user') return json(200, { id: 'u1' })
   if (url.host === 'db.test' && url.pathname.endsWith('/is_site_staff')) return json(200, staff)
   if (url.host === 'db.test' && url.pathname.endsWith('/social_config')) { const k = (url.searchParams.get('key') || '').replace('eq.', ''); if (m === 'POST') { config.set(body.key, body.value); return json(201) } if (m === 'DELETE') { config.delete(k); return json(204) } return json(200, config.has(k) ? [{ value: config.get(k) }] : []) }
   if (url.host === 'db.test' && url.pathname.endsWith('/site_staff')) return json(200, [{ user_id: 'u1' }])
+  if (url.host === 'db.test' && url.pathname.endsWith('/engine_docs')) { const id = (url.searchParams.get('id') || '').replace('eq.', ''); if (m === 'POST') { docsRows.set(body.id, body); return json(201) } if (m === 'DELETE') { docsRows.delete(id); return json(204) } return json(200, [...docsRows.values()].filter((r) => url.searchParams.get('collection') === `eq.${r.collection}`).map((r) => ({ data: r.data }))) }
   if (url.host === 'oauth2.googleapis.com') { if (body.grant_type === 'authorization_code') return json(200, { access_token: 'at', refresh_token: 'rt', scope: 'openid https://www.googleapis.com/auth/calendar.events', id_token: `x.${Buffer.from(JSON.stringify({ email: SENDER })).toString('base64url')}.y` }); return json(200, { access_token: 'at', expires_in: 3600 }) }
   if (url.host === 'www.googleapis.com') {
     calls.push(`${m} ${url.pathname.split('/').pop()}${url.search}`)
     const id = url.pathname.split('/events')[1]?.slice(1)
     if (m === 'POST') { if (events.has(body.id)) return json(409, { error: { message: 'duplicate' } }); events.set(body.id, { ...body, status: 'confirmed', start: { dateTime: `${body.start.dateTime}+02:00` }, htmlLink: 'https://calendar.google.com/x' }); return json(200, events.get(body.id)) }
+    if (m === 'GET' && !id) return json(200, { items: [...[...events.values()].map((e) => ({ ...e, end: { dateTime: `${e.end.dateTime}+02:00` } })), { id: 'private1', status: 'confirmed', summary: 'רופא שיניים', start: { dateTime: '2027-01-06T10:00:00+02:00' }, end: { dateTime: '2027-01-06T11:00:00+02:00' }, htmlLink: 'https://calendar.google.com/secret' }, { id: 'free1', status: 'confirmed', transparency: 'transparent', start: { dateTime: '2027-01-07T10:00:00+02:00' }, end: { dateTime: '2027-01-07T11:00:00+02:00' } }, { id: 'day1', status: 'confirmed', start: { date: '2027-01-08' }, end: { date: '2027-01-09' } }] })
     if (m === 'GET') return events.has(id) ? json(200, events.get(id)) : json(404, { error: {} })
     if (m === 'PUT') { const e = { ...events.get(id), ...body, start: { dateTime: `${body.start.dateTime}+02:00` } }; events.set(id, e); return json(200, e) }
     if (m === 'DELETE') { if (!events.has(id)) return json(410, {}); events.set(id, { ...events.get(id), status: 'cancelled' }); return new Response(null, { status: 204 }) }
@@ -71,6 +82,14 @@ const l = await call({ type: 'list', email: 'DANA@example.com' })
 t('C11 the list reads the calendar: meeting 3 sent, the others not', l.body.meetings[2].state === 'sent' && l.body.meetings.filter((x) => x.state === 'none').length === 9)
 t('C12 cancelling tells the guests and shows cancelled', (await call({ type: 'cancel', email: 'dana@example.com', i: 3 })).body.meeting.state === 'cancelled' && calls.at(-1) === 'DELETE ' + calls.at(-1).split(' ')[1])
 t('C13 sending a cancelled meeting again brings it back', (await call({ type: 'send', invite: inv })).body.how === 'sent' && [...events.values()][0].status === 'confirmed')
+const mo = await call({ type: 'month', from: '2026-12-27', to: '2027-02-06' })
+t('C16 the month shows our meeting with its student, and of anything else only the hours', mo.body.ours.length === 1 && mo.body.ours[0].i === 3 && mo.body.ours[0].email === 'dana@example.com' && mo.body.busy.length === 1 && !/רופא|secret/.test(JSON.stringify(mo.body)))
+t('C17 a range that is not a month is refused', (await call({ type: 'month', from: '2026-01-01', to: '2027-02-06' })).code === 400 && (await call({ type: 'month', from: 'x', to: 'y' })).code === 400)
+t('C18 new words or another length at the same hour are sent once more, and then not again', (await call({ type: 'send', invite: { ...inv, minutes: 60 } })).body.how === 'changed' && (await call({ type: 'send', invite: { ...inv, minutes: 60 } })).body.how === 'already')
+const sv = await call({ type: 'student', student: { name: 'דנה כהן', email: 'DANA@example.com', time: '17:00', minutes: 60 } })
+t('C19 a student is typed once: saved, listed, saved again without a twin, and no mail in the address of the row', sv.body.student.email === 'dana@example.com' && (await call({ type: 'student', student: { name: 'דנה כהן לוי', email: 'dana@example.com' } })).code === 200 && (await call({ type: 'students' })).body.students.map((x) => x.name).join() === 'דנה כהן לוי' && ![...docsRows.keys()].join().includes('@'))
+t('C20 a student without a mail, and Shlomi himself, are refused', (await call({ type: 'student', student: { name: 'x y', email: 'no' } })).code === 400 && (await call({ type: 'student', student: { name: 'שלומי', email: MENTOR } })).code === 400)
+await call({ type: 'forget', email: 'dana@example.com' }); t('C21 forgetting a student leaves the calendar as it is', !(await call({ type: 'students' })).body.students.length && events.size === 1)
 t('C14 an invite without a student is refused', (await call({ type: 'send', invite: { ...inv, guests: [MENTOR] } })).code === 400)
 t('C15 disconnecting forgets the token', (await call({ type: 'disconnect' })).body.ok && !config.has('google_calendar_invites'))
 process.exit(fail)

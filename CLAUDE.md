@@ -141,11 +141,13 @@ Run `node scripts/academy-tests.mjs` after every change there; a permission test
 
 ## Course invites ("זימונים לקורס", admin tab `invites`)
 
-The ten meetings with Shlomi for one student, sent from the calendar of afik.hanahal@gmail.com through the Google Calendar API, so Google mails
-the student and Shlomi (skurkoos@gmail.com, always a guest): screen `src/pages/admin/CourseInvitesTab.jsx`, rules `src/lib/academy/meetInvite.js`,
-server `server/course-invites.js`, tests `node scripts/course-invites-tests.mjs` (in check.sh). It signs in once with the finance system's Google
-client (`calendar.events` only, a state that starts with `cal.`), the token encrypted in `social_config`. One meeting of one student is one event
-(`eventId`): pressing again never sends twice, and a new date moves the same event. What was sent is read from the calendar, never kept on the site.
+A student is typed once (`engine_docs`, collection `course_students`; the students of the academy are there by themselves). Then: a student, a meeting, a day in the
+calendar, and the invite goes out from the calendar of afik.hanahal@gmail.com through the Google Calendar API, so Google mails the student and Shlomi (skurkoos@gmail.com,
+always a guest) (owner, 2026-12-29). Screen `src/pages/admin/CourseInvitesTab.jsx` and `CourseCalendar.jsx`, rules `src/lib/academy/meetInvite.js`, server
+`server/course-invites.js`, tests `node scripts/course-invites-tests.mjs` (in check.sh). Meeting 3 teaches chapter 3 (`lessonFor`). Between the press and the mail there are six
+seconds to cancel, and an hour that is taken in the calendar is never sent by itself. It signs in once with the finance system's Google client (`calendar.events` only, a state
+that starts with `cal.`), the token encrypted in `social_config`. One meeting of one student is one event (`eventId`): pressing again never sends twice, and a new date moves the
+same event. What was sent is read from the calendar; of the other events the server gives only the hours, never what they are, because this screen is open to the whole staff.
 
 ## WhatsApp inquiries are leads
 

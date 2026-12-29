@@ -7,10 +7,12 @@
 //   One meeting of one student is one event, with an id made from the student's mail and the meeting's number (eventId), so a
 //   second press never makes a second invite, and sending again after the date changed moves that event and tells the guests.
 //   POST { type: 'status' }   { type: 'connect' }   { type: 'disconnect' }   { type: 'list', email }
+//        { type: 'month', from, to }: what stands in the calendar. Our meetings with the student; of anything else only when, never what
+//        { type: 'students' }   { type: 'student', student }   { type: 'forget', email }: typed once, engine_docs collection `course_students`
 //        { type: 'send', invite: { i, title, details, day, time, minutes, guests } }   { type: 'cancel', email, i }
 import crypto from 'node:crypto'
 import { adminUser } from './_auth.js'
-import { canSend, COUNT, eventId, eventOf, isMail, israelToUtc, MENTOR, SENDER } from '../src/lib/academy/meetInvite.js'
+import { canSend, cleanStudent, COUNT, eventId, eventOf, isMail, israelToUtc, MENTOR, SENDER } from '../src/lib/academy/meetInvite.js'
 
 const SCOPE = 'https://www.googleapis.com/auth/calendar.events', API = 'https://www.googleapis.com/calendar/v3/calendars/primary/events'
 const KEY = 'google_calendar_invites', COOKIE = 'cal_state', MINUTES = 15
@@ -96,6 +98,29 @@ export async function signInReturn(req, res) {
   } catch { return back('failed') }
 }
 
+/* the students of the course: a row for each, by a print of the mail. The mail itself is not an address in a log */
+const COL = 'course_students', rowId = (email) => crypto.createHash('sha256').update(`course-student|${email}`).digest('hex').slice(0, 24)
+const students = async () => (await db(`engine_docs?collection=eq.${COL}&select=data&limit=500`)).map((r) => cleanStudent(r.data)).filter((s) => s.name && isMail(s.email)).sort((a, b) => a.name.localeCompare(b.name, 'he'))
+
+const DAY = /^\d{4}-\d{2}-\d{2}$/
+/** the calendar between two days: ours by its id, and of everything else only the hours. This screen is open to the whole staff, the calendar is not */
+async function month(tok, from, to) {
+  const ours = [], busy = []; let page = ''
+  for (let k = 0; k < 4; k++) {
+    const q = new URLSearchParams({ timeMin: israelToUtc(from, '00:00').toISOString(), timeMax: israelToUtc(to, '23:59').toISOString(), singleEvents: 'true', orderBy: 'startTime', maxResults: '250', fields: 'nextPageToken,items(id,status,summary,start,end,htmlLink,transparency,extendedProperties/private,attendees(email,self,responseStatus))', ...(page ? { pageToken: page } : {}) })
+    const r = await cal(tok, `?${q}`)
+    for (const e of r.items || []) {
+      if (e.status === 'cancelled' || !e.start?.dateTime) continue
+      const at = { start: e.start.dateTime, end: e.end?.dateTime || e.start.dateTime }, i = number(e.extendedProperties?.private?.i || /^מפגש (\d+) מתוך/.exec(e.summary || '')?.[1])
+      const who = (e.attendees || []).find((a) => a.email && a.email.toLowerCase() !== MENTOR && !a.self)
+      if (/^kc[0-9a-f]{40}$/.test(e.id) && i && who) ours.push({ ...at, i, email: who.email.toLowerCase(), answer: who.responseStatus || '', link: e.htmlLink || '' })
+      else if (e.transparency !== 'transparent' && !(e.attendees || []).some((a) => a.self && a.responseStatus === 'declined')) busy.push({ ...at, mentor: (e.attendees || []).some((a) => (a.email || '').toLowerCase() === MENTOR) })
+    }
+    page = r.nextPageToken || ''; if (!page) break
+  }
+  return { ours, busy }
+}
+
 const studentOf = (inv) => (inv.guests || []).map((g) => String(g).trim().toLowerCase()).find((g) => isMail(g) && g !== MENTOR) || ''
 const number = (i) => (Number.isInteger(+i) && +i >= 1 && +i <= COUNT ? +i : 0)
 
@@ -110,7 +135,20 @@ export default async function handler(req, res) {
     if (body.type === 'connect') { if (!canSignIn()) { res.status(503).json({ error: 'חסרים GOOGLE_CLIENT_ID ו-GOOGLE_CLIENT_SECRET ב-Vercel' }); return } startSignIn(req, res, user); return }
     // only our copy is deleted: revoking at Google would cancel the whole app for that account, Gmail and Drive of the finance system included
     if (body.type === 'disconnect') { await db(`social_config?key=eq.${KEY}`, { method: 'DELETE' }); access = null; res.status(200).json({ ok: true }); return }
+    if (body.type === 'students') { res.status(200).json({ students: await students() }); return }
+    if (body.type === 'student') {
+      const s = cleanStudent(body.student)
+      if (s.name.length < 2 || !isMail(s.email) || s.email === MENTOR) { res.status(400).json({ error: 'צריך שם ומייל תקין של הסטודנט' }); return }
+      await db('engine_docs?on_conflict=collection,id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ collection: COL, id: rowId(s.email), data: s }) })
+      res.status(200).json({ student: s }); return
+    }
+    if (body.type === 'forget') { await db(`engine_docs?collection=eq.${COL}&id=eq.${rowId(String(body.email || '').trim().toLowerCase())}`, { method: 'DELETE' }); res.status(200).json({ ok: true }); return }
     const { token: tok, email: account } = await token()
+    if (body.type === 'month') {
+      const { from, to } = body
+      if (!DAY.test(from || '') || !DAY.test(to || '') || !(Date.parse(to) >= Date.parse(from)) || Date.parse(to) - Date.parse(from) > 62 * 864e5) { res.status(400).json({ error: 'טווח לא תקין' }); return }
+      res.status(200).json({ account, ...(await month(tok, from, to)) }); return
+    }
     if (body.type === 'list') {
       const who = String(body.email || '').trim().toLowerCase()
       if (!isMail(who)) { res.status(400).json({ error: 'מייל לא תקין' }); return }
@@ -132,8 +170,8 @@ export default async function handler(req, res) {
         // already in the calendar: the same meeting stays as it is, a changed one is moved and the guests are told
         const now = await cal(tok, `/${id}`), had = now.start?.dateTime ? new Date(now.start.dateTime).getTime() : 0
         const want = israelToUtc(inv.day, inv.time).getTime()
-        if (now.status !== 'cancelled' && had === want && now.summary === ev.summary && now.location === ev.location) { res.status(200).json({ account, how: 'already', meeting: view(now) }); return }
-        r = await cal(tok, `/${id}?sendUpdates=all`, { method: 'PUT', body: JSON.stringify({ ...ev, sequence: (now.sequence || 0) + 1 }) }); how = now.status === 'cancelled' ? 'sent' : 'moved'
+        if (now.status !== 'cancelled' && had === want && now.summary === ev.summary && now.location === ev.location && now.extendedProperties?.private?.said === ev.extendedProperties.private.said) { res.status(200).json({ account, how: 'already', meeting: view(now) }); return }
+        r = await cal(tok, `/${id}?sendUpdates=all`, { method: 'PUT', body: JSON.stringify({ ...ev, sequence: (now.sequence || 0) + 1 }) }); how = now.status === 'cancelled' ? 'sent' : had === want ? 'changed' : 'moved'
       }
       res.status(200).json({ account, how, meeting: view(r) }); return
     }

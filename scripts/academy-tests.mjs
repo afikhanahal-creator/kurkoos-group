@@ -501,6 +501,10 @@ await t('S103 the labs: every goal can be reached with the example it opens with
   assert.ok(C.cashOf(rows, 0).low < 0); assert.ok(C.cashOf([[5, 1], [0, 2], [0, 1], [3, 1], [0, 1], [6, 6]], 0).low >= 0)
   assert.equal((X.match(/<Goal /g) || []).length, 5); assert.ok(!/units:|play:|points/.test(X.replace(/\/\*[\s\S]*?\*\//g, '')))
 })
+await t('S104 the way of a deal asks for the risk before it tells it, and the plan for 90 days keeps the shape that students already saved', () => {
+  const X = readFileSync(new URL('../src/pages/academy/Live.jsx', import.meta.url), 'utf8'), J = X.slice(X.indexOf('function Journey('), X.indexOf('const MONTHS')), P = X.slice(X.indexOf('function Plan('), X.indexOf('const K = {'))
+  assert.match(J, /k !== 4/); assert.match(J, /told\[at\] \?/); assert.match(P, /useSim\(\{ way: null, m: \['', '', ''\] \}/); assert.match(J, /useSim\(\{ at: 0, seen: \[0\] \}/)
+})
 await t('S90 the whole screen of a phone: the offer is on the home page, true for each phone, put off by a press, and a lesson has one line at its top', () => {
   const at = (f) => readFileSync(new URL(`../src/pages/academy/${f}`, import.meta.url), 'utf8'), f = at('Full.jsx'), l = at('Lesson.jsx'), m = JSON.parse(readFileSync(new URL('../public/academy.webmanifest', import.meta.url), 'utf8'))
   assert.equal(m.display, 'standalone'); assert.match(at('Views.jsx'), /cx\.phone && !cx\.teacher && <Full \/>/); assert.match(f, /!inside\(\) &&/, 'never offered inside the app'); assert.match(f, /CriOS/); assert.match(f, /נכנסים שוב עם המייל והסיסמה/, 'the icon of an iPhone keeps a sign-in of its own'); assert.match(f, /לא עכשיו/); assert.ok(!/await ask\.prompt|showModal\(\) \}, \[/.test(f), 'nothing opens by itself')
@@ -595,4 +599,4 @@ await t('S81 the moments of the mentor: each has a small picture, its own film a
   const act = at('Act.jsx'); assert.match(act, /calm\(el\)/); assert.match(act, /saveData/); assert.match(act, /muted playsInline/); assert.ok(!/<video[^>]* loop/.test(act)); assert.match(act, /aria-hidden="true"/)
 })
 
-console.log(`${n}/103 passed`)
+console.log(`${n}/104 passed`)

@@ -1,6 +1,8 @@
 // Prepares the stack posts for the "posts" screen of the engine: public/engine/studio/stack/engine.json (what V252 adds to the engine).
 //   node scripts/post-stack/engine.mjs            (images that did not change are not drawn or uploaded again)
 //   node scripts/post-stack/engine.mjs <folder>   also saves the drawn images there
+//   node scripts/post-stack/engine.mjs --draw     no network: a post that changed gets no stored picture, and the engine draws it from its layers
+//                                                 until engine.mjs runs again with access to Cloudinary
 // lead.json (the opinion series), shlomi.json (Shlomi's series) and afik.json (Afik HaNahal) have no uploaded pictures: these are drawings only, and the engine draws them from their layers when they are shown.
 import crypto from 'node:crypto'
 import fs from 'node:fs'
@@ -11,7 +13,7 @@ import { fileURLToPath } from 'node:url'
 const need = (n) => { for (const b of [import.meta.url, '/opt/node22/lib/node_modules/']) try { return createRequire(b)(n) } catch {} throw new Error('playwright is missing') }
 const root = fileURLToPath(new URL('../../public', import.meta.url)), dir = root + '/engine/studio/stack/', memo = fileURLToPath(new URL('./engine-images.json', import.meta.url))
 const read = (f, d) => fs.existsSync(f) ? JSON.parse(fs.readFileSync(f)) : d
-const lib = read(dir + 'images.json'), done = read(memo, {}), out = process.argv[2]
+const lib = read(dir + 'images.json'), done = read(memo, {}), noNet = process.argv.includes('--draw'), out = process.argv.slice(2).find((a) => !a.startsWith('--'))
 const posts = [...read(dir + 'posts.json').map((p) => ({ set: 'base', ...p })), ...read(dir + 'originals.json'), ...read(dir + 'more.json'), ...read(dir + 'lead.json'), ...read(dir + 'shlomi.json', []), ...read(dir + 'afik.json')], live = (p) => p.set == 'lead' || p.set == 'shl' || p.set == 'afik' // drawn in the browser
 
 // ---------- captions
@@ -45,7 +47,7 @@ const src = (p) => p.html.replace(/i\/(\w+)\.webp/g, (s, k) => lib[k] || s)
 const sum = (p) => crypto.createHash('sha1').update(p.bg + src(p)).digest('hex').slice(0, 10)
 const flat = (p) => p.set == 'org' && (p.html.match(/url\((https:[^)]+)\)/) || [])[1]
 const todo = posts.filter((p) => !flat(p) && !live(p) && done[p.id]?.sum != sum(p))
-if (todo.length || out) {
+if ((todo.length && !noNet) || out) {
   const type = { '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.woff2': 'font/woff2' }
   const srv = http.createServer((q, r) => { if (q.url == '/') { r.writeHead(200, { 'content-type': 'text/html' }); return r.end('<!doctype html><script src="/engine/studio/stack/render.js"></script>') } fs.readFile(path.join(root, decodeURIComponent(q.url.split('?')[0])), (e, b) => { r.writeHead(e ? 404 : 200, { 'content-type': type[path.extname(q.url)] || 'application/octet-stream' }); r.end(e ? '' : b) }) }).listen(0)
   const got = new Map(), pull = (u) => got.get(u) || got.set(u, fetch(u).then(async (r) => ({ status: r.status, headers: { 'access-control-allow-origin': '*', 'content-type': r.headers.get('content-type') || '' }, body: Buffer.from(await r.arrayBuffer()) }))).get(u)
@@ -65,8 +67,8 @@ if (todo.length || out) {
   await b.close(); srv.close()
 }
 
-const list = posts.map((p) => ({ id: p.id, set: p.set, date: p.date, cat: p.cat, head: p.head, sub: sub(p).replace(/\s*\n\s*/g, ' '), cta: p.cta, fb: fb(p), ig: ig(p), ...(p.glow ? { glow: 1 } : {}), ...(live(p) ? { fmt: p.fmt } : { img: flat(p) || done[p.id].url }), ...(flat(p) ? { flat: 1 } : {}), ...(!flat(p) && !/i\/\w+\.webp/.test(p.html) ? { ill: 1 } : {}), ...(guide(p) ? { guide: guide(p) } : {}), ...(proj(p) ? { proj: proj(p) } : {}), ...(p.chk ? { chk: p.chk } : {}) })).sort((x, y) => x.date < y.date ? -1 : 1)
-const bad = list.filter((p) => (!live(p) && !/^https:\/\/res\.cloudinary\.com\//.test(p.img)) || /[–—]|undefined| - /.test(p.fb + p.ig + p.sub) || p.fb.length > 2200 || new RegExp(`${TEL}[^]*${TEL}`).test(p.fb))
+const list = posts.map((p) => ({ id: p.id, set: p.set, date: p.date, cat: p.cat, head: p.head, sub: sub(p).replace(/\s*\n\s*/g, ' '), cta: p.cta, fb: fb(p), ig: ig(p), ...(p.glow ? { glow: 1 } : {}), ...(live(p) ? { fmt: p.fmt } : !flat(p) && noNet && done[p.id]?.sum != sum(p) ? { draw: sum(p) } : { img: flat(p) || done[p.id].url }), ...(flat(p) ? { flat: 1 } : {}), ...(!flat(p) && !/i\/\w+\.webp/.test(p.html) ? { ill: 1 } : {}), ...(guide(p) ? { guide: guide(p) } : {}), ...(proj(p) ? { proj: proj(p) } : {}), ...(p.chk ? { chk: p.chk } : {}) })).sort((x, y) => x.date < y.date ? -1 : 1)
+const bad = list.filter((p) => (!live(p) && !p.draw && !/^https:\/\/res\.cloudinary\.com\//.test(p.img)) || /[–—]|undefined| - /.test(p.fb + p.ig + p.sub) || p.fb.length > 2200 || new RegExp(`${TEL}[^]*${TEL}`).test(p.fb))
 if (bad.length) { console.error('bad posts: ' + bad.map((p) => p.id).join(', ')); process.exit(1) }
 fs.writeFileSync(dir + 'engine.json', '[\n' + list.map((p) => JSON.stringify(p)).join(',\n') + '\n]\n')
 console.log(`${list.length} posts for the engine, ${list.filter((p) => p.proj).length} on a project, ${todo.length} images drawn`)

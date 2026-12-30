@@ -3,8 +3,8 @@
 // Third person only. He is a real person, so no post speaks in his name (shlomi-forms.mjs)
 import { N, T, M, E, W, D } from './lib.mjs'
 import { shlomi } from './shlomi-forms.mjs'
-const LAW = 'מידע תכנוני, משפטי או פיננסי כללי: כדאי שאיש מקצוע יעבור על הטקסט לפני הפרסום.'
-const s = (role, name, bg, kind, head, foot, k, idea, cap, cta, o = {}) => shlomi(role, name, bg, kind, head, foot, k, idea, cap + (o.law ? '|יש להתייעץ עם איש מקצוע.' : ''), cta, { ...o, ...(o.law ? { chk: LAW } : {}) })
+export const LAW = 'מידע תכנוני, משפטי או פיננסי כללי: כדאי שאיש מקצוע יעבור על הטקסט לפני הפרסום.'
+export const s = (role, name, bg, kind, head, foot, k, idea, cap, cta, o = {}) => shlomi(role, name, bg, kind, head, foot, k, idea, cap + (o.law ? '|יש להתייעץ עם איש מקצוע.' : ''), cta, { ...o, ...(o.law ? { chk: LAW } : {}) })
 export default [
 s('dev', 'שולחן גדול', N, 'big', 'לפני ששואלים כמה\nשואלים למה', 'מטרה ברורה חוסכת חצי מהוויכוחים.', 'think', 'שלומי מקרוב, יד על הסנטר.', 'הרבה פרויקטים מתחילים בשאלה כמה זה יעלה.|השאלה שקודמת לה היא למה בונים. בית למשפחה שגדלה, נכס להשכרה או מגרש שמחכה לדור הבא הם שלושה תכנונים שונים לגמרי.|מה המטרה של הבית שלכם, במשפט אחד?', 'כתבו לנו', { h: 900 }),
 s('sup', 'לפני טיח', W, 'article', 'הקיר עומד להיסגר\nמה בודקים?', 'אחרי הטיח נשאר רק לנחש.', 'sd_2', 'עמוד כתבה, ולידו שלומי עם לוח רישום.', 'יש רגע אחד שבו רואים את כל הצנרת והחשמל של הבית. הוא נגמר כשהטייח מגיע.|לפני הסגירה עושים בדיקת לחץ לצנרת המים, בודקים שיפועים בניקוז, עוברים על הארקה ושרוולים, ומצלמים הכול.|למי יש תמונות של הקירות לפני הטיח?', 'שמרו לפני שסוגרים', { guide: 'supervision/likuei-chashmal-instalatzia-lifnei-sgira', items: ['לחץ בצנרת המים', 'שיפוע בניקוז', 'תמונות לפני הסגירה'] }),

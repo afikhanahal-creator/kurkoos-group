@@ -2,7 +2,7 @@
 // The pictures are the approved character only (kurkoos-animation-studio, character bible): sh_<scene> is a whole scene of 1440x810, sh_c_<pose> is cut out of its background.
 // He is a real person: the words are always about him or about the work, never a quote of his.
 import { N, T, M, E, W, D, dark, R, C, P, L, sv, tr, tc } from './lib.mjs'
-import { hash, box, ink, deep, soft, wide, fit, heavy, title, strip, paper, slab, bolt, mid, rgba, mix, contact, wall, move } from './kit.mjs'
+import { hash, box, ink, deep, grid, soft, wide, fit, heavy, title, strip, paper, slab, bolt, mid, rgba, mix, contact, wall, move } from './kit.mjs'
 import { make } from './post.mjs'
 
 export const ROLE = { dev: ['היזם', 'שוק', '#קבוצת_קורקוס #יזמות #נדלן #השרון'], con: ['הקבלן', 'תהליך', '#קבוצת_קורקוס #קבלן_מפתח #בונים_בית #השרון'], sup: ['המפקח', 'סמכות', '#קבוצת_קורקוס #פיקוח_בנייה #בונים_בית #השרון'] }
@@ -107,5 +107,35 @@ export const form = {
     const zs = o.lines.map((s) => heavy(s, 250, 520)), sum = zs.reduce((a, v) => a + v * 1.04, 0), g = Math.min(1, 960 / sum)
     return paper(b, name) + box(0, 0, 410, 1130, `background:linear-gradient(180deg,${mix(side, '#ffffff', .1)},${side});box-shadow:12px 0 34px rgba(2,13,20,.3)`) + o.lines.map((s, i) => { const z = Math.floor(zs[i] * g), at = y; y += z * 1.04 + (960 - sum * g) / o.lines.length; return tr(s, 70, Math.round(at), z, i === (o.hot ?? o.lines.length - 1) ? (dark(b) ? W : D) : i % 2 ? soft(b) : ink(b), 700, 1.04) }).join('') + man(k, o.x || 214, 1124, o.h || 850, o.flip) + floor(1116, c) + strip(c, foot, 0) + plate(role, 56, 1028)
   },
+  // Friday: he stands in an arch of light, and one line of the weekend is under him
+  arch: (b, name, role, head, foot, k, o) => {
+    const c = base(b, name), f = b === T ? M : dark(b) ? T : b === M ? W : M
+    return paper(b, name) + box(150, 150, 780, 760, `border-radius:390px 390px 0 0;background:linear-gradient(180deg,${mix(f, '#ffffff', .35)},${f});box-shadow:0 24px 50px rgba(2,13,20,.28),inset 0 0 0 10px rgba(255,255,255,.28)`) + slab(80, 70, 300, 96, D, 14, 9) + mid(o.tag || 'שישי בשטח', 230, 116, 46, W) + man(k, o.x || 540, 900, o.h || 700, o.flip) + floor(850, c) + title(head, c, 884, 156).html + strip(c, foot) + plate(role, 56, 764)
+  },
+  // a dark place and a torch: the light shows what is usually not seen
+  torch: (b, name, role, head, foot, k, o) => {
+    const n = o.lit.length, z = fit(o.lit, n > 3 ? 64 : 78, 400)
+    return box(0, 0, 1080, 1350, `background:${N}`) + grid(N, .7) + box(0, 0, 1080, 1130, 'background:radial-gradient(circle at 330px 640px,rgba(143,182,200,.24),rgba(7,41,58,0) 460px)') + title(head, N, 62, 158).html
+      + sv(P('M428 566L1080 350V1112L428 594Z', '#dce9ee', 'opacity=".9"'), P('M428 570L1080 390V1090L428 592Z', W)) + o.lit.map((s, i) => mid(s, 858, 690 + (i - (n - 1) / 2) * z * 1.32, z, i === n - 1 ? D : N, 700)).join('') + man(k, o.x || 214, 1124, o.h || 700, o.flip) + floor(1116, T) + strip(T, foot, 0) + plate(role, 56, 1028)
+  },
+  // a plan of a home, with pins on the places he talks about
+  plan: (b, name, role, head, foot, k, o) => {
+    const c = base(b, name), z = fit(o.pins.map((p) => p[2]), 40, 300)
+    return paper(b, name) + title(head, b, 62, 156).html + slab(330, 366, 690, 700, W, 14, 14) + sv(L('M372 408H978V1024H372Z', N, 14), L('M372 690H610M700 690H978M690 408V560M690 640V690M620 690V800M620 900V1024', N, 9), L('M610 690A90 90 0 0 1 700 780M690 560A80 80 0 0 0 610 640M620 800A100 100 0 0 0 520 900', M, 4), L('M440 408H600M760 408H920M978 780V940', W, 16), L('M440 402H600M440 414H600M760 402H920M760 414H920M972 780V940M984 780V940', T, 3), L('M640 730H820V770H640M860 460H940V540H860ZM410 940H560V990H410Z', M, 4))
+      + o.pins.map(([x, y, t], i) => { const w = Math.round(wide(t) * z + 92); return sv(C(x, y, 30, i === (o.hot ?? 0) ? D : T, 'stroke="#fff" stroke-width="5"')) + mid(String(i + 1), x, y - 2, 34, W) + slab(Math.max(350, Math.min(1000 - w, x - w / 2)), y + 40, w, z + 28, i === (o.hot ?? 0) ? D : N, 10, 6) + mid(t, Math.max(350, Math.min(1000 - w, x - w / 2)) + w / 2, y + 53 + z / 2, z, W, 400) }).join('')
+      + man(k, o.x || 200, 1124, o.h || 640, o.flip) + floor(1116, c) + strip(c, foot, 0) + plate(role, 56, 1028)
+  },
+  // a page of a desk calendar: what a home needs this month
+  cal: (b, name, role, head, foot, k, o) => {
+    const c = base(b, name), z = fit(o.items, 54, 400)
+    return paper(b, name) + sv([610, 730, 850].map((x) => L(`M${x} 60V150`, dark(b) ? M : N, 14))) + slab(446, 100, 574, 720, '#fdfdfb', 20, 16) + box(446, 100, 574, 220, `background:${b === D ? N : D};border-radius:20px 20px 0 0`) + mid(o.month, 733, 214, Math.min(150, heavy(o.month, 150, 480)), W) + sv([610, 730, 850].map((x) => [C(x, 146, 15, '#020d14', 'opacity=".45"'), L(`M${x} 70V142`, M, 12)]))
+      + sv(o.items.map((_, i) => R(916, 384 + i * 140, 46, 46, 'none', 9, `stroke="${T}" stroke-width="5"`)), o.items.slice(0, 1).map(() => L('M924 407L936 421L960 389', D, 9))) + o.items.map((s, i) => tr(s, 188, Math.round(407 + i * 140 - z * .62), z, N, 400, 1.2)).join('')
+      + man(k, o.x || 236, o.foot || 870, o.h || 660, o.flip) + floor(850, c) + title(head, c, 884, 156).html + strip(c, foot) + plate(role, 56, 764)
+  },
+  // short notes stuck on a wall, each one at its own angle
+  notes: (b, name, role, head, foot, k, o) => {
+    const c = base(b, name), z = fit(o.items.flatMap((s) => s.split('\n')), 58, 220), f = [W, b === M ? E : M, W, b === D ? E : D]
+    return paper(b, name) + title(head, b, 62, 156).html + o.items.map((s, i) => { const x = 760 - i % 2 * 292, y = 390 + (i >> 1) * 346 + i % 2 * 34, a = [2.4, -3, -2, 2.6][i], w = 262, q = 292; return move(box(x, y, w, q, `background:linear-gradient(170deg,${mix(f[i], '#ffffff', .2)},${f[i]});box-shadow:0 18px 30px rgba(2,13,20,.3)`) + box(x + 81, y - 22, 100, 40, 'background:rgba(255,255,255,.55);box-shadow:0 2px 6px rgba(2,13,20,.16)') + mid(s, x + w / 2, y + q / 2, z, ink(f[i]), 700, 1.14), 0, 0, 1, a, x + w / 2, y) }).join('') + man(k, o.x || 226, 1124, o.h || 690, o.flip) + floor(1116, c) + strip(c, foot, 0) + plate(role, 56, 1028)
+  },
 }
-export const shlomi = (role, name, bg, kind, head, foot, k, idea, cap, cta, o = {}) => make(ROLE[role][1], name, bg, head, form[kind](bg, name, role, head, foot, k, o), idea, cap, cta, { tags: ROLE[role][2], ...(o.chk ? { chk: o.chk } : {}), ...(o.guide ? { guide: o.guide } : {}) })
+export const shlomi = (role, name, bg, kind, head, foot, k, idea, cap, cta, o = {}) => make(ROLE[role][1], name, bg, head, form[kind](bg, name, role, head, foot, k, o), idea, cap, cta, { tags: ROLE[role][2], ...(o.chk ? { chk: o.chk } : {}), ...(o.guide ? { guide: o.guide } : {}), ...(o.date ? { date: o.date } : {}), ...(kind === 'arch' ? { friday: 1 } : {}) })

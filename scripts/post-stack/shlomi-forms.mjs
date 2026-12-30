@@ -33,7 +33,7 @@ export const form = {
     if (v) {
       const tag = (s, x, y, on) => { const z = on ? 68 : 48, w = Math.round(wide(s) * z + (on ? 72 : 44)), h = on ? 102 : 72; return slab(x - w, y, w, h, on ? D : W, 12, 8) + mid(s, x - w / 2, y + h / 2 - 2, z, on ? W : N) }
       const cell = (n, x, y, w, h) => box(x, y, w, h, 'border-radius:16px;box-shadow:0 18px 34px rgba(2,13,20,.32)') + pic(k + n, x, y, w, h, pos, `border-radius:16px;box-shadow:inset 0 0 0 4px ${W};`)
-      return paper(b, name) + title(head, b, 66, 150).html + cell(0, 550, 348, 450, 250) + cell(1, 80, 348, 450, 250) + cell(2, 80, 618, 920, 484) + tag(o.say[0], 1006, 330) + tag(o.say[1], 536, 330) + tag(o.say[2], 972, 976, 1) + strip(b, foot) + plate(role, 108, 1002)
+      return paper(b, name) + title(head, b, 66, 150).html + cell(0, 550, 348, 450, 250) + cell(1, 80, 348, 450, 250) + cell(2, 80, 618, 920, 484) + tag(o.say[0], 986, 508) + tag(o.say[1], 516, 508) + tag(o.say[2], 972, 976, 1) + strip(b, foot) + plate(role, 108, 1002)
     }
     const z = fitB(o.say, 80, 380)
     return paper(b, name) + title(head, b, 66, 150).html + o.say.map((s, i) => { const y = 344 + i * 242, on = i === 2; return slab(80, y, 920, 222, on ? c : dark(b) ? W : '#fdfdfb', 14, 9) + pic(k + i, side ? 80 : 528, y, 472, 222, pos, `border-radius:${side ? '14px 0 0 14px' : '0 14px 14px 0'};`) + mid(s, side ? 776 : 304, y + 109, z, on ? ink(c) : N, 700, 1.14) }).join('') + strip(b, foot) + plate(role, side ? 104 : 552, 1026)

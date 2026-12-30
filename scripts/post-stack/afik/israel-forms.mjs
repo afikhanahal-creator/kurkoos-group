@@ -38,7 +38,7 @@ const wrap = (s, max, w, most = 3, t = W7) => {
   let best
   for (let n = 1; n <= Math.min(most, x.length); n++) for (const l of all(0, n)) {
     const v = l.map((a) => wide(a, t)), z = Math.min(max, Math.floor(w / Math.max(...v) * 0.99)), bad = l.slice(0, -1).filter((a) => HANG.has(a.split(' ').at(-1))).length + (n > 1 && v.at(-1) < Math.max(...v) * 0.45 ? 1 : 0)
-    const k = z / max * 0.82 ** (n - 1) * 0.55 ** bad * (1 + 0.04 * Math.min(...v) / Math.max(...v)) * (l.slice(0, -1).some((a) => /[.,:?]$/.test(a)) ? 1.06 : 1); if (!best || k > best.k) best = { k, z, l }
+    const k = z / max * [1, 1, 0.82, 0.55, 0.45][n] * 0.55 ** bad * (1 + 0.04 * Math.min(...v) / Math.max(...v)) * (l.slice(0, -1).some((a) => /[.,:?]$/.test(a)) ? 1.06 : 1); if (!best || k > best.k) best = { k, z, l }
   }
   return best
 }
@@ -63,14 +63,14 @@ const tiny = (pose, cx, h, foot = 1312) => { const p = small(pose), q = Math.rou
 // ---------- words
 // the signature: logo and name, one lockup. dx moves it to the left side
 const mark = (b, y) => `<img src="i/l${dark(b) ? 'w' : 'd'}.png" alt="" style="position:absolute;right:80px;top:${y}px;height:92px">`
-const who = (b, r, y) => tr('ישראל בן יהודה', r, y, 50, ink(b), 700, 1.15) + tr('יזמות והשבחת מקרקעין', r, y + 53, 39.5, soft(b), 600, 1.15), pro = (b, z = 42) => PRO ? tr(PRO_LINE, 80, 1250, z, ink(b), 700, 1.15) : ''
+const who = (b, r, y) => tr('ישראל בן יהודה', r, y, 49, ink(b), 800, 1.15) + tr('יזמות והשבחת מקרקעין', r, y + 53, 39.5, soft(b), 600, 1.15), pro = (b, z = 42) => PRO ? tr(PRO_LINE, 80, 1250, z, ink(b), 700, 1.15) : ''
 const foot = (b, dx = 0) => { const y = PRO ? 1136 : 1186, h = mark(b, y) + who(b, 216, y - 2) + pro(b); return dx ? move(h, dx) : h }
 const LEFT = -460
 // one under the other, for the narrow column beside a phone that stands on the bottom edge
 const footS = (b) => { const y = PRO ? 1030 : 1082; return mark(b, y) + who(b, 80, y + 106) + pro(b, 40) }
 // two voices: what opens, and the punch line. The opening is bold too, so its size and its colour keep it second
 const split = (s) => { const l = s.split('\n'); return [l.slice(0, -1).join(' '), l.at(-1)] }
-const title = (s, b, top = 158) => { const [a, p] = split(s), z2 = heavy(p, top, 916), z1 = a ? fit([a], Math.max(56, Math.min(72, Math.round(z2 * 0.72))), 916) : 0, y = 76 + (a ? Math.round(z1 * 1.02) + 8 : 0); return (a ? tr(a, 80, 76, z1, soft(b), 700, 1.15) : '') + tr(p, 80, y, z2, ink(b), 800, 1.06) }
+const title = (s, b, top = 152) => { const [a, p] = split(s), z2 = heavy(p, top, 916), z1 = a ? fit([a], Math.max(56, Math.min(72, Math.round(z2 * 0.72))), 916) : 0, y = 76 + (a ? Math.round(z1 * 1.02) + 8 : 0); return (a ? tr(a, 80, 76, z1, soft(b), 700, 1.15) : '') + tr(p, 80, y, z2, ink(b), 800, 1.06) }
 // the same in one column on the right, a few lines one under the other
 const column = (s, b, w = 460) => {
   const [a, p] = split(s), A = a ? wrap(a, 69, w, 2) : { l: [], z: 0 }, B = wrap(p, 136, w, 4, W8), y = 80 + (a ? A.l.length * A.z * 1.02 + 24 : 0)
@@ -83,7 +83,7 @@ const SHAPE = {
   none: () => '',
   sun: (c, x) => C(x, 1010, 400, c),
   ring: (c, x) => [C(x, 1000, 330, c), C(x, 1000, 400, 'none', `stroke="${c}" stroke-width="16"`)],
-  arch: (c, x) => P(`M${x - 290} 1350V880a290 290 0 0 1 580 0V1350Z`, c),
+  arch: (c, x) => { const r = x > 540 ? 260 : 290; return P(`M${x - r} 1350V880a${r} ${r} 0 0 1 ${2 * r} 0V1350Z`, c) },
   topo: (c, x) => seq(6, (i) => `<ellipse cx="${x - 20 + i * 10}" cy="${1010 - i * 6}" rx="${110 + i * 78}" ry="${90 + i * 66}" fill="none" stroke="${c}" stroke-width="8" transform="rotate(-14 ${x} 1010)"/>`),
   lots: (c, x) => `<g transform="translate(${x} 1000) rotate(-12)">${[[-330, -330, 200, 260], [-110, -330, 260, 170], [-330, -50, 200, 420], [-110, -140, 260, 230], [170, -330, 160, 400], [-110, 110, 260, 260], [170, 90, 160, 280]].map(([x, y, w, h]) => R(x, y, w, h, c, 10)).join('')}</g>`,
 }
@@ -201,12 +201,12 @@ const onPhone = (b, o, pose, head, view, ...a) => {
   const wide = view === 'list' && a[0].length > 10, c = SCR(b), v = o.v ?? pick([0, 1, 1, 2, 2, 3, 3, 4, 7, 7, 7, ...(wide ? [4, 4] : [5, 5])], 'phone'); TOP = v === 5 ? 268 : 410; const PHONE = handset(c, VIEW[view](c, ...a))
   const K = 0.98, Y5 = 606, S = PRO ? 1.03 : 1.08, low = move(PHONE, 76 - X0 * K, Y5 - Y0 * K, K)
   if (v === 7) return cover(b, head, move(PHONE, 0, -258, 1.06, 0, 1000, Y0), pose)
-  if (v === 1) return shape(b, 830) + title(head, b) + fig(big(pose), 842, 830, 1) + move(PHONE, 84 - X0, 4, S, 0, X0, Y0) + foot(b, LEFT)               // turned around
+  if (v === 1) return shape(b, 830) + title(head, b) + fig(big(pose), 842, 830, 1) + move(PHONE, 84 - X0, 16, S, 0, X0, Y0) + foot(b, LEFT)               // turned around
   if (v === 2) return light(b, 720) + land(b) + title(head, b) + move(PHONE, -6, PRO ? 0 : 10, PRO ? 1 : 1.05, -4, 1000, 326) + tiny(pose, 215, o.fh || 740) + foot(b)            // a large phone, a small man on his land
   if (v === 3) return shape(b, 200, ['sun', 'ring', 'topo']) + title(head, b) + fig(face(pose), 172, 940) + move(PHONE, 0, PRO ? 12 : 32, PRO ? 1.02 : 1.04, 2.5, 756, 690) + foot(b) // close to him
   if (v === 4) return sv(SHAPE[pick(['sun', 'arch', 'ring'], 'back')](back(b), 300)) + light(b, 300, 520) + fig(big(pose), 262, 1130) + low + column(head, b) + footS(b)          // behind the phone
-  if (v === 5) return sv(SHAPE[pick(['sun', 'ring', 'none'], 'back')](back(b), 290)) + light(b, 300, 480) + low + contact(180, Y5 - 6, 250, .6) + fig('f_sit', 180, 500, 0, Math.round(Y5 - 8 + 500 * SEAT)) + column(head, b, 540) + footS(b) // sitting on the phone
-  return shape(b, 270) + title(head, b) + fig(big(pose), 216, 830) + move(PHONE, 0, 4, S, 0, 1000, Y0) + foot(b)
+  if (v === 5) return sv(SHAPE[pick(['sun', 'ring', 'none'], 'back')](back(b), 290)) + light(b, 300, 480) + low + contact(164, Y5 - 6, 250, .6) + fig('f_sit', 164, 500, 0, Math.round(Y5 - 8 + 500 * SEAT)) + column(head, b, 540) + footS(b) // sitting on the phone
+  return shape(b, 270) + title(head, b) + fig(big(pose), 216, 830) + move(PHONE, 0, 16, S, 0, 1000, Y0) + foot(b)
 }
 export const iphone = make('האייפון של ישראל', (b, o, pose, head, view, ...a) => ({ head, html: onPhone(b, o, pose, head, view, ...a) }), 11)
 // a call on the iPhone. Sometimes there is no phone at all: only the words, large
@@ -214,7 +214,7 @@ export const call = make('ישראל בטלפון', (b, o, head, who, rows) => {
   const pose = o.pose || 'phone', v = o.v ?? pick([0, 1, 2, 2, 3, 6, 6, 7, 7], 'call'); if (v !== 6) return { head, html: onPhone(b, { ...o, v }, pose, head, 'call', who, rows) }
   const A = acc(b, 1), h = rows.map(([s]) => s.split('\n').length * 62 + 60), z = fit(rows.flatMap((r) => r[0].split('\n')), 62, 540), sum = h.reduce((x, n) => x + n, 0), gap = sum > 480 ? 30 : 42; let y = 330
   return { head, html: light(b, 300, 1000) + land(b) + title(head, b) + rows.map(([s, me], i) => { const x = me ? 80 : 380, f = me ? A : back(b), t = box(x, y, 620, h[i], `border-radius:44px;box-shadow:0 22px 44px rgba(5,5,16,.22)`) + sv(R(x, y, 620, h[i], f, 44), P(me ? `M${x + 70} ${y + h[i] - 4}h70l-90 46Z` : `M${x + 550} ${y + h[i] - 4}h-70l90 46Z`, f)) + tr(s, 1080 - x - 620 + 42, y + 30, z, me ? (A === Z || A === M || A === W ? N : E) : ink(back(b)), 700, 1.12); y += h[i] + gap; return t }).join('')
-    + tr(who, 80, y + 4, 46, soft(b), 700, 1.15) + fig(big(pose), 290, Math.min(700, 1350 - y + 80)) + foot(b) }
+    + tr(who, 80, y + 20, 46, soft(b), 700, 1.15) + fig(big(pose), 290, Math.min(700, 1350 - y + 80)) + foot(b) }
 })
 // a drawing made for one post only: art(colours) gives the picture
 export const one = make('רעיון אחד', (b, o, pose, head, art) => ({ head, html: around(b, o, pose, head, art({ k: ink(b), s: soft(b), q: quiet(b), a: acc(b, o.g) })) }))

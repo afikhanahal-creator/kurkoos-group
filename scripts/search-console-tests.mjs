@@ -154,4 +154,22 @@ await t('D5 the daily agent: its scan is kept for the screen and the sitemap is 
   const l = (await call('staff', { type: 'index-last' })).body; assert.equal(l.pages[1].url, S + '/b'); assert.equal(l.site, S + '/'); saved = null; assert.deepEqual((await call('staff', { type: 'index-last' })).body, { pages: [] })
   saved = kept; globalThis.fetch = before
 })
-console.log(`${n}/27 passed`)
+await t('F1 the agent of the ten searches reads a page like a search engine: words of a search in the title, in any order and with a prefix', async () => {
+  const F = await import('../src/lib/searchConsole/focus.js'); assert.equal(F.FOCUS.length, 10); assert.ok(F.holds('וילות בהוד השרון: לקנות או לבנות', 'וילות בהוד השרון')); assert.ok(!F.holds('בניית וילות בהוד השרון', 'וילות למכירה בהוד השרון'))
+  const p = F.readPage('<title>בניית וילות בהוד השרון</title><body><div class="ssr"><h1>וילות</h1><p>אחת שתיים</p><img src="a" alt="שלד של בית בבנייה"><img src="b" alt=""><script>x y z</script></div>', ['בניית וילות בהוד השרון', 'וילות למכירה בהוד השרון']); assert.deepEqual([p.photos, p.words, p.missing], [1, 3, ['וילות למכירה בהוד השרון']])
+})
+await t('F2 what to do next follows the facts, and nothing is promised', async () => {
+  const F = await import('../src/lib/searchConsole/focus.js'), row = (position, x = {}) => ({ query: 'ש', target: '/a', page: '/a', wrongPage: false, hit: position ? { position, impressions: 9, clicks: 0 } : null, ...x }), page = { words: 2000, photos: 3, missing: [] }, now = Date.parse('2026-12-30T10:00:00Z')
+  assert.match(F.nextSteps([row(0)], page, { verdict: 'NEUTRAL' }, now)[0], /לא באינדקס/); assert.match(F.nextSteps([row(0)], page, { verdict: 'PASS', crawled: '2026-12-29T10:00:00Z' }, now)[0], /עוד לא מציג/); assert.match(F.nextSteps([row(12, { page: '/b', wrongPage: true })], page, null, now)[0], /\/b/); assert.match(F.nextSteps([row(2)], page, null, now)[0], /לא נוגעים/)
+  assert.match(F.nextSteps([row(0)], { words: 500, photos: 0, missing: ['ש'] }, { verdict: 'PASS', crawled: '2026-10-01T10:00:00Z' }, now).join(' '), /הכותרת.*תמונה.*500.*30 יום/)
+})
+await t('F3 one line a day is kept, the same day is replaced, and a move is measured against a week ago', async () => {
+  const F = await import('../src/lib/searchConsole/focus.js'), q = F.FOCUS[0][0], rec = (at, p) => F.record({ money: [{ query: q, target: '/villas-sharon', page: null, wrongPage: false, hit: p ? { position: p, impressions: 5, clicks: 1 } : null }], html: {}, index: {}, at })
+  let s = null; for (const [d, p] of [['2026-12-20', 30], ['2026-12-28', 20], ['2026-12-28', 18.04]]) s = F.remember(s, rec(d + 'T03:00:00Z', p)); assert.equal(s.days.length, 2); assert.equal(F.trend(s.days, q), 12); s = F.remember(s, rec('2027-01-04T03:00:00Z', 0)); assert.equal(F.trend(s.days, q), null); assert.equal(s.pages[0].page, null)
+  let x = null; for (let k = 0; k < 130; k++) x = F.remember(x, rec(new Date(Date.UTC(2027, 0, 1 + k)).toISOString(), 9)); assert.equal(x.days.length, 120)
+})
+await t('F4 the agent runs with its secret or for the staff, and its answer has counts only', async () => {
+  for (const who of ['', 'other', 'y'.repeat(20)]) assert.equal((await call(who, { type: 'rank-run' })).code, 401); assert.equal((await call('other', { type: 'rank-last' })).code, 401)
+  const kept = saved; saved = null; const r = await call('x'.repeat(20), { type: 'rank-run' }); assert.equal(r.code, 200, JSON.stringify(r.body)); assert.ok(Object.values(r.body).every((v) => typeof v !== 'string'), JSON.stringify(r.body)); assert.equal(r.body.searches, 10); assert.equal((await call('staff', { type: 'rank-last' })).body.pages.length, r.body.pages); saved = kept
+})
+console.log(`${n}/31 passed`)

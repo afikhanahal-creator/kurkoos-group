@@ -9,6 +9,7 @@ export default {
     ['brief', 'בקצרה', 'check'],
     ['intro', 'מי בונה לכם את הבית', 'text'],
     ['paths', 'לקנות או לבנות וילה', 'cards'],
+    ['areas', 'איפה יש וילות בעיר', 'text'],
     ['projects', 'הפרויקטים והמפרט', 'building'],
     ['gallery', 'תמונות מהשטח', 'images'],
     ['traits', 'איך אנחנו בונים', 'cards'],

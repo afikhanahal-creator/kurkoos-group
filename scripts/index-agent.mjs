@@ -21,3 +21,6 @@ for (const p of missing) console.log(`missing: ${p.path} | ${p.state} | ${String
 const saved = await ask(API, { method: 'POST', body: JSON.stringify({ type: 'agent-save', pages }) })
 console.log(`saved: ${saved.saved}, sitemap: ${saved.sitemap}`)
 if (saved.sitemap !== 'submitted') process.exitCode = 1
+// The agent of the ten searches (src/lib/searchConsole/focus.js): where each one stands today and what to do next. The log gets counts only
+const ranks = await ask(API, { method: 'POST', body: JSON.stringify({ type: 'rank-run' }) }).catch((e) => ({ error: String(e.message).replace(/[^\w ]/g, '') }))
+console.log(ranks.error ? `ranks: ${ranks.error}` : `ranks: ${Number(ranks.shown)} of ${Number(ranks.searches)} shown, ${Number(ranks.first)} on the first page, ${Number(ranks.top)} in the top three, pages read: ${Number(ranks.read)} of ${Number(ranks.pages)}`)

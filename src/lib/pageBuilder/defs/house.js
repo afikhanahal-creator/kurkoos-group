@@ -22,6 +22,7 @@ export default {
     ['jump', 'בעמוד הזה', 'page'],
     ['intro', 'תשובה ישירה ושתי הזרועות', 'text'],
     ['guide', 'מדריך: שאלות הליבה', 'book'],
+    ['photos', 'צילומים מהשטח', 'images'],
     ['steps', 'השלבים', 'chain'],
     ['band', 'קריאה לפעולה', 'cursor'],
     ['projects', 'פרויקטים', 'building'],

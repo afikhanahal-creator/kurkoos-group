@@ -370,3 +370,8 @@
   .vsh-cta__actions .btn { flex: none; }
   .vsh-brief__list { grid-template-columns: 1fr; }
 }
+.vs-areas h2 { margin: 0 0 0.6rem; } .vs-areas__lead { max-width: 60ch; margin: 0 0 2rem; font-size: 1.08rem; line-height: 1.7; color: var(--color-text-muted); }
+.vs-areas__list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.8rem 3rem; } .vs-areas__list article { padding-top: 1.1rem; border-top: 2px solid #105572; } .vs-areas__list article:last-child:nth-child(odd) { grid-column: 1 / -1; } .vs-areas__list h3 { margin: 0 0 0.4rem; font-size: 1.3rem; color: #07293a; } .vs-areas__list p { margin: 0 0 0.6rem; max-width: 62ch; line-height: 1.7; } .vs-areas__list a { font-weight: 700; color: #105572; }
+@media (max-width: 760px) { .vs-areas__list { grid-template-columns: minmax(0, 1fr); gap: 1.4rem; } }
+.vs-areas .vs-areas__h { margin-top: 3.4rem; } .vs-areas__pics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.4rem; } .vs-areas__pics figure { margin: 0; } .vs-areas__pics img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 8px; background: #dfe8ed; } .vs-areas__pics figcaption { margin-top: 0.6rem; line-height: 1.5; color: #07293a; }
+@media (max-width: 640px) { .vs-areas__pics { grid-template-columns: minmax(0, 1fr); } }

@@ -106,7 +106,7 @@ address: a state that starts with `gsc.` is ours. Never revoke that permission a
 Drive of the finance system. Disconnecting deletes only our encrypted copy in `social_config`.
 The index agent (`scripts/index-agent.mjs`, daily through `.github/workflows/index-agent.yml`) asks Google about every sitemap address, keeps
 the answer for that screen (`social_config`, `seo_index_last`) and submits the sitemap with the service account. Google has no API that requests
-indexing of an ordinary page: a person does that from the screen. The repository is public, so its logs print public addresses only.
+indexing of an ordinary page: a person does that from the screen. After the scan it runs the agent of the ten searches the owner chose (2026-12-30, `src/lib/searchConsole/focus.js`, tests F1 to F4): where each stands and the next step, by rules only, kept in `social_config`, `seo_rank_agent`. The repository is public, so its logs print public addresses only.
 
 ## Google review requests ("ביקורות וקישורים")
 

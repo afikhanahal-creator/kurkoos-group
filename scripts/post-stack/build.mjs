@@ -1,7 +1,7 @@
 // Builds public/engine/studio/stack/more.json (120 posts), lead.json (150 posts: polls, opinions, charts, puzzles) and originals.json (the first 36).
 //   node scripts/post-stack/build.mjs
 // afik.json: the posts of Afik HaNahal (afik/*.mjs), about brokerage, buying, selling, plots and the Sharon. It has its own pages, so its own dates.
-// posts.json (154 posts) is not generated here and is never rewritten.
+// posts.json (154 posts): written by hand in base.json. Here they only get light and thickness (relight in kit.mjs); words, dates and numbers are copied as they are.
 import fs from 'node:fs'
 import a from './a.mjs'
 import b from './b.mjs'
@@ -19,6 +19,7 @@ import isrA from './afik/israel.mjs'
 import isrB from './afik/israel-b.mjs'
 import isrC from './afik/israel-c.mjs'
 import isrD from './afik/israel-d.mjs'
+import { relight } from './kit.mjs'
 import { POST_IMAGES } from './originals-images.mjs'
 
 const OUT = new URL('../../public/engine/studio/stack/', import.meta.url)
@@ -124,9 +125,9 @@ if (new Set(green.map((p) => p.date)).size !== glow.length) bad.push('Afik green
 for (const p of green) if (!p.html.includes('#82f67f')) bad.push(`${p.id} has no green`)
 if (new Set(ISR.map((p) => p.date)).size !== ISR.length || ISR.some((p) => !p.date)) bad.push('Israel: one a day')
 if (all.some((p) => !p.date) || new Set(all.map((p) => p.date)).size !== all.length) bad.push('dates are missing or repeat')
-const base = JSON.parse(fs.readFileSync(new URL('posts.json', OUT)))
+const base = JSON.parse(fs.readFileSync(new URL('./base.json', import.meta.url)))
 const heads = new Map(); for (const p of [...base, ...more, ...lead150, ...afik]) { if (heads.has(p.head)) bad.push(`headline repeats: ${p.head}`); heads.set(p.head, 1) }
 if (bad.length) { console.error(bad.join('\n')); process.exit(1) }
 const save = (f, l) => fs.writeFileSync(new URL(f, OUT), '[\n' + l.sort((x, y) => x.id - y.id).map((p) => JSON.stringify(p)).join(',\n') + '\n]\n')
-save('originals.json', org); save('more.json', more); save('lead.json', lead150); save('afik.json', afik)
+save('posts.json', base.map(relight)); save('originals.json', org); save('more.json', more); save('lead.json', lead150); save('afik.json', afik)
 console.log(`${base.length} + ${org.length} + ${more.length} + ${lead150.length} = ${base.length + org.length + more.length + lead150.length} posts, and ${afik.length} for Afik HaNahal (${ISR.length} of Israel, ${afik.filter((p) => p.glow).length} with green) until ${afik.map((p) => p.date).sort().at(-1)}. ${all.map((p) => p.date).sort().at(0)} to ${all.map((p) => p.date).sort().at(-1)}`)

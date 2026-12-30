@@ -22,20 +22,3 @@ export const veil = (y, h, g) => `<div style="position:absolute;left:0px;top:${y
 export const top = (h = 620) => veil(0, h, '#07293af2,#07293ab8 55%,transparent')
 export const bottom = (h = 420) => veil(1350 - h, h, 'transparent,#07293af5 62%')
 export const chip = (s, r, y, bg = W, c = N) => `<div style="position:absolute;right:${r}px;top:${y}px;padding:9px 16px;background:${bg};text-align:right;${css(28, c, 700, 1)}">${s}</div>`
-const TAG = {
-  'חינוך': '#קבוצת_קורקוס #בונים_בית #טיפים_לבית #השרון', 'תהליך': '#קבוצת_קורקוס #בונים_בית #תהליך_בנייה #השרון',
-  'סמכות': '#קבוצת_קורקוס #פיקוח_בנייה #קבלן_מפתח #השרון', 'אנשים': '#קבוצת_קורקוס #בית #אנשים_שבונים #השרון',
-  'מאחורי הקלעים': '#קבוצת_קורקוס #אתר_בנייה #מהשטח #השרון', 'שוק': '#קבוצת_קורקוס #נדלן #קונים_דירה #השרון',
-  'פרויקט': '#קבוצת_קורקוס #נדלן #בית_חדש #הוד_השרון', 'עונה': '#קבוצת_קורקוס #בית #הוד_השרון #השרון',
-}
-// o: y headline top, z headline size, c headline colour, sub, subc, on = 'd'|'w' logo, ly logo top, date, tags, footc, chk
-export function post(cat, name, bg, head, foot, art, idea, cap, cta, o = {}) {
-  const dk = o.on ? o.on === 'w' : dark(bg), lines = head.split('\n'), n = Math.max(...lines.map((l) => l.length))
-  const z = o.z || Math.min(136, Math.floor(900 / (n * 0.45))), y = o.y ?? 90, c = o.c || (dk ? W : N)
-  const soft = bg === D || bg === T ? W : dk ? M : bg === M ? N : T
-  const html = art + (o.nohead ? '' : tr(head, 80, y, z, c))
-    + (o.sub ? tr(o.sub, 80, Math.round(y + lines.length * z * 1.08 + 24), 42, o.subc || soft, 400, 1.2) : '')
-    + (foot ? tr(foot, 80, o.fy ?? (foot.includes('\n') ? 1186 : 1226), 36, o.footc || soft, 400, 1.25) : '')
-    + `<img src="i/l${dk ? 'w' : 'd'}.png" alt="" style="position:absolute;left:80px;top:${o.ly ?? 1130}px;height:140px">`
-  return { cat, name, idea, head: head.replace(/\n/g, ' ').replace(/[.]$/, ''), cap: cap.split('|').join('\n\n').split('^').join('\n'), cta, tags: o.tags || TAG[cat], bg, html, ...(o.date ? { date: o.date } : {}), ...(o.chk ? { chk: o.chk } : {}) }
-}

@@ -1,5 +1,6 @@
 // חינוך: 31 posts
-import { N, T, M, E, W, D, R, C, P, L, DOT, HOUSE, sv, seq, tr, tc, tl, post } from './lib.mjs'
+import { N, T, M, E, W, D, R, C, P, L, DOT, HOUSE, sv, seq, tr, tc, tl } from './lib.mjs'
+import { post } from './post.mjs'
 const H = 'חינוך'
 export default [
 post(H, 'העקב', N, 'העקבים של השכנים\nמתחילים ברצפה.', 'בידוד רצפה מתכננים לפני הריצוף.',

@@ -108,6 +108,16 @@ await t('S36 the nearest goal is the same everywhere, and less motion never mean
   const m = (title, have, need) => ({ title, have, need, done: have >= need }); assert.equal(C.goalOf([m('a', 1, 1), m('b', 0, 1), m('c', 2, 3)]).title, 'c'); assert.equal(C.goalOf([m('a', 0, 1), m('b', 0, 5)]).title, 'a'); assert.equal(C.goalOf([m('a', 1, 1)]), undefined)
   const css = ['academy', 'game', 'pages'].map((f) => readFileSync(new URL(`../src/pages/academy/${f}.css`, import.meta.url), 'utf8')).join('\n'); for (const x of css.match(/[^{}]*\{[^{}]*animation-duration: 1ms[^{}]*\}/g)) assert.match(x, /animation-iteration-count: 1 !important/); assert.doesNotMatch(css, /transition: all|scale\(0\)/)
 })
+await t('S89 a recording: only for its chapter, heard and never downloaded, not among the documents, and it starts only when it is pressed', async () => {
+  const V = await import('../src/lib/academy/voice.js'), mp3 = Buffer.concat([Buffer.from('ID3'), Buffer.alloc(400, 1)]).toString('base64'), say = 'הקראה. זמנים: open 0-12.4, idea0 12.8-30.1, bad 9-3'
+  assert.deepEqual(V.cuesOf(say), { open: [0, 12.4], idea0: [12.8, 30.1] }); assert.deepEqual(V.cuesOf('בלי'), {}); const d = { kind: 'audio', name: 'voice-1-0.mp3', module: 1, desc: say }
+  assert.equal(V.voiceOf('x', d).u, 0); for (const bad of [{ module: 2 }, { name: 'voice-1-9.mp3' }, { name: 'song.mp3' }, { desc: '' }, { kind: 'video' }]) assert.equal(V.voiceOf('x', { ...d, ...bad }), null, JSON.stringify(bad))
+  const s = await make('voice@x.test', [1]), up = async (x) => (await hit(library, { staff: 'staff', body: { type: 'upload', course: cid, module: 1, folder: 'course', ...x } })).body.item, one = await up({ name: 'voice-1-0.mp3', title: 'קריינות 1', data: mp3, desc: say }), two = await up({ name: 'voice-2-0.mp3', title: 'קריינות 2', data: Buffer.concat([Buffer.from('ID3'), Buffer.alloc(300, 2)]).toString('base64'), desc: say, module: 2 }); assert.ok(one?.id && two?.id)
+  const me = (await as(s.cookie, { type: 'me' })).body; assert.deepEqual(me.voice.map((x) => [x.id, x.n, x.u]), [[one.id, 1, 0]]); assert.ok(!me.files.some((f) => f.kind === 'audio')); assert.ok(!JSON.stringify(me.voice).includes('path'))
+  assert.equal((await as(s.cookie, { type: 'file', id: one.id, mode: 'view' })).code, 200); assert.equal((await as(s.cookie, { type: 'file', id: one.id, mode: 'download' })).code, 403); assert.equal((await as(s.cookie, { type: 'file', id: two.id, mode: 'view' })).code, 403)
+  const src = readFileSync(new URL('../src/pages/academy/Listen.jsx', import.meta.url), 'utf8'); assert.ok(!/autoPlay/.test(src)); assert.match(src, /onClick=\{on \? stop : start\}/); assert.match(src, /return \(\) => \{ alive\.current = false; el\.current\?\.pause\(\) \}/, 'a card that is left goes quiet')
+})
+
 await t('S37 the simulator: what was skipped comes back, an empty box stops the project, and only possible choices are kept', async () => {
   const st = (o) => ({ title: 'ש', text: 'ט', opts: [{ t: 'א', good: 1, flag: 'safe', e: { cash: -1 } }, { t: 'ב', e: { profit: 2, risk: 300 } }], ...o }), run = C.cleanRun({ title: 'x', start: { cash: 2, risk: 10 }, steps: [st(), st({ event: { not: 'safe', title: 'e', text: 'רע', or: 'טוב', e: { cash: -9 } } }), st(), { title: 'ריק', opts: [] }] })
   assert.equal(run.steps.length, 3); const good = C.runOf(run, '01'), bad = C.runOf(run, '11'); assert.equal(good.log[1].event.text, 'טוב'); assert.equal(good.cash, 1); assert.equal(bad.log[1].event.text, 'רע'); assert.equal(bad.broke, true); assert.equal(bad.over, true); assert.ok(bad.risk <= 100); assert.equal(good.score, null); assert.equal(C.runOf(run, '000').broke, true); assert.equal(C.runOf(run, '010').over, true)
@@ -468,4 +478,4 @@ await t('S81 the moments of the mentor: each has a small picture, its own film a
   const act = at('Act.jsx'); assert.match(act, /calm\(el\)/); assert.match(act, /saveData/); assert.match(act, /muted playsInline/); assert.ok(!/<video[^>]* loop/.test(act)); assert.match(act, /aria-hidden="true"/)
 })
 
-console.log(`${n}/88 passed`)
+console.log(`${n}/89 passed`)

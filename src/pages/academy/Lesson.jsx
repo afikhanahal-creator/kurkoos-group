@@ -15,6 +15,7 @@ import Live, { liveTitle } from './Live.jsx'
 import { Art } from './Plate.jsx'
 import { ChapterLevels, QuestLine } from './Levels.jsx'
 import { Parts, PartsBar } from './Way.jsx'
+import Listen from './Listen.jsx'
 import { TalkCard } from './Talk.jsx'
 import Scene from './Scene.jsx'
 import { TeachBack, Warm } from './Memory.jsx'
@@ -163,6 +164,7 @@ function Cards({ l, u, cx, step, key0, done, quizDone, nextCh, star, mark, close
     <header className="ac-top"><Note say="הערה" cx={cx} k={key0} title={`${l.title}, ${UNITS[u][0]}`} /><PartsBar progress={p} n={l.n} at={u} v={(at + 1) / N} text={`${at + 1} מתוך ${N}`} /><a href="#/map" className="ac-ic" aria-label="יציאה לכל הפרקים"><Icon n="close" /></a></header>
     <button type="button" className="ac-where" aria-haspopup="dialog" onClick={() => menu.current.showModal()}><Tile scene={sceneOf(l.n)} full size={cx.phone ? 34 : 44} /><span>{chapter(l.n)}, {l.title}<b>{UNITS[u][0]}, צעד {at + 1} מתוך {N}</b></span><em>חלקים ועזרה</em></button>
     {cx.off && <p className="ac-off" role="status"><b>אין חיבור.</b> ממשיכים כרגיל. מה שתכתבו נשמר ויעלה לבד. לבדיקת תשובות צריך חיבור.</p>}
+    <Listen key={`v-${u}-${parts[at][0]}`} v={(cx.data.voice || []).find((x) => x.n === l.n && x.u === u)} card={parts[at][0]} cx={cx} />
     <div className={`ac-one${asks(at) ? ' is-ask' : ''}`} key={parts[at][0]} ref={box} tabIndex={-1} style={{ '--way': way }} {...swipe}>{parts[at][1]}</div>
     <footer className="ac-under"><button type="button" className="ac-btn ac-prev" disabled={at === 0 && u === 0} aria-label="לכרטיס הקודם" onClick={() => to(at - 1)}><Icon n="prev" /></button><button type="button" className={`ac-btn is-big${wait && !stuck ? '' : ' is-main'}`} onClick={next}>{stuck ? 'לשאלה שעוד לא עניתם' : last ? (u < 3 ? `סיימתי את חלק ${u + 1}` : done ? 'לפרק הבא' : 'סיימתי את הפרק') : wait ? 'לדלג בינתיים' : 'הבא'}</button></footer>
     {v && <Verdict key={`${at}-${v.text}`} v={v} onNext={() => { setV(null); if (v.go) v.go(); else next() }} onAgain={v.again ? () => setV(null) : null} />}

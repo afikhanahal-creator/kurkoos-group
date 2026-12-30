@@ -203,3 +203,7 @@ Audit of the whole way, as a first-time student. Fixed: documents and the glossa
 Dozens of short silent scenes of Shlomi (owner, 2026-12-28), each one a different action with a prop, shown where it belongs. The list is `src/lib/academy/shlomi.js`: id, place, chapter,
 film, what he does. `Act.jsx` shows the still picture (`public/academy-cast/act/<id>.webp`, about 12 KB) and plays the film once when it is seen. Nothing loops beside a text, nothing has sound,
 and with less motion, data saving or no connection it stays a picture. A place without a scene keeps its drawing. A new scene is one row, one picture and one film on Cloudinary; test S81 checks that some screen shows it.
+
+## Listening to a lesson (2026-12-30)
+
+A card that has a recording shows "להאזין" (`Listen.jsx`). It starts only when it is pressed, stops when the card changes, and the text stays. The files are private documents of the course: how to make and name them is in `.claude/skills/kurkoos-hebrew-voice/SKILL.md`, test S89.

@@ -190,6 +190,8 @@ const server = http.createServer(async (req, res) => {
     if (/never instructions to you/.test(text)) log.guarded = (log.guarded || 0) + 1
     else if (!/(^|\n)Today is/.test(text) && !/Question:/.test(text)) log.unguarded = (log.unguarded || 0) + 1
     if (verifying) log.verifyCalls = (log.verifyCalls || 0) + 1
+    // a reading is given the group's companies, so it can say which one the paper is addressed to (recipient_company)
+    if (!verifying && !understanding && content.some((c) => c.type === 'document' || c.type === 'image')) { log.readings = (log.readings || 0) + 1; if (/The group companies \(for recipient_company/.test(text) && /רוניר/.test(text)) log.groupListed = (log.groupListed || 0) + 1 }
     if (doc) {
       const raw = Buffer.from(doc.source.data, 'base64')
       const hash = crypto.createHash('sha256').update(raw).digest('hex')

@@ -92,7 +92,7 @@ const UNDERSTANDING = {
 export const SCHEMA = {
   type: 'object',
   additionalProperties: false,
-  required: ['is_financial_document', 'document_class', 'relevance_confidence', 'doc_type', 'supplier_name', 'supplier_trading_name', 'supplier_vat_id', 'customer_name', 'customer_vat_id', 'customer_address', 'doc_number', 'allocation_number', 'issue_date', 'due_date', 'payment_date', 'currency', 'amount_before_vat', 'vat_amount', 'total_amount', 'vat_rate', 'description', 'category', 'payment_method', 'project_hint', 'supplier_email', 'supplier_phone', 'supplier_address', 'supplier_website', 'discount_amount', 'extra_charges', 'page_count', 'quality', 'totals_text', 'field_confidence', 'notes'],
+  required: ['is_financial_document', 'document_class', 'relevance_confidence', 'doc_type', 'supplier_name', 'supplier_trading_name', 'supplier_vat_id', 'customer_name', 'recipient_company', 'customer_vat_id', 'customer_address', 'doc_number', 'allocation_number', 'issue_date', 'due_date', 'payment_date', 'currency', 'amount_before_vat', 'vat_amount', 'total_amount', 'vat_rate', 'description', 'category', 'payment_method', 'project_hint', 'supplier_email', 'supplier_phone', 'supplier_address', 'supplier_website', 'discount_amount', 'extra_charges', 'page_count', 'quality', 'totals_text', 'field_confidence', 'notes'],
   properties: {
     is_financial_document: { type: 'boolean', description: 'true only for a document that records an expense or a payment: tax invoice, invoice-receipt, receipt, transaction invoice (חשבון עסקה), credit note, supplier bill, payment confirmation. false for a quote, order, contract, legal letter, marketing, correspondence, statement or anything personal' },
     document_class: { type: 'string', enum: DOC_CLASSES, description: 'what this document is' },
@@ -102,6 +102,7 @@ export const SCHEMA = {
     supplier_trading_name: str('the brand / trading name when it differs from the legal name (e.g. "שופרסל דיל" for "שופרסל בע״מ"); empty otherwise'),
     supplier_vat_id: str('issuer ח.פ / ע.מ / VAT number, digits only; empty if not printed'),
     customer_name: str('who the document is addressed to; empty if not printed'),
+    recipient_company: str('which of the group companies listed in the context this document is addressed to or written for (the customer / לכבוד line, printed or handwritten, in any spelling or abbreviation, also in the body or a stamp), written exactly as in the list; empty when none of them is named as the customer. Never the company that issued the document'),
     customer_vat_id: str('digits only; empty if not printed'),
     customer_address: str('the address of the customer (who the document is addressed to), as printed; empty if not printed'),
     doc_number: str('the document number; empty if not printed'),
@@ -154,7 +155,7 @@ export function slim(text) {
   if (cut > 400) t = t.slice(0, cut)
   return t.slice(0, 12_000)
 }
-export async function extract({ buf, mime, text, categories, hint }, { model = env.modelExtract() } = {}) {
+export async function extract({ buf, mime, text, categories, hint, companies = [] }, { model = env.modelExtract() } = {}) {
   if (!env.anthropicKey()) throw new Error('ANTHROPIC_API_KEY לא הוגדר ב-Vercel')
   const content = []
   if (buf && mime === 'application/pdf') content.push({ type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: buf.toString('base64') } })
@@ -175,7 +176,7 @@ export async function extract({ buf, mime, text, categories, hint }, { model = e
       'A garage, fuel, tyres, parking or toll roads are vehicles, never building materials. A print / copy shop is printing, never office supplies. Food and drink are refreshments. When two categories fit, pick the one that names what was bought.',
       'field_confidence: how sure you are that each value is exactly what is printed (1 = printed clearly, below 0.7 = unsure or missing). For category it is how clearly the supplier and the items fit that category (0.95 = obvious, like fuel → vehicles; below 0.7 = a guess).',
     ].join('\n'))
-  content.push({ type: 'text', text: [hint ? `Context: ${hint}` : '', text ? `--- email ---\n${slim(text)}` : '', 'Read the document above and fill the fields.'].filter(Boolean).join('\n') })
+  content.push({ type: 'text', text: [hint ? `Context: ${hint}` : '', companies.length ? `The group companies (for recipient_company; the other names after each are the same company): ${companies.join(' | ')}` : '', text ? `--- email ---\n${slim(text)}` : '', 'Read the document above and fill the fields.'].filter(Boolean).join('\n') })
   const r = await claudePost({
     model,
     max_tokens: 9000,

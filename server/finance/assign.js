@@ -106,6 +106,17 @@ export async function assign({ fields, x, mailbox, fromEmail, text, supplier, cf
     const m = matchRecipient(x.customer_name, companies.filter((c) => c.active !== false), aliasMap(seen))
     if (m) consider('business_id', m.id, m.confidence, m.source, m.reason)
   }
+  // the reading itself says which group company the paper is addressed to (it gets the list): a handwritten "לכבוד", a name
+  // in the body or a stamp, in any spelling. Certain when it is one of ours and not the issuer.
+  if (x.recipient_company) {
+    const active = companies.filter((c) => c.active !== false)
+    const first = String(x.recipient_company).split(' / ')[0]
+    const exact = active.find((c) => [c.name, c.commercial_name, c.name_en].filter(Boolean).some((n) => n.trim() === first.trim()))
+    const m = exact ? { id: exact.id } : matchRecipient(first, active)
+    const co = m && active.find((c) => c.id === m.id)
+    const issuer = digits(x.supplier_vat_id)
+    if (co && !(issuer && (sameId(co.vat_id, issuer) || sameId(co.reg_number, issuer)))) consider('business_id', co.id, 0.96, 'document', `הנמען במסמך: ${co.name}`)
+  }
   // no recipient line (a Meta receipt names the ad account, an email names the project company): the company named in the
   // document itself, never inside the supplier's own name. Likely: assigned, with a note to look.
   {

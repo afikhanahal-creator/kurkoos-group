@@ -55,7 +55,18 @@ export const mimeOf = (name, given) => {
    3. otherwise the mid model reads it from the start, and the small reading is dropped;
    4. the strongest model checks the critical fields only when the reading is still unsure (needsVerify), as before.
    A small reading that fails is the price of the cascade: it is counted, so the screen shows whether it pays off. */
+/* the group's companies, given to the reading so it says which of them a document is addressed to (owner, 2026-12-30: four
+   handwritten invoices with the company written clearly on them came in without a company). Read once a minute at most. */
+let groupCache = { at: 0, list: [] }
+export async function groupNames() {
+  if (Date.now() - groupCache.at < 60_000) return groupCache.list
+  const rows = (await sb('fin_businesses?select=name,commercial_name,name_en,active').catch(() => [])) || []
+  const list = rows.filter((b) => b.active !== false && b.name).map((b) => [...new Set([b.name, b.commercial_name, b.name_en].filter(Boolean))].join(' / '))
+  groupCache = { at: Date.now(), list }
+  return list
+}
 export async function readDocument(input, runs, { deadline = Infinity } = {}) {
+  if (!input.companies) input = { ...input, companies: await groupNames() }
   const tally = (k) => { if (runs) runs.ocr.stat.details[k] = (runs.ocr.stat.details[k] || 0) + 1 }
   let x; const usage = { in: 0, out: 0, calls: 0, usd: 0 }
   const add = (u) => { usage.in += u?.in || 0; usage.out += u?.out || 0; usage.calls += u?.calls || 1; usage.usd += u?.usd || 0 }

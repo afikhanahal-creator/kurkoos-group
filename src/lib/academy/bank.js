@@ -11,7 +11,8 @@ export const LEVELS = [
 ]
 const ALL = LEVELS.map((l) => l.lv), OLD = [6, 10, 16]
 export const KINDS = { one: 'בחירה אחת', many: 'כמה תשובות', tf: 'נכון או לא נכון', match: 'התאמה', gap: 'השלמת מילה', order: 'סידור לפי הסדר', open: 'תשובה במילים שלכם' }
-export const BANK_MAX = 2000, SET = 5, STATES = { on: 'פורסמה', draft: 'טיוטה', old: 'בארכיון' }
+/* a round is ten questions, or what there is (owner, 2026-12-30: five felt over before it began) */
+export const BANK_MAX = 2000, SET = 10, STATES = { on: 'פורסמה', draft: 'טיוטה', old: 'בארכיון' }
 const str = (v, n) => String(v ?? '').slice(0, n), arr = (v, n) => (Array.isArray(v) ? v : []).slice(0, n), list = (v, n, m) => arr(v, n).map((x) => str(x, m)), DAY = 86400e3, GAPS = [1, 3, 7, 14, 30]
 export const isId = (x) => /^[a-z0-9][a-z0-9-]{1,30}$/.test(String(x))
 export function cleanQuestion(q) {
@@ -115,7 +116,7 @@ const askable = (course, progress, modules) => { const known = taught(course, pr
 export function pickSet(course, progress, modules, lv, { ch = null, day = '', now = Date.now(), size = SET } = {}) {
   const b = progress?.bank || {}, pool = askable(course, progress, modules).filter((q) => ch === null || q.n === ch), all = pool.filter((q) => q.lv === lv && b[q.id]?.at !== day && !waits(b[q.id], now))
   const due = all.filter((q) => b[q.id] && Date.parse(b[q.id].due) <= now).sort((x, y) => (b[x.id].ok ? 1 : 0) - (b[y.id].ok ? 1 : 0) || b[x.id].due.localeCompare(b[y.id].due)).map((q) => (b[q.id].ok || b[q.id].alt ? q : sister(q, all, b, day, true) || q)), fresh = mixBy(all.filter((q) => !b[q.id]).map((q) => q.id), day), by = {}, turn = (id) => { const n = all.find((q) => q.id === id).n; by[n] = (by[n] || 0) + 1; return by[n] }
-  const round = fresh.map((id) => [turn(id), id]).sort((x, y) => x[0] - y[0]).map((x) => all.find((q) => q.id === x[1])), out = [...new Set([...due.slice(0, round.length ? 3 : size), ...round])].slice(0, size)
+  const round = fresh.map((id) => [turn(id), id]).sort((x, y) => x[0] - y[0]).map((x) => all.find((q) => q.id === x[1])), out = [...new Set([...due.slice(0, round.length ? Math.ceil(size * 0.6) : size), ...round])].slice(0, size)
   return out.map((q) => askOf(q, day))
 }
 /** The challenge of the day: one case, the same all day, and another one tomorrow until all of them passed. Works on the index too, so the page knows if it was done */
@@ -125,7 +126,7 @@ export const WAYS = ['day', 'fix', 'doc', 'mix']
 export function pickWay(course, progress, modules, way, { day = '', now = Date.now() } = {}) {
   const b = progress?.bank || {}, all = askable(course, progress, modules), free = all.filter((q) => b[q.id]?.at !== day), few = (l, n) => mixBy(l.map((q) => q.id), day + way).slice(0, n).map((id) => all.find((q) => q.id === id))
   if (way === 'day') { const q = dayAsk(course, progress, modules, day); return q && b[q.id]?.at !== day ? [askOf(q, day)] : [] }
-  const l = way === 'fix' ? [...new Set(free.filter((q) => b[q.id] && !b[q.id].self && !b[q.id].ok && !waits(b[q.id], now)).map((q) => (b[q.id].alt ? q : sister(q, free, b, day) || q)))].slice(0, SET) : way === 'doc' ? few(free.filter((q) => q.doc), SET) : ALL.flatMap((lv) => few(free.filter((q) => q.lv === lv && q.k !== 'open'), [1, 2, 2, 2, 1][lv - 1]))
+  const l = way === 'fix' ? [...new Set(free.filter((q) => b[q.id] && !b[q.id].self && !b[q.id].ok && !waits(b[q.id], now)).map((q) => (b[q.id].alt ? q : sister(q, free, b, day) || q)))].slice(0, SET) : way === 'doc' ? few(free.filter((q) => q.doc), SET) : ALL.flatMap((lv) => few(free.filter((q) => q.lv === lv && q.k !== 'open'), [1, 2, 3, 2, 2][lv - 1]))
   return l.map((q) => askOf(q, day))
 }
 /** A mistake brings its words back too: the words of the chapter that the question or its right answer speaks about */

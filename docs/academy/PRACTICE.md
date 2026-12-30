@@ -114,3 +114,7 @@ The office cannot edit it in the admin yet: a change is made in the course file.
 ## Phone
 
 `phone.css` holds the fixes for small screens. An iPhone gives a time or date field its own width; without the system look it obeys the card.
+
+## Ten in a round (2026-12-30)
+
+Owner: "it feels really short, at least ten questions". A round of a level is ten questions, or what there is (`SET` in `bank.js`), and up to six of them are mistakes that come back. The page counts the real number for the chapter that was chosen. Every level of every chapter has at least ten questions in the bank once the drafts are approved (S91).

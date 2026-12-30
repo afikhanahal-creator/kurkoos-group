@@ -19,6 +19,7 @@ import isrA from './afik/israel.mjs'
 import isrB from './afik/israel-b.mjs'
 import isrC from './afik/israel-c.mjs'
 import isrD from './afik/israel-d.mjs'
+import sh from './shlomi.mjs'
 import { relight } from './kit.mjs'
 import { POST_IMAGES } from './originals-images.mjs'
 
@@ -60,6 +61,15 @@ const lead150 = [...d, ...e, ...f].map((p, i) => ({ ...p, id: 1001 + i, set: 'le
   for (let i = 1; i < row.length; i++) { const near = (p) => p.fmt === row[i - 1].fmt || p.bg === row[i - 1].bg; if (near(row[i])) { const j = row.findIndex((p, k) => k > i && !near(p)); if (j > 0) row.splice(i, 0, row.splice(j, 1)[0]) } }
   for (let t = Date.UTC(2026, 11, 27); days.length < row.length; t += 864e5) { const x = new Date(t), s = x.toISOString().slice(0, 10); if (x.getUTCDay() < 5 && !OFF.has(s) && !pins.has(s)) days.push(s) }
   row.forEach((p, i) => { p.date = days[i] })
+}
+
+// Shlomi, the developer, the contractor and the supervisor (shlomi.mjs): ids from 1201, one on Sunday, Tuesday and Thursday from 3.1.2027, after the other posts of the day.
+// The three jobs take turns, and two of the same arrangement do not follow each other
+const shl = sh.map((p, i) => ({ ...p, id: 1201 + i, set: 'shl', fmt: 'שלומי ' + { 'שוק': 'היזם', 'תהליך': 'הקבלן', 'סמכות': 'המפקח' }[p.cat] }))
+{
+  const HOL = new Set([...OFF, '2027-04-21', '2027-04-28', '2027-06-10', '2027-10-10']), left = [...shl], row = []
+  while (left.length) { const last = row.slice(-2), j = left.findIndex((p) => !last.some((q) => q.cat === p.cat) && row.at(-1)?.bg !== p.bg), k = j < 0 ? left.findIndex((p) => row.at(-1)?.cat !== p.cat) : j; row.push(...left.splice(k < 0 ? 0 : k, 1)) }
+  for (let t = Date.UTC(2027, 0, 3); row.length; t += 864e5) { const x = new Date(t), s = x.toISOString().slice(0, 10); if ([0, 2, 4].includes(x.getUTCDay()) && !HOL.has(s)) row.shift().date = s }
 }
 
 // Afik HaNahal, the first 231 (glow.mjs comes after them): one post a day, Sunday to Thursday, from 27.12.2026. Subjects are dealt evenly, and two of a kind or of a colour do not follow each other
@@ -110,7 +120,7 @@ const ISR = [isrA, isrB, isrC, isrD].flatMap((l, k) => l.map((p, i) => ({ ...p, 
 }
 
 const all = [...org, ...more], bad = [], lib = JSON.parse(fs.readFileSync(new URL('images.json', OUT)))
-for (const p of [...more, ...lead150, ...afik]) {
+for (const p of [...more, ...lead150, ...shl, ...afik]) {
   const t = p.head + ' ' + p.cap + ' ' + p.html.replace(/<[^>]*>/g, ' ')
   if (/[–—]|!!!| - |הכי טוב שיש|ללא פשרות|בית החלומות|הזדמנות שלא תחזור|החומש/.test(t)) bad.push(`${p.id} forbidden wording`)
   // a brokerage does not say that it builds, does not promise a profit, and is not Kurkoos
@@ -124,10 +134,13 @@ if (old.length !== 231 || new Set(old.map((p) => p.date)).size !== 231) bad.push
 if (new Set(green.map((p) => p.date)).size !== glow.length) bad.push('Afik green: one a day')
 for (const p of green) if (!p.html.includes('#82f67f')) bad.push(`${p.id} has no green`)
 if (new Set(ISR.map((p) => p.date)).size !== ISR.length || ISR.some((p) => !p.date)) bad.push('Israel: one a day')
+if (shl.some((p) => !p.date) || new Set(shl.map((p) => p.date)).size !== shl.length) bad.push('Shlomi: one a day')
+// a real person: nothing is said in his name
+for (const p of shl) if (/אני שלומי|שלומי (אומר|אמר|מבטיח|ממליץ)/.test(p.cap + p.html)) bad.push(`${p.id} speaks in the name of Shlomi`)
 if (all.some((p) => !p.date) || new Set(all.map((p) => p.date)).size !== all.length) bad.push('dates are missing or repeat')
 const base = JSON.parse(fs.readFileSync(new URL('./base.json', import.meta.url)))
-const heads = new Map(); for (const p of [...base, ...more, ...lead150, ...afik]) { if (heads.has(p.head)) bad.push(`headline repeats: ${p.head}`); heads.set(p.head, 1) }
+const heads = new Map(); for (const p of [...base, ...more, ...lead150, ...shl, ...afik]) { if (heads.has(p.head)) bad.push(`headline repeats: ${p.head}`); heads.set(p.head, 1) }
 if (bad.length) { console.error(bad.join('\n')); process.exit(1) }
 const save = (f, l) => fs.writeFileSync(new URL(f, OUT), '[\n' + l.sort((x, y) => x.id - y.id).map((p) => JSON.stringify(p)).join(',\n') + '\n]\n')
-save('posts.json', base.map(relight)); save('originals.json', org); save('more.json', more); save('lead.json', lead150); save('afik.json', afik)
-console.log(`${base.length} + ${org.length} + ${more.length} + ${lead150.length} = ${base.length + org.length + more.length + lead150.length} posts, and ${afik.length} for Afik HaNahal (${ISR.length} of Israel, ${afik.filter((p) => p.glow).length} with green) until ${afik.map((p) => p.date).sort().at(-1)}. ${all.map((p) => p.date).sort().at(0)} to ${all.map((p) => p.date).sort().at(-1)}`)
+save('posts.json', base.map(relight)); save('originals.json', org); save('more.json', more); save('lead.json', lead150); save('shlomi.json', shl); save('afik.json', afik)
+console.log(`${base.length} + ${org.length} + ${more.length} + ${lead150.length} = ${base.length + org.length + more.length + lead150.length} posts, ${shl.length} of Shlomi, and ${afik.length} for Afik HaNahal (${ISR.length} of Israel, ${afik.filter((p) => p.glow).length} with green) until ${afik.map((p) => p.date).sort().at(-1)}. ${all.map((p) => p.date).sort().at(0)} to ${all.map((p) => p.date).sort().at(-1)}`)

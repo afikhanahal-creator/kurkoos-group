@@ -1,0 +1,57 @@
+/* Hallmark · v2.0.0 · shape: app screen · scope: app · theme: brand (design-system/kurkoos) · redesign: full */
+/* Hallmark · waive 7a, 7b · white is the locked surface of the brand */
+/* Hallmark · waive 48 · the colours of the social networks and the dark video desk are their own */
+/* The component layer of the content engine. Values come from design-system/kurkoos. It loads last, so a new screen needs only these
+   names: 5 text sizes (14 16 20 24 40), 2 radii (8 controls, 12 surfaces), 1 shadow for what floats. The posts themselves are never styled here. */
+:root{
+  --ui-ink:#07293a;--ui-soft:#58606e;--ui-link:#105572;--ui-line:#e2e6ec;--ui-line2:#cbd2db;--ui-ice:#e7eef1;--ui-paper:#f7f8fa;--ui-red:#a90b0c;--ui-surface:#fff;--ui-page:#f1f3f6;--ui-mist:#8fb6c8;--ui-off:#8a99a5;
+  --ui-good:#1f8a5a;--ui-good-ink:#1c6340;--ui-good-bg:#e4f3ea;--ui-wait:#d08a12;--ui-wait-ink:#744603;--ui-wait-bg:#fdf0dc;--ui-bad-bg:#fdeceb;
+  --ui-font:Almoni,Heebo,Arial,sans-serif;
+  --ui-float:0 8px 24px rgba(7,41,58,.16);
+  /* the older layers read these names */
+  --ink:var(--ui-ink);--ink-2:#1a1f2b;--ink-3:var(--ui-soft);--line:var(--ui-line);--line-2:var(--ui-line2);--bg:var(--ui-paper);
+  --surface-2:var(--ui-page);--accent-soft:var(--ui-ice);--brand:var(--ui-red);
+  --r:12px;--r-s:8px;--r-m:8px;--r-l:12px;--btn-r:8px;--field-r:8px;--btn-h:40px;--field-h:44px;
+  --fs-xs:14px;--fs-sm:14px;--fs-md:16px;--fs-lg:20px;--fs-xl:24px;--fs-2xl:24px;
+  --sh-1:none;--sh1:none;--sh-2:none;--sh2:none;--sh-3:var(--ui-float);--sh3:var(--ui-float)
+}
+body.app-on{background:var(--ui-paper)}
+/* shell */
+.side .nav svg{width:20px;height:20px}
+.side .nav .cnt{font-variant-numeric:tabular-nums}
+.tbar .v29-date{background:none;border:0;color:var(--ui-soft)}
+.tbar .v29-date:hover{color:var(--ui-ink)}
+@media (min-width:861px){
+  .tbar>.ibtn.pri{display:none}          /* the menu beside it has the same button */
+  .tbar{min-height:72px;gap:12px}
+  .tbar h1{font-size:24px;letter-spacing:-.01em}
+  .tbar .sub{font-size:16px}
+  .tbar :is(.ibtn,.px-sbtn){height:44px;border-radius:8px}
+  .tbar .ibtn.px-bell{width:44px}
+  .appbody{padding-top:24px}
+  .td-head .px-eyebrow{display:none}      /* the date is in the top bar */
+  .tbar>div:has(>h1){min-width:0;flex-shrink:1}
+  .tbar>:not(:has(>h1)){flex-shrink:0}
+  .tbar .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
+/* a table lights a row, a card does not jump */
+:is(.px-kpi,.qcard,.ga-card,.rs-pat,.cc,.bc):hover{transform:none}
+.app th{letter-spacing:0;font-size:14px}
+.empty,.px-empty{border:1px solid var(--ui-line);padding:32px 24px;font-size:16px}
+.toast,.px-toast{border-radius:8px}
+@media (hover:hover){.app tbody tr:hover{background:var(--ui-paper)}}
+/* screens */
+.v178q input[type=search]:not(:focus-visible){border:0}
+.v178q input[type=search]:focus-visible{outline:0;border:0;box-shadow:none}
+.v178q:focus-within{outline:2px solid var(--ui-link);outline-offset:1px}
+.v215>.px-btn{width:auto;justify-self:start}
+.kc-chips{align-items:center}
+#appmain .kc-recs{display:grid}
+#appmain .kc-rec .btn{min-width:64px}
+/* one frame around a search field, not two */
+#appviews .v179q input,#create .px-sbar-in input{border:0!important;background:none;box-shadow:none;border-radius:0;padding-inline:0;min-width:0}
+/* every list box has the same arrow, drawn on its left */
+body.app-on select:not([multiple],[size]){appearance:none;-webkit-appearance:none;padding-inline-end:36px;text-overflow:ellipsis;background-repeat:no-repeat;background-position:left 12px center;background-size:18px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2367727f' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")}
+.px-sbar-ch{display:none}                 /* the tabs below open the same places */
+.tbar .ibtn .cnt{font-weight:400;color:var(--ui-soft);font-variant-numeric:tabular-nums}

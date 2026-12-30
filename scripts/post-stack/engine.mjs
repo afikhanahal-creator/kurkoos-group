@@ -1,7 +1,7 @@
 // Prepares the stack posts for the "posts" screen of the engine: public/engine/studio/stack/engine.json (what V252 adds to the engine).
 //   node scripts/post-stack/engine.mjs            (images that did not change are not drawn or uploaded again)
 //   node scripts/post-stack/engine.mjs <folder>   also saves the drawn images there
-// lead.json (the opinion series) and afik.json (Afik HaNahal) have no uploaded pictures: these are drawings only, and the engine draws them from their layers when they are shown.
+// lead.json (the opinion series), shlomi.json (Shlomi's series) and afik.json (Afik HaNahal) have no uploaded pictures: these are drawings only, and the engine draws them from their layers when they are shown.
 import crypto from 'node:crypto'
 import fs from 'node:fs'
 import http from 'node:http'
@@ -12,7 +12,7 @@ const need = (n) => { for (const b of [import.meta.url, '/opt/node22/lib/node_mo
 const root = fileURLToPath(new URL('../../public', import.meta.url)), dir = root + '/engine/studio/stack/', memo = fileURLToPath(new URL('./engine-images.json', import.meta.url))
 const read = (f, d) => fs.existsSync(f) ? JSON.parse(fs.readFileSync(f)) : d
 const lib = read(dir + 'images.json'), done = read(memo, {}), out = process.argv[2]
-const posts = [...read(dir + 'posts.json').map((p) => ({ set: 'base', ...p })), ...read(dir + 'originals.json'), ...read(dir + 'more.json'), ...read(dir + 'lead.json'), ...read(dir + 'afik.json')], live = (p) => p.set == 'lead' || p.set == 'afik' // drawn in the browser
+const posts = [...read(dir + 'posts.json').map((p) => ({ set: 'base', ...p })), ...read(dir + 'originals.json'), ...read(dir + 'more.json'), ...read(dir + 'lead.json'), ...read(dir + 'shlomi.json', []), ...read(dir + 'afik.json')], live = (p) => p.set == 'lead' || p.set == 'shl' || p.set == 'afik' // drawn in the browser
 
 // ---------- captions
 // words the brand does not use ("הכי טוב"), in posts.json, which is never rewritten

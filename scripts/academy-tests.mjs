@@ -475,6 +475,19 @@ await t('S99 a student sees the name of a document without the word that the off
 await t('S100 on a low screen the picture of a card gives way to the words, and in the installed application it stays large', () => {
   const css = readFileSync(new URL('../src/pages/academy/play.css', import.meta.url), 'utf8'), m = /@media \(max-width: 640px\) and \(max-height: 760px\) \{([\s\S]*?)\n\}/.exec(css)?.[1] || ''; for (const x of ['.is-quiz > .ac-spot', '.sp.is-act > .sp-a', '.ac-intro__pic > .sc']) assert.ok(m.includes(x), x)
 })
+await t('S101 the office corrects a name or a mail, and removes a person, without a twin and without opening a door', async () => {
+  const Iv = await import('../src/lib/academy/meetInvite.js'); assert.equal(Iv.mailFix('Yoav@gmail.co'), 'yoav@gmail.com'); assert.equal(Iv.mailFix('yoav@gmail.com'), ''); assert.equal(Iv.mailFix('a@company.co'), '')
+  const { createHash } = await import('node:crypto'), rid = (e) => createHash('sha256').update(`course-student|${e}`).digest('hex').slice(0, 24), put = (name, email, more = {}) => { w.rows.set(rid(email), { name, email, ...more }); w.col.set(rid(email), 'course_students') }
+  put('יואב', 'y101@gmail.co', { time: '17:00', notes: { 2: 'הערה' } }); put('דנה', 'd101@x.test')
+  assert.equal((await hit(api, { body: { type: 's-person', was: 'd101@x.test', name: 'זר', email: 'z@x.test' } })).code, 401); const S = await make('s101@x.test', [0]); for (const type of ['s-person', 's-person-off']) assert.notEqual((await as(S.cookie, { type, was: 'd101@x.test', email: 'd101@x.test', name: 'זר' })).code, 200)
+  const id = (await staff({ type: 's-list' })).body.courses[0].id, now = async () => (await staff({ type: 's-recaps', id })).body.students
+  assert.equal((await staff({ type: 's-person', was: 'y101@gmail.co', name: 'יואב', email: 'd101@x.test' })).code, 409, 'the mail of somebody else'); assert.equal((await staff({ type: 's-person', was: 'y101@gmail.co', name: 'יואב', email: 'no' })).code, 400); assert.ok(w.rows.has(rid('y101@gmail.co')))
+  assert.equal((await staff({ type: 's-person', was: 'y101@gmail.co', name: 'יואב כהן', email: 'Y101@gmail.com' })).code, 200); let l = await now(); assert.ok(!l.some((x) => x.email === 'y101@gmail.co')); assert.equal(l.find((x) => x.email === 'y101@gmail.com').name, 'יואב כהן'); assert.deepEqual([w.rows.get(rid('y101@gmail.com')).time, w.rows.get(rid('y101@gmail.com')).notes[2]], ['17:00', 'הערה'], 'what was kept for the invites moves along')
+  assert.equal((await staff({ type: 's-person-off', email: 'y101@gmail.com' })).code, 200); assert.ok(!(await now()).some((x) => x.email === 'y101@gmail.com')); assert.ok((await now()).some((x) => x.email === 'd101@x.test'))
+  /* somebody with an account: removed only where accounts are, and a new mail closes what is open */
+  assert.equal((await staff({ type: 's-person-off', email: 's101@x.test' })).code, 409); assert.equal((await as(S.cookie, { type: 'me' })).code, 200); const r = await staff({ type: 's-person', was: 's101@x.test', name: 'שם מתוקן', email: 's101b@x.test' }); assert.equal(r.code, 200, JSON.stringify(r.body)); assert.equal(r.body.link, true); const acc = w.t.acad_students.find((x) => x.email === 's101b@x.test'); assert.deepEqual([acc.name, acc.setup_hash], ['שם מתוקן', null]); assert.equal((await as(S.cookie, { type: 'me' })).code, 401)
+  assert.ok(!JSON.stringify(w.t.acad_events).includes('s101b@x.test'), 'no mail in the record')
+})
 await t('S90 the whole screen of a phone: the offer is on the home page, true for each phone, put off by a press, and a lesson has one line at its top', () => {
   const at = (f) => readFileSync(new URL(`../src/pages/academy/${f}`, import.meta.url), 'utf8'), f = at('Full.jsx'), l = at('Lesson.jsx'), m = JSON.parse(readFileSync(new URL('../public/academy.webmanifest', import.meta.url), 'utf8'))
   assert.equal(m.display, 'standalone'); assert.match(at('Views.jsx'), /cx\.phone && !cx\.teacher && <Full \/>/); assert.match(f, /!inside\(\) &&/, 'never offered inside the app'); assert.match(f, /CriOS/); assert.match(f, /נכנסים שוב עם המייל והסיסמה/, 'the icon of an iPhone keeps a sign-in of its own'); assert.match(f, /לא עכשיו/); assert.ok(!/await ask\.prompt|showModal\(\) \}, \[/.test(f), 'nothing opens by itself')
@@ -569,4 +582,4 @@ await t('S81 the moments of the mentor: each has a small picture, its own film a
   const act = at('Act.jsx'); assert.match(act, /calm\(el\)/); assert.match(act, /saveData/); assert.match(act, /muted playsInline/); assert.ok(!/<video[^>]* loop/.test(act)); assert.match(act, /aria-hidden="true"/)
 })
 
-console.log(`${n}/100 passed`)
+console.log(`${n}/101 passed`)

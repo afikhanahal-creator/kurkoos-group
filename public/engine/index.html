@@ -33983,14 +33983,29 @@ let tries = 0
 // "Waiting" = a date ahead (or a post the server is still working on). A date that passed with no proof of publication
 // is listed apart. A row in the server's queue that is no longer on the calendar is shown too: it would still go out.
 ;(() => {
+// Videos are scheduled in the site admin (tab "סרטונים לסושיאל"), straight into the server's queue, so they are not on this calendar's own list.
+// One video is up to two rows there: sv-<id>-<time> the Reel, and the same with -g for Google Business. Here they are one entry. Shown only: changed in the admin
+window.__sv = { is: (id) => /^sv-/.test(id || ''), admin: '/admin?tab=videos', items() {
+  const by = new Map(), z = (n) => String(n).padStart(2, '0')
+  ;((window.__v177 && __v177.ST && __v177.ST.q) || new Map()).forEach((q) => {
+    if (!String(q.post_id || '').startsWith('sv:') || q.status === 'cancelled' || q.brand === 'afik') return
+    const id = String(q.item_id).replace(/-g$/, ''), d = new Date(q.at), vid = q.post_id.slice(3); if (isNaN(d)) return
+    let it = by.get(id); if (!it) by.set(id, it = { id, sv: 1, at: `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}`, label: q.label || 'סרטון', nets: {}, rows: [], reel: { file: '', poster: '/social-videos/' + encodeURIComponent(vid) + '.webp', caption: '' } })
+    ;(q.nets || []).forEach((n) => { it.nets[n] = true }); it.rows.push(q)
+  })
+  by.forEach((it) => { const S = it.rows.map((q) => q.status), all = (s) => S.every((x) => x === s); it.err = it.rows.map((q) => q.last_error).filter(Boolean).join(' · ')
+    it.pub = { on: true, state: all('done') ? 'done' : S.includes('error') || S.includes('partial') ? 'partial' : S.includes('publishing') || S.includes('done') ? 'publishing' : 'queued', err: it.err } })
+  return [...by.values()]
+} }
 const X = window.__v177, Q = () => X.ST.q, site = () => window.__ENGINE_HOST === 'site', V = { all: false, busy: '', wait: new Set(), t: 0, at: 0 }
 const DAY = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'], NET = { fb: 'פייסבוק', ig: 'אינסטגרם', tt: 'טיקטוק', yt: 'יוטיוב', gmb: 'גוגל עסקים' }
 const z = (n) => String(n).padStart(2, '0'), local = (d) => { d = new Date(d); return `${dkey(d)}T${z(d.getHours())}:${z(d.getMinutes())}` }
 const find = (id) => APP.sched.items.find((i) => i.id === id)
 const name = (it) => { const p = !it.orph && !it.reel && itemPost(it); return String((p && ((p.visual && p.visual.headline) || p.hook)) || it.label || 'פוסט').replace(/\*/g, '').replace(/\s*\n\s*/g, ' ') }
 const dayName = (k) => { const t = new Date(), d = new Date(k + 'T12:00'), n = Math.round((d - new Date(dkey(t) + 'T12:00')) / 864e5), date = `${d.getDate()}.${d.getMonth() + 1}${d.getFullYear() !== t.getFullYear() ? '.' + d.getFullYear() : ''}`; return [n === 0 ? 'היום' : n === 1 ? 'מחר' : 'יום ' + DAY[d.getDay()], n === 0 || n === 1 ? `יום ${DAY[d.getDay()]}, ${date}` : date] }
-const live = (it) => !!((it.pub && it.pub.on) || (Q().get(it.id) || {}).status === 'queued') // what the server will really do
+const live = (it) => !!(it.sv || (it.pub && it.pub.on) || (Q().get(it.id) || {}).status === 'queued') // what the server will really do
 function state(it) {
+  if (it.sv) { const s = it.pub.state; return s === 'partial' ? { k: 'bad', t: 'לא עלה בכל הערוצים', e: it.err, lock: 1 } : s === 'publishing' ? { k: 'ok', t: 'מתפרסם עכשיו', lock: 1 } : { k: 'ok', t: 'יתפרסם אוטומטית', lock: it.rows.some((q) => Object.values(q.results || {}).some((r) => r && r.id)) ? 1 : 0 } }
   const q = Q().get(it.id), b = it.pub || {}, s = b.state
   if (q && q.status === 'publishing') return { k: 'ok', t: 'מתפרסם עכשיו', lock: 1 }
   if (q && q.status === 'queued' && Object.values(q.results || {}).some((r) => r && r.via === 'metricool' && r.id)) return { k: 'ok', t: 'כבר נשלח לפרסום', lock: 1 }
@@ -34013,18 +34028,19 @@ function split() {
     if (!it.upd && !it.pub) return // a line of the first built-in plan that nobody ever touched
     const p = !it.reel && itemPost(it), u = p && window.__used && __used.of(p); if (!(u && !u.sim && u.k === 'pub' && !u.part)) late.push(it)
   })
+  __sv.items().forEach((it) => { it.rows.forEach((q) => have.add(q.item_id)); const t = Date.parse(it.at); if (it.pub.state !== 'done' && t > now - (it.pub.state === 'partial' ? 864e5 : 36e5)) next.push(it) })
   Q().forEach((q) => { if (!have.has(q.item_id) && ['queued', 'publishing'].includes(q.status) && Date.parse(q.at) > now - 36e5) next.push({ id: q.item_id, orph: 1, at: local(q.at), label: q.label, nets: Object.fromEntries((q.nets || []).map((n) => [n, true])) }) })
   next.sort((a, b) => a.at.localeCompare(b.at)); late.sort((a, b) => b.at.localeCompare(a.at)); return { next, late }
 }
 function row(it, late) {
   const s = state(it), n = esc(name(it)), id = esc(it.id), nets = Object.keys(NET).filter((k) => it.nets && it.nets[k]).map((k) => NET[k]).join(' · '), w = V.wait.has(it.id)
   const b = (a, l, c = '') => `<button type="button" class="q55b ${c}" data-q55="${a}" data-id="${id}" aria-label="${l}: ${n}" ${w ? 'disabled' : ''}>${l}</button>`
-  const can = !s.lock && !it.orph, sw = can && !late && site() && s.t !== 'להעלות ידנית במועד'
-  return `<li class="q55r">${it.orph ? '<span class="q55th"></span>' : `<canvas class="q55th" data-ti="${id}" width="168" height="210" aria-hidden="true"></canvas>`}
-  <div class="q55m"><b class="q55t">${late ? esc(dayName(it.at.slice(0, 10)).pop()) + ' · ' : ''}${esc(it.at.slice(11, 16))}</b><span class="q55n">${n}</span><small>${esc(nets)}${window.__v266 && __v266.ofItem(it) ? ' · <b class="v266tag">אפיק הנחל</b>' : ''}</small>
+  const can = !s.lock && !it.orph && !it.sv, sw = can && !late && site() && s.t !== 'להעלות ידנית במועד'
+  return `<li class="q55r">${it.orph ? '<span class="q55th"></span>' : it.sv ? `<img class="q55th" src="${esc(it.reel.poster)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : `<canvas class="q55th" data-ti="${id}" width="168" height="210" aria-hidden="true"></canvas>`}
+  <div class="q55m"><b class="q55t">${late ? esc(dayName(it.at.slice(0, 10)).pop()) + ' · ' : ''}${esc(it.at.slice(11, 16))}</b><span class="q55n">${n}</span><small>${it.sv ? 'סרטון · ' : ''}${esc(nets)}${window.__v266 && __v266.ofItem(it) ? ' · <b class="v266tag">אפיק הנחל</b>' : ''}</small>
   ${late ? (s.e ? `<span class="q55s q55-bad"><i></i>${esc(s.e)}</span>` : '') : `<span class="q55s q55-${s.k}"><i></i>${s.t}</span>${s.e ? `<small class="q55e">${esc(s.e)}</small>` : ''}`}</div>
   <div class="q55a">${sw ? `<button type="button" class="q55sw" role="switch" aria-checked="${live(it)}" data-q55="auto" data-id="${id}" aria-label="פרסום אוטומטי: ${n}" ${w ? 'disabled' : ''}><span>פרסום אוטומטי</span><i></i></button>` : ''}
-  ${s.retry && !late ? b('retry', 'לנסות שוב', 'pri') : ''}${can ? b('move', late ? 'מועד חדש' : 'שינוי מועד', 'pri2') : ''}${can && !it.reel && itemPost(it) ? b('edit', 'עריכה') : ''}${s.lock ? '' : b('del', 'הסרה', 'del')}</div></li>`
+  ${s.retry && !late ? b('retry', 'לנסות שוב', 'pri') : ''}${can ? b('move', late ? 'מועד חדש' : 'שינוי מועד', 'pri2') : ''}${can && !it.reel && itemPost(it) ? b('edit', 'עריכה') : ''}${it.sv ? `<a class="q55b pri2" href="${__sv.admin}" target="_blank" rel="noopener">ניהול באדמין</a>` : ''}${s.lock ? '' : b('del', it.sv && V.sure === it.id ? 'להסיר? לחצו שוב' : 'הסרה', 'del')}</div></li>`
 }
 // pictures that wait without Google Business Profile, although it is connected to their brand. Not one that goes out in the next minutes
 const noG = (next) => site() ? next.filter((it) => !it.orph && !it.reel && !(it.nets && it.nets.gmb) && !state(it).lock && Date.parse(it.at) > Date.now() + 6e5 && itemPost(it) && X.gOk(window.__v266 && __v266.ofItem(it) ? 'afik' : 'kurkoos')) : []
@@ -34079,11 +34095,11 @@ saveAgent = ((f) => function () { const r = f.apply(this, arguments); clearTimeo
 
 // stops the automatic publishing on the server first. If that fails nothing is changed here, so the list never lies
 async function stop(it) {
-  if (!site() || !(it.orph || (it.pub && it.pub.on) || Q().has(it.id))) return true
+  if (!site() || !(it.orph || it.sv || (it.pub && it.pub.on) || Q().has(it.id))) return true
   V.wait.add(it.id); refresh()
   try {
-    X.drop(it.id); await X.call('cancel', { item_ids: [it.id] }); await X.syncQueue(true)
-    const q = Q().get(it.id); if (q && ['publishing', 'done'].includes(q.status)) { toast(q.status === 'done' ? 'הפוסט כבר פורסם' : 'הפוסט מתפרסם ממש עכשיו, אי אפשר לעצור'); return false }
+    X.drop(it.id); const ids = it.sv ? it.rows.map((q) => q.item_id) : [it.id]; await X.call('cancel', { item_ids: ids }); await X.syncQueue(true)
+    const q = ids.map((i) => Q().get(i)).find((x) => x && ['publishing', 'done'].includes(x.status)); if (q && ['publishing', 'done'].includes(q.status)) { toast(q.status === 'done' ? 'הפוסט כבר פורסם' : 'הפוסט מתפרסם ממש עכשיו, אי אפשר לעצור'); return false }
     return true
   } catch (e) { toast('לא הצלחנו לעצור את הפרסום, ולכן לא שינינו כלום. ' + String(e.message || '').slice(0, 80)); return false } finally { V.wait.delete(it.id); refresh() }
 }
@@ -34116,7 +34132,9 @@ document.addEventListener('click', async (e) => {
     if (!live(it)) return on(it)
     if (await stop(it)) { it.pub = Object.assign({}, it.pub, { on: false, state: 'cancelled', err: '' }); saveSched(it); toast('הפוסט נשאר בלוח, אבל לא יתפרסם לבד') } return
   }
-  if (a === 'del' && await stop(it)) { if (it.orph) { toast('הפוסט הוסר מהתור'); return } __v131.commit(it, '', null, 'הוסר מהתור. הפוסט נשאר בפוסטים') }
+  if (a === 'del' && it.sv && V.sure !== it.id) { V.sure = it.id; refresh(); return }
+  if (a === 'del') V.sure = ''
+  if (a === 'del' && await stop(it)) { if (it.sv) { toast('התזמון של הסרטון בוטל. הסרטון נשאר באדמין'); return } if (it.orph) { toast('הפוסט הוסר מהתור'); return } __v131.commit(it, '', null, 'הוסר מהתור. הפוסט נשאר בפוסטים') }
 })
 document.addEventListener('toggle', (e) => { if (e.target.matches && e.target.matches('.q55l')) { V.late = e.target.open } }, true)
 window.__q55 = { split, state, refresh, fresh }
@@ -34715,12 +34733,12 @@ function stateOf(it) {
   return ['wait', 'מחכה לאישור']
 }
 const net = (k, on) => `<i class="cw-n ${k}${on ? '' : ' off'}" title="${NN[k]}"></i>`, nets = (it) => ['fb', 'ig', 'tt', 'yt', 'gmb'].filter((k) => it.nets && it.nets[k]).map((k) => net(k, 1)).join('')
-const pic = (it, w, h) => it.reel ? `<img src="${H(it.reel.poster || '')}" alt="" loading="lazy">` : `<canvas data-ti="${it.id}" width="${w}" height="${h}" aria-hidden="true"></canvas>`
-const card = (it) => { const [c, l] = stateOf(it); return `<button type="button" class="cw-c ${c}" draggable="true" data-drag="${it.id}" data-app="edit" data-id="${it.id}" aria-label="${H(hm(it.at) + ', ' + titleOf(it) + ', ' + l)}"><span class="cw-p">${pic(it, 240, 300)}${it.reel ? '<em>ריל</em>' : ''}</span><span class="cw-t"><b>${hm(it.at)}</b>${nets(it)}</span><span class="cw-h">${__v266.ofItem(it) ? '<b class="v266tag">אפיק הנחל</b> ' : ''}${H(titleOf(it))}</span><span class="cw-s">${l}</span></button>` }
-const row = (it) => { const [c, l] = stateOf(it); return `<button type="button" class="cw-r ${c}" draggable="true" data-drag="${it.id}" data-app="edit" data-id="${it.id}" title="${H(titleOf(it) + ' · ' + l)}">${pic(it, 64, 80)}<span><b>${hm(it.at)}</b><small>${H(titleOf(it))}</small></span></button>` }
+const pic = (it, w, h) => it.reel ? `<img src="${H(it.reel.poster || '')}" alt="" loading="lazy"${it.sv ? ` onerror="this.style.visibility='hidden'"` : ''}>` : `<canvas data-ti="${it.id}" width="${w}" height="${h}" aria-hidden="true"></canvas>`
+const card = (it) => { const [c, l] = stateOf(it); return `<button type="button" class="cw-c ${c}" ${it.sv ? `data-sv="1"` : `draggable="true" data-drag="${it.id}" data-app="edit" data-id="${it.id}"`} aria-label="${H(hm(it.at) + ', ' + titleOf(it) + ', ' + l)}"><span class="cw-p">${pic(it, 240, 300)}${it.reel ? '<em>ריל</em>' : ''}</span><span class="cw-t"><b>${hm(it.at)}</b>${nets(it)}</span><span class="cw-h">${__v266.ofItem(it) ? '<b class="v266tag">אפיק הנחל</b> ' : ''}${H(titleOf(it))}</span><span class="cw-s">${l}</span></button>` }
+const row = (it) => { const [c, l] = stateOf(it); return `<button type="button" class="cw-r ${c}" ${it.sv ? `data-sv="1"` : `draggable="true" data-drag="${it.id}" data-app="edit" data-id="${it.id}"`} title="${H(titleOf(it) + ' · ' + l)}">${pic(it, 64, 80)}<span><b>${hm(it.at)}</b><small>${H(titleOf(it))}</small></span></button>` }
 let tray = LS('cw_tray', false)
 function calendar() {
-  const week = APP.calMode === 'week', now = new Date(), today = dkey(now), all = items().filter((i) => i.at), on = (d) => all.filter((i) => i.at.slice(0, 10) === d).sort((a, b) => a.at.localeCompare(b.at))
+  const week = APP.calMode === 'week', now = new Date(), today = dkey(now), all = items().filter((i) => i.at).concat(__sv.items()), on = (d) => all.filter((i) => i.at.slice(0, 10) === d).sort((a, b) => a.at.localeCompare(b.at))
   let start, n, title, sub, m0
   if (week) { start = weekStart(APP.calOff); n = 7; const e = new Date(start); e.setDate(start.getDate() + 6); title = `${start.getDate()}${start.getMonth() !== e.getMonth() ? ' ב' + start.toLocaleDateString('he-IL', { month: 'long' }) : ''} עד ${e.getDate()} ב${e.toLocaleDateString('he-IL', { month: 'long' })}`; sub = { '-1': 'השבוע שעבר', 0: 'השבוע', 1: 'השבוע הבא' }[APP.calOff] || e.getFullYear() }
   else { m0 = new Date(now.getFullYear(), now.getMonth() + APP.calOff, 1); start = new Date(m0); start.setDate(1 - m0.getDay()); n = Math.ceil((m0.getDay() + new Date(m0.getFullYear(), m0.getMonth() + 1, 0).getDate()) / 7) * 7; title = m0.toLocaleDateString('he-IL', { month: 'long', year: 'numeric' }); sub = '' }
@@ -34777,6 +34795,7 @@ function openEditor2(p) { closeWin(true); peOpen(p); const id = p.id; const t = 
 addEventListener('click', async (e) => {
   const q = (s) => e.target.closest && e.target.closest(s), o = q('#appviews [data-app="edit"][data-id]')
   if (o && !q('#pw') && /calendar|queue|today/.test(APP.view)) { const it = item(o.dataset.id); if (it && !(window.DD && DD.moved) && openWin(it)) { e.preventDefault(); e.stopImmediatePropagation() } return }
+  if (q('#appviews [data-sv]')) { e.preventDefault(); e.stopImmediatePropagation(); window.open(__sv.admin, '_blank', 'noopener'); return }
   if (q('[data-cw="tray"]')) { tray = !tray; SS('cw_tray', tray); return render() }
   const b = q('#pw [data-pw]'); if (!b || !W) return; e.preventDefault(); e.stopPropagation(); const a = b.dataset.pw
   if (a !== 'x' && a !== 'del') W.sure = 0

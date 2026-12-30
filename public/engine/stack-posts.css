@@ -94,7 +94,7 @@
 .q55d small{font-size:16px;font-weight:400;color:var(--ui-soft)}
 .q55r{display:grid;grid-template-columns:84px minmax(0,1fr) auto;gap:18px;align-items:center;padding:16px}
 .q55r+.q55r{border-top:1px solid var(--ui-line)}
-.q55 .q55th{width:84px;height:105px;border-radius:8px;background:var(--ui-ice);display:block}
+.q55 .q55th{width:84px;height:105px;border-radius:8px;background:var(--ui-ice);display:block;object-fit:cover}
 .q55m{display:grid;gap:3px;justify-items:start;min-width:0}
 .q55t{font-size:24px;line-height:1.2;font-variant-numeric:tabular-nums}
 .q55n{font-size:16px;font-weight:700;line-height:1.35}
@@ -218,3 +218,4 @@ html:is(.v222-on,:has(#v265)) :is(#v171snack,#v171chip){display:none!important}
 .v267{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 6px;font:16px var(--ui-font);color:inherit;cursor:pointer}
 .v267 input{width:20px;height:20px;margin:0;accent-color:var(--ui-red)}
 .q55w+.q55w{margin-top:10px}
+.q55 a.q55b{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}

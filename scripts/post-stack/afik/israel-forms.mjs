@@ -6,20 +6,42 @@
 //   4. one bright thing in a picture.
 //   5. a drawing is a thing, not a sticker: it has a thickness, a lit edge and a shadow (solid), because the man beside it is round.
 //   6. nothing runs behind the signature, and labels never carry a blurred shadow.
+//   7. on a phone the picture is a third of its size: every word is 34px or more and bold, and a line breaks where a person would pause.
+//      (sizes here are written before afik() makes them 0.88 of that for Rubik: 39 here is 34 on the picture)
 // The character is a cut out picture, 900x1100, feet or waist on the bottom edge: i/isr_<pose>.webp.
 import { N, T, M, E, W, D, Z, dark, R, C, P, L, sv, seq, tr, tc } from '../lib.mjs'
 import { afik } from './forms.mjs'
-import { fit, heavy, hash, move, box, light, land as ground, calm, deep, solid, contact } from './kit.mjs'
+import { hash, move, box, light, land as ground, calm, deep, solid, contact } from './kit.mjs'
 export { N, T, M, E, W, D }
 const CAT = 'קרקעות עם ישראל', TAGS = '#אפיקהנחל #ישראל_בן_יהודה #קרקעות #מגרשים #השבחת_קרקע #נדלן'
 export const PRO_LINE = 'יש להתייעץ עם איש מקצוע'
-const ink = (b) => dark(b) ? W : N, soft = (b) => b === N ? M : dark(b) ? W : b === M || b === Z ? N : T, quiet = (b) => b === N ? T : b === T ? N : b === Z ? W : dark(b) ? T : M
+// PALE is the periwinkle of Afik made light: the second voice on the dark backgrounds. On the middle blue only the brightest cream can be read
+const PALE = '#cdd1f3'
+const ink = (b) => dark(b) ? E : N, soft = (b) => b === N || b === T ? PALE : dark(b) ? E : b === M || b === Z ? N : T, quiet = (b) => b === N ? T : b === T ? N : b === Z ? W : dark(b) ? T : M
 // the one bright thing in a picture: neon green on dark, blue on light
 const acc = (b, g) => b === Z ? N : dark(b) && g !== 0 ? Z : b === D ? W : dark(b) ? M : D
 
 let NAME = '', PRO = 0
 const land = (b) => ground(b, NAME)
 const pick = (l, salt = '') => l[hash(NAME + salt) % l.length]
+// ---------- the real width of words in Rubik (hundredths of the size), bold and extra bold
+const ABC = 'אבגדהוזחטיכלמנסעפצקרשתךםןףץ״׳ .,?!:0123456789()%', W7 = [63, 57, 48, 56, 65, 29, 41, 65, 65, 28, 55, 53, 67, 44, 65, 63, 58, 58, 66, 55, 76, 71, 55, 63, 28, 58, 55, 48, 26, 21, 28, 28, 60, 29, 29, 68, 50, 65, 66, 68, 65, 65, 57, 68, 64, 38, 38, 81]
+const W8 = [65, 59, 50, 56, 66, 31, 42, 66, 65, 30, 54, 54, 70, 45, 65, 65, 59, 61, 68, 56, 78, 73, 55, 64, 30, 59, 57, 53, 28, 20, 30, 29, 62, 31, 31, 70, 53, 68, 68, 71, 67, 67, 60, 69, 66, 40, 40, 83]
+const wide = (s, t = W7) => ([...s].reduce((v, c) => v + (t[ABC.indexOf(c)] ?? 65) - 2, 0)) / 100 * 0.88
+// the largest size, up to max, in which all the lines fit in w. fit is for bold words, heavy for the punch line
+const fit = (l, max, w) => Math.min(max, Math.floor(w / Math.max(...l.map((x) => wide(x))) * 0.99)), heavy = (s, max, w) => Math.min(max, Math.floor(w / wide(s, W8) * 0.99))
+// where a line may not end: these words belong to the next one
+const HANG = new Set('של את לא עם על אל גם רק כל מה כי אם או זה זו הוא היא אין יש בלי עד בין לפני אחרי יותר כמה איך למה מי הכי כבר עוד אז שני שתי'.split(' '))
+// cuts words into lines where a person would pause. Returns the lines and their size: few lines, close in length, no word left alone
+const wrap = (s, max, w, most = 3, t = W7) => {
+  const x = s.split(' '), all = (i, n) => n === 1 ? [[x.slice(i).join(' ')]] : seq(x.length - i - n + 1, (k) => all(i + k + 1, n - 1).map((r) => [x.slice(i, i + k + 1).join(' '), ...r])).flat()
+  let best
+  for (let n = 1; n <= Math.min(most, x.length); n++) for (const l of all(0, n)) {
+    const v = l.map((a) => wide(a, t)), z = Math.min(max, Math.floor(w / Math.max(...v) * 0.99)), bad = l.slice(0, -1).filter((a) => HANG.has(a.split(' ').at(-1))).length + (n > 1 && v.at(-1) < Math.max(...v) * 0.45 ? 1 : 0)
+    const k = z / max * [1, 1, 0.82, 0.55, 0.45][n] * 0.55 ** bad * (1 + 0.04 * Math.min(...v) / Math.max(...v)) * (l.slice(0, -1).some((a) => /[.,:?]$/.test(a)) ? 1.06 : 1); if (!best || k > best.k) best = { k, z, l }
+  }
+  return best
+}
 // ---------- him
 // poses that say the same thing: waist up, and the whole body for the small figure
 const LIKE = { phone: ['phone', 'phone', 'laugh'], iphone: ['iphone', 'look', 'iphone'], look: ['look', 'glasses'], think: ['think', 'doubt', 'glasses'], arms: ['arms', 'thumb', 'doubt'], point: ['point'], coffee: ['coffee', 'coffee', 'thumb'], plan: ['plan', 'glasses', 'plan'], walk: ['walk'], field: ['field'] }
@@ -40,19 +62,19 @@ const tiny = (pose, cx, h, foot = 1312) => { const p = small(pose), q = Math.rou
 
 // ---------- words
 // the signature: logo and name, one lockup. dx moves it to the left side
-const foot = (b, dx = 0) => { const y = PRO ? 1158 : 1196, h = `<img src="i/l${dark(b) ? 'w' : 'd'}.png" alt="" style="position:absolute;right:80px;top:${y}px;height:100px">` + tr('ישראל בן יהודה', 234, y + 8, 40, ink(b), 700, 1.15) + tr('יזמות והשבחת מקרקעין', 234, y + 54, 30, soft(b), 400, 1.15) + (PRO ? tr(PRO_LINE, 80, 1284, 35, ink(b), 500, 1.15) : ''); return dx ? move(h, dx) : h }
-const LEFT = -462
+const mark = (b, y) => `<img src="i/l${dark(b) ? 'w' : 'd'}.png" alt="" style="position:absolute;right:80px;top:${y}px;height:92px">`
+const who = (b, r, y) => tr('ישראל בן יהודה', r, y, 49, ink(b), 800, 1.15) + tr('יזמות והשבחת מקרקעין', r, y + 53, 39.5, soft(b), 600, 1.15), pro = (b, z = 42) => PRO ? tr(PRO_LINE, 80, 1250, z, ink(b), 700, 1.15) : ''
+const foot = (b, dx = 0) => { const y = PRO ? 1136 : 1186, h = mark(b, y) + who(b, 216, y - 2) + pro(b); return dx ? move(h, dx) : h }
+const LEFT = -460
 // one under the other, for the narrow column beside a phone that stands on the bottom edge
-const footS = (b) => { const y = PRO ? 1062 : 1108; return `<img src="i/l${dark(b) ? 'w' : 'd'}.png" alt="" style="position:absolute;right:80px;top:${y}px;height:100px">` + tr('ישראל בן יהודה', 80, y + 116, 40, ink(b), 700, 1.15) + tr('יזמות והשבחת מקרקעין', 80, y + 162, 30, soft(b), 400, 1.15) + (PRO ? tr(PRO_LINE, 80, 1284, 35, ink(b), 500, 1.15) : '') }
-// two voices: what opens, and the punch line
+const footS = (b) => { const y = PRO ? 1030 : 1082; return mark(b, y) + who(b, 80, y + 106) + pro(b, 40) }
+// two voices: what opens, and the punch line. The opening is bold too, so its size and its colour keep it second
 const split = (s) => { const l = s.split('\n'); return [l.slice(0, -1).join(' '), l.at(-1)] }
-const title = (s, b, top = 158) => { const [a, p] = split(s), z1 = a ? fit([a], 66, 900) : 0, z2 = heavy(p, top, 916), y = 76 + (a ? Math.round(z1 * 1.02) + 8 : 0); return (a ? tr(a, 80, 76, z1, soft(b), 400, 1.15) : '') + tr(p, 80, y, z2, ink(b), 800, 1.06) }
-// the same in one narrow column on the right, word under word
-const column = (s, b, w = 450) => {
-  const [a, p] = split(s), wrap = (t, z, f) => { const max = Math.floor(w / (z * f)), l = []; for (const x of t.split(' ')) { if (l.length && (l.at(-1) + ' ' + x).length <= max) l[l.length - 1] += ' ' + x; else l.push(x) } return l }
-  let z = Math.min(136, Math.floor(w / (Math.max(...p.split(' ').map((x) => x.length)) * 0.5))); while (z > 84 && wrap(p, z, 0.5).length > 4) z--
-  const top = a ? wrap(a, 58, 0.46) : [], y = 80 + top.length * 58 * 1.02 + (a ? 22 : 0), l = wrap(p, z, 0.5)
-  return (a ? tr(top.join('\n'), 80, 80, 58, soft(b), 400, 1.16) : '') + tr(l.join('\n'), 80, Math.round(y), z, ink(b), 800, 1.06)
+const title = (s, b, top = 152) => { const [a, p] = split(s), z2 = heavy(p, top, 916), z1 = a ? fit([a], Math.max(56, Math.min(72, Math.round(z2 * 0.72))), 916) : 0, y = 76 + (a ? Math.round(z1 * 1.02) + 8 : 0); return (a ? tr(a, 80, 76, z1, soft(b), 700, 1.15) : '') + tr(p, 80, y, z2, ink(b), 800, 1.06) }
+// the same in one column on the right, a few lines one under the other
+const column = (s, b, w = 460) => {
+  const [a, p] = split(s), A = a ? wrap(a, 69, w, 2) : { l: [], z: 0 }, B = wrap(p, 136, w, 4, W8), y = 80 + (a ? A.l.length * A.z * 1.02 + 24 : 0)
+  return (a ? tr(A.l.join('\n'), 80, 80, A.z, soft(b), 700, 1.16) : '') + tr(B.l.join('\n'), 80, Math.round(y), B.z, ink(b), 800, 1.06)
 }
 
 // ---------- shapes behind him: the second colour of a background
@@ -61,14 +83,14 @@ const SHAPE = {
   none: () => '',
   sun: (c, x) => C(x, 1010, 400, c),
   ring: (c, x) => [C(x, 1000, 330, c), C(x, 1000, 400, 'none', `stroke="${c}" stroke-width="16"`)],
-  arch: (c, x) => P(`M${x - 290} 1350V880a290 290 0 0 1 580 0V1350Z`, c),
+  arch: (c, x) => { const r = x > 540 ? 260 : 290; return P(`M${x - r} 1350V880a${r} ${r} 0 0 1 ${2 * r} 0V1350Z`, c) },
   topo: (c, x) => seq(6, (i) => `<ellipse cx="${x - 20 + i * 10}" cy="${1010 - i * 6}" rx="${110 + i * 78}" ry="${90 + i * 66}" fill="none" stroke="${c}" stroke-width="8" transform="rotate(-14 ${x} 1010)"/>`),
   lots: (c, x) => `<g transform="translate(${x} 1000) rotate(-12)">${[[-330, -330, 200, 260], [-110, -330, 260, 170], [-330, -50, 200, 420], [-110, -140, 260, 230], [170, -330, 160, 400], [-110, 110, 260, 260], [170, 90, 160, 280]].map(([x, y, w, h]) => R(x, y, w, h, c, 10)).join('')}</g>`,
 }
 const shape = (b, x, list = Object.keys(SHAPE)) => sv(SHAPE[pick(list, 'back')](back(b), x)) + light(b, x) + calm(b, x < 540 ? 800 : 330)
 
 // the magazine cover: he and the thing stand behind a wall of a second colour, and the words are on the wall
-const WALL = { [N]: D, [T]: N, [D]: N, [M]: N, [E]: T, [W]: T, [Z]: N }, WY = 906
+const WALL = { [N]: D, [T]: N, [D]: N, [M]: N, [E]: T, [W]: T, [Z]: N }, WY = 876
 const cover = (b, head, thing, pose) => { const w = WALL[b], f = pick([0, 0, 1], 'near'); return move(sv(SHAPE[pick(['sun', 'ring', 'none'], 'back')](back(b), 250)), 0, -440) + light(b, 260, 430) + (f ? fig(face(pose), 205, 850, 0, WY + 20) : fig(big(pose), 236, 830, 0, WY + 20)) + thing
   + box(0, WY, 1080, 1350 - WY, `background:${w};box-shadow:0 -18px 44px rgba(5,5,16,.34)`) + box(0, WY, 1080, 4, 'background:rgba(255,255,255,.22)') + move(title(head, w, 122), 0, WY - 40) + foot(w) }
 
@@ -79,8 +101,8 @@ const around = (b, o, pose, head, art, h = 780) => {
   if (v === 7) return cover(b, head, move(art, 0, -300, 1.06, 0, 1006, 372), pose)
   if (v === 1) return shape(b, 830, ['none', 'sun', 'arch', 'ring']) + T0 + move(art, -414, 0, 1.04, 0, 490, 350) + fig(big(pose), 832, h + 40, 1) + foot(b, LEFT)
   if (v === 2) return light(b, 700) + land(b) + T0 + move(art, 0, 0, 1.12, 0, 1006, 340) + tiny(pose, 218, o.fh || 790) + foot(b)
-  if (v === 3) return shape(b, 200, ['sun', 'ring', 'topo', 'none']) + T0 + fig(face(pose), 185, 930) + move(art, 0, 0, 1.06, 0, 1006, 340) + foot(b)
-  return shape(b, 260, ['sun', 'arch', 'lots', 'ring']) + T0 + move(art, 0, 0, 1.06, 0, 1006, 340) + fig(big(pose), 232, h + 40) + foot(b)
+  if (v === 3) return shape(b, 200, ['sun', 'ring', 'topo', 'none']) + T0 + fig(face(pose), 168, 930) + move(art, 0, 0, 1.06, 0, 1006, 340) + foot(b)
+  return shape(b, 260, ['sun', 'arch', 'lots', 'ring']) + T0 + move(art, 0, 0, 1.06, 0, 1006, 340) + fig(big(pose), 216, h + 40) + foot(b)
 }
 const make = (fmt, f, green = 0) => (name, bg, ...a) => {
   const o = typeof a.at(-1) === 'object' && !Array.isArray(a.at(-1)) ? a.pop() : {}
@@ -93,16 +115,16 @@ const make = (fmt, f, green = 0) => (name, bg, ...a) => {
 }
 
 const termArt = (b, o, pose, word, lines, z, zl, a) => {
-  const v = o.v ?? pick([0, 1, 1, 2, 2, 3], 'term'), kick = tr('מילון הקרקעות של ישראל', 80, 78, 38, soft(b), 400, 1.2), w = tr(word, 80, 128, z, a, 800, 1.05), y = Math.round(128 + z * 0.96 + 44)
+  const v = o.v ?? pick([0, 1, 1, 2, 2, 3], 'term'), kick = tr('מילון הקרקעות של ישראל', 80, 74, 45, soft(b), 700, 1.2), w = tr(word, 80, 128, z, a, 800, 1.05), y = Math.round(128 + z * 0.96 + 44)
   // the word is the ground he stands on
-  if (v === 1) { const zz = Math.min(z, 330), end = PRO ? 1120 : 1150, g = Math.round(end - zz * 0.88), top = Math.round(g + zz * 0.17); return light(b, 270, 700) + kick + tr(lines, 80, 150, Math.min(66, zl + 14), ink(b), 400, 1.28) + `<div style="text-shadow:0 5px 0 ${deep(a)},0 10px 0 ${deep(a)},0 14px 0 ${deep(a)}">${tr(word, 80, g, zz, a, 800, 1.05)}</div>` + tiny(pose, 262, Math.min(760, top - 160), top) + foot(b) }
-  if (v === 2) return shape(b, 220, ['sun', 'ring', 'topo', 'arch']) + kick + w + fig(face(pose), 205, Math.min(960, 1350 - y + 60)) + tr(lines, 80, y, Math.min(zl, 50), ink(b), 400, 1.32) + foot(b)
-  if (v === 3) return shape(b, 820, ['sun', 'arch', 'lots']) + kick + w + fig(big(pose), pose === 'field' ? 905 : 835, Math.min(840, 1350 - y + 40), 1) + `<div style="position:absolute;left:0px;top:${y}px;width:560px;height:360px">${tr(lines, 0, 0, Math.min(zl, 50), ink(b), 400, 1.32)}</div>` + foot(b, LEFT)
-  return shape(b, 280, ['lots', 'ring', 'none']) + kick + w + fig(big(pose), 255, Math.min(850, 1350 - y + 40)) + tr(lines, 80, y, zl, ink(b), 400, 1.32) + foot(b)
+  if (v === 1) { const zz = Math.min(z, 330), end = PRO ? 1086 : 1138, g = Math.round(end - zz * 0.88), top = Math.round(g + zz * 0.17); return light(b, 270, 700) + kick + tr(lines, 80, 152, fit(lines.split('\n'), 69, 500), ink(b), 700, 1.26) + `<div style="text-shadow:0 5px 0 ${deep(a)},0 10px 0 ${deep(a)},0 14px 0 ${deep(a)}">${tr(word, 80, g, zz, a, 800, 1.05)}</div>` + tiny(pose, 262, Math.min(760, top - 160), top) + foot(b) }
+  if (v === 2) return shape(b, 220, ['sun', 'ring', 'topo', 'arch']) + kick + w + fig(face(pose), 168, Math.min(940, 1350 - y + 60)) + tr(lines, 80, y, zl, ink(b), 700, 1.28) + foot(b)
+  if (v === 3) return shape(b, 820, ['sun', 'arch', 'lots']) + kick + w + fig(big(pose), pose === 'field' ? 905 : 835, Math.min(840, 1350 - y + 40), 1) + `<div style="position:absolute;left:0px;top:${y}px;width:560px;height:360px">${tr(lines, 0, 0, zl, ink(b), 700, 1.28)}</div>` + foot(b, LEFT)
+  return shape(b, 280, ['lots', 'ring', 'none']) + kick + w + fig(big(pose), 226, Math.min(850, 1350 - y + 40)) + tr(lines, 80, y, zl, ink(b), 700, 1.28) + foot(b)
 }
 // one word of the trade, explained
 export const term = make('מילון הקרקעות', (b, o, pose, word, lines) => {
-  const z = heavy(word, 300, 900), l = lines.split('\n'), zl = fit(l, 54, 480), a = b === M ? N : acc(b, o.g)
+  const z = heavy(word, 300, 900), l = lines.split('\n'), zl = fit(l, b === D ? 69 : 62, 490), a = b === M ? N : acc(b, o.g)
   return { head: word + (o.t || ' במילים פשוטות'), html: termArt(b, o, pose, word, lines, z, zl, a) }
 }, 4)
 const man = (pose, x, h) => `<img src="i/isr_${pose}.webp" alt="ישראל בן יהודה" style="position:absolute;left:${x}px;top:${1350 - h}px;height:${h}px">`
@@ -132,64 +154,67 @@ export const scene = make('ישראל בשטח', (b, o, kind, head) => { const [
 
 // ---------- the iPhone of Israel: every post is another screen of his phone
 const X0 = 512, Y0 = 326, PW = 488, PH = 730, RR = 1080 - X0 - PW + 34 // the phone, and the right margin of its text
-const SCR = (b) => b === N ? { bg: W, k: N, s: T, q: E, a: D } : { bg: N, k: W, s: M, q: T, a: Z }
-const txt = (s, y, z, c, k = 400, r = RR, lh = 1.18) => tr(s, r, Math.round(y), z, c, k, lh)
+const SCR = (b) => b === N ? { bg: W, k: N, s: T, q: E, a: D, p: T, on: E } : { bg: N, k: E, s: PALE, q: T, a: Z, p: Z, on: N }
+const txt = (s, y, z, c, k = 700, r = RR, lh = 1.18) => tr(s, r, Math.round(y), z, c, k, lh)
 const RED = '#ec5a5e', horn = (x, y, c, rot = 0) => `<g transform="translate(${x} ${y}) rotate(${rot}) scale(1.05)">${P('M-20 -10Q-22 -20 -12 -21L-5 -20L-2 -9L-8 -4Q-4 6 5 10L10 4L21 7L22 14Q20 23 10 21Q-16 15 -20 -10Z', c)}</g>`
 // the body: a metal frame with its buttons, a shadow, the island, battery and signal, and light on the glass
-const handset = (c, inside) => box(X0 - 12, Y0 - 12, PW + 24, PH + 24, 'border-radius:76px;background:linear-gradient(125deg,#8c8fae,#23243a 22%,#4c4e6b 52%,#14152a 78%,#777a99);box-shadow:0 46px 80px rgba(5,5,16,.42),0 12px 24px rgba(5,5,16,.28)')
+const handset = (c, inside) => box(X0 - 12, Y0 - 12, PW + 24, PH + 24, 'border-radius:76px;background:linear-gradient(125deg,#8c8fae,#23243a 22%,#4c4e6b 52%,#14152a 78%,#777a99);box-shadow:0 24px 44px rgba(5,5,16,.34),0 10px 20px rgba(5,5,16,.26)')
   + sv(R(X0 - 17, Y0 + 130, 6, 46, '#3a3c55', 3), R(X0 - 17, Y0 + 200, 6, 82, '#3a3c55', 3), R(X0 + PW + 11, Y0 + 190, 6, 118, '#3a3c55', 3), R(X0 - 5, Y0 - 5, PW + 10, PH + 10, '#05050c', 68), R(X0, Y0, PW, PH, c.bg, 62), R(X0 + PW / 2 - 60, Y0 + 14, 120, 30, c.bg === N ? '#20223a' : '#05050c', 15),
     [10, 15, 20].map((h, i) => R(X0 + PW - 104 + i * 10, Y0 + 40 - h, 6, h, c.k, 2)), R(X0 + PW - 68, Y0 + 21, 34, 19, 'none', 5, `stroke="${c.k}" stroke-width="3"`), R(X0 + PW - 64, Y0 + 25, 20, 11, c.k, 2), R(X0 + PW / 2 - 70, Y0 + PH - 15, 140, 6, c.k, 3, 'opacity=".45"'))
   + inside + box(X0, Y0, PW, PH, `border-radius:62px;background:linear-gradient(118deg,rgba(255,255,255,${c.bg === N ? '.11' : '.30'}) 0%,rgba(255,255,255,0) 34%)`)
+// how wide the words at the top of the screen may be: less when he sits on the phone and his legs hang there
+let TOP = 410
 const VIEW = {
-  // a group chat: who, words. who '' = Israel
+  // a group chat: who, words. who '' = Israel. A long message goes on to a second line, as in a real chat
   group: (c, title, sub, msgs) => {
-    const hs = msgs.map(([w, t]) => (w ? 40 : 0) + t.split('\n').length * 38 + 30), free = 560 - hs.reduce((x, y) => x + y, 0), gap = Math.max(10, Math.min(22, free / msgs.length)); let y = Y0 + 160
-    const o = [R(X0 + 26, Y0 + 138, PW - 52, 3, c.q)], t = [txt(title, Y0 + 56, fit([title], 38, 380), c.k, 700), txt(sub, Y0 + 98, 30, c.s)]
-    msgs.forEach(([w, s], i) => { const me = !w, x = me ? X0 + 22 : X0 + 78, f = me ? c.a : c.q, k = me ? (c.a === D ? W : N) : c.k; o.push(R(x, y, PW - 100, hs[i], f, 24)); const r = 1080 - x - (PW - 100) + 26; if (w) t.push(txt(w, y + 12, 30, c.s, 700, r)); t.push(txt(s, y + (w ? 50 : 14), fit(s.split('\n'), 34, 330), k, me ? 700 : 400, r)); y += hs[i] + gap })
+    const w = PW - 76, m = msgs.map(([who, t]) => { const l = t.split('\n'), z = fit(l, 43, w - 46); return [who, ...(z < 40 ? Object.values(wrap(l.join(' '), 43, w - 46, 2)).slice(1) : [z, l])] })
+    const hs = m.map(([who, , l]) => (who ? 42 : 0) + l.length * 45 + 26), free = 536 - hs.reduce((x, y) => x + y, 0), gap = Math.max(8, Math.min(20, free / msgs.length)); let y = Y0 + 172
+    const o = [R(X0 + 26, Y0 + 156, PW - 52, 3, c.q)], t = [txt(title, Y0 + 56, fit([title], 46, TOP), c.k), txt(sub, Y0 + 106, fit([sub], 40, TOP), c.s, 600)]
+    m.forEach(([who, z, l], i) => { const me = !who, x = me ? X0 + 20 : X0 + 56, f = me ? c.p : c.q, k = me ? c.on : c.k, r = 1080 - x - w + 24; o.push(R(x, y, w, hs[i], f, 24)); if (who) t.push(txt(who, y + 10, 40, c.s, 600, r)); t.push(txt(l.join('\n'), y + (who ? 51 : 12), z, k, 700, r)); y += hs[i] + gap })
     return sv(o) + t.join('')
   },
   // a call: who is on the line, and what was said. rows: [words, mine?]
   call: (c, who, rows) => {
-    const hs = rows.map(([t]) => t.split('\n').length * 43 + 36), free = 400 - hs.reduce((x, y) => x + y, 0), gap = Math.max(12, Math.min(26, free / rows.length)); let y = Y0 + 188
-    const o = [C(X0 + PW - 76, Y0 + 116, 38, c.a), horn(X0 + PW - 76, Y0 + 116, c.a === D ? W : N), C(X0 + 150, Y0 + 654, 38, RED), horn(X0 + 150, Y0 + 660, W, 135), C(X0 + PW - 150, Y0 + 654, 38, Z), horn(X0 + PW - 150, Y0 + 654, N)], t = [txt(who, Y0 + 76, fit([who], 42, 300), c.k, 700, RR + 98), txt('שיחה נכנסת', Y0 + 122, 31, c.s, 400, RR + 98)]
-    rows.forEach(([s, me], i) => { const x = me ? X0 + 22 : X0 + 70, w = PW - 92, f = me ? c.a : c.q; o.push(R(x, y, w, hs[i], f, 26)); t.push(txt(s, y + 17, fit(s.split('\n'), 41, 350), me ? (c.a === D ? W : N) : c.k, me ? 700 : 400, 1080 - x - w + 28, 1.19)); y += hs[i] + gap })
+    const hs = rows.map(([t]) => t.split('\n').length * 47 + 32), free = 416 - hs.reduce((x, y) => x + y, 0), gap = Math.max(10, Math.min(26, free / rows.length)); let y = Y0 + 182
+    const o = [C(X0 + PW - 76, Y0 + 116, 38, c.a), horn(X0 + PW - 76, Y0 + 116, c.a === D ? W : N), C(X0 + 150, Y0 + 654, 38, RED), horn(X0 + 150, Y0 + 660, W, 135), C(X0 + PW - 150, Y0 + 654, 38, Z), horn(X0 + PW - 150, Y0 + 654, N)], t = [txt(who, Y0 + 66, fit([who], 50, 306), c.k, 700, RR + 98), txt('שיחה נכנסת', Y0 + 118, 41, c.s, 600, RR + 98)]
+    rows.forEach(([s, me], i) => { const x = me ? X0 + 22 : X0 + 60, w = PW - 82, f = me ? c.p : c.q; o.push(R(x, y, w, hs[i], f, 26)); t.push(txt(s, y + 15, fit(s.split('\n'), 46, 360), me ? c.on : c.k, 700, 1080 - x - w + 26, 1.17)); y += hs[i] + gap })
     return sv(o) + t.join('')
   },
   // a list with a title: [words, small words, marked?]
-  list: (c, title, rows) => { const st = 560 / rows.length; return txt(title, Y0 + 62, fit([title], 54, 400), c.k, 700) + sv(rows.map(([, , m], i) => [m ? R(X0 + 18, Y0 + 146 + st * i, PW - 36, st - 10, c.a, 24) : i < rows.length - 1 && !rows[i + 1][2] ? L(`M${X0 + 34} ${Y0 + 141 + st * (i + 1)}H${X0 + PW - 34}`, c.q, 3) : '']))
-    + rows.map(([s, u, m], i) => { const k = m ? (c.a === D ? W : N) : c.k, y = Y0 + 146 + st * i + (st - 10) / 2 - (u ? 43 : 23); return txt(s, y, fit([s], 41, 408), k, 700) + (u ? txt(u, y + 48, fit([u], 34, 408), m ? k : c.s) : '') }).join('') },
+  list: (c, title, rows) => { const st = 564 / rows.length; return txt(title, Y0 + 60, fit([title], 56, TOP), c.k) + sv(rows.map(([, , m], i) => [m ? R(X0 + 16, Y0 + 138 + st * i, PW - 32, st - 8, c.p, 24) : i < rows.length - 1 && !rows[i + 1][2] ? L(`M${X0 + 34} ${Y0 + 134 + st * (i + 1)}H${X0 + PW - 34}`, c.q, 3) : '']))
+    + rows.map(([s, u, m], i) => { const k = m ? c.on : c.k, z = fit([s], 48, 420), y = Y0 + 138 + st * i + (st - 8) / 2 - (u ? 50 : 27); return txt(s, y, z, k, 800) + (u ? txt(u, y + 53, fit([u], 41, 424), m ? k : c.s, 600) : '') }).join('') },
   // a voice message, and what it says in one line
-  voice: (c, name, time, sum) => { const h = [20, 46, 30, 66, 84, 40, 58, 92, 70, 34, 50, 80, 44, 26, 62, 38, 20]; return txt(name, Y0 + 70, 42, c.k, 700) + txt('הודעה קולית', Y0 + 122, 32, c.s) + sv(R(X0 + 26, Y0 + 190, PW - 52, 180, c.q, 30), h.map((v, i) => R(X0 + 118 + i * 19, Y0 + 280 - v / 2, 9, v, i < 5 ? c.a : c.s, 4)), C(X0 + 74, Y0 + 280, 30, c.a), P(`M${X0 + 65} ${Y0 + 264}L${X0 + 90} ${Y0 + 280}L${X0 + 65} ${Y0 + 296}Z`, c.a === D ? W : N))
-    + txt(time, Y0 + 388, 66, c.a, 700) + txt('התמצית', Y0 + 492, 32, c.s) + txt(sum, Y0 + 538, fit(sum.split('\n'), 46, 400), c.k, 700) },
+  voice: (c, name, time, sum) => { const h = [20, 46, 30, 66, 84, 40, 58, 92, 70, 34, 50, 80, 44, 26, 62, 38, 20]; return txt(name, Y0 + 62, fit([name], 50, TOP), c.k) + txt('הודעה קולית', Y0 + 116, 41, c.s, 600) + sv(R(X0 + 26, Y0 + 180, PW - 52, 180, c.q, 30), h.map((v, i) => R(X0 + 118 + i * 19, Y0 + 270 - v / 2, 9, v, i < 5 ? c.a : c.s, 4)), C(X0 + 74, Y0 + 270, 30, c.a), P(`M${X0 + 65} ${Y0 + 254}L${X0 + 90} ${Y0 + 270}L${X0 + 65} ${Y0 + 286}Z`, c.a === D ? W : N))
+    + txt(time, Y0 + 378, 76, c.a === D ? T : c.a) + txt('התמצית', Y0 + 484, 41, c.s, 600) + txt(sum, Y0 + 534, fit(sum.split('\n'), 56, 410), c.k) },
   // a word typed, and what the phone thinks he meant
-  fix: (c, before, typed, wrong) => txt(before, Y0 + 90, fit(before.split('\n'), 42, 400), c.s) + txt(typed, Y0 + 250, fit([typed], 100, 400), c.k, 700) + sv(L(`M${X0 + 40} ${Y0 + 376}H${X0 + PW - 34}`, c.a, 8, 'stroke-dasharray="2 18"'), R(X0 + 26, Y0 + 420, PW - 52, 130, c.a, 28), P(`M${X0 + PW - 150} ${Y0 + 424}l34 -40l34 40Z`, c.a), seq(24, (i) => R(X0 + 30 + (i % 8) * 54, Y0 + 578 + Math.floor(i / 8) * 46, 46, 38, c.q, 8)))
-    + txt('התכוונתם אל', Y0 + 434, 30, c.a === D ? W : N, 400, RR + 14) + txt(wrong, Y0 + 470, fit([wrong], 54, 370), c.a === D ? W : N, 700, RR + 14),
+  fix: (c, before, typed, wrong) => txt(before, Y0 + 84, fit(before.split('\n'), 50, TOP), c.s) + txt(typed, Y0 + 244, fit([typed], 104, 410), c.k, 800) + sv(L(`M${X0 + 40} ${Y0 + 372}H${X0 + PW - 34}`, c.a, 8, 'stroke-dasharray="2 18"'), R(X0 + 24, Y0 + 412, PW - 48, 144, c.p, 28), P(`M${X0 + PW - 150} ${Y0 + 416}l34 -36l34 36Z`, c.p), seq(24, (i) => R(X0 + 30 + (i % 8) * 54, Y0 + 574 + Math.floor(i / 8) * 43, 46, 35, c.q, 8)))
+    + txt('התכוונתם אל', Y0 + 426, 41, c.on, 600, RR + 14) + txt(wrong, Y0 + 472, fit([wrong], 66, 390), c.on, 800, RR + 14),
   // a way that ends before the place
-  nav: (c, line, small) => sv(R(X0 + 14, Y0 + 50, PW - 28, 420, c.q, 26), L(`M${X0 + 30} ${Y0 + 150}H${X0 + PW - 30} M${X0 + 180} ${Y0 + 66}V${Y0 + 456}`, c.bg, 20), L(`M${X0 + 180} ${Y0 + 440}V${Y0 + 290}H${X0 + 285}`, c.a, 20), L(`M${X0 + 310} ${Y0 + 290}H${X0 + 385}V${Y0 + 262}`, c.s, 10, 'stroke-dasharray="1 24"'), P(`M${X0 + 385} ${Y0 + 246}c-60 -62 -46 -128 0 -128s60 66 0 128Z`, c.k), C(X0 + 385, Y0 + 166, 15, c.q)) + txt(line, Y0 + 492, fit(line.split('\n'), 52, 400), c.k, 700) + txt(small, Y0 + 626, fit(small.split('\n'), 32, 400), c.s),
+  nav: (c, line, small) => sv(R(X0 + 14, Y0 + 50, PW - 28, 394, c.q, 26), L(`M${X0 + 30} ${Y0 + 150}H${X0 + PW - 30} M${X0 + 180} ${Y0 + 66}V${Y0 + 430}`, c.bg, 20), L(`M${X0 + 180} ${Y0 + 414}V${Y0 + 290}H${X0 + 285}`, c.a, 20), L(`M${X0 + 310} ${Y0 + 290}H${X0 + 385}V${Y0 + 262}`, c.s, 10, 'stroke-dasharray="1 24"'), P(`M${X0 + 385} ${Y0 + 246}c-60 -62 -46 -128 0 -128s60 66 0 128Z`, c.k), C(X0 + 385, Y0 + 166, 15, c.q)) + txt(line, Y0 + 462, fit(line.split('\n'), 54, 410), c.k, 800) + txt(small, Y0 + 592, fit(small.split('\n'), 44, 416), c.s, 600),
   // a calculator: the sum, and the answer
-  calc: (c, sum, ans) => txt(sum, Y0 + 80, fit(sum.split('\n'), 46, 400), c.s, 400, RR, 1.35) + txt(ans, Y0 + 268, fit([ans], 76, 400), c.k, 700) + sv(seq(16, (i) => C(X0 + 74 + (i % 4) * 113, Y0 + 418 + Math.floor(i / 4) * 78, 34, i % 4 === 3 ? c.a : c.q))),
+  calc: (c, sum, ans) => txt(sum, Y0 + 74, fit(sum.split('\n'), 50, TOP), c.s, 600, RR, 1.3) + txt(ans, Y0 + 264, fit([ans], 82, 412), c.k, 800) + sv(seq(16, (i) => C(X0 + 74 + (i % 4) * 113, Y0 + 418 + Math.floor(i / 4) * 78, 34, i % 4 === 3 ? c.a : c.q))),
   // the camera over a field, with notes on what is not seen
-  cam: (c, notes) => sv(R(X0 + 14, Y0 + 50, PW - 28, 560, M, 26), P(`M${X0 + 14} ${Y0 + 330}Q${X0 + 230} ${Y0 + 270} ${X0 + PW - 14} ${Y0 + 340}V${Y0 + 584}a26 26 0 0 1 -26 26H${X0 + 40}a26 26 0 0 1 -26 -26Z`, T), C(X0 + 100, Y0 + 130, 34, W), L(`M${X0 + 180} ${Y0 + 66}V${Y0 + 594} M${X0 + 320} ${Y0 + 66}V${Y0 + 594}`, W, 2, 'opacity=".5"'), notes.map((_, i) => R(X0 + 70 + (i % 2) * 40, Y0 + 210 + i * 126, 330, 84, i === 1 ? c.a : N, 18)), C(X0 + PW / 2, Y0 + 668, 34, c.k), C(X0 + PW / 2, Y0 + 668, 26, c.bg)) + notes.map((s, i) => tc(s, X0 + 235 + (i % 2) * 40, Y0 + 210 + i * 126 + 42 - 23, fit([s], 38, 290), i === 1 && c.a === Z ? N : W, 700)).join(''),
+  cam: (c, notes) => sv(R(X0 + 14, Y0 + 50, PW - 28, 560, M, 26), P(`M${X0 + 14} ${Y0 + 330}Q${X0 + 230} ${Y0 + 270} ${X0 + PW - 14} ${Y0 + 340}V${Y0 + 584}a26 26 0 0 1 -26 26H${X0 + 40}a26 26 0 0 1 -26 -26Z`, T), C(X0 + 100, Y0 + 130, 34, W), L(`M${X0 + 180} ${Y0 + 66}V${Y0 + 594} M${X0 + 320} ${Y0 + 66}V${Y0 + 594}`, W, 2, 'opacity=".5"'), notes.map((_, i) => R(X0 + 40 + (i % 2) * 40, Y0 + 206 + i * 126, 368, 94, i === 1 ? (c.a === D ? W : Z) : N, 20)), C(X0 + PW / 2, Y0 + 668, 34, c.k), C(X0 + PW / 2, Y0 + 668, 26, c.bg)) + notes.map((s, i) => { const z = fit([s], 48, 336); return tc(s, X0 + 224 + (i % 2) * 40, Math.round(Y0 + 206 + i * 126 + 47 - z * 0.475), z, i === 1 ? N : E, 700) }).join(''),
 }
 const onPhone = (b, o, pose, head, view, ...a) => {
   // a long title on the screen would be hidden behind his legs
-  const wide = view === 'list' && a[0].length > 10, c = SCR(b), v = o.v ?? pick([0, 1, 1, 2, 2, 3, 3, 4, 7, 7, 7, ...(wide ? [4, 4] : [5, 5])], 'phone'), PHONE = handset(c, VIEW[view](c, ...a))
-  const K = 0.97, Y5 = 612, low = move(PHONE, 76 - X0 * K, Y5 - Y0 * K, K)
+  const wide = view === 'list' && a[0].length > 10, c = SCR(b), v = o.v ?? pick([0, 1, 1, 2, 2, 3, 3, 4, 7, 7, 7, ...(wide ? [4, 4] : [5, 5])], 'phone'); TOP = v === 5 ? 268 : 410; const PHONE = handset(c, VIEW[view](c, ...a))
+  const K = 0.98, Y5 = 606, S = PRO ? 1.03 : 1.08, low = move(PHONE, 76 - X0 * K, Y5 - Y0 * K, K)
   if (v === 7) return cover(b, head, move(PHONE, 0, -258, 1.06, 0, 1000, Y0), pose)
-  if (v === 1) return shape(b, 830) + title(head, b) + fig(big(pose), 842, 830, 1) + move(PHONE, 84 - X0, 6, 1.09, 0, X0, Y0) + foot(b, LEFT)               // turned around
-  if (v === 2) return light(b, 720) + land(b) + title(head, b) + move(PHONE, -6, 12, 1.05, -4, 1000, 326) + tiny(pose, 215, o.fh || 740) + foot(b)            // a large phone, a small man on his land
-  if (v === 3) return shape(b, 200, ['sun', 'ring', 'topo']) + title(head, b) + fig(face(pose), 195, 940) + move(PHONE, 0, 34, 1.04, 2.5, 756, 690) + foot(b) // close to him
+  if (v === 1) return shape(b, 830) + title(head, b) + fig(big(pose), 842, 830, 1) + move(PHONE, 84 - X0, 16, S, 0, X0, Y0) + foot(b, LEFT)               // turned around
+  if (v === 2) return light(b, 720) + land(b) + title(head, b) + move(PHONE, -6, PRO ? 0 : 10, PRO ? 1 : 1.05, -4, 1000, 326) + tiny(pose, 215, o.fh || 740) + foot(b)            // a large phone, a small man on his land
+  if (v === 3) return shape(b, 200, ['sun', 'ring', 'topo']) + title(head, b) + fig(face(pose), 172, 940) + move(PHONE, 0, PRO ? 12 : 32, PRO ? 1.02 : 1.04, 2.5, 756, 690) + foot(b) // close to him
   if (v === 4) return sv(SHAPE[pick(['sun', 'arch', 'ring'], 'back')](back(b), 300)) + light(b, 300, 520) + fig(big(pose), 262, 1130) + low + column(head, b) + footS(b)          // behind the phone
-  if (v === 5) return sv(SHAPE[pick(['sun', 'ring', 'none'], 'back')](back(b), 290)) + light(b, 300, 480) + low + contact(200, Y5 - 6, 250, .6) + fig('f_sit', 200, 500, 0, Math.round(Y5 - 8 + 500 * SEAT)) + column(head, b) + footS(b) // sitting on the phone
-  return shape(b, 270) + title(head, b) + fig(big(pose), 236, 830) + move(PHONE, 0, 6, 1.09, 0, 1000, Y0) + foot(b)
+  if (v === 5) return sv(SHAPE[pick(['sun', 'ring', 'none'], 'back')](back(b), 290)) + light(b, 300, 480) + low + contact(164, Y5 - 6, 250, .6) + fig('f_sit', 164, 500, 0, Math.round(Y5 - 8 + 500 * SEAT)) + column(head, b, 540) + footS(b) // sitting on the phone
+  return shape(b, 270) + title(head, b) + fig(big(pose), 216, 830) + move(PHONE, 0, 16, S, 0, 1000, Y0) + foot(b)
 }
 export const iphone = make('האייפון של ישראל', (b, o, pose, head, view, ...a) => ({ head, html: onPhone(b, o, pose, head, view, ...a) }), 11)
 // a call on the iPhone. Sometimes there is no phone at all: only the words, large
 export const call = make('ישראל בטלפון', (b, o, head, who, rows) => {
   const pose = o.pose || 'phone', v = o.v ?? pick([0, 1, 2, 2, 3, 6, 6, 7, 7], 'call'); if (v !== 6) return { head, html: onPhone(b, { ...o, v }, pose, head, 'call', who, rows) }
-  const A = acc(b, 1), h = rows.map(([s]) => s.split('\n').length * 62 + 60), z = fit(rows.flatMap((r) => r[0].split('\n')), 56, 540), sum = h.reduce((x, n) => x + n, 0), gap = sum > 480 ? 30 : 42; let y = 330
-  return { head, html: light(b, 300, 1000) + land(b) + title(head, b) + rows.map(([s, me], i) => { const x = me ? 80 : 380, f = me ? A : back(b), t = box(x, y, 620, h[i], `border-radius:44px;box-shadow:0 22px 44px rgba(5,5,16,.22)`) + sv(R(x, y, 620, h[i], f, 44), P(me ? `M${x + 70} ${y + h[i] - 4}h70l-90 46Z` : `M${x + 550} ${y + h[i] - 4}h-70l90 46Z`, f)) + tr(s, 1080 - x - 620 + 42, y + 30, z, me ? (A === Z || A === M || A === W ? N : W) : ink(back(b)), me ? 700 : 400, 1.15); y += h[i] + gap; return t }).join('')
-    + tr(who, 80, y + 4, 36, soft(b), 400, 1.15) + fig(big(pose), 290, Math.min(700, 1350 - y + 80)) + foot(b) }
+  const A = acc(b, 1), h = rows.map(([s]) => s.split('\n').length * 62 + 60), z = fit(rows.flatMap((r) => r[0].split('\n')), 62, 540), sum = h.reduce((x, n) => x + n, 0), gap = sum > 480 ? 30 : 42; let y = 330
+  return { head, html: light(b, 300, 1000) + land(b) + title(head, b) + rows.map(([s, me], i) => { const x = me ? 80 : 380, f = me ? A : back(b), t = box(x, y, 620, h[i], `border-radius:44px;box-shadow:0 22px 44px rgba(5,5,16,.22)`) + sv(R(x, y, 620, h[i], f, 44), P(me ? `M${x + 70} ${y + h[i] - 4}h70l-90 46Z` : `M${x + 550} ${y + h[i] - 4}h-70l90 46Z`, f)) + tr(s, 1080 - x - 620 + 42, y + 30, z, me ? (A === Z || A === M || A === W ? N : E) : ink(back(b)), 700, 1.12); y += h[i] + gap; return t }).join('')
+    + tr(who, 80, y + 20, 46, soft(b), 700, 1.15) + fig(big(pose), 290, Math.min(700, 1350 - y + 80)) + foot(b) }
 })
 // a drawing made for one post only: art(colours) gives the picture
 export const one = make('רעיון אחד', (b, o, pose, head, art) => ({ head, html: around(b, o, pose, head, art({ k: ink(b), s: soft(b), q: quiet(b), a: acc(b, o.g) })) }))

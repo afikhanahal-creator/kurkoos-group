@@ -14,6 +14,10 @@
 @font-face{font-family:Almoni;src:url(almoni-300.woff2);font-weight:300}
 @font-face{font-family:Almoni;src:url(almoni-400.woff2);font-weight:400}
 @font-face{font-family:Almoni;src:url(almoni-700.woff2);font-weight:700}
+/* Almoni has no ״ and ׳ */
+@font-face{font-family:Almoni;src:url(rubik-he.woff2);font-weight:300;unicode-range:U+05F3-05F4}
+@font-face{font-family:Almoni;src:url(rubik-he.woff2);font-weight:400;unicode-range:U+05F3-05F4}
+@font-face{font-family:Almoni;src:url(rubik-he.woff2);font-weight:700;unicode-range:U+05F3-05F4}
 :root{color-scheme:light dark;--bg:light-dark(#f7f8fa,#051e2b);--ink:light-dark(#07293a,#f7f8fa);--soft:light-dark(#105572,#8fb6c8);--card:light-dark(#fff,#07293a);--line:light-dark(#cfdde3,#1b4e65);--red:light-dark(#a90b0c,#ff9c9c)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box}

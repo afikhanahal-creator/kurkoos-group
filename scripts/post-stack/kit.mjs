@@ -10,19 +10,28 @@ export const mix = (h, to, k) => '#' + rgb(h).map((v, i) => Math.round(v + (rgb(
 export const deep = (h) => { const s = rgb(h).reduce((a, v) => a + v); return s < 130 ? '#1c4d66' : s > 640 ? '#9db8c6' : mix(h, '#020d14', .45) }
 export const ink = (b) => dark(b) ? W : N, soft = (b) => b === N ? M : dark(b) ? W : b === M ? N : T
 
+// the opening line of a headline: a lighter voice, still easy to read on the dark blue
+export const lead = (b) => b === N || b === T ? '#cfe0e8' : dark(b) ? W : b === M ? N : T
+
 // ---------- words, by the real width of a line in Almoni (hundredths of its size)
-const ABC = 'אבגדהוזחטיכךלמםנןסעפףצץקרשת״׳־0123456789.,:?!" °%', W4 = [53, 49, 32, 47, 53, 24, 35, 54, 55, 24, 45, 40, 44, 53, 53, 31, 25, 53, 51, 54, 49, 52, 47, 55, 44, 65, 57, 38, 23, 30, 43, 25, 39, 40, 39, 43, 37, 37, 42, 37, 24, 21, 28, 39, 23, 29, 26, 36, 49], W7 = [58, 49, 36, 49, 55, 27, 40, 59, 57, 27, 46, 42, 45, 55, 56, 32, 25, 55, 53, 53, 52, 54, 48, 59, 43, 69, 60, 38, 23, 31, 45, 32, 40, 41, 44, 42, 40, 37, 42, 42, 28, 24, 32, 40, 27, 31, 26, 36, 52]
+const ABC = 'אבגדהוזחטיכךלמםנןסעפףצץקרשת״׳־0123456789.,:?!" °%', W4 = [53, 49, 32, 47, 53, 24, 35, 54, 55, 24, 45, 40, 44, 53, 53, 31, 25, 53, 51, 54, 49, 52, 47, 55, 44, 65, 57, 39, 23, 30, 43, 25, 39, 40, 39, 43, 37, 37, 42, 37, 24, 21, 28, 39, 23, 29, 26, 36, 49], W7 = [58, 49, 36, 49, 55, 27, 40, 59, 57, 27, 46, 42, 45, 55, 56, 32, 25, 55, 53, 53, 52, 54, 48, 59, 43, 69, 60, 49, 26, 31, 45, 32, 40, 41, 44, 42, 40, 37, 42, 42, 28, 24, 32, 40, 27, 31, 26, 36, 52]
 export const wide = (s, t = W7) => [...s].reduce((v, c) => v + (t[ABC.indexOf(c)] ?? 50), 0) / 100 - s.length * .02
+// words that are small are always bold, so fitB measures the bold letters. fit is for the regular weight, from 60px up
+export const fitB = (l, max, w) => Math.min(max, Math.floor(w / Math.max(...l.map((x) => wide(x, W7))) * .97))
+// a line cut in two halves of the same length. A short word that belongs to the next one never closes a line
+const GLUE = new Set('של את לא עם על אל גם רק כל מה כי אם או זה זו הוא היא אין יש בלי עד בין לפני אחרי יותר כמה איך למה מי הכי כבר עוד'.split(' '))
+export const halve = (s) => { const w = s.split(' '); let best = s, d = 1e9; for (let i = 1; i < w.length; i++) { const a = w.slice(0, i).join(' '), b = w.slice(i).join(' '), k = Math.abs(wide(a) - wide(b)) + (GLUE.has(w[i - 1]) ? 4 : 0) - (/[.,?!:]$/.test(a) ? 2 : 0); if (k < d) { d = k; best = a + '\n' + b } } return best }
 export const fit = (l, max, w) => Math.min(max, Math.floor(w / Math.max(...l.map((x) => wide(x, W4))) * .97)), heavy = (s, max, w) => Math.min(max, Math.floor(w / wide(s) * .985))
 // a headline in two voices: a small opening line and a large punch line. { html, end }
 export function title(s, b, y = 76, top = 172) {
-  const l = s.split('\n'), p = l.at(-1), a = l.slice(0, -1).join(' '), z1 = a ? fit([a], 78, 900) : 0, z2 = heavy(p, top, 916), y2 = y + (a ? Math.round(z1 * 1.04) : 0)
-  return { html: (a ? tr(a, 80, y, z1, soft(b), 400, 1.12) : '') + tr(p, 80, y2, z2, ink(b), 700, 1.06), end: Math.round(y2 + z2 * 1.06) }
+  const l = s.split('\n'), p = l.at(-1), a = l.slice(0, -1).join(' '), z1 = a ? fitB([a], 78, 900) : 0, z2 = heavy(p, top, 916), y2 = y + (a ? Math.round(z1 * 1.04) : 0)
+  return { html: (a ? tr(a, 80, y, z1, lead(b), 700, 1.12) : '') + tr(p, 80, y2, z2, ink(b), 700, 1.06), end: Math.round(y2 + z2 * 1.06) }
 }
 // the title strip of a drawing sheet: a line, a red mark, the closing words and the logo. On every post in the same place
 export const strip = (b, words, line = 1) => {
-  const l = (words || '').split('\n'), z = words ? fit(l, 44, 700) : 0
-  return (line ? sv(R(80, 1142, 920, 3, soft(b), 0, 'opacity=".35"'), R(904, 1138, 96, 11, b === D ? W : D)) : '') + (words ? tr(words, 80, Math.round(1226 - l.length * z * .61), z, ink(b), 400, 1.22) : '')
+  if (words && !words.includes('\n') && fitB([words], 50, 690) < 46) words = halve(words)
+  const l = (words || '').split('\n'), z = words ? fitB(l, l.length > 1 ? 46 : 50, 690) : 0
+  return (line ? sv(R(80, 1142, 920, 3, soft(b), 0, 'opacity=".35"'), R(904, 1138, 96, 11, b === D ? W : D)) : '') + (words ? tr(words, 80, Math.round(1228 - l.length * z * .59), z, ink(b), 700, 1.18) : '')
     + `<img src="i/l${dark(b) ? 'w' : 'd'}.png" alt="" style="position:absolute;left:72px;top:1162px;height:140px">`
 }
 

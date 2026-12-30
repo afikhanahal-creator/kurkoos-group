@@ -28,3 +28,7 @@
   .cc-w b { display: none; } .cc-w i { display: block; text-align: center; } .cc-w span { padding: 0.4rem 0; } .rk .cc-d { min-height: 64px; align-items: center; padding: 0.3rem 0.15rem; } .cc-e { justify-content: center; padding: 0 0.35rem; font-size: 1rem; } .cc-e > span { display: none; } .cc-e.is-busy { width: 60%; height: 6px; min-height: 6px; padding: 0; background: var(--rk-edge); } .cc-e.is-other { opacity: 0.8; } .cc-more { display: none; }
   .cin-go { bottom: calc(0.6rem + env(safe-area-inset-bottom)); } .cin-go .rk-btn { flex: 1 1 auto; } .cin-go .is-main { flex: 1 1 100%; order: 1; }
 }
+/* זימון פגישה עם שלומי (MeetTab.jsx): three steps on one page */
+.cin-step { display: grid; gap: 0.8rem; padding: 1.1rem 1.2rem; border: 1px solid var(--rk-line); border-radius: 10px; background: var(--rk-card); } .cin-step + .cin-step, .cin-link + .cin-step, .cin-go + .cin-step { margin-top: 1rem; } .cin-step h3 { margin: 0; font-size: 1.15rem; }
+.cin-find { display: flex; flex-wrap: wrap; gap: 0.6rem; } .cin-find input { flex: 1 1 16rem; min-height: 44px; } .rk .cin-people button small { color: inherit; opacity: 0.7; font-weight: 400; } .cc-key .is-plan { border: 1.5px dashed var(--rk-main); }
+.cin-list { display: grid; gap: 0.5rem; list-style: none; margin: 0; padding: 0; } .cin-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.4rem 1rem; padding: 0.7rem 0.9rem; border: 1px solid var(--rk-line); border-radius: 8px; } .cin-list small { display: block; color: var(--rk-mut); }

@@ -1,7 +1,7 @@
 // The formats of the "opinion" series of Kurkoos (d.mjs, e.mjs, f.mjs): polls, true or false, opinions, checklists, charts, chats, translations, numbers.
 // Second generation (30.12.2026): every format is a real thing from the building site, with thickness, light and a shadow (kit.mjs). Every layer stays editable.
 import { N, T, M, E, W, D, dark, R, C, P, L, sv, seq, tr, tc, tl } from './lib.mjs'
-import { hash, move, box, rgba, mix, deep, ink, soft, wide, fit, heavy, title, strip, light, grid, paper, solid, contact, slab, bolt, thick, mid, measure, stage } from './kit.mjs'
+import { hash, move, box, rgba, mix, deep, ink, soft, wide, fitB, halve, lead, heavy, title, strip, light, grid, paper, solid, contact, slab, bolt, thick, mid, measure, stage } from './kit.mjs'
 import { make, post } from './post.mjs'
 
 // ---------- icons, drawn around 0,0 in a box of about 200. c main, a accent, b detail
@@ -53,14 +53,18 @@ export const I = {
 const hot = (b) => b === D ? N : D, plain = (b) => dark(b) || b === M ? W : N, second = (b) => b === N ? T : b === T ? N : b === D ? W : b === M ? N : T
 const tilt = (html, deg, cx = 540, cy = 740) => move(html, 0, 0, 1, deg, cx, cy)
 const one = (l, name, salt = '') => l[hash(name + salt) % l.length]
-const lines2 = (t, max) => { const l = []; for (const w of t.split(' ')) { if (l.length && (l.at(-1) + ' ' + w).length <= max) l[l.length - 1] += ' ' + w; else l.push(w) } return l }
+// labels under or beside a drawing: all of one size, each on one line or on two that look like a pair (never one tiny word above a long one)
+const labels = (t, max, w) => {
+  const two = t.map((s) => { const h = halve(s).split('\n'), k = h.map((x) => wide(x)); return h.length > 1 && Math.min(...k) > Math.max(...k) * .42 ? h : [s] }), z = Math.min(...t.map((s, i) => Math.max(fitB([s], max, w), fitB(two[i], max, w))))
+  return { z, l: t.map((s, i) => fitB([s], max, w) >= z ? [s] : two[i]) }
+}
 const tick = (x, y, c, w = 11) => L(`M${x - 20} ${y}L${x - 5} ${y + 17}L${x + 24} ${y - 22}`, c, w)
 // a sheet of drawing paper: { bg, k words, q lines, a the marked thing }
 const face = (b) => b === W || b === E ? { bg: N, k: W, s: M, q: '#1d4a60', a: D } : { bg: '#fdfdfb', k: N, s: T, q: '#d3dee3', a: D }
 // where a list lies: a clipboard, a sheet held with red tape, or a phone behind the wall
-const clip = (in_, f, r) => tilt(slab(110, 414, 860, 690, f.bg, 26) + in_(150, 484, 780, 596, f) + box(400, 380, 280, 78, 'border-radius:20px 20px 8px 8px;background:linear-gradient(180deg,#d4dee3,#7f97a3 55%,#b4c4cc);box-shadow:0 10px 18px rgba(2,13,20,.4)') + box(505, 394, 70, 32, `border-radius:16px;background:${f.bg}`), r)
-const sheet = (in_, f, r) => tilt(box(104, 408, 872, 690, `background:${mix(f.bg, '#8fb6c8', .35)};transform:rotate(${-r * 2.2}deg);box-shadow:0 14px 30px rgba(2,13,20,.25)`) + box(100, 400, 880, 700, `background:linear-gradient(160deg,${mix(f.bg, '#ffffff', .06)},${f.bg} 60%,${mix(f.bg, '#020d14', .07)});box-shadow:0 26px 50px rgba(2,13,20,.36)`)
-  + sv(L('M122 422H958V1078H122Z', f.q, 4)) + in_(160, 452, 760, 606, f) + box(440, 374, 200, 52, `background:${rgba(D, .92)};transform:rotate(-2deg);box-shadow:0 5px 10px rgba(2,13,20,.25)`), r)
+const clip = (in_, f, r) => tilt(slab(110, 414, 860, 668, f.bg, 26) + in_(150, 480, 780, 580, f) + box(400, 380, 280, 78, 'border-radius:20px 20px 8px 8px;background:linear-gradient(180deg,#d4dee3,#7f97a3 55%,#b4c4cc);box-shadow:0 10px 18px rgba(2,13,20,.4)') + box(505, 394, 70, 32, `border-radius:16px;background:${f.bg}`), r)
+const sheet = (in_, f, r) => tilt(box(104, 408, 872, 668, `background:${mix(f.bg, '#8fb6c8', .35)};transform:rotate(${-r * 2.2}deg);box-shadow:0 14px 30px rgba(2,13,20,.25)`) + box(100, 400, 880, 682, `background:linear-gradient(160deg,${mix(f.bg, '#ffffff', .06)},${f.bg} 60%,${mix(f.bg, '#020d14', .07)});box-shadow:0 26px 50px rgba(2,13,20,.36)`)
+  + sv(L('M122 422H958V1060H122Z', f.q, 4)) + in_(160, 446, 760, 596, f) + box(440, 374, 200, 52, `background:${rgba(D, .92)};transform:rotate(-2deg);box-shadow:0 5px 10px rgba(2,13,20,.25)`), r)
 const device = (in_, f) => box(118, 54, 844, 1500, 'border-radius:118px;background:linear-gradient(125deg,#8fa7b4,#13303f 20%,#3f6275 50%,#071c28 76%,#7d97a5);box-shadow:0 46px 80px rgba(2,13,20,.45)')
   + sv(R(110, 330, 10, 150, '#26475a', 5), R(960, 270, 10, 90, '#26475a', 5), R(960, 390, 10, 150, '#26475a', 5), R(130, 66, 820, 1476, '#03090d', 108), R(142, 78, 796, 1452, f.bg, 98), R(440, 104, 200, 46, f.bg === N ? '#1d4a60' : '#03090d', 23), [16, 24, 32].map((h, i) => R(806 + i * 15, 142 - h, 9, h, f.k, 3)), R(212, 118, 60, 26, 'none', 8, `stroke="${f.k}" stroke-width="4"`), R(218, 124, 38, 14, f.k, 3), R(275, 126, 5, 10, f.k, 2))
   + in_(186, 192, 708, 580, f) + box(142, 78, 796, 900, `border-radius:98px 98px 0 0;background:linear-gradient(118deg,rgba(255,255,255,${f.bg === N ? '.1' : '.3'}),rgba(255,255,255,0) 32%)`)
@@ -74,7 +78,7 @@ const host = (bg, name, head, foot, in_, kinds) => {
 export const pick = (cat, name, bg, head, r, l, foot, idea, cap, cta, o = {}) => {
   const coin = r[1] === D || l[1] === D ? (bg === W || bg === E || [r[1], l[1]].includes(W) ? N : W) : D, or = (x, y) => slab(x - 52, y - 52, 104, 104, coin, 52, 10) + mid('או', x, y - 2, 60, ink(coin))
   const rope = bg === N ? M : dark(bg) ? W : N
-  const crane = () => { const p = (s, x, y, deg) => tilt(sv(L(`M${x} 384V${y - 60} M${x - 150} ${y + 6}L${x} ${y - 62}L${x + 150} ${y + 6}`, rope, 7), C(x, y - 62, 14, D)) + slab(x - 218, y, 436, 1086 - y - (y > 480 ? 0 : 34), s[1], 16, 18) + bolt(x - 150, y + 24, 11) + bolt(x + 150, y + 24, 11) + solid(sv(G(x, y + 232, (s[3] || 1.75) * .98, s[2])), s[1], 9) + mid(s[0], x, y + 470, fit([s[0]], 84, 380), ink(s[1])), deg, x, 384); return p(r, 766, 500, 1.1) + p(l, 314, 466, -1.3) + or(540, 760) }
+  const crane = () => { const p = (s, x, y, deg) => tilt(sv(L(`M${x} 384V${y - 60} M${x - 150} ${y + 6}L${x} ${y - 62}L${x + 150} ${y + 6}`, rope, 7), C(x, y - 62, 14, D)) + slab(x - 218, y, 436, 1086 - y - (y > 480 ? 0 : 34), s[1], 16, 18) + bolt(x - 150, y + 24, 11) + bolt(x + 150, y + 24, 11) + solid(sv(G(x, y + 232, (s[3] || 1.75) * .98, s[2])), s[1], 9) + mid(s[0], x, y + 470, fitB([s[0]], 98, 370), ink(s[1])), deg, x, 384); return p(r, 766, 500, 1.1) + p(l, 314, 466, -1.3) + or(540, 760) }
   const boards = () => [[r, 392], [l, 752]].map(([s, y], i) => slab(80, y, 920, 324, s[1], 16, 18) + bolt(108, y + 28) + bolt(972, y + 28) + bolt(108, y + 296) + bolt(972, y + 296) + solid(sv(G(292, y + 162, (s[3] || 1.75) * .78, s[2])), s[1], 9) + tr(s[0], 150, Math.round(y + 162 - heavy(s[0], 132, 440) * .56), heavy(s[0], 132, 440), ink(s[1]), 700, 1.12)).join('') + or(540, 734)
   const same = [r[1], l[1]].includes(bg)
   return make(cat, name, bg, head, stage(bg, name, head, foot, (same ? boards : one([crane, crane, boards], name, 'pair'))(), { allow: [0, 1], red: false }), idea, cap, cta, o)
@@ -90,14 +94,14 @@ export const quiz = (cat, name, bg, head, icon, foot, idea, cap, cta, o = {}) =>
 // words that fill the picture. a line may be plain, marked (=, a red board), struck out (~) or quiet (^)
 export const say = (cat, name, bg, lines, foot, idea, cap, cta, o = {}) => {
   const t = lines.map((s) => s.replace(/^[=~^]/, '')), a = hot(bg), room = o.art ? 480 : 1000, end = lines.length - 1
-  const z = lines.map((s, i) => heavy(t[i], s[0] === '^' ? 200 : 330, s[0] === '=' ? 810 : 916)), gap = (s) => s[0] === '=' ? 52 : 4, all = () => z.reduce((v, x, i) => v + x * .96 + gap(lines[i]), 0)
+  const z = lines.map((s, i) => heavy(t[i], s[0] === '^' ? 200 : 330, s[0] === '=' ? 810 : 916)), gap = (s) => s[0] === '=' ? 52 : 4, tail = (i) => lines[i + 1]?.[0] === '=' && lines[i][0] !== '=' ? /[קךןףץ,]/.test(t[i]) ? z[i] * .2 : 22 : 0, all = () => z.reduce((v, x, i) => v + x * .96 + gap(lines[i]) + tail(i), 0)
   while (all() > room) z.forEach((x, i) => { if (x === Math.max(...z)) z[i] = x - 4 })
-  let y = Math.round(84 + (room - all()) * .4)
+  const air = Math.min(34, (room - all()) / (end + 3)); let y = Math.round(84 + (room - all() - air * end) * .45)
   const html = lines.map((s, i) => {
-    const k = s[0], q = z[i], at = Math.round(y); y += q * .96 + gap(s)
+    const k = s[0], q = z[i], at = Math.round(y); y += q * .96 + gap(s) + tail(i) + air
     if (k === '=') { const w = Math.round(wide(t[i]) * q + 110), h = Math.round(q * .98 + 16), x = 1022 - w; return tilt(slab(x, at + 14, w, h, a, 10, 18) + bolt(x + 24, at + 38, 8) + bolt(x + w - 24, at + 38, 8) + mid(t[i], x + w / 2, at + 14 + h / 2, q, ink(a), 700, 1.06), i === end ? one([-1.8, 1.6, -1.2], name, 'r') : one([1, -1], name, 'r' + i), x + w / 2, at + q / 2) }
-    const c = k === '~' || k === '^' ? soft(bg) : ink(bg)
-    return tr(k === '~' ? `<s style="text-decoration-color:${a};text-decoration-thickness:${Math.round(q / 9)}px">${t[i]}</s>` : t[i], 80, at, q, c, k === '^' ? 400 : 700, 1.06)
+    const c = k === '^' ? lead(bg) : ink(bg)
+    return tr(k === '~' ? `<s style="text-decoration-color:${a};text-decoration-thickness:${Math.round(q / 21)}px">${t[i]}</s>` : t[i], 80, at, q, c, 700, 1.06)
   }).join('')
   const h = o.head || t.join(' ')
   return make(cat, name, bg, h, paper(bg, name) + (o.art ? solid(o.art, bg) : '') + html + strip(bg, foot), idea, cap, cta, o)
@@ -106,53 +110,54 @@ export const say = (cat, name, bg, lines, foot, idea, cap, cta, o = {}) => {
 export const list = (cat, name, bg, head, items, foot, idea, cap, cta, o = {}) => {
   const mark = o.red ?? items.length - 1
   return make(cat, name, bg, head, host(bg, name, head, foot, (x, y, w, h, f) => {
-    const st = h / items.length, z = fit(items, 62, w - 120)
+    const st = h / items.length, z = fitB(items, 64, w - 112)
     return slab(x - 16, y + st * mark + 6, w + 32, st - 16, f.a, 14, 9) + sv(items.map((_, i) => { const cy = y + st * (i + .5), c = i === mark ? W : f.k; return [R(x + w - 58, cy - 27, 54, 54, 'none', 10, `stroke="${c}" stroke-width="6"`), i === mark ? tick(x + w - 30, cy - 2, c) : '', i < items.length - 1 && i !== mark && i + 1 !== mark ? L(`M${x} ${y + st * (i + 1)}H${x + w}`, f.q, 4) : ''] }))
-      + items.map((t, i) => tr(t, 1080 - x - w + 88, Math.round(y + st * (i + .5) - z * .6), z, i === mark ? W : f.k, i === mark ? 700 : 400, 1.2)).join('')
+      + items.map((t, i) => tr(t, 1080 - x - w + 88, Math.round(y + st * (i + .5) - z * .6), z, i === mark ? W : f.k, 700, 1.2)).join('')
   }, ['clip', 'sheet', 'sheet', 'phone']), idea, cap, cta, o)
 }
 // a chart is a building site: concrete columns with their iron still out, or timber boards. A joke says so in the footer
 export const bars = (cat, name, bg, head, rows, foot, idea, cap, cta, o = {}) => {
-  const n = rows.length, mark = o.red ?? n - 1, a = hot(bg), p = bg === N ? M : bg === T ? M : bg === D ? W : bg === M ? N : T, cw = 920 / n, longest = Math.max(...rows.flatMap(([t]) => t.split(' ').map((x) => x.length))), z = Math.min(54, Math.floor((cw - 20) / (longest * .46))), max = Math.max(longest, Math.floor((cw - 8) / (z * .44)))
+  const n = rows.length, mark = o.red ?? n - 1, a = hot(bg), p = bg === N ? M : bg === T ? M : bg === D ? W : bg === M ? N : T, cw = 920 / n, { z, l } = labels(rows.map((r) => r[0]), 58, cw - 18)
   const columns = () => { const base = 968, bw = Math.min(190, cw - 50), iron = bg === N ? W : dark(bg) ? W : N; return solid(sv(rows.map(([, v], i) => { const h = Math.max(56, v * 4.9), X = 1000 - cw * (i + .5) - bw / 2, c = i === mark ? a : p; return [seq(4, (k) => R(X + bw * (.14 + k * .22), base - h - 46 - (k % 2) * 12, 8, 66, iron, 3)), P(`M${X + bw} ${base - h}l24 -18V${base - 18}L${X + bw} ${base}Z`, deep(c)), P(`M${X} ${base - h}l24 -18H${X + bw + 24}L${X + bw} ${base - h}Z`, mix(c, '#ffffff', .35)), R(X, base - h, bw, h, c), seq(Math.max(0, Math.floor((h - 30) / 104)), (r) => [R(X, base - h + 92 + r * 104, bw, 5, deep(c), 0, 'opacity=".45"'), C(X + bw * .24, base - h + 46 + r * 104, 7, deep(c), 'opacity=".6"'), C(X + bw * .76, base - h + 46 + r * 104, 7, deep(c), 'opacity=".6"')])] })), bg, 8) + sv(R(60, base, 960, 10, ink(bg), 3))
-    + rows.map(([t], i) => tc(lines2(t, max).join('\n'), Math.round(1000 - cw * (i + .5)), base + 26, z, ink(bg), i === mark ? 700 : 400, 1.1)).join('') }
-  const boards = () => { const st = 716 / n, h = Math.min(96, st - 78); return rows.map(([t, v], i) => { const w = Math.max(80, 9.2 * v), y = Math.round(388 + st * i), c = i === mark ? a : p; return tr(t, 80, y, Math.min(58, st * .36), ink(bg), i === mark ? 700 : 400, 1.1) + slab(1000 - w, y + Math.min(66, st * .42), w, h, c, 6, 14) + bolt(976, y + Math.min(66, st * .42) + h / 2, 9) + (w > 160 ? bolt(1000 - w + 24, y + Math.min(66, st * .42) + h / 2, 9) : '') }).join('') }
-  const ok = z >= 36 && rows.every(([t]) => lines2(t, max).length < 4)
+    + l.map((t, i) => tc(t.join('\n'), Math.round(1000 - cw * (i + .5)), base + 22, z, ink(bg), 700, 1.08)).join('') }
+  const boards = () => { const st = 716 / n, h = Math.min(82, st - 96); return rows.map(([t, v], i) => { const w = Math.max(80, 9.2 * v), y = Math.round(388 + st * i), c = i === mark ? a : p; return tr(t, 80, y, Math.min(58, st * .36), ink(bg), 700, 1.1) + slab(1000 - w, y + Math.min(68, st * .42), w, h, c, 6, 14) + bolt(976, y + Math.min(68, st * .42) + h / 2, 9) + (w > 160 ? bolt(1000 - w + 24, y + Math.min(68, st * .42) + h / 2, 9) : '') }).join('') }
+  const ok = z >= 46
   return make(cat, name, bg, head, stage(bg, name, head, foot, (ok && hash(name + 'bars') % 4 ? columns : boards)(), { allow: [0, 1], red: false }), idea, cap, cta, o)
 }
 // a pie with thickness, its marked slice pulled out: [label, percent, colour]
 export const pie = (cat, name, bg, head, parts, foot, idea, cap, cta, o = {}) => {
   let a = -Math.PI / 2; const X = 330, Y = 700, r = 262, KY = .86, big = Math.max(0, parts.findIndex((p) => p[2] === D)) || parts.length - 1, S = Math.sin, K = Math.cos
   const cut = parts.map(([, v, c], i) => { const e = a + v / 100 * Math.PI * 2, m = (a + e) / 2, f = i === big ? 34 : 0, x = X + f * K(m), y = Y + f * S(m) * KY, pt = (t) => `${(x + r * K(t)).toFixed(1)} ${(y + r * S(t) * KY).toFixed(1)}`, d = `M${x.toFixed(1)} ${y.toFixed(1)}L${pt(a)}A${r} ${(r * KY).toFixed(1)} 0 ${v > 50 ? 1 : 0} 1 ${pt(e)}Z`; a = e; return [d, c === bg ? second(bg) : c] })
-  const st = 560 / parts.length, l = parts.map((p) => lines2(p[0], 13)), z = fit(l.flat(), 58, 290)
+  const st = 560 / parts.length, { z, l } = labels(parts.map((p) => p[0]), 60, 304)
   const html = contact(X, Y + 296, 620, .5) + sv(seq(8, (i) => cut.map(([d, c]) => `<g transform="translate(0 ${64 - i * 8})">${P(d, deep(c))}</g>`)), cut.map(([d, c]) => P(d, c, 'stroke="rgba(255,255,255,.4)" stroke-width="3"')))
-    + parts.map((_, i) => slab(936, 470 + st * i, 64, 64, cut[i][1], 12, 9) + tr(l[i].join('\n'), 170, Math.round(470 + st * i + 32 - l[i].length * z * .56), z, ink(bg), i === big ? 700 : 400, 1.1)).join('')
+    + parts.map((_, i) => slab(936, 470 + st * i, 64, 64, cut[i][1], 12, 9) + tr(l[i].join('\n'), 170, Math.round(470 + st * i + 32 - l[i].length * z * .56), z, ink(bg), 700, 1.1)).join('')
   return make(cat, name, bg, head, stage(bg, name, head, foot, html, { allow: [0, 1], red: false }), idea, cap, cta, o)
 }
 // a chat: ['a' the one on the right | 'b', text], open on the wall or in a phone
 export const chat = (cat, name, bg, head, msgs, foot, idea, cap, cta, o = {}) => {
   const talk = (x, y, w, h, f, open) => {
-    const ls = msgs.map((m) => m[1].split('\n')), long = Math.max(...ls.flat().map((l) => wide(l))); let z = Math.min(open ? 76 : 66, Math.floor((w - 150) / long))
-    const tall = () => ls.reduce((v, l) => v + l.length * z * 1.12 + z * .95, 0) + (msgs.length - 1) * 18
-    while (tall() > h) z--
-    const gap = Math.min(38, 18 + (h - tall()) / Math.max(1, msgs.length - 1)); let at = y
-    return msgs.map(([k, t], i) => { const me = k === 'a', c = me ? (open ? (bg === D ? N : dark(bg) ? D : T) : f.bg === N ? D : T) : open ? (dark(bg) || bg === M ? W : N) : f.bg === N ? '#1d4a60' : '#d3dee3', bw = Math.min(w, Math.max(...ls[i].map((l) => wide(l))) * z + 96), bh = ls[i].length * z * 1.12 + z * .95 - 6, X = me ? x + w - bw : x, dz = open ? 13 : 7
-      const out = slab(X, at, bw, bh, c, Math.min(40, bh / 2), dz) + sv(P(me ? `M${X + bw - 62} ${at + bh - 8}h46q-2 40 14 50q-46 -2 -70 -44Z` : `M${X + 62} ${at + bh - 8}h-46q2 40 -14 50q46 -2 70 -44Z`, c)) + mid(t, X + bw / 2, at + bh / 2 - 2, z, c === '#d3dee3' ? N : c === '#1d4a60' ? W : ink(c), i === msgs.length - 1 ? 700 : 400); at += bh + gap; return out }).join('')
+    // a message stands on one line when it fits, so the letters can grow. Only the last one of a speaker has a tail, as in a real chat
+    const n = msgs.length, last = (i) => i === n - 1 || msgs[i + 1][0] !== msgs[i][0], gap = (i) => i === n - 1 ? 0 : last(i) ? 25 : 12, pad = (open ? .72 : .62) - (n > 5 ? .1 : 0), side = open ? 84 : 68
+    const cut = (z) => msgs.map(([, t]) => { const s = t.replace(/\n/g, ' '); return wide(s) * z + side <= w * .88 ? [s] : t.split('\n') }), tall = (z) => cut(z).reduce((v, l, i) => v + z * (l.length * 1.12 + pad) + gap(i), 0)
+    let z = open ? 72 : 60; while (tall(z) > h || cut(z).flat().some((l) => wide(l) * z + side > w)) z--
+    const ls = cut(z), air = Math.min(16, (h - tall(z)) / n); let at = Math.round(y + (open ? 0 : 4))
+    return msgs.map(([k], i) => { const me = k === 'a', c = me ? (open ? (bg === D ? N : dark(bg) ? D : T) : f.bg === N ? D : T) : open ? (dark(bg) || bg === M ? W : N) : f.bg === N ? '#1d4a60' : '#d3dee3', bw = Math.max(open ? 150 : 124, Math.round(Math.max(...ls[i].map((l) => wide(l))) * z + side)), bh = Math.round(z * (ls[i].length * 1.12 + pad)), X = me ? x + w - bw : x, dz = open ? 11 : 6
+      const out = slab(X, at, bw, bh, c, Math.min(40, bh / 2), dz) + (last(i) ? sv(P(me ? `M${X + bw - 62} ${at + bh - 8}h46q-2 24 11 32q-40 -2 -64 -28Z` : `M${X + 62} ${at + bh - 8}h-46q2 24 -11 32q40 -2 64 -28Z`, c)) : '') + mid(ls[i].join('\n'), X + bw / 2, at + bh / 2 - 2, z, c === '#d3dee3' ? N : c === '#1d4a60' ? W : ink(c)); at = Math.round(at + bh + gap(i) + air); return out }).join('')
   }
   const html = one([1, 0, 0], name, 'host') ? stage(bg, name, head, foot, talk(80, 392, 920, 690, face(bg), 1), { allow: [0, 1], red: false }) : stage(bg, name, head, foot, move(device((x, y, w, h, f) => talk(x, y, w, h - 10, f, 0), face(hash(name + 'lit') % 2 && bg !== N ? N : W)), 0, 332), { v: 1, red: false })
   return make(cat, name, bg, head, html, idea, cap, cta, o)
 }
 // what they say | what it means: two boards joined by an arrow
 export const says = (cat, name, bg, head, cols, rows, foot, idea, cap, cta, o = {}) => {
-  const mark = o.red ?? rows.length - 1, z = fit(rows.flat(), 60, 388), A = plain(bg), p = bg === N ? T : bg === T ? N : bg === D ? N : T, a = bg === D ? '#5f0405' : D, st = 632 / rows.length
-  const html = tc(cols[0], 776, 388, 50, ink(bg), 400) + tc(cols[1], 306, 388, 50, ink(bg), 400) + rows.map(([x, m], i) => { const y = 464 + st * i, h = st - 30, c = i === mark ? a : p, Y = y + h / 2; return slab(80, y, 530, h, c, 12) + slab(552, y, 448, h, A, 12) + sv(P(`M556 ${Y - 24}L524 ${Y}L556 ${Y + 24}Z`, A)) + mid(x, 778, Y - 2, z, ink(A), 400) + mid(m, 304, Y - 2, Math.min(z, fit([m], z, 392)), W, 700) }).join('')
+  const mark = o.red ?? rows.length - 1, z = fitB(rows.flat(), 62, 400), A = plain(bg), p = bg === N ? T : bg === T ? N : bg === D ? N : T, a = bg === D ? '#5f0405' : D, st = 632 / rows.length
+  const html = tc(cols[0], 776, 382, 58, lead(bg)) + tc(cols[1], 306, 382, 58, lead(bg)) + rows.map(([x, m], i) => { const y = 464 + st * i, h = st - 30, c = i === mark ? a : p, Y = y + h / 2; return slab(80, y, 530, h, c, 12) + slab(552, y, 448, h, A, 12) + sv(P(`M556 ${Y - 24}L524 ${Y}L556 ${Y + 24}Z`, A)) + mid(x, 778, Y - 2, z, ink(A)) + mid(m, 304, Y - 2, z, W) }).join('')
   return make(cat, name, bg, head, stage(bg, name, head, foot, html, { allow: [0, 1], red: false }), idea, cap, cta, o)
 }
 // one number: cast and measured like a wall, or on the plate of a house
 export const num = (cat, name, bg, n, unit, head, foot, idea, cap, cta, o = {}) => {
-  const a = dark(bg) ? W : o.nc && o.nc !== bg ? o.nc : D, uz = fit([unit], 70, 900), z = Math.min(610, Math.floor(880 / wide(n))), w = wide(n) * z
-  const cast = () => contact(540, 940, w * 1.05, .5) + thick(tc(n, 540, Math.round(676 - z * .5), z, a, 700, 1), a, 7, 6, a === W ? (bg === N ? '#2c6a86' : bg === T ? N : '#5f0405') : deep(a)) + measure(Math.round(540 - w / 2), 966, Math.round(w), soft(bg)) + mid(unit, 540, 1046, uz, ink(bg), 400)
-  const plate = () => { const q = Math.min(460, Math.floor(560 / wide(n))), c = plain(bg), k = c === W ? D : W; return tilt(slab(180, 396, 720, 550, c, 40, 22) + box(206, 422, 668, 498, `border-radius:24px;border:9px solid ${k};box-sizing:border-box`) + [[254, 470], [826, 470], [254, 872], [826, 872]].map(([x, y]) => bolt(x, y, 13)).join('') + tc(n, 540, Math.round(674 - q * .5), q, k, 700, 1), one([-2, 1.6], name, 'r'), 540, 670) + mid(unit, 540, 1042, uz, ink(bg), 400) }
+  const a = dark(bg) ? W : o.nc && o.nc !== bg ? o.nc : D, uz = fitB([unit], 66, 900), z = Math.min(610, Math.floor(880 / wide(n))), w = wide(n) * z
+  const cast = () => contact(540, 940, w * 1.05, .5) + thick(tc(n, 540, Math.round(676 - z * .5), z, a, 700, 1), a, 7, 6, a === W ? (bg === N ? '#2c6a86' : bg === T ? N : '#5f0405') : deep(a)) + measure(Math.round(540 - w / 2), n.includes(',') ? 988 : 966, Math.round(w), soft(bg)) + mid(unit, 540, 1050, uz, ink(bg))
+  const plate = () => { const q = Math.min(460, Math.floor(560 / wide(n))), c = plain(bg), k = c === W ? D : W; return tilt(slab(180, 396, 720, 550, c, 40, 22) + box(206, 422, 668, 498, `border-radius:24px;border:9px solid ${k};box-sizing:border-box`) + [[254, 470], [826, 470], [254, 872], [826, 872]].map(([x, y]) => bolt(x, y, 13)).join('') + tc(n, 540, Math.round(674 - q * .5), q, k, 700, 1), one([-2, 1.6], name, 'r'), 540, 670) + mid(unit, 540, 1042, uz, ink(bg)) }
   return make(cat, name, bg, head, stage(bg, name, head, foot, (o.art ? sv(o.art) : '') + (n.length < 5 && hash(name + 'num') % 2 ? plate : cast)(), { allow: [0, 1, 2], red: false }), idea, cap, cta, o)
 }
 export { N, T, M, E, W, D, R, C, P, L, sv, seq, tr, tc, tl, post }

@@ -2195,8 +2195,8 @@ record('MOBILE11', 'טלפון: סקירה וסרגל ניווט תחתון', '�
   await go('/documents'); await page.waitForTimeout(900)
   const fmtShot = await shot('118-formats')
   record('FORMATS', 'ZIP, Word, Excel ו-TIFF מהמייל', 'בתוך ZIP: החשבונית נקלטת והניוזלטר מדולג בלי קריאה; Word ו-Excel נקראים כטקסט; TIFF שהגיע כ-octet-stream מזוהה לפי השם והופך לתמונה; כל קריאה של תוכן ממייל מסומנת כ"מידע ולא הוראות"; העלות נרשמת',
-    `נקלטו: ${got || '—'}; דולגו: ${skipped || '—'}; עם הגנה: ${flog.guarded || 0}, בלי: ${flog.unguarded || 0}; עלות: $${cost}; סנכרון: ${JSON.stringify(sync).slice(0, 80)}`,
-    /bundle\.zip › zip-inv\.pdf=זיפ מים/.test(got || '') && /scan_0099\.docx=דוקס הנדסה בע״מ=vnd\.openxmlformats-officedocument\.wordprocessingml\.document/.test(got || '') && /bill\.xlsx=אקסל שירותים/.test(got || '') && /fax-0012\.tif=פקס הדפסות=tiff/.test(got || '') && /newsletter\.pdf/.test(skipped || '') && (flog.guarded || 0) >= 4 && !(flog.unguarded || 0) && Number(cost) > 0,
+    `נקלטו: ${got || '—'}; דולגו: ${skipped || '—'}; עם הגנה: ${flog.guarded || 0}, בלי: ${flog.unguarded || 0}; עם רשימת החברות: ${flog.groupListed || 0}/${flog.readings || 0}; עלות: $${cost}; סנכרון: ${JSON.stringify(sync).slice(0, 80)}`,
+    /bundle\.zip › zip-inv\.pdf=זיפ מים/.test(got || '') && /scan_0099\.docx=דוקס הנדסה בע״מ=vnd\.openxmlformats-officedocument\.wordprocessingml\.document/.test(got || '') && /bill\.xlsx=אקסל שירותים/.test(got || '') && /fax-0012\.tif=פקס הדפסות=tiff/.test(got || '') && /newsletter\.pdf/.test(skipped || '') && (flog.guarded || 0) >= 4 && !(flog.unguarded || 0) && (flog.readings || 0) > 0 && flog.groupListed === flog.readings && Number(cost) > 0,
     [fmtShot])
 }
 

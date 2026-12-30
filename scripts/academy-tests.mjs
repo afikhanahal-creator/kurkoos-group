@@ -510,6 +510,11 @@ await t('S105 listening on is turned on by a press, moves only from cards that a
   for (const k of ['open', 'idea0', 'idea3', 'step4', 'say', 'take']) assert.ok(V.goesOn(k), k); for (const k of ['case', 'scene', 'terms', 'study', 'traps', 'quiz0', 'live', 'deep', 'game-ideas', 'teach', '', undefined]) assert.ok(!V.goesOn(k), String(k))
   assert.match(X, /flow = \{ on: false/); assert.match(X, /if \(flow\.on\) start\(\)/); assert.equal((X.match(/flow\.on = /g) || []).length, 2, 'only the switch turns it on, and leaving turns it off'); assert.match(L, /return quiet \}, \[\]\)/); assert.match(L, /onEnd=\{last \? undefined/)
 })
+await t('S106 the road, the board of places and the glossary that asks first: every place has a drawing of its own, and a search still shows the words', async () => {
+  const at = (f) => readFileSync(new URL(`../src/pages/academy/${f}`, import.meta.url), 'utf8'), M = at('Mine.jsx'), V = at('Views.jsx'), F = readFileSync(new URL('../src/lib/academy/find.js', import.meta.url), 'utf8')
+  const map = /const PAGE = \{([^}]+)\}/.exec(M)[1], art = [...map.matchAll(/: '([a-z]+)'/g)].map((x) => x[1]); assert.equal(new Set(art).size, art.length, 'one drawing for one place'); for (const [, h] of F.matchAll(/'(#\/[a-z/]+)'/g)) assert.ok(map.includes(`'${h}'`) || h === '#/sim', h)
+  assert.match(V, /shut = cx\.phone && !t && !every/); assert.match(V, /className="rd" aria-label=/); assert.match(M, /items\.filter\(\(x\) => x\.kind === 'chapter' && x\.href\)/, 'only chapters that are open')
+})
 await t('S90 the whole screen of a phone: the offer is on the home page, true for each phone, put off by a press, and a lesson has one line at its top', () => {
   const at = (f) => readFileSync(new URL(`../src/pages/academy/${f}`, import.meta.url), 'utf8'), f = at('Full.jsx'), l = at('Lesson.jsx'), m = JSON.parse(readFileSync(new URL('../public/academy.webmanifest', import.meta.url), 'utf8'))
   assert.equal(m.display, 'standalone'); assert.match(at('Views.jsx'), /cx\.phone && !cx\.teacher && <Full \/>/); assert.match(f, /!inside\(\) &&/, 'never offered inside the app'); assert.match(f, /CriOS/); assert.match(f, /נכנסים שוב עם המייל והסיסמה/, 'the icon of an iPhone keeps a sign-in of its own'); assert.match(f, /לא עכשיו/); assert.ok(!/await ask\.prompt|showModal\(\) \}, \[/.test(f), 'nothing opens by itself')
@@ -604,4 +609,4 @@ await t('S81 the moments of the mentor: each has a small picture, its own film a
   const act = at('Act.jsx'); assert.match(act, /calm\(el\)/); assert.match(act, /saveData/); assert.match(act, /muted playsInline/); assert.ok(!/<video[^>]* loop/.test(act)); assert.match(act, /aria-hidden="true"/)
 })
 
-console.log(`${n}/105 passed`)
+console.log(`${n}/106 passed`)

@@ -346,7 +346,7 @@ await t('S70 the editor tells what makes a question easy to guess, and the offic
 const { readdirSync } = await import('node:fs')
 await t('S71 a lesson never stretches over a wide screen: only the simulator and the negotiation may open the page', () => {
   const dir = new URL('../src/pages/academy/', import.meta.url), wide = readdirSync(dir).filter((f) => f.endsWith('.css')).flatMap((f) => [...readFileSync(new URL(f, dir), 'utf8').matchAll(/\.is-focus \.ac-main:has\(\.([\w-]+)\)[^{]*\{[^}]*max-width: none/g)].map((m) => m[1]))
-  assert.deepEqual(wide.sort(), ['sm-open', 'tlk']); const src = readdirSync(dir).filter((f) => f.endsWith('.jsx') && !['Talk.jsx', 'Sim.jsx'].includes(f)).map((f) => readFileSync(new URL(f, dir), 'utf8')).join('\n'); for (const k of wide) assert.ok(!new RegExp(`["'\` ]${k}["'\` $]`).test(src), `another screen uses the name ${k}`)
+  assert.deepEqual(wide.sort(), ['sm-open', 'svy', 'tlk']); const src = readdirSync(dir).filter((f) => f.endsWith('.jsx') && !['Talk.jsx', 'Sim.jsx', 'Probe.jsx'].includes(f)).map((f) => readFileSync(new URL(f, dir), 'utf8')).join('\n'); for (const k of wide) assert.ok(!new RegExp(`["'\` ]${k}["'\` $]`).test(src), `another screen uses the name ${k}`)
 })
 
 await t('S72 Astryx stays inside its own frame: nothing of it on the page itself, no sheet of 180 components, and never with the first screen of a student', async () => {
@@ -397,6 +397,15 @@ await t('S91 a round is ten questions or what there is, mistakes take six of the
   const done = Object.fromEntries(Object.entries(bank).map(([k, v]) => [k, { ...v, ok: true, at: day }])); assert.ok(K.pickSet(of(30), { ...p, bank: done }, [0], 2, { day, now }).every((q) => +q.id.slice(2) > 8))
   const T = readFileSync(new URL('../src/pages/academy/Train.jsx', import.meta.url), 'utf8'); assert.match(T, /Math\.min\(SET, /); assert.ok(!/חמש שאלות/.test(T), 'the page says the true number')
 })
+await t('S92 checking a plot: only a way that is there, a guess is worth less than a check, a decision without its base is closed, and only the picks are kept', async () => {
+  const K = await import('../src/lib/academy/probe.js'), f = (t, set, on) => ({ t, set, on }), raw = { title: 'ש', ch: 1, checks: [{ k: 'map', t: 'מפה', days: 0 }, { k: 'plan', t: 'תוכנית', days: 1, need: ['map'] }, { k: 'zero', t: 'דוח', days: 2, need: ['plan'] }, { k: 'law', t: 'עורך דין', days: 3 }], cases: [{ id: 'one', t: 'מגרש', say: 'א', who: 'ב', days: 4, core: ['plan', 'zero'], found: { map: f('א'), plan: f('ב', { allowed: 'yes', evil: 'yes' }), zero: f('ג', { profit: 'no' }, 'bad'), law: f('ד') }, ends: [{ t: 'עוצרים', kind: 'right', why: 'כי' }, { t: 'קונים', why: 'לא' }, { t: 'מציעים', need: ['zero'], kind: 'near', why: 'כמעט' }] }] }, P = K.cleanProbe(raw)
+  assert.deepEqual(K.cleanProbe(JSON.parse(JSON.stringify(P))), P); assert.equal(K.cleanProbe({ ...raw, cases: [{ ...raw.cases[0], ends: raw.cases[0].ends.slice(1) }] }), null, 'a plot without a right answer'); assert.deepEqual(P.cases[0].found.plan.set, { allowed: 'yes' })
+  const r = (x) => K.probeOf(P, 'one', x); assert.deepEqual([r('012d0').score, r('012d0').kind, r('d0').kind, r('3d0').kind], [100, 'right', 'guess', 'guess']); assert.ok(r('d0').score < 100 && r('d1').score < r('d0').score); assert.deepEqual([r('01').left, r('01').can(3), r('01').can(2), r('').can(1), r('0').can(0)], [3, 'free', 'free', 'need', 'done']); assert.equal(r('012').can(3), 'late')
+  assert.deepEqual([K.okProbe(P, 'one', '012d2', true), K.okProbe(P, 'one', '01d2', true), K.okProbe(P, 'one', '1'), K.okProbe(P, 'one', '00'), K.okProbe(P, 'one', '013'), K.okProbe(P, 'one', '0123'), K.okProbe(P, 'two', ''), K.okProbe(P, 'one', 'd9', true), K.okProbe(P, 'one', '01', true)], [true, false, false, false, true, false, false, false, false])
+  const c = C.cleanCourse({ lessons: [{ title: 'א' }, { title: 'ב' }], probe: raw }), keep = (x, m = [0, 1], tools = true) => C.cleanPatch({ probe: x }, c, { modules: m, tools }).patch.probe; assert.deepEqual(keep({ one: { now: '01', best: '012d0', score: 100 }, two: { now: '0' } }), { one: { now: '01', best: '012d0' } }); assert.equal(keep({ one: { best: '012' } }), undefined); assert.equal(keep({ one: { now: '0' } }, [0]), undefined); assert.equal(keep({ one: { now: '0' } }, [0, 1], false), undefined)
+  assert.match(readFileSync(new URL('../server/academy.js', import.meta.url), 'utf8'), /probe: may\.tools && c\.probe && may\.modules\.includes\(c\.probe\.ch\)/)
+})
+
 await t('S90 the whole screen of a phone: the offer is on the home page, true for each phone, put off by a press, and a lesson has one line at its top', () => {
   const at = (f) => readFileSync(new URL(`../src/pages/academy/${f}`, import.meta.url), 'utf8'), f = at('Full.jsx'), l = at('Lesson.jsx'), m = JSON.parse(readFileSync(new URL('../public/academy.webmanifest', import.meta.url), 'utf8'))
   assert.equal(m.display, 'standalone'); assert.match(at('Views.jsx'), /cx\.phone && !cx\.teacher && <Full \/>/); assert.match(f, /!inside\(\) &&/, 'never offered inside the app'); assert.match(f, /CriOS/); assert.match(f, /נכנסים שוב עם המייל והסיסמה/, 'the icon of an iPhone keeps a sign-in of its own'); assert.match(f, /לא עכשיו/); assert.ok(!/await ask\.prompt|showModal\(\) \}, \[/.test(f), 'nothing opens by itself')
@@ -491,4 +500,4 @@ await t('S81 the moments of the mentor: each has a small picture, its own film a
   const act = at('Act.jsx'); assert.match(act, /calm\(el\)/); assert.match(act, /saveData/); assert.match(act, /muted playsInline/); assert.ok(!/<video[^>]* loop/.test(act)); assert.match(act, /aria-hidden="true"/)
 })
 
-console.log(`${n}/91 passed`)
+console.log(`${n}/92 passed`)

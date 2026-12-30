@@ -193,3 +193,9 @@ export function planOf(course, progress, modules, week, advice) {
   const extra = [(n) => ({ t: 'חזרות של היום', href: '#/review', n }), () => (bank ? { t: `סיבוב ברמת ${LEVELS[advice.lv - 1].name}`, href: `#/train/${advice.lv}` } : null), () => ({ t: 'כלי אחד, על מקום אמיתי', href: '#/tools' }), () => (bank ? { t: 'אתגר היום', href: '#/train/day' } : null)]
   return { own, days: week.map((d, w) => { if (!chosen.includes(w) || d.past) return { ...d, w, plan: chosen.includes(w), tasks: [] }; const u = go[i], x = extra[i % extra.length](); i++; return { ...d, w, plan: true, tasks: [u && { t: `${UNITS[u[1]][0]}: ${title(u[0])}`, href: `#/c/${u[0]}/${u[1]}`, min: UNITS[u[1]][1] }, x].filter(Boolean) } }) }
 }
+/** A new version of a course: a question that was approved or archived in the old one, with the very same words, stays approved or archived. A question that was changed waits for a new approval */
+export function keepStates(old, next) {
+  const text = ({ st, ...q }) => JSON.stringify(q), was = new Map((old?.bank || []).map((q) => [q.id, q]))
+  for (const q of next.bank || []) { const o = was.get(q.id); if (o && o.st !== q.st && q.st === 'draft' && text(o) === text(q) && (o.st === 'old' || !problemOf(q))) q.st = o.st }
+  return next
+}

@@ -9,6 +9,7 @@ import crypto from 'node:crypto'
 import { adminUser } from './_auth.js'
 import { cleanCourse } from '../src/lib/academy/core.js'
 import { cuesOf, isVoice, partOf, SPOKEN } from '../src/lib/academy/voice.js'
+import { keepStates } from '../src/lib/academy/bank.js'
 import { ART, CATS, cleanTags, cleanTitle, extOf, FOLDERS, HASH, HUES, MAX_FILE, MAX_INLINE, MAX_ITEMS, moduleOf, shareLive, SHELVES, TOKEN, TRASH_DAYS, titleFrom, typeOf } from '../src/lib/library/core.js'
 
 const COL = 'library', BUCKET = 'library', UUID = /^[0-9a-f-]{36}$/
@@ -96,13 +97,15 @@ const ACTIONS = {
   async upload(b, user) {
     const isCourse = extOf(b.name) === 'course', course = isCourse ? cleanCourse(b.course) : null
     if (isCourse && !course) throw fail('הקורס ריק')
-    const bytes = isCourse ? Buffer.from(JSON.stringify(course)) : Buffer.from(String(b.data || ''), 'base64')
+    let bytes = isCourse ? Buffer.from(JSON.stringify(course)) : Buffer.from(String(b.data || ''), 'base64')
     if (bytes.length > MAX_INLINE) throw fail('הקובץ גדול מדי לדרך הזו')
     const m = MAGIC[extOf(b.name)]
     if (m && bytes.subarray(0, m.length).toString('latin1') !== m) throw fail('תוכן הקובץ לא מתאים לסיומת שלו')
     if (course) {   // the same course again is a new version of it: the students, their progress and their files stay
       const old = ((await db(`engine_docs?collection=eq.${COL}&select=id,data&limit=${MAX_ITEMS + 1}`)) || []).find((r) => r.data.kind === 'course' && !r.data.trashed && r.data.title === cleanTitle(b.title))
       if (old) {
+        /* what the office approved or put away in the old version stays so in the new one, for a question whose words did not change */
+        const was = await store(`object/${BUCKET}/${old.data.path}`).then((r) => (r.ok ? r.json() : null)).catch(() => null); if (was) bytes = Buffer.from(JSON.stringify(keepStates(cleanCourse(was), course)))
         const path = `${crypto.randomUUID()}.course`, up = await store(`object/${BUCKET}/${path}`, { method: 'POST', body: bytes, headers: { 'Content-Type': 'application/json' } }); if (!up.ok) throw fail('ההעלאה נכשלה. מנסים שוב', 502)
         return { item: await save(old.id, { ...old.data, path, prev: [old.data.path, ...(old.data.prev || [])].slice(0, 3), size: bytes.length, lessons: course.lessons.length, sub: course.sub, updated: new Date().toISOString() }) }
       }

@@ -9,10 +9,6 @@ import { liveTitle, MONEY } from './Live.jsx'
 import Plate from './Plate.jsx'
 import { plural } from './say.js'
 import { sceneOf } from './Shot.jsx'
-import { SimCard } from './Sim.jsx'
-import { TalkCard } from './Talk.jsx'
-import { ProbeCard } from './Probe.jsx'
-import { BudgetCard } from './Budget.jsx'
 import Tile from './Tile.jsx'
 import './tools.css'
 
@@ -29,7 +25,6 @@ export default function Toolkit({ cx, open }) {
   return <div className="tk2"><Banner title="ארגז הכלים של היזם" sub="מה שממלאים נשמר, ומצטבר לתיק היזם שלכם." scene="tools" wide have={begun.length} of={all.length} unit="כלים בשימוש"><button type="button" className="ac-btn is-white is-small" onClick={cx.printFolder}><Icon n="print" size={20} /> הדפסת תיק היזם</button></Banner>
     <label className="ac-search is-wide"><Icon n="find" /><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="חיפוש כלי" aria-label="חיפוש כלי" /></label>
     {!find && desk.length > 0 && <section className="tk-d"><h2>{begun.some((x) => !done(x)) ? 'ממשיכים מכאן' : 'מתחילים מכאן'}</h2><ul>{desk.map((x) => <li key={x.key} data-tone={toneOf(x.l.n)}><a href={`#/tools/${x.key}`}><Clip /><b>{x.t.title}</b><small>{x.t.when}</small><Lines x={x} /><em>{x.n ? `ממשיכים, מולאו ${x.n} מתוך ${x.t.n}` : 'מתחילים למלא'}</em></a></li>)}</ul></section>}
-    {!find && cx.rights.tools && <div className="tk-p"><SimCard cx={cx} /><TalkCard cx={cx} /><ProbeCard cx={cx} /><BudgetCard cx={cx} /></div>}
     {lives.length > 0 && <section className="tk-l"><header><h2>כלים חיים</h2><p>מזיזים, מנסים, ורואים מיד מה קורה.</p></header><ul>{mine && hang(mine, true)}{plot && <li data-tone="land"><a href="#/plot"><Plate k="plot" bare /><b>המגרש נבנה מולכם</b><small>המחשה, כמה אפשר לבנות</small></a></li>}{rest.map((l) => hang(l))}</ul></section>}
     {hit.length > 0 && <section className="tk-c"><header><h2>{find ? 'דפי עבודה שמצאנו' : 'דפי עבודה'}</h2><p>{find ? plural(hit.length, 'כלי אחד', 'כלים') : 'ארבע מגירות, לפי שלבי העסקה. לוחצים כדי לפתוח.'}</p></header>
       {tracks.map((t, i) => { const x = hit.filter((h) => t.ch.includes(h.l.n)), on = !!find || out.has(i), used = x.filter((h) => h.n > 0).length; return x.length > 0 && <div key={t.title} className={`dw${on ? ' is-out' : ''}`}><h3><button type="button" aria-expanded={on} aria-controls={`dw-${i}`} disabled={!!find} onClick={() => turn(i)}><span className="dw-l"><b>{t.title}</b><small>{plural(x.length, 'כלי אחד', 'כלים')}{used > 0 && `, ${used} בשימוש`}</small></span><span className="dw-h" aria-hidden="true" /><span className="dw-s">{t.sub}</span></button></h3>

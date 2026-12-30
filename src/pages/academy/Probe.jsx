@@ -33,7 +33,7 @@ const daysWord = (n) => (n === 0 ? 'כמה דקות' : n === 1 ? 'יום אחד'
 
 export default function Probe({ cx, id }) {
   const p = cx.data.course.probe, x = p.cases.find((c) => c.id === id)
-  return x ? <Work cx={cx} p={p} x={x} /> : <article className="svy is-door"><header className="ac-top"><b className="tr-n">בדיקת מגרש</b><span className="tr-gap" /><a href="#/tools" className="ac-ic" aria-label="יציאה"><Icon n="close" /></a></header><h1>{p.title}</h1><p className="svy-lead">{p.intro}</p>
+  return x ? <Work cx={cx} p={p} x={x} /> : <article className="svy is-door"><header className="ac-top"><b className="tr-n">בדיקת מגרש</b><span className="tr-gap" /><a href="#/train" className="ac-ic" aria-label="יציאה"><Icon n="close" /></a></header><h1>{p.title}</h1><p className="svy-lead">{p.intro}</p>
     <ol className="svy-c">{p.cases.map((c) => { const k = kept(cx, c.id), b = k.best && probeOf(p, c.id, k.best), mid = k.now && !probeOf(p, c.id, k.now).over; return <li key={c.id}><a href={`#/probe/${c.id}`}><Sheet cut x={c} done={b ? b.done : []} /><span><b>{c.t}</b><q>{c.say.replace(/^"|"$/g, '')}</q><small>{c.who}</small><em>{mid ? 'ממשיכים מאיפה שעצרתם' : b ? `התוצאה שלכם: ${b.score} מתוך 100` : 'מתחילים לבדוק'}</em></span></a></li> })}</ol><p className="ac-dim">{p.note}</p></article>
 }
 function Work({ cx, p, x }) {

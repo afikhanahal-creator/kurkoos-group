@@ -433,6 +433,10 @@ await t('S96 a student gets only the documents of the open chapters: nothing of 
   for (const f of bad) { assert.ok(!ids.includes(f.id), f.title); for (const mode of ['view', 'download', undefined]) assert.equal((await as(S.cookie, { type: 'file', id: f.id, mode })).code, 403, `${f.title} ${mode}`) }
   assert.ok(voice, 'the recording was kept'); assert.ok(!ids.includes(voice.id)); assert.ok(me.files.every((f) => f.kind !== 'audio')); assert.equal((await as(S.cookie, { type: 'file', id: voice.id, mode: 'download' })).code, 403); assert.ok(!/למנחה|מפתח תשובות/.test(JSON.stringify(me)))
 })
+await t('S97 all the simulations are in one place, the practice, and the office approves a list inside the page', () => {
+  const at = (f) => readFileSync(new URL(`../src/pages/${f}`, import.meta.url), 'utf8'), tr = at('academy/Train.jsx'); for (const k of ['SimCard', 'TalkCard', 'ProbeCard', 'BudgetCard']) { assert.ok(tr.includes(`<${k} cx={cx} />`), k); assert.ok(!at('academy/Toolkit.jsx').includes(k), `twice: ${k}`) }
+  for (const f of ['Sim', 'Talk', 'Probe', 'Budget']) assert.ok(!at(`academy/${f}.jsx`).includes('#/tools'), `${f} goes back to the practice`); assert.match(at('academy/Portal.jsx'), /\['sim', 'talk', 'probe', 'budget', 'review'\]\.includes\(a\) \? 'train'/); assert.ok(!at('admin/AcademyParts.jsx').includes('window.confirm('), 'a browser may swallow it without a word')
+})
 await t('S90 the whole screen of a phone: the offer is on the home page, true for each phone, put off by a press, and a lesson has one line at its top', () => {
   const at = (f) => readFileSync(new URL(`../src/pages/academy/${f}`, import.meta.url), 'utf8'), f = at('Full.jsx'), l = at('Lesson.jsx'), m = JSON.parse(readFileSync(new URL('../public/academy.webmanifest', import.meta.url), 'utf8'))
   assert.equal(m.display, 'standalone'); assert.match(at('Views.jsx'), /cx\.phone && !cx\.teacher && <Full \/>/); assert.match(f, /!inside\(\) &&/, 'never offered inside the app'); assert.match(f, /CriOS/); assert.match(f, /נכנסים שוב עם המייל והסיסמה/, 'the icon of an iPhone keeps a sign-in of its own'); assert.match(f, /לא עכשיו/); assert.ok(!/await ask\.prompt|showModal\(\) \}, \[/.test(f), 'nothing opens by itself')
@@ -527,4 +531,4 @@ await t('S81 the moments of the mentor: each has a small picture, its own film a
   const act = at('Act.jsx'); assert.match(act, /calm\(el\)/); assert.match(act, /saveData/); assert.match(act, /muted playsInline/); assert.ok(!/<video[^>]* loop/.test(act)); assert.match(act, /aria-hidden="true"/)
 })
 
-console.log(`${n}/96 passed`)
+console.log(`${n}/97 passed`)

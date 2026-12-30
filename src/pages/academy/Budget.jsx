@@ -24,7 +24,7 @@ export function Tower({ b, v, lost = 0, dear = 0, real = false, pot, label }) {
 }
 export default function Budget({ cx, id }) {
   const b = cx.data.course.budget, y = b.years.find((x) => x.id === id)
-  return y ? <Year cx={cx} b={b} y={y} /> : <article className="bgt is-door"><header className="ac-top"><b className="tr-n">בניית תקציב</b><span className="tr-gap" /><a href="#/tools" className="ac-ic" aria-label="יציאה"><Icon n="close" /></a></header>
+  return y ? <Year cx={cx} b={b} y={y} /> : <article className="bgt is-door"><header className="ac-top"><b className="tr-n">בניית תקציב</b><span className="tr-gap" /><a href="#/train" className="ac-ic" aria-label="יציאה"><Icon n="close" /></a></header>
     <div className="bgt-in"><Tower b={b} v={b.rows.map((r) => r.good[0])} label="הכסף של הפרויקט, מצויר כבניין" /><div><h1>{b.title}</h1><p className="bgt-lead">{b.intro}</p><ul className="bgt-y">{b.years.map((x) => { const k = kept(cx, x.id), r = k.best && budgetOf(b, x.id, k.best), mid = k.now && !budgetOf(b, x.id, k.now).over; return <li key={x.id}><a href={`#/budget/${x.id}`}><span><b>{x.t}</b><small>{x.say}</small></span><em>{mid ? 'ממשיכים' : r ? `התוצאה שלכם: ${r.score} מתוך 100` : 'מתחילים'}</em></a></li> })}</ul><p className="ac-dim">{b.note}</p></div></div></article>
 }
 function Year({ cx, b, y }) {

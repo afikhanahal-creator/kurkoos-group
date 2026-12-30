@@ -18,6 +18,10 @@ import Floors from './Floors.jsx'
 import Shot, { sceneOf } from './Shot.jsx'
 import { nextQuestion } from './motion.js'
 import { feel, play } from './sound.js'
+import { SimCard } from './Sim.jsx'
+import { TalkCard } from './Talk.jsx'
+import { ProbeCard } from './Probe.jsx'
+import { BudgetCard } from './Budget.jsx'
 import { Unclear } from './Today.jsx'
 
 const WAY = { day: 'אתגר היום', fix: 'מתקנים טעויות', doc: 'מסמכים ומספרים', mix: 'סיבוב מסכם', cards: 'כרטיסיות', pairs: 'התאמת מילים', rush: '60 שניות', wheel: 'גלגל הנושאים' }
@@ -61,13 +65,12 @@ function Hub({ cx }) {
     {(() => { const here = t.levels.filter((x) => x.total), fit = here.find((x) => x.lv === t.advice.lv) || here[0], now = here.find((x) => x.lv === pick) || fit; return now && <div className="tr-ls"><Stairs list={here} now={now} fit={fit} on={setPick} /><Level key={now.lv} x={now} few={t.advice.few} fits={now === fit} cx={cx} known={t.known} /></div> })()}
     <Street levels={t.levels} />
     {t.again.length > 0 ? <p className="ac-tip"><b>זה חוזר בטעויות: {t.again[0].t}.</b> נתרגל את אותו רעיון בשאלה אחרת. <a href="#/train/fix">לתיקון</a>, או <a href={`#/c/${t.again[0].n}/0`}>לקרוא שוב את {title(t.again[0].n)}</a>.</p> : t.weak.length > 0 && <p className="ac-tip">כדאי לחזור על: {t.weak.slice(0, 3).map((w, i) => <span key={w.n}>{i > 0 && ', '}<a href={`#/c/${w.n}/0`}>{title(w.n)}</a> ({w.right} מתוך {w.asked} נכונות)</span>)}.</p>}
+    {cx.rights.tools && (c.run || c.talk || c.probe || c.budget) && <section className="tr-s" aria-labelledby="tr-sims"><h2 id="tr-sims">סימולציות</h2><p className="ac-dim">מחליטים כמו יזם, ורואים מה קורה. אפשר לצאת באמצע ולחזור לאותו מקום.</p><div className="tk-p"><SimCard cx={cx} /><TalkCard cx={cx} /><ProbeCard cx={cx} /><BudgetCard cx={cx} /></div></section>}
     <section className="tr-s"><h2>משחקים קצרים</h2><ul className="gt-s"><Tile href="#/train/wheel" k="wheel" t="גלגל הנושאים" s={t.known.length < 2 ? 'נפתח אחרי שני פרקים' : 'הגלגל בוחר פרק, אתם עונים'} off={t.known.length < 2} art={<WheelArt />} /><Tile href="#/train/rush" k="rush" t="60 שניות" s={terms < 8 ? 'נפתח אחרי שני פרקים' : 'כמה מושגים תזהו עד הצפירה?'} off={terms < 8} art={<strong>60</strong>} />{t.ask && <Tile href="#/train/day" k="day" t="אתגר היום" s={t.ask.done ? 'עניתם היום. מחר מקרה חדש' : t.ask.t} off={t.ask.done} art={<Plate k="storm" idea bare />} />}<Tile href="#/train/mix" k="mix" t="סיבוב מסכם" s="שמונה שאלות מכל הרמות" off={!docs} art={<Site n={5} got={[true, true, true, true, true]} lv={5} />} /></ul></section>
     <section className="tr-s"><h2>עוד דרכים לתרגל</h2><div className="tr-g"><h3>חוזרים על מה שלמדתם</h3><ul className="tr-ws">
       <Way href="#/review" k="shield" t="חזרות" s={cx.data.due.length ? `${cx.data.due.length === 1 ? 'דבר אחד חוזר' : `${cx.data.due.length} דברים חוזרים`} היום, רגע לפני ששוכחים` : 'מה שלמדתם חוזר בזמן הנכון'} />
       <Way href="#/train/fix" k="stuck" t="מתקנים טעויות" s={t.wrong ? `${t.wrong === 1 ? 'טעות אחת' : `${t.wrong} טעויות`}. אותו רעיון, בשאלה אחרת` : 'אין כרגע מה לתקן'} off={!t.wrong} /></ul></div><div className="tr-g"><h3>משחקי מילים</h3><ul className="tr-ws"><Way href="#/train/cards" k="learn" t="כרטיסיות" s={`${terms} מילים מהפרקים שלמדתם`} off={!terms} />
-      <Way href="#/train/pairs" k="say" t="התאמת מילים" s="מילה, והפירוש שלה" off={terms < 4} /></ul></div><div className="tr-g"><h3>מחליטים כמו יזם</h3><ul className="tr-ws"><Way href="#/train/doc" k="zero" t="מסמכים ומספרים" s="קוראים טבלה ומחליטים" />
-      {c.run && cx.rights.tools && <Way href="#/sim" k="crane" t="סימולטור" s="פרויקט אחד, מהטלפון הראשון ועד המפתח" />}
-      {c.talk && cx.rights.tools && <Way href="#/talk" k="nego" t="משא ומתן" s="יושבים מול רחל. כל משפט משנה את האמון ואת המחיר" />}</ul></div></section>
+      <Way href="#/train/pairs" k="say" t="התאמת מילים" s="מילה, והפירוש שלה" off={terms < 4} /></ul></div><div className="tr-g"><h3>קוראים מסמכים</h3><ul className="tr-ws"><Way href="#/train/doc" k="zero" t="מסמכים ומספרים" s="קוראים טבלה ומחליטים" /></ul></div></section>
     <section className="tr-s"><h2>המשימות שלכם</h2><p className="ac-dim">כל חלק בתוכנית הוא משימה אחת. הכול נספר לבד, ממה שעשיתם באמת.</p><ul className="tr-qs">{t.quests.map((q) => <Quest key={q.i} q={q} open={q === cur} />)}</ul></section></>
 }
 

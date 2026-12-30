@@ -120,3 +120,5 @@
 @media (prefers-reduced-motion: reduce) { .ac :is(.bs *, .st-b, .is-sign, .sk, .qa-o, .gm-btn, .wh-g, .wc-c, .wc-i, .wc-t) { animation: none !important; transition: none !important; } }
 /* ---------- the good moments: the picture stands on the edge of the answer, and beside the words of an end ---------- */
 .ac .lot.is-top { position: absolute; z-index: 1; top: -52px; inset-inline-end: 18px; box-sizing: border-box; padding: 9px; border: 3px solid #23734a; border-radius: 50%; background: #fbfcfc; } .ac .bgt-f { position: relative; } .ac .bgt-f .lot.is-top { top: -46px; } .ac .gm-end .lot.is-part { display: block; margin: 0 auto 0.2rem; } .ac.ac-won .lot.is-won { display: block; margin: -0.4rem auto 0.3rem; padding: 0; border-radius: 6px; background: #f3f6f8; } .ac :is(.tl-res, .svy-end .svy-r, .bgt-r) > .lot { display: block; } @media (min-width: 1000px) { .ac .gm-end .lot.is-part { margin: 0 0 0.3rem; } }
+/* the simulations live in the practice, all four together (2026-12-30): they used to be split between two pages */
+.ac .tr-s > .tk-p { margin-top: 0.9rem; }

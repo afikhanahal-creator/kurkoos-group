@@ -153,3 +153,7 @@ Owner: "a lot more sound at happy moments, and many more Lottie animations when 
 | A task sent, a deal signed, a budget that held | plane, signed page, tower | sent, sign, chapter |
 
 A moment is something that really happened and shows once. Nothing loops, a mistake never gets a celebration, one switch stops all the sound, and with less motion the finished picture stands still (S95).
+
+## Where the simulations are (2026-12-30)
+
+All four (the project, the negotiation, the plot check, the budget) stand together in the practice, above the short games, each with the student's own result. They used to be split between the practice and the toolbox, two of them in both. The toolbox holds tools only, and a simulation closes back to the practice (S97).

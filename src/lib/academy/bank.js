@@ -10,15 +10,17 @@ export const LEVELS = [
   { lv: 5, name: 'שיקול דעת', key: 'judge', min: 8, say: 'מחליטים כמו יזם', what: 'כמה פרקים בהחלטה אחת', ask: 'המחיר מעל הגבול, אבל המוכר יחכה שנה לחצי מהכסף. מה עושים?', pts: 18 },
 ]
 const ALL = LEVELS.map((l) => l.lv), OLD = [6, 10, 16]
-export const KINDS = { one: 'בחירה אחת', many: 'כמה תשובות', tf: 'נכון או לא נכון', match: 'התאמה', gap: 'השלמת מילה', order: 'סידור לפי הסדר', open: 'תשובה במילים שלכם' }
+export const KINDS = { one: 'בחירה אחת', many: 'כמה תשובות', tf: 'נכון או לא נכון', match: 'התאמה', gap: 'השלמת מילה', order: 'סידור לפי הסדר', open: 'תשובה במילים שלכם', num: 'הערכה על סרגל', spot: 'מצאו את הטעות' }
+/* two kinds from 2026-12-31. num: a number is estimated or worked out on a tape, right when it is within `tol` of `ok`. spot: the lines of a note in their own order, and one of them is wrong; `fix` is that line as it should be */
+const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? Math.round(v * 100) / 100 : null), onStep = (q) => Math.abs((q.ok - q.min) / q.step - Math.round((q.ok - q.min) / q.step)) < 1e-6
 /* a round is ten questions, or what there is (owner, 2026-12-30: five felt over before it began) */
 export const BANK_MAX = 2000, SET = 10, STATES = { on: 'פורסמה', draft: 'טיוטה', old: 'בארכיון' }
 const str = (v, n) => String(v ?? '').slice(0, n), arr = (v, n) => (Array.isArray(v) ? v : []).slice(0, n), list = (v, n, m) => arr(v, n).map((x) => str(x, m)), DAY = 86400e3, GAPS = [1, 3, 7, 14, 30]
 export const isId = (x) => /^[a-z0-9][a-z0-9-]{1,30}$/.test(String(x))
 export function cleanQuestion(q) {
   const k = Object.hasOwn(KINDS, q?.k) ? q.k : 'one', o = list(q?.o, 8, 400), rows = arr(q?.doc?.rows, 12).map((r) => list(r, 6, 160)).filter((r) => r.length > 1), int = (x) => (Number.isInteger(x) && x >= 0 && x < o.length ? x : -1)
-  return { id: isId(q?.id) ? q.id : '', n: Number.isInteger(q?.n) ? q.n : -1, lv: ALL.includes(q?.lv) ? q.lv : 1, k, s: str(q?.s, 900), need: arr(q?.need, 12).filter(Number.isInteger), f: isId(q?.f) ? q.f : '', t: str(q?.t, 80), goal: str(q?.goal, 200), q: str(q?.q, 1200), o: ['one', 'many', 'gap', 'order'].includes(k) ? o : [], ok: k === 'tf' ? !!q?.ok : k === 'many' ? [...new Set(arr(q?.ok, 8).map(int))].filter((x) => x >= 0).sort() : ['one', 'gap'].includes(k) ? int(q?.ok) : null,
-    no: k === 'one' ? o.map((_, i) => str(q?.no?.[i], 400)) : [], pairs: k === 'match' ? arr(q?.pairs, 6).map((p) => list(p, 2, 240)).filter((p) => p.length === 2) : [], crit: k === 'open' ? list(q?.crit, 8, 240).filter((x) => x.trim()) : [], why: str(q?.why, 1200), more: str(q?.more, 800), doc: rows.length > 1 ? { title: str(q.doc.title, 80), rows } : null, st: Object.hasOwn(STATES, q?.st) ? q.st : 'on' }
+  return { id: isId(q?.id) ? q.id : '', n: Number.isInteger(q?.n) ? q.n : -1, lv: ALL.includes(q?.lv) ? q.lv : 1, k, s: str(q?.s, 900), need: arr(q?.need, 12).filter(Number.isInteger), f: isId(q?.f) ? q.f : '', t: str(q?.t, 80), goal: str(q?.goal, 200), q: str(q?.q, 1200), o: ['one', 'many', 'gap', 'order', 'spot'].includes(k) ? o : [], ...(k === 'num' ? { min: num(q?.min), max: num(q?.max), step: num(q?.step), tol: num(q?.tol) ?? 0, unit: str(q?.unit, 24) } : {}), ...(k === 'spot' ? { fix: str(q?.fix, 400) } : {}), ok: k === 'num' ? num(q?.ok) : k === 'tf' ? !!q?.ok : k === 'many' ? [...new Set(arr(q?.ok, 8).map(int))].filter((x) => x >= 0).sort() : ['one', 'gap', 'spot'].includes(k) ? int(q?.ok) : null,
+    no: k === 'one' || k === 'spot' ? o.map((_, i) => str(q?.no?.[i], 400)) : [], pairs: k === 'match' ? arr(q?.pairs, 6).map((p) => list(p, 2, 240)).filter((p) => p.length === 2) : [], crit: k === 'open' ? list(q?.crit, 8, 240).filter((x) => x.trim()) : [], why: str(q?.why, 1200), more: str(q?.more, 800), doc: rows.length > 1 ? { title: str(q.doc.title, 80), rows } : null, st: Object.hasOwn(STATES, q?.st) ? q.st : 'on' }
 }
 /** What makes a question easy to guess or hard to understand. It does not stop anybody: the teacher decides (the audit of 2026-12-28, docs/academy/PRACTICE.md) */
 export function hintsOf(q, all = []) {
@@ -43,6 +45,8 @@ export function problemOf(q) {
   if (q.k === 'many' && (q.o.length < 3 || same(q.o) || !q.ok.length || q.ok.length === q.o.length)) return 'צריך לפחות שלוש תשובות שונות, שחלקן נכונות וחלקן לא'
   if (q.k === 'order' && (q.o.length < 3 || same(q.o))) return 'צריך לפחות שלושה שלבים שונים, לפי הסדר הנכון'
   if (q.k === 'match' && (q.pairs.length < 3 || same(q.pairs.map((p) => p[0])) || same(q.pairs.map((p) => p[1])))) return 'צריך לפחות שלושה זוגות שונים'
+  if (q.k === 'spot' && (q.o.length < 3 || same(q.o) || q.ok < 0 || !q.fix.trim())) return 'צריך לפחות שלוש שורות שונות, לסמן את השורה עם הטעות, ולכתוב איך היא צריכה להיות'
+  if (q.k === 'num' && ([q.min, q.max, q.step, q.ok].some((x) => x === null) || q.step <= 0 || q.min >= q.max || q.ok <= q.min || q.ok >= q.max || q.tol < 0 || !onStep(q) || (q.max - q.min) / q.step > 400)) return 'בסרגל צריך מספר קטן, מספר גדול, קפיצה, ותשובה שנמצאת ביניהם על אחת הקפיצות'
   if (q.k === 'open' && q.crit.length < 2) return 'צריך לפחות שני קריטריונים לבדיקה עצמית'
   if (!q.why.trim()) return 'חסר הסבר לתשובה'
   if (q.lv > 3 && (q.k !== 'one' || q.o.length < 4)) return `ברמת ${LEVELS[q.lv - 1].name} יש רק שאלות של בחירה אחת, עם ארבע תשובות`
@@ -58,16 +62,19 @@ export const indexBank = (course, modules) => live(course, modules).map(({ id, n
 const hash = (s) => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0 }
 export const mixBy = (a, seed) => a.map((x, i) => [hash(`${seed}|${i}|${x}`), x]).sort((x, y) => x[0] - y[0]).map((x) => x[1])
 /** What a new question of each kind starts with */
-export const EMPTY = { one: { o: ['', '', '', ''], ok: 0, no: ['', '', '', ''] }, many: { o: ['', '', ''], ok: [0] }, tf: { ok: true }, gap: { o: ['', '', ''], ok: 0 }, order: { o: ['', '', ''] }, match: { pairs: [['', ''], ['', ''], ['', '']] }, open: { crit: ['', '', ''] } }
+export const EMPTY = { one: { o: ['', '', '', ''], ok: 0, no: ['', '', '', ''] }, many: { o: ['', '', ''], ok: [0] }, tf: { ok: true }, gap: { o: ['', '', ''], ok: 0 }, order: { o: ['', '', ''] }, match: { pairs: [['', ''], ['', ''], ['', '']] }, open: { crit: ['', '', ''] }, num: { min: 0, max: 100, step: 5, ok: 20, tol: 0, unit: 'יחידות' }, spot: { o: ['', '', '', ''], ok: 0, fix: '' } }
 /** Answers in a mixed order, each with its own place in the course file. The right one was the second in most of the chapter tests, and that is all a guesser needs (the audit of 2026-12-28) */
 export const mixIn = (a, seed) => mixBy(a.map((x, i) => i), seed).map((i) => [a[i], i])
 const mixed = (a, seed) => { const m = mixBy(a, seed); return m.every((x, i) => x === a[i]) ? [...m.slice(1), m[0]] : m }
 /** A question as a student gets it, before it was answered */
-export const askOf = (q, seed = '') => ({ id: q.id, n: q.n, lv: q.lv, k: q.k, t: q.t, goal: q.goal, q: q.q, ...(q.s ? { s: q.s } : {}), ...(q.need?.length ? { need: q.need } : {}), doc: q.doc, ...(q.k === 'order' ? { o: mixed(q.o, seed + q.id) } : q.o.length ? { o: mixBy(q.o, seed + q.id) } : {}), ...(q.k === 'match' ? { left: q.pairs.map((p) => p[0]), o: mixed(q.pairs.map((p) => p[1]), seed + q.id) } : {}) })
+export const askOf = (q, seed = '') => ({ id: q.id, n: q.n, lv: q.lv, k: q.k, t: q.t, goal: q.goal, q: q.q, ...(q.s ? { s: q.s } : {}), ...(q.need?.length ? { need: q.need } : {}), doc: q.doc, ...(q.k === 'num' ? { min: q.min, max: q.max, step: q.step, unit: q.unit } : {}), ...(q.k === 'order' ? { o: mixed(q.o, seed + q.id) } : q.k === 'spot' ? { o: q.o } : q.o.length ? { o: mixBy(q.o, seed + q.id) } : {}), ...(q.k === 'match' ? { left: q.pairs.map((p) => p[0]), o: mixed(q.pairs.map((p) => p[1]), seed + q.id) } : {}) })
 /** Checks an answer. null: this is not an answer to this question */
 export function grade(q, a, has) {
   const every = (x, n) => Array.isArray(x) && x.length <= n && x.every((y) => typeof y === 'string'), say = (ok, right, no = '') => ({ ok, right, no: ok ? '' : no, why: q.why, more: q.more })
   if (q.k === 'one' || q.k === 'gap') { const i = q.o.indexOf(a); return i < 0 ? null : say(i === q.ok, q.o[q.ok], q.no[i]) }
+  if (q.k === 'spot') { const i = q.o.indexOf(a); return i < 0 ? null : { ...say(i === q.ok, q.o[q.ok], q.no[i]), fix: q.fix } }
+  /* the tape: the number that was sent must be one the tape can show */
+  if (q.k === 'num') return typeof a === 'number' && Number.isFinite(a) && a >= q.min && a <= q.max ? { ...say(Math.abs(a - q.ok) <= q.tol + 1e-9, q.ok), sent: a, unit: q.unit, tol: q.tol } : null
   if (q.k === 'tf') return typeof a === 'boolean' ? say(a === q.ok, q.ok) : null
   if (q.k === 'many') { if (!every(a, q.o.length) || !a.length || a.some((x) => !q.o.includes(x))) return null; const r = q.ok.map((i) => q.o[i]), s = new Set(a); return say(s.size === r.length && r.every((x) => s.has(x)), r) }
   if (q.k === 'order' || q.k === 'match') { const r = q.k === 'order' ? q.o : q.pairs.map((p) => p[1]); return every(a, r.length) && a.length === r.length && a.every((x) => r.includes(x)) ? say(a.every((x, i) => x === r[i]), r) : null }

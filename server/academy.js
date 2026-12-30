@@ -293,6 +293,7 @@ const slim = ({ progress, ...s }, sum) => ({ ...s, sum })
 /* a changed course is a new file; the last three versions stay, so a mistake can be undone */
 /* who may get a summary: the students of the academy, and those who were typed for the invites. Never an address that was only written in a request */
 const SENT = 'course_recaps'
+const CS = 'engine_docs?collection=eq.course_students', csId = (email) => sha(`course-student|${email}`).slice(0, 24)   // the same row as server/course-invites.js
 async function people() {
   const [a, b] = await Promise.all([db('acad_students?status=in.(active,invited)&select=id,email,name&limit=500'), db('engine_docs?collection=eq.course_students&select=data&limit=500')]), out = new Map()
   for (const s of a || []) out.set(s.email.toLowerCase(), { id: s.id, email: s.email.toLowerCase(), name: s.name }); for (const { data: d } of b || []) { const e = String(d?.email || '').trim().toLowerCase(); if (d?.name && EMAIL.test(e) && !out.has(e)) out.set(e, { email: e, name: line(d.name, 80) }) }
@@ -353,6 +354,24 @@ const STAFF = {
     const c = await courseOf(id), all = await docs(), box = await mailBox(), list = recapsOf(c), files = {}
     for (const r of list) { const f = recapFile(all, id, r.n); if (f) files[r.n] = { id: f.id, size: f.data.size, pages: f.data.pages || null } }
     return { recaps: list, titles: c.lessons.map((l) => ({ n: l.n, title: l.title })), files, students: (await people()).map(({ id: acc, email, name }) => ({ email, name, app: !!acc })), sent: (await db(`engine_docs?collection=eq.${SENT}&select=id,data&limit=2000`) || []).map((x) => x.data).filter((x) => x?.course === id).map(({ n, email, at, by, state }) => ({ n, email, at, by, state })), box: { can: canSignIn(), sender: SENDER, ...box } }
+  },
+  /* a person of the summaries: a name or a mail that was typed wrong. A row is kept by a print of its mail, so a new mail is a new row, and the old one goes only after the new one is there.
+     What was sent stays written on the address it went to: a letter that went to a wrong mail never reached this person */
+  async 's-person'({ was, name, email }, cx) {
+    const from = line(was, 200).toLowerCase(), to = line(email, 160).toLowerCase(), who = line(name, 80); if (who.length < 2) throw fail('צריך שם'); if (!EMAIL.test(to)) throw fail('כתובת המייל לא תקינה')
+    const all = await people(), s = all.find((x) => x.email === from), twin = to !== from && all.find((x) => x.email === to); if (!s) throw fail('האדם לא נמצא ברשימה. מרעננים ומנסים שוב', 404); if (twin) throw fail(`המייל הזה כבר שמור אצל ${twin.name}. מוחקים אחד מהשניים`, 409)
+    const row = (await db(`${CS}&id=eq.${csId(from)}&select=data`))?.[0]?.data
+    if (s.id) {
+      /* the mail is also the name they sign in with: open sessions and a link that was sent to the old address stop */
+      try { await db(`acad_students?id=eq.${s.id}`, patch({ name: who, ...(to !== from ? { email: to, setup_hash: null, setup_until: null } : {}) })) } catch (x) { throw x.code === 409 ? fail('כבר יש סטודנט עם המייל הזה', 409) : x }
+      if (to !== from) await endAll(s.id); await log({ ...cx, s: { id: s.id } }, 'details', { resource: to !== from ? 'המייל שונה' : 'עדכון פרטים' })
+    }
+    if (row || !s.id) { await db('engine_docs?on_conflict=collection,id', post({ collection: 'course_students', id: csId(to), data: { ...row, name: who, email: to } }, 'resolution=merge-duplicates,return=minimal')); if (to !== from) await db(`${CS}&id=eq.${csId(from)}`, del) }
+    return { name: who, email: to, link: !!s.id && to !== from }
+  },
+  async 's-person-off'({ email }) {
+    const e = line(email, 200).toLowerCase(), s = (await people()).find((x) => x.email === e); if (!s) throw fail('האדם לא נמצא ברשימה. מרעננים ומנסים שוב', 404); if (s.id) throw fail('יש גישה לקורס. מוחקים בטאב סטודנטים', 409)
+    await db(`${CS}&id=eq.${csId(e)}`, del); return {}
   },
   async 's-recap-connect'(b, cx, req, res, user) { return startSignIn(req, res, user) },
   async 's-recap-disconnect'(b, cx) { await disconnect(); await log(cx, 'content', { resource: 'המייל של סיכומי השיעור נותק' }); return {} },

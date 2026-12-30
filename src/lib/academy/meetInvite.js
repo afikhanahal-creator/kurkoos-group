@@ -8,6 +8,9 @@ export const MEETINGS_PAGE = 'https://claude.ai/artifact/PXa9WxJ85pWnn36a1NJFQo'
 export const OFFICE_CALENDAR = `https://calendar.google.com/calendar/r?authuser=${encodeURIComponent(SENDER)}`
 
 export const isMail = (x) => /^[^\s@<>",;]+@[^\s@<>",;]+\.[^\s@<>",;]{2,}$/.test(String(x || '').trim())
+/** a slip that is common in a mail ("gmail.co", "gmial.com"): the address that was probably meant, or ''. Only offered, never changed by itself */
+const SLIP = { 'gmail.co': 'gmail.com', 'gmail.con': 'gmail.com', 'gmail.cm': 'gmail.com', 'gmail.om': 'gmail.com', 'gmail.comm': 'gmail.com', 'gmail.co.il': 'gmail.com', 'gmai.com': 'gmail.com', 'gmial.com': 'gmail.com', 'gamil.com': 'gmail.com', 'gmil.com': 'gmail.com', 'gmaill.com': 'gmail.com', 'hotmail.co': 'hotmail.com', 'hotmail.con': 'hotmail.com', 'hotmial.com': 'hotmail.com', 'outlook.co': 'outlook.com', 'outlook.con': 'outlook.com', 'yahoo.co': 'yahoo.com', 'yahoo.con': 'yahoo.com', 'icloud.co': 'icloud.com', 'icloud.con': 'icloud.com', 'walla.co': 'walla.co.il', 'walla.il': 'walla.co.il' }
+export const mailFix = (x) => { const [, who, at] = /^([^\s@]+)@([^\s@]+)$/.exec(String(x || '').trim().toLowerCase()) || []; return SLIP[at] ? `${who}@${SLIP[at]}` : '' }
 const pad = (n) => String(n).padStart(2, '0')
 const isDay = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d || '') && !Number.isNaN(Date.parse(`${d}T00:00:00Z`))
 const isTime = (t) => /^([01]\d|2[0-3]):[0-5]\d$/.test(t || '')

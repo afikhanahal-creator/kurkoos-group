@@ -27,6 +27,8 @@ Do not use Phonikud with Piper here without checking the licence: some of its mo
 2. The recording is transcribed back and compared with the text, word by word. A different word is recorded again with nikud.
 3. A person who speaks Hebrew listens to the first recording of every voice and approves it. A transcript does not hear a wrong stress.
 
+**One request for a whole part (2026-12-30):** the cards of a part go in one request with `[long pause]` between them and are cut at the silences; a cut is trusted only when the length of every piece fits its text. One voice all along, and ten requests make five chapters. Pieces are joined with one loudness (within 1 LUFS), soft edges and a breath of 0.95 seconds, without `loudnorm`: the owner heard the old joins as unpleasant.
+
 **The free tier (2026-12-30, answered by the API itself):** the key is on the Free tier: 10 recordings a day for each voice model, counted per project and reset at midnight Pacific (10:00 in Israel in winter). A 429 that says "per day" is not retried: stop, and go on after the reset. On this tier Google may use and read what is sent, so only text that a student sees goes there: never answers, teacher's material, names or Shlomi's stories. One voice for one chapter: never fill a missing card with another model.
 
 ## 4. In the academy

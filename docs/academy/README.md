@@ -217,4 +217,4 @@ Owner: ten drafts that are ready, each with the pages of its lesson as a PDF, se
 - It goes out through the Afik Hanahal system, which sends it from its own Gmail (`lib/kurkoos-mail.js` there): one address, a subject "סיכום שיעור N", one real PDF. Google's sign-in refused the owner (2026-12-30), so nobody has to connect anything. The Gmail API (`server/_recap-mail.js`, `gmail.send` only, a state that starts with `mail.`) is used only when that door is closed.
 - A lesson that has no summary in the course file gets one from its own words (`draftOf`), so the ten are always there. "ניסיון אליי" sends the letter to the one who pressed, and is not counted.
 - Only to a student of the academy or of the invites. One row for a student and a lesson (`engine_docs`, collection `course_recaps`) takes the turn before the letter goes, so two presses never send twice. When nobody knows if it went out, a person decides (S98).
-
+- Somebody who gets summaries only is added in the same screen ("אדם חדש", kept with the students of the invites): no account, no password, and a letter without the button to the application (S98).

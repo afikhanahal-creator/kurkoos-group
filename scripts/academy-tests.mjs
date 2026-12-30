@@ -460,11 +460,17 @@ await t('S98 the summaries of the lessons: for the office only, sent once, to a 
     /* the way that needs no connection: the office's own system sends it. A trial goes only to the one who pressed, and is not counted */
     process.env.FINANCE_WHATSAPP_WEBHOOK_TOKEN = 'shared'; mood = 'ok'; const n0 = out.length, sent0 = [...w.rows.values()].filter((x) => x.state).length; r = (await staff({ type: 's-recaps', id })).body.box; assert.deepEqual([r.on, r.via, r.email], [true, 'afik', 'afik.hanahal@gmail.com'])
     r = await staff({ type: 's-recap-send', id, recap: draft, email: 'stranger@x.test', trial: true }); assert.deepEqual(r.body, { trial: true, email: 'shlomi@test' }); assert.equal(via[0].to, 'shlomi@test'); assert.equal([...w.rows.values()].filter((x) => x.state).length, sent0); r = await send({ again: true }); assert.equal(r.code, 200, JSON.stringify(r.body)); assert.equal(via[1].to, 'noa98@x.test'); assert.equal(Buffer.from(via[1].file, 'base64').subarray(0, 5).toString(), '%PDF-'); assert.match(via[1].subject, /^סיכום שיעור 1: ./); assert.match(via[1].fileName, /^שיעור 1, .*\.pdf$/); assert.equal(out.length, n0, 'and not a second time through Google'); mood = 'cut'; assert.match((await send({ again: true })).body.error, /לא ברור/); mood = 'ok'
+    /* somebody who gets summaries only: no account, no way in, and no button that leads to a closed door */
+    w.rows.set('cs1', { name: 'יואב', email: 'yoav98@x.test' }); w.col.set('cs1', 'course_students'); const only = (await staff({ type: 's-recaps', id })).body.students; assert.equal(only.find((s) => s.email === 'yoav98@x.test').app, false); assert.equal(only.find((s) => s.email === 'noa98@x.test').app, true); mood = 'ok'; assert.equal((await send({ email: 'yoav98@x.test' })).code, 200)
+    const y = via.at(-1); assert.equal(y.to, 'yoav98@x.test'); assert.ok(!/\/academy"|ללמוד באפליקציה/.test(y.html + y.text)); assert.match(via[1].html, /ללמוד באפליקציה/); assert.ok(!w.t.acad_students.some((s) => s.email === 'yoav98@x.test')); assert.equal((await hit(api, { body: { type: 'login', email: 'yoav98@x.test', password: 'gan-eden-mivne-7' } })).code, 401)
     const htm = via[1].html; assert.match(htm, /<!doctype html>/); assert.match(htm, /viewport/); assert.ok(!/<script|javascript:|\.webp"|display:\s*(flex|grid)/.test(htm)); assert.ok(htm.length < 90_000, 'Gmail cuts a longer letter')
     /* the owner's own rules for the letter (2026-12-30): only Shlomi, one dark blue with touches of the red and the light blue */
     const looks = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => Rc.recapMail({ recap: { ...draft, n }, title: 'כ' }).html), pics = looks.map((x) => [...x.matchAll(/<img src="([^"]+)"/g)].map((m) => m[1]).filter((u) => !u.includes('mail-logo'))); for (const x of pics) { assert.equal(x.length, 2); for (const u of x) assert.match(u, /\/kurkoos\/academy\/mail\//) } assert.equal(new Set(pics.map((x) => x[0])).size, 10, 'a picture of his own for every lesson'); for (const x of looks) assert.deepEqual([...new Set(x.match(/#[0-9a-f]{6}\b/g))].filter((k) => !['#07293a', '#a90b0c', '#dcecf3', '#c3dbe6', '#12202b', '#ffffff'].includes(k)), [])
     assert.ok(!/\r|\n/.test(Rc.recapMail({ recap: draft, title: 'כ' }).subject)); assert.throws(() => Mail.mime({ to: 'a@x.test\r\nBcc: b@x.test', name: '', subject: '', text: '', html: '', file: Buffer.from(''), fileName: '' }))
   } finally { globalThis.fetch = base; delete process.env.GOOGLE_CLIENT_ID; delete process.env.GOOGLE_CLIENT_SECRET; delete process.env.FINANCE_WHATSAPP_WEBHOOK_TOKEN }
+})
+await t('S99 a student sees the name of a document without the word that the office writes for itself', async () => {
+  const S = await make('s99@x.test', [0, 1]), d = await doc({ title: 'לסטודנט: חוברת קטנה' }), me = (await as(S.cookie, { type: 'me' })).body; assert.equal(me.files.find((f) => f.id === d.id).title, 'חוברת קטנה'); assert.ok(!JSON.stringify(me.files).includes('לסטודנט:'))
 })
 await t('S90 the whole screen of a phone: the offer is on the home page, true for each phone, put off by a press, and a lesson has one line at its top', () => {
   const at = (f) => readFileSync(new URL(`../src/pages/academy/${f}`, import.meta.url), 'utf8'), f = at('Full.jsx'), l = at('Lesson.jsx'), m = JSON.parse(readFileSync(new URL('../public/academy.webmanifest', import.meta.url), 'utf8'))
@@ -560,4 +566,4 @@ await t('S81 the moments of the mentor: each has a small picture, its own film a
   const act = at('Act.jsx'); assert.match(act, /calm\(el\)/); assert.match(act, /saveData/); assert.match(act, /muted playsInline/); assert.ok(!/<video[^>]* loop/.test(act)); assert.match(act, /aria-hidden="true"/)
 })
 
-console.log(`${n}/98 passed`)
+console.log(`${n}/99 passed`)

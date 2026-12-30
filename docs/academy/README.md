@@ -207,3 +207,13 @@ and with less motion, data saving or no connection it stays a picture. A place w
 ## Listening to a lesson (2026-12-30)
 
 A card that has a recording shows "להאזין" (`Listen.jsx`). It starts only when it is pressed, stops when the card changes, and the text stays. The files are private documents of the course: how to make and name them is in `.claude/skills/kurkoos-hebrew-voice/SKILL.md`, test S89.
+
+## Summaries of the lessons ("סיכומי שיעור", a tab of the management, 2026-12-30)
+
+Owner: ten drafts that are ready, each with the pages of its lesson as a PDF, sent from the mail of Afik Hanahal after choosing a student, and seen by the office only.
+
+- The words are in the private course file (`recaps`, shape and letter in `src/lib/academy/recap.js`), the pages in the knowledge center as `recap-<lesson>.pdf`, marked as the office's. Neither is part of what a student gets, and neither may enter this repository.
+- The screen is `AcademyRecaps.jsx`: a student, a lesson, the letter as it will look, an own line, and one button with six seconds to cancel. What the office rewrites stays when a new course file is uploaded.
+- It goes out through the Gmail API (`server/_recap-mail.js`) with a connection of its own: `gmail.send` only, a state that starts with `mail.`, and no other account than Afik Hanahal. Never revoke it at Google: the finance system uses the same client.
+- Only to a student of the academy or of the invites. One row for a student and a lesson (`engine_docs`, collection `course_recaps`) takes the turn before the letter goes, so two presses never send twice. When nobody knows if it went out, a person decides (S98).
+

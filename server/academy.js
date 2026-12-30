@@ -17,6 +17,9 @@ import { cleanSub, keysOf, sendPush, subId } from './_academy-push.js'
 import { cutTwo, helpsLeft, BANK_MAX, bankStats, cleanQuestion, grade, indexBank, keep, masteryOf, pickSet, pickWay, problemOf, ptsOf, taught, WAYS, wordsIn, LEVELS, mend, prize, sister } from '../src/lib/academy/bank.js'
 import { byPos } from '../src/lib/library/core.js'
 import { voiceOf } from '../src/lib/academy/voice.js'
+import { attachName, cleanRecap, recapFile, recapMail } from '../src/lib/academy/recap.js'
+import { canSignIn, connection, disconnect, send, startSignIn } from './_recap-mail.js'
+import { SENDER } from '../src/lib/academy/meetInvite.js'
 
 const scrypt = promisify(crypto.scrypt), SC = { N: 32768, r: 8, p: 1, maxmem: 80 * 1048576 }, DAY = 86400e3
 const COOKIE = '__Secure-acad', IDLE = 14 * DAY, LONGEST = 60 * DAY, UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/, TOKEN = /^[A-Za-z0-9_-]{43}$/
@@ -287,6 +290,13 @@ const when = (v) => { if (v === null || v === '') return null; const t = Date.pa
 const numbers = (m, c) => [...new Set((Array.isArray(m) ? m : []).map(Number))].filter((n) => c.lessons.some((l) => l.n === n)).sort((a, b) => a - b)
 const slim = ({ progress, ...s }, sum) => ({ ...s, sum })
 /* a changed course is a new file; the last three versions stay, so a mistake can be undone */
+/* who may get a summary: the students of the academy, and those who were typed for the invites. Never an address that was only written in a request */
+const SENT = 'course_recaps'
+async function people() {
+  const [a, b] = await Promise.all([db('acad_students?status=in.(active,invited)&select=id,email,name&limit=500'), db('engine_docs?collection=eq.course_students&select=data&limit=500')]), out = new Map()
+  for (const s of a || []) out.set(s.email.toLowerCase(), { id: s.id, email: s.email.toLowerCase(), name: s.name }); for (const { data: d } of b || []) { const e = String(d?.email || '').trim().toLowerCase(); if (d?.name && EMAIL.test(e) && !out.has(e)) out.set(e, { email: e, name: line(d.name, 80) }) }
+  return [...out.values()].sort((x, y) => x.name.localeCompare(y.name, 'he'))
+}
 async function putCourse(id, d, c) {
   const next = cleanCourse(c), path = `${crypto.randomUUID()}.course`, up = await store(`object/library/${path}`, { method: 'POST', body: JSON.stringify(next), headers: { 'Content-Type': 'application/json' } }); if (!up.ok) throw fail('השמירה נכשלה. מנסים שוב', 502)
   const prev = [d.path, ...(d.prev || [])]; await db(`engine_docs?collection=eq.library&id=eq.${id}`, patch({ data: { ...d, path, prev: prev.slice(0, 3), lessons: next.lessons.length, updated: new Date().toISOString() } }))
@@ -337,6 +347,30 @@ const STAFF = {
   /* how the academy looks to someone who has not chosen yet */
   async 's-look'({ id, look }, cx) { const d = await rowOf(id); if (look === undefined) return { look: cleanLook(d.look) }; const next = cleanLook(look); await db(`engine_docs?collection=eq.library&id=eq.${id}`, patch({ data: { ...d, look: next } })); await log(cx, 'content', { resource: 'עדכון ברירת המחדל של התצוגה' }); return { look: next } },
   async 's-course'({ id }) { return { course: await courseOf(id) } },
+  /* the summaries of the lessons (src/lib/academy/recap.js, server/_recap-mail.js). For the office only: nothing here is part of what a student gets */
+  async 's-recaps'({ id }) {
+    const c = await courseOf(id), all = await docs(), box = await connection().catch(() => null), files = {}
+    for (const r of c.recaps) { const f = recapFile(all, id, r.n); if (f) files[r.n] = { id: f.id, size: f.data.size, pages: f.data.pages || null } }
+    return { recaps: c.recaps, titles: c.lessons.map((l) => ({ n: l.n, title: l.title })), files, students: (await people()).map(({ email, name }) => ({ email, name })), sent: (await db(`engine_docs?collection=eq.${SENT}&select=id,data&limit=2000`) || []).map((x) => x.data).filter((x) => x?.course === id).map(({ n, email, at, by, state }) => ({ n, email, at, by, state })), box: { can: canSignIn(), on: !!box?.rt, expired: !!box && !box.rt, email: box?.email || '', sender: SENDER } }
+  },
+  async 's-recap-connect'(b, cx, req, res, user) { return startSignIn(req, res, user) },
+  async 's-recap-disconnect'(b, cx) { await disconnect(); await log(cx, 'content', { resource: 'המייל של סיכומי השיעור נותק' }); return {} },
+  async 's-recap-save'({ id, recap }, cx) {
+    const r = cleanRecap(recap); if (!r) throw fail('צריך נושא, ולפחות דבר אחד שלמדנו'); const d = await rowOf(id), c = structuredClone(await courseOf(id)), at = c.recaps.findIndex((x) => x.n === r.n)
+    if (at < 0) c.recaps.push(r); else c.recaps[at] = r; const next = await putCourse(id, d, c); await log(cx, 'content', { module: r.n, resource: 'סיכום שיעור נשמר' }); return { recaps: next.recaps }
+  },
+  async 's-recap-send'({ id, recap, email, note, again }, cx) {
+    const c = await courseOf(id), r = cleanRecap(recap), l = c.lessons.find((x) => x.n === r?.n), to = line(email, 200).toLowerCase(), s = (await people()).find((x) => x.email === to)
+    if (!r || !l) throw fail('הסיכום לא שלם'); if (!s) throw fail('בוחרים סטודנט מהרשימה')
+    const f = recapFile(await docs(), id, r.n); if (!f) throw fail('חסר ה-PDF של השיעור הזה. מעלים את הקובץ של סיכומי השיעור במרכז הידע', 409)
+    const g = await store(`object/library/${f.data.path}`); if (!g.ok) throw fail('ה-PDF לא נטען. מנסים שוב', 502); const file = Buffer.from(await g.arrayBuffer())
+    /* one row for a student and a lesson takes the turn before anything goes out, so two presses never send twice */
+    const key = sha(`recap|${id}|${to}|${r.n}`).slice(0, 24), at = `engine_docs?collection=eq.${SENT}&id=eq.${key}`, row = { course: id, n: r.n, email: to, at: new Date().toISOString(), by: cx.staff, state: 'sending' }, old = (await db(`${at}&select=id,data`))?.[0]?.data
+    if (old?.state === 'sending' && Date.now() - Date.parse(old.at) < 120_000) throw fail('הסיכום הזה נשלח ברגע זה', 409); if (['sent', 'sending', 'unclear'].includes(old?.state) && !again) throw fail('הסיכום הזה כבר נשלח לסטודנט', 409)
+    const took = old ? await db(`${at}&data->>at=eq.${enc(old.at)}`, patch({ data: row })) : await db('engine_docs?on_conflict=collection,id', post({ collection: SENT, id: key, data: row }, 'resolution=ignore-duplicates,return=representation')); if (!took?.length) throw fail('הסיכום הזה נשלח ברגע זה', 409)
+    try { await send({ to, name: s.name, ...recapMail({ recap: r, title: l.title, name: s.name, note, last: !c.recaps.some((x) => x.n > r.n) }), file, fileName: attachName(r.n, l.title) }) } catch (e) { await db(at, patch({ data: { ...row, state: e.why === 'unclear' ? 'unclear' : 'failed' } })).catch(() => {}); throw e }
+    const done = { ...row, state: 'sent' }; await db(at, patch({ data: done })).catch(() => {}); await log({ ...cx, s: s.id ? { id: s.id } : undefined }, 'recap_sent', { module: r.n, resource: `סיכום שיעור ${r.n}` }).catch(() => {}); return { sent: { n: r.n, email: to, at: done.at, by: done.by, state: 'sent' }, name: s.name }
+  },
   async 's-chapter'({ id, lesson, remove }, cx) {
     const d = await rowOf(id), c = structuredClone(await courseOf(id)), n = Number.isInteger(lesson?.n) ? lesson.n : Math.max(-1, ...c.lessons.map((l) => l.n)) + 1, at = c.lessons.findIndex((l) => l.n === n)
     if (remove) { if (at < 0 || c.lessons.length < 2) throw fail('אי אפשר למחוק את הפרק הזה'); c.lessons.splice(at, 1) } else { const l = cleanLesson(lesson, n); if (!l.title) throw fail('צריך שם לפרק'); if (at < 0) c.lessons.push(l); else c.lessons[at] = l }
@@ -377,7 +411,7 @@ export default async function handler(req, res) {
     }
     if (Object.hasOwn(STAFF, type)) {
       const user = bearer(req) ? await adminUser(req) : null; if (!user) { const x = await sessionOf(req).catch(() => null); if (x) await log({ ...cx, s: x.s }, 'denied', { resource: `management ${type}`, result: 'denied' }); res.status(401).json({ error: 'unauthorized' }); return }
-      cx.staff = line(user.email, 80); res.status(200).json(await STAFF[type](b, cx, req)); return
+      cx.staff = line(user.email, 80); res.status(200).json(await STAFF[type](b, cx, req, res, user)); return
     }
     res.status(404).json({ error: 'Not found' })
   } catch (e) { res.status(e.code || 502).json({ error: e.code === 503 && cx.staff ? 'צריך להריץ פעם אחת את supabase/academy.sql בעורך ה-SQL של Supabase' : e.code ? e.message : 'משהו השתבש. מנסים שוב' }) }

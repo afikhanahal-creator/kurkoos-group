@@ -1,8 +1,11 @@
-// The mail of the lesson summaries: sent from the Gmail of Afik Hanahal through Google's own API (server/academy.js, the actions s-recap*).
+// The mail of the lesson summaries, from the Gmail of Afik Hanahal (server/academy.js, the actions s-recap*).
+//   First the way that is open already: the Afik Hanahal system sends it from its own Gmail, and nobody has to connect anything (server/_afik-line.js).
+//   Only when that system does not offer it, Google's own API:
 //   A connection of its own: the client that the finance system already uses, the same registered return address, and a state that starts with "mail.".
 //   Only gmail.send is asked for. It sends, and it can read nothing: not the inbox, not even what it sent. The refresh token is encrypted in social_config
 import crypto from 'node:crypto'
 import { SENDER } from '../src/lib/academy/meetInvite.js'
+import { officeMail, sendOfficeMail } from './_afik-line.js'
 
 const SCOPE = 'https://www.googleapis.com/auth/gmail.send', KEY = 'google_mail_recaps', COOKIE = 'mail_state', MINUTES = 15
 const secret = () => process.env.SUPABASE_SERVICE_ROLE_KEY || '', derived = (use) => crypto.createHash('sha256').update(`${use}:${secret()}`).digest()
@@ -59,12 +62,22 @@ export function mime({ to, name, subject, text, html, file, fileName }) {
   if (!/^[^\s@<>",;]+@[^\s@<>",;]+$/.test(to)) throw oops('מייל לא תקין', 400)
   return [`From: ${word('Kurkoos Academy')} <${SENDER}>`, `To: ${word(name)} <${to}>`, `Subject: ${word(subject)}`, 'MIME-Version: 1.0', `Content-Type: multipart/mixed; boundary="${M}"`, '', `--${M}`, `Content-Type: multipart/alternative; boundary="${A}"`, '', `--${A}`, `${part('text/plain; charset=UTF-8', text)}--${A}`, `${part('text/html; charset=UTF-8', html)}--${A}--`, `--${M}`, `Content-Type: application/pdf\r\nContent-Disposition: attachment; filename="lesson.pdf"; filename*=UTF-8''${encodeURIComponent(fileName)}\r\nContent-Transfer-Encoding: base64\r\n\r\n${b64(file)}`, `--${M}--`, ''].join('\r\n')
 }
+const UNCLEAR = 'לא ברור אם המייל יצא. בודקים בתיקיית "נשלח" של אפיק הנחל לפני ששולחים שוב'
+/** Which way is open now: the office's own mail, a Google connection, or none */
+export async function mailBox() {
+  const from = await officeMail().catch(() => ''); if (from === SENDER) return { on: true, via: 'afik', email: from }
+  const c = await connection().catch(() => null); return { on: !!c?.rt, via: c?.rt ? 'google' : '', expired: !!c && !c.rt, email: c?.email || '' }
+}
 /** Sends one letter. `why: 'unclear'` means that nobody knows if it went out, and then it is never sent again by itself */
 export async function send(letter) {
+  if (await officeMail().catch(() => '') === SENDER) {
+    const d = await sendOfficeMail({ to: letter.to, name: letter.name, subject: letter.subject, text: letter.text, html: letter.html, file: letter.file.toString('base64'), fileName: letter.fileName }); if (d.ok) return 'afik'
+    if (d.maybe) throw oops(UNCLEAR, 502, 'unclear'); throw oops(d.error === 'address' ? 'הכתובת של הסטודנט לא התקבלה. בודקים אותה ומנסים שוב' : 'המייל לא נשלח. מנסים שוב בעוד רגע', 502, 'refused')
+  }
   const c = await connection(); if (!c) throw oops('המייל של אפיק הנחל עוד לא מחובר', 409, 'none'); if (!c.rt) throw oops('החיבור למייל פג. מחברים שוב', 409, 'expired')
   const raw = Buffer.from(mime(letter)).toString('base64url'), t = await oauth({ grant_type: 'refresh_token', refresh_token: c.rt }); let r
-  try { r = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', { method: 'POST', headers: { Authorization: `Bearer ${t.access_token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ raw }) }) } catch { throw oops('לא ברור אם המייל יצא. בודקים בתיקיית "נשלח" של אפיק הנחל לפני ששולחים שוב', 502, 'unclear') }
+  try { r = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', { method: 'POST', headers: { Authorization: `Bearer ${t.access_token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ raw }) }) } catch { throw oops(UNCLEAR, 502, 'unclear') }
   const d = await r.json().catch(() => ({})); if (r.ok) return d.id || ''
-  if (r.status >= 500) throw oops('לא ברור אם המייל יצא. בודקים בתיקיית "נשלח" של אפיק הנחל לפני ששולחים שוב', 502, 'unclear')
+  if (r.status >= 500) throw oops(UNCLEAR, 502, 'unclear')
   const off = /has not been used|is disabled/.test(d.error?.message || ''); throw oops(off ? 'צריך להפעיל את Gmail API בפרויקט של Google שבו נמצא החיבור' : r.status === 401 || r.status === 403 ? 'אין הרשאה לשלוח מהמייל הזה. מחברים שוב' : 'Gmail לא קיבל את המייל. בודקים את הכתובת של הסטודנט', 502, off ? 'api-off' : 'refused')
 }

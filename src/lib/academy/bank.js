@@ -197,5 +197,7 @@ export function planOf(course, progress, modules, week, advice) {
 export function keepStates(old, next) {
   const text = ({ st, ...q }) => JSON.stringify(q), was = new Map((old?.bank || []).map((q) => [q.id, q]))
   for (const q of next.bank || []) { const o = was.get(q.id); if (o && o.st !== q.st && q.st === 'draft' && text(o) === text(q) && (o.st === 'old' || !problemOf(q))) q.st = o.st }
+  /* a summary that the office rewrote stays theirs, and a file without summaries does not take them away */
+  if (old?.recaps?.length) { const mine = new Set(old.recaps.map((r) => r.n)); next.recaps = [...old.recaps, ...(next.recaps || []).filter((r) => !mine.has(r.n))].filter((r) => next.lessons.some((l) => l.n === r.n)).sort((a, b) => a.n - b.n) }
   return next
 }

@@ -11,7 +11,7 @@ export function academyFake(o) {
     if (url.hostname === 'api.resend.com') { w.mails.push(JSON.parse(q.body)); return J(200, {}) }
     if (/googleapis\.com$|push\.apple\.com$/.test(url.hostname)) { w.pushes.push({ url: String(u), headers: q.headers, body: q.body }); return new Response(null, { status: w.pushCode }) }
     if (p === 'rpc/acad_progress') { const b = JSON.parse(q.body), s = T.acad_students.find((x) => x.id === b.p_student); for (const [k, v] of Object.entries(b.p_patch)) { if (v && typeof v === 'object') { const part = { ...s.progress[k] }; for (const [i, y] of Object.entries(v)) part[i] = y && typeof y === 'object' && !Array.isArray(y) ? { ...part[i], ...y } : y; s.progress = { ...s.progress, [k]: part } } else s.progress = { ...s.progress, [k]: v } } return J(200, s.progress) }
-    if (p === 'engine_docs' && url.searchParams.get('select') === 'data' && m === 'GET') { const id = url.searchParams.get('id').replace('eq.', ''), d = w.rows.get(id); return J(200, d ? [{ data: d }] : []) }
+    if (p === 'engine_docs' && url.searchParams.get('select') === 'data' && url.searchParams.get('id') && m === 'GET') { const id = url.searchParams.get('id').replace('eq.', ''), d = w.rows.get(id); return J(200, d ? [{ data: d }] : []) }
     if (!T[p]) return base(u, q)
     if (new Headers(q.headers).get('authorization') !== 'Bearer service') throw new Error(`without the service key: ${p}`)
     w.calls.push(`${m} ${p}`); const f = [...url.searchParams].filter(([k]) => !['select', 'order', 'limit'].includes(k)); let hit = T[p].filter((r) => f.every(([k, v]) => test(r, k, v)))

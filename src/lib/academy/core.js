@@ -5,6 +5,7 @@ import { cleanBank, levelOf, ptsOf, questsOf } from './bank.js'
 import { cleanTalk, okTalk, talkOf } from './talk.js'
 import { cleanProbe, okProbe } from './probe.js'
 import { cleanBudget, okBudget } from './budget.js'
+import { cleanRecaps } from './recap.js'
 export const UNITS = [['לומדים', 12], ['איך זה עובד בשטח', 12], ['מתרגלים', 14], ['מסכמים ובודקים', 7]]
 export const LIVE = ['journey', 'comps', 'zero', 'nego', 'find', 'loan', 'order', 'cash', 'layers', 'cut', 'plan']
 /* the illustrated films (src/pages/academy/film/films.jsx). The words under each picture are in the course file */
@@ -58,7 +59,7 @@ export function cleanCourse(c) {
   const has = (n) => seen.has(n), a = c.about || {}
   const tracks = arr(c.tracks, 12).map((t) => ({ title: str(t?.title, 60), sub: str(t?.sub, 160), ch: arr(t?.ch, 60).filter(has) })), placed = new Set(tracks.flatMap((t) => t.ch)), rest = lessons.map((l) => l.n).filter((n) => !placed.has(n))
   if (rest.length) tracks.push({ title: tracks.length ? 'עוד פרקים' : 'הפרקים', sub: '', ch: rest })
-  return { title: str(c.title, 120), name: str(c.name, 160), sub: str(c.sub, 200), by: str(c.by, 80), lessons, tracks, run: cleanRun(c.run), talk: cleanTalk(c.talk), probe: cleanProbe(c.probe), budget: cleanBudget(c.budget), bank: cleanBank(c.bank, has), web: arr(c.web, 200).map((x) => list(x, 3, 200)).filter((x) => x.length === 3 && x[0] !== x[1]), about: { get: list(a.get, 10, 200), how: list(a.how, 10, 400), terms: list(a.terms, 14, 600), updated: str(a.updated, 40) } }
+  return { title: str(c.title, 120), name: str(c.name, 160), sub: str(c.sub, 200), by: str(c.by, 80), lessons, tracks, run: cleanRun(c.run), talk: cleanTalk(c.talk), probe: cleanProbe(c.probe), budget: cleanBudget(c.budget), recaps: cleanRecaps(c.recaps, has), bank: cleanBank(c.bank, has), web: arr(c.web, 200).map((x) => list(x, 3, 200)).filter((x) => x.length === 3 && x[0] !== x[1]), about: { get: list(a.get, 10, 200), how: list(a.how, 10, 400), terms: list(a.terms, 14, 600), updated: str(a.updated, 40) } }
 }
 /** A chapter as a student gets it: without the answers of the test, which the server checks, and without the questions for the teacher.
     Words in the mentor's name are shown only after the mentor approved them (the office marks it in the editor), and only stories that were really written */

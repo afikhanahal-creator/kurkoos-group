@@ -140,6 +140,8 @@ Every page opens in a way of its own (`Opening.jsx`), and the group's logo shows
 On a phone it is an application: read `.claude/skills/kurkoos-native-app-experience/SKILL.md` before changing its shell, offline, notifications or anything for the stores (owner, 2026-12-28). A notification never holds a name, a mark or a message.
 Run `node scripts/academy-tests.mjs` after every change there; a permission test that fails stops the merge.
 
+**Summaries of the lessons** (tab "סיכומי שיעור" in the academy's management, owner, 2026-12-30): ten drafts with a PDF each, sent from the Gmail of Afik Hanahal (`gmail.send` only, `server/_recap-mail.js`, a state that starts with `mail.`). For the office only: drafts (`recaps` in the course file) and pages (`recap-<n>.pdf`, internal) never reach a student's screen and never this repository. Never sent twice by itself (test S98).
+
 ## Course invites ("זימונים לקורס", admin tab `invites`)
 
 A student is typed once (`engine_docs`, collection `course_students`; the students of the academy are there by themselves). Then: a student, a meeting, a day in the

@@ -131,6 +131,11 @@ export default async function handler(req, res) {
     return (await import('../server/course-invites.js')).signInReturn(req, res)
   }
 
+  // ...and "mail." to the summaries of the lessons, which are sent from the mail of Afik Hanahal
+  if (route === 'finance-oauth' && /[?&]state=mail\./.test(String(req.url || ''))) {
+    return (await import('../server/_recap-mail.js')).signInReturn(req, res)
+  }
+
   const mod = await ROUTES[route]()
   return inJob(route, req, () => mod.default(req, res))
 }

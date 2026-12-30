@@ -102,7 +102,7 @@ export function unpack(text) {
   if (p?.app !== 'kurkoos-library') throw new Error('זה לא קובץ ערכה של מרכז הידע')
   const out = (Array.isArray(p.files) ? p.files : []).slice(0, 40).filter((f) => typeOf(f?.name) && typeof f.data === 'string').map((f) => ({ name: str(f.name, 160), title: cleanTitle(f.title), folder: f.folder, internal: !!f.internal, module: moduleOf(f.module), cat: str(f.cat, 40), desc: str(f.desc, 300), data: f.data }))
   const c = cleanCourse(p.course)
-  if (c) out.unshift({ name: 'course.course', title: c.name || c.title, folder: 'course', internal: true, course: c })
+  if (c) out.unshift({ name: 'course.course', title: c.name || c.title, folder: 'course', internal: true, course: p.course }) /* as it is in the file: the server cleans it. A screen that was opened before an update does not know a new part of a course, and used to drop it without a word (2026-12-30) */
   if (!out.length) throw new Error('הערכה ריקה')
   return out
 }

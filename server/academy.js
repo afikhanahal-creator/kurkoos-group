@@ -17,8 +17,8 @@ import { cleanSub, keysOf, sendPush, subId } from './_academy-push.js'
 import { cutTwo, helpsLeft, BANK_MAX, bankStats, cleanQuestion, grade, indexBank, keep, masteryOf, pickSet, pickWay, problemOf, ptsOf, taught, WAYS, wordsIn, LEVELS, mend, prize, sister } from '../src/lib/academy/bank.js'
 import { byPos } from '../src/lib/library/core.js'
 import { voiceOf } from '../src/lib/academy/voice.js'
-import { attachName, cleanRecap, recapFile, recapMail } from '../src/lib/academy/recap.js'
-import { canSignIn, connection, disconnect, send, startSignIn } from './_recap-mail.js'
+import { attachName, cleanRecap, recapFile, recapMail, recapsOf } from '../src/lib/academy/recap.js'
+import { canSignIn, disconnect, mailBox, send, startSignIn } from './_recap-mail.js'
 import { SENDER } from '../src/lib/academy/meetInvite.js'
 
 const scrypt = promisify(crypto.scrypt), SC = { N: 32768, r: 8, p: 1, maxmem: 80 * 1048576 }, DAY = 86400e3
@@ -59,7 +59,8 @@ const given = (d, s, may) => d.kind !== 'course' && !d.internal && !/למנחה|
 const meetsOf = (d, may) => (d.meets || []).filter((m) => m.ok && Date.parse(m.at) > Date.now() - DAY && (m.module === -1 || may.modules.includes(m.module))).sort((a, b) => a.at.localeCompare(b.at)).map(({ ok, ...m }) => m)
 const docs = async () => (await db('engine_docs?collection=eq.library&select=id,data&limit=400')) || []
 /* when a document or the course was made, uploaded or changed is the office's business: a student is never sent a date of it (owner, 2026-12-28, test S46) */
-const fileView = ({ id, data: d }) => ({ id, title: d.title, desc: d.desc || '', kind: d.kind, ext: d.ext, size: d.size, pages: d.pages || null, thumb: d.thumb || '', art: d.art || null, hue: d.hue || null, shelf: d.shelf || null, pin: !!d.pin, must: typeof d.must === 'boolean' ? d.must : null, tags: d.tags || [], folder: 'course', module: d.module, cat: d.cat || 'חומר לימוד' })
+/* "לסטודנט:" is written for the office, that keeps both kinds. A student has only their own */
+const fileView = ({ id, data: d }) => ({ id, title: String(d.title || '').replace(/^לסטודנט\s*[:,-]\s*/, ''), desc: d.desc || '', kind: d.kind, ext: d.ext, size: d.size, pages: d.pages || null, thumb: d.thumb || '', art: d.art || null, hue: d.hue || null, shelf: d.shelf || null, pin: !!d.pin, must: typeof d.must === 'boolean' ? d.must : null, tags: d.tags || [], folder: 'course', module: d.module, cat: d.cat || 'חומר לימוד' })
 
 /* ---------- sessions ---------- */
 const cookieOf = (req) => { const m = new RegExp(`(?:^|;\\s*)${COOKIE}=([^;]+)`).exec(String(req.headers?.cookie || '')); return m && TOKEN.test(m[1]) ? m[1] : '' }
@@ -349,26 +350,29 @@ const STAFF = {
   async 's-course'({ id }) { return { course: await courseOf(id) } },
   /* the summaries of the lessons (src/lib/academy/recap.js, server/_recap-mail.js). For the office only: nothing here is part of what a student gets */
   async 's-recaps'({ id }) {
-    const c = await courseOf(id), all = await docs(), box = await connection().catch(() => null), files = {}
-    for (const r of c.recaps) { const f = recapFile(all, id, r.n); if (f) files[r.n] = { id: f.id, size: f.data.size, pages: f.data.pages || null } }
-    return { recaps: c.recaps, titles: c.lessons.map((l) => ({ n: l.n, title: l.title })), files, students: (await people()).map(({ email, name }) => ({ email, name })), sent: (await db(`engine_docs?collection=eq.${SENT}&select=id,data&limit=2000`) || []).map((x) => x.data).filter((x) => x?.course === id).map(({ n, email, at, by, state }) => ({ n, email, at, by, state })), box: { can: canSignIn(), on: !!box?.rt, expired: !!box && !box.rt, email: box?.email || '', sender: SENDER } }
+    const c = await courseOf(id), all = await docs(), box = await mailBox(), list = recapsOf(c), files = {}
+    for (const r of list) { const f = recapFile(all, id, r.n); if (f) files[r.n] = { id: f.id, size: f.data.size, pages: f.data.pages || null } }
+    return { recaps: list, titles: c.lessons.map((l) => ({ n: l.n, title: l.title })), files, students: (await people()).map(({ id: acc, email, name }) => ({ email, name, app: !!acc })), sent: (await db(`engine_docs?collection=eq.${SENT}&select=id,data&limit=2000`) || []).map((x) => x.data).filter((x) => x?.course === id).map(({ n, email, at, by, state }) => ({ n, email, at, by, state })), box: { can: canSignIn(), sender: SENDER, ...box } }
   },
   async 's-recap-connect'(b, cx, req, res, user) { return startSignIn(req, res, user) },
   async 's-recap-disconnect'(b, cx) { await disconnect(); await log(cx, 'content', { resource: 'המייל של סיכומי השיעור נותק' }); return {} },
   async 's-recap-save'({ id, recap }, cx) {
     const r = cleanRecap(recap); if (!r) throw fail('צריך נושא, ולפחות דבר אחד שלמדנו'); const d = await rowOf(id), c = structuredClone(await courseOf(id)), at = c.recaps.findIndex((x) => x.n === r.n)
-    if (at < 0) c.recaps.push(r); else c.recaps[at] = r; const next = await putCourse(id, d, c); await log(cx, 'content', { module: r.n, resource: 'סיכום שיעור נשמר' }); return { recaps: next.recaps }
+    if (at < 0) c.recaps.push(r); else c.recaps[at] = r; const next = await putCourse(id, d, c); await log(cx, 'content', { module: r.n, resource: 'סיכום שיעור נשמר' }); return { recaps: recapsOf(next) }
   },
-  async 's-recap-send'({ id, recap, email, note, again }, cx) {
-    const c = await courseOf(id), r = cleanRecap(recap), l = c.lessons.find((x) => x.n === r?.n), to = line(email, 200).toLowerCase(), s = (await people()).find((x) => x.email === to)
+  async 's-recap-send'({ id, recap, email, note, again, trial }, cx, req, res, user) {
+    const c = await courseOf(id), r = cleanRecap(recap), l = c.lessons.find((x) => x.n === r?.n), to = line(email, 200).toLowerCase(), s = trial ? { email: String(user.email || '').toLowerCase(), name: 'ניסיון' } : (await people()).find((x) => x.email === to)
     if (!r || !l) throw fail('הסיכום לא שלם'); if (!s) throw fail('בוחרים סטודנט מהרשימה')
     const f = recapFile(await docs(), id, r.n); if (!f) throw fail('חסר ה-PDF של השיעור הזה. מעלים את הקובץ של סיכומי השיעור במרכז הידע', 409)
     const g = await store(`object/library/${f.data.path}`); if (!g.ok) throw fail('ה-PDF לא נטען. מנסים שוב', 502); const file = Buffer.from(await g.arrayBuffer())
+    const letter = { to: s.email, name: trial ? 'Kurkoos Academy' : s.name, ...recapMail({ recap: r, title: l.title, name: trial ? '' : s.name, note, last: !recapsOf(c).some((x) => x.n > r.n), app: trial ? true : !!s.id }), file, fileName: attachName(r.n, l.title) }
+    /* a trial goes to the one who pressed, and to nobody else. It is not counted as a summary that was sent */
+    if (trial) { await send(letter); return { trial: true, email: s.email } }
     /* one row for a student and a lesson takes the turn before anything goes out, so two presses never send twice */
     const key = sha(`recap|${id}|${to}|${r.n}`).slice(0, 24), at = `engine_docs?collection=eq.${SENT}&id=eq.${key}`, row = { course: id, n: r.n, email: to, at: new Date().toISOString(), by: cx.staff, state: 'sending' }, old = (await db(`${at}&select=id,data`))?.[0]?.data
     if (old?.state === 'sending' && Date.now() - Date.parse(old.at) < 120_000) throw fail('הסיכום הזה נשלח ברגע זה', 409); if (['sent', 'sending', 'unclear'].includes(old?.state) && !again) throw fail('הסיכום הזה כבר נשלח לסטודנט', 409)
     const took = old ? await db(`${at}&data->>at=eq.${enc(old.at)}`, patch({ data: row })) : await db('engine_docs?on_conflict=collection,id', post({ collection: SENT, id: key, data: row }, 'resolution=ignore-duplicates,return=representation')); if (!took?.length) throw fail('הסיכום הזה נשלח ברגע זה', 409)
-    try { await send({ to, name: s.name, ...recapMail({ recap: r, title: l.title, name: s.name, note, last: !c.recaps.some((x) => x.n > r.n) }), file, fileName: attachName(r.n, l.title) }) } catch (e) { await db(at, patch({ data: { ...row, state: e.why === 'unclear' ? 'unclear' : 'failed' } })).catch(() => {}); throw e }
+    try { await send(letter) } catch (e) { await db(at, patch({ data: { ...row, state: e.why === 'unclear' ? 'unclear' : 'failed' } })).catch(() => {}); throw e }
     const done = { ...row, state: 'sent' }; await db(at, patch({ data: done })).catch(() => {}); await log({ ...cx, s: s.id ? { id: s.id } : undefined }, 'recap_sent', { module: r.n, resource: `סיכום שיעור ${r.n}` }).catch(() => {}); return { sent: { n: r.n, email: to, at: done.at, by: done.by, state: 'sent' }, name: s.name }
   },
   async 's-chapter'({ id, lesson, remove }, cx) {

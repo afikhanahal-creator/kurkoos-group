@@ -70,9 +70,8 @@ export default function Dashboard() {
   const wa = status.data?.whatsapp
   const myPhone = (phones.data || []).find((p) => p.user_id === me?.id && p.active)
   const waLink = wa?.number ? `https://wa.me/${wa.number}` : null
-  const name = members.find((x) => x.user_id === me?.id)?.full_name?.split(' ')[0]
-  const hour = new Date().getHours()
-  const hello = hour < 12 ? 'בוקר טוב' : hour < 17 ? 'צהריים טובים' : 'ערב טוב'
+  // the page is named by the day it shows, Israel's (a greeting said nothing a person could use)
+  const dayTitle = new Date(`${israelToday()}T12:00:00`).toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long' })
 
   const tiles = [
     { k: 'fresh', label: 'חדשים השבוע', value: m.fresh, to: '/new', show: role !== 'accountant' },
@@ -84,7 +83,7 @@ export default function Dashboard() {
   return (
     <div className="fin-stack fin-home">
       <header className="fin-home__hello">
-        <h2 className="fin-pagehead__title">{hello}{name ? `, ${name}` : ''}</h2>
+        <h2 className="fin-pagehead__title">{dayTitle}</h2>
         <p className="fin-muted">{m.attention ? `${m.attention === 1 ? 'מסמך אחד דורש' : `${m.attention} מסמכים דורשים`} את תשומת לבך.` : m.review && ops ? 'יש מסמכים שמחכים לבדיקה שלך.' : 'הכול מסודר. מסמכים חדשים ייאספו אוטומטית.'}</p>
       </header>
 

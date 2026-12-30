@@ -563,7 +563,7 @@ export default function FinanceApp() {
                 <Link key={n.to} to={`${BASE}${n.to}`} className={`fin__nav-item ${on ? 'is-active' : ''}`} aria-current={on ? 'page' : undefined} title={collapsed ? (role === 'accountant' && n.accLabel ? n.accLabel : n.label) : undefined}>
                   <Icon name={n.icon} size={19} />
                   <span>{role === 'accountant' && n.accLabel ? n.accLabel : n.label}</span>
-                  {count > 0 && <em className={`fin__badge ${n.badge === 'pending' ? 'fin__badge--attn' : ''}`} aria-label={`${count} פריטים`}>{count}</em>}
+                  {count > 0 && <em className="fin__badge" aria-label={`${count} פריטים`}>{count}</em>}
                 </Link>
               )
             })}

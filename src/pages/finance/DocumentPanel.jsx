@@ -117,7 +117,7 @@ function Preview({ doc, onSaved, canEdit, onOpen }) {
   if (!doc.file_path) return <NoFile doc={doc} onSaved={onSaved} canEdit={canEdit} />
   if (err) return <p className="fin-error fin-error--block" role="alert">הקובץ לא נטען: {err}</p>
   // on a phone the document itself is the button that opens it on the whole screen
-  const tap = onOpen ? <button type="button" className="fin-preview__tap" onClick={onOpen} data-testid="doc-focus-open" aria-label="פתיחת המסמך על כל המסך"><span className="fin-preview__tapchip"><Icon name="expand" size={16} /> לחצו לפתיחת המסמך בגדול</span></button> : null
+  const tap = onOpen ? <button type="button" className="fin-preview__tap" onClick={onOpen} data-testid="doc-focus-open" aria-label="פתיחת המסמך על כל המסך"><span className="fin-preview__tapchip"><Icon name="expand" size={15} /> הגדלה</span></button> : null
   if (html !== null) return <div className="fin-linkedwrap">{canEdit && !['approved', 'sent'].includes(doc.status) && <LinkedDoc doc={doc} onSaved={onSaved} />}<div className="fin-preview__body"><HtmlPreview html={html} />{tap}</div></div>
   if (!src) return <div className="fin-viewer"><div className="fin-viewer__scroll"><div className="fin-viewer__page fin-viewer__page--skel" aria-busy="true" aria-label="טוען את המסמך" /></div></div>
   return <div className="fin-preview__body"><Viewer blobUrl={src} mime={doc.file_mime} name={doc.file_name} doc={doc} onSaved={onSaved} />{tap}</div>

@@ -115,7 +115,7 @@ await t('S89 a recording: only for its chapter, heard and never downloaded, not 
   const s = await make('voice@x.test', [1]), up = async (x) => (await hit(library, { staff: 'staff', body: { type: 'upload', course: cid, module: 1, folder: 'course', ...x } })).body.item, one = await up({ name: 'voice-1-0.mp3', title: 'קריינות 1', data: mp3, desc: say }), two = await up({ name: 'voice-2-0.mp3', title: 'קריינות 2', data: Buffer.concat([Buffer.from('ID3'), Buffer.alloc(300, 2)]).toString('base64'), desc: say, module: 2 }); assert.ok(one?.id && two?.id)
   const me = (await as(s.cookie, { type: 'me' })).body; assert.deepEqual(me.voice.map((x) => [x.id, x.n, x.u]), [[one.id, 1, 0]]); assert.ok(!me.files.some((f) => f.kind === 'audio')); assert.ok(!JSON.stringify(me.voice).includes('path'))
   assert.equal((await as(s.cookie, { type: 'file', id: one.id, mode: 'view' })).code, 200); assert.equal((await as(s.cookie, { type: 'file', id: one.id, mode: 'download' })).code, 403); assert.equal((await as(s.cookie, { type: 'file', id: two.id, mode: 'view' })).code, 403)
-  const src = readFileSync(new URL('../src/pages/academy/Listen.jsx', import.meta.url), 'utf8'); assert.ok(!/autoPlay/.test(src)); assert.match(src, /onClick=\{on \? stop : start\}/); assert.match(src, /return \(\) => \{ alive\.current = false; el\.current\?\.pause\(\) \}/, 'a card that is left goes quiet')
+  const src = readFileSync(new URL('../src/pages/academy/Listen.jsx', import.meta.url), 'utf8'); assert.ok(!/autoPlay/.test(src)); assert.match(src, /onClick=\{on \? stop : start\}/); assert.match(src, /return \(\) => \{ alive\.current = false; turn\.current \+= 1; clearTimeout\(wait\.current\); player\?\.pause\(\) \}/, 'a card that is left goes quiet')
 })
 
 await t('S37 the simulator: what was skipped comes back, an empty box stops the project, and only possible choices are kept', async () => {
@@ -505,6 +505,11 @@ await t('S104 the way of a deal asks for the risk before it tells it, and the pl
   const X = readFileSync(new URL('../src/pages/academy/Live.jsx', import.meta.url), 'utf8'), J = X.slice(X.indexOf('function Journey('), X.indexOf('const MONTHS')), P = X.slice(X.indexOf('function Plan('), X.indexOf('const K = {'))
   assert.match(J, /k !== 4/); assert.match(J, /told\[at\] \?/); assert.match(P, /useSim\(\{ way: null, m: \['', '', ''\] \}/); assert.match(J, /useSim\(\{ at: 0, seen: \[0\] \}/)
 })
+await t('S105 listening on is turned on by a press, moves only from cards that are read, and is off when the part is left', async () => {
+  const V = await import('../src/lib/academy/voice.js'), X = readFileSync(new URL('../src/pages/academy/Listen.jsx', import.meta.url), 'utf8'), L = readFileSync(new URL('../src/pages/academy/Lesson.jsx', import.meta.url), 'utf8')
+  for (const k of ['open', 'idea0', 'idea3', 'step4', 'say', 'take']) assert.ok(V.goesOn(k), k); for (const k of ['case', 'scene', 'terms', 'study', 'traps', 'quiz0', 'live', 'deep', 'game-ideas', 'teach', '', undefined]) assert.ok(!V.goesOn(k), String(k))
+  assert.match(X, /flow = \{ on: false/); assert.match(X, /if \(flow\.on\) start\(\)/); assert.equal((X.match(/flow\.on = /g) || []).length, 2, 'only the switch turns it on, and leaving turns it off'); assert.match(L, /return quiet \}, \[\]\)/); assert.match(L, /onEnd=\{last \? undefined/)
+})
 await t('S90 the whole screen of a phone: the offer is on the home page, true for each phone, put off by a press, and a lesson has one line at its top', () => {
   const at = (f) => readFileSync(new URL(`../src/pages/academy/${f}`, import.meta.url), 'utf8'), f = at('Full.jsx'), l = at('Lesson.jsx'), m = JSON.parse(readFileSync(new URL('../public/academy.webmanifest', import.meta.url), 'utf8'))
   assert.equal(m.display, 'standalone'); assert.match(at('Views.jsx'), /cx\.phone && !cx\.teacher && <Full \/>/); assert.match(f, /!inside\(\) &&/, 'never offered inside the app'); assert.match(f, /CriOS/); assert.match(f, /נכנסים שוב עם המייל והסיסמה/, 'the icon of an iPhone keeps a sign-in of its own'); assert.match(f, /לא עכשיו/); assert.ok(!/await ask\.prompt|showModal\(\) \}, \[/.test(f), 'nothing opens by itself')
@@ -599,4 +604,4 @@ await t('S81 the moments of the mentor: each has a small picture, its own film a
   const act = at('Act.jsx'); assert.match(act, /calm\(el\)/); assert.match(act, /saveData/); assert.match(act, /muted playsInline/); assert.ok(!/<video[^>]* loop/.test(act)); assert.match(act, /aria-hidden="true"/)
 })
 
-console.log(`${n}/104 passed`)
+console.log(`${n}/105 passed`)

@@ -17,7 +17,7 @@ import { Art } from './Plate.jsx'
 import { ChapterLevels, QuestLine } from './Levels.jsx'
 import { Parts, PartsBar, PartsTop } from './Way.jsx'
 import './full.css'
-import Listen from './Listen.jsx'
+import Listen, { quiet } from './Listen.jsx'
 import { TalkCard } from './Talk.jsx'
 import { ProbeCard } from './Probe.jsx'
 import { BudgetCard } from './Budget.jsx'
@@ -160,7 +160,7 @@ function Cards({ l, u, cx, step, key0, done, quizDone, nextCh, star, mark, close
   const play = (kind, r, t, quiet) => { const of = kind === 'film' ? 1 : gameItems(l, kind).length, kept = Math.round((r / t) * of); cx.save({ play: { [`${l.n}-${kind}`]: { r: kept, of } } }); count(r, t); if (quiet) return; setPassed((x) => [...x, parts[at][0]]); setV({ ok: r * 2 >= t, title: r === t ? 'בלי אף טעות!' : `${r} מתוך ${t} בפעם הראשונה`, text: r === t ? '' : kind === 'words' ? 'המילים האלה יחזרו אליכם באימון היומי.' : 'אפשר לחזור לכאן ולשחק שוב, מתי שרוצים.', points: kept * 2 }) }
   const parts = partsOf({ l, u, cx, phone: true, tool, setTool, tell, play })
   const N = parts.length, [start] = useState(() => (done ? 0 : Math.round(((p.pos?.[key0] || 0) / 100) * (N - 1)))), at = Math.min(N - 1, Math.max(0, step ?? start)), box = useRef(null), menu = useRef(null), was = useRef(at), way = at >= was.current ? 1 : -1, last = at === N - 1, x = parts[at][2], wait = !!x?.wait && !passed.includes(parts[at][0]), open = l.quiz.findIndex((_, i) => !p.quiz?.[l.n]?.[i]), stuck = last && u === 3 && !quizDone
-  useEffect(() => { cx.open(l.n, u) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { cx.open(l.n, u); return quiet }, []) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { was.current = at; setV(null); (box.current?.closest('dialog') || window).scrollTo(0, 0); box.current?.focus({ preventScroll: true }); const pct = N > 1 ? Math.round((at / (N - 1)) * 100) : 0; if (Math.abs(pct - (p.pos?.[key0] || 0)) > 1) cx.save({ pos: { [key0]: pct } }) }, [at]) // eslint-disable-line react-hooks/exhaustive-deps
   const asks = (i) => parts[i]?.[2]?.q !== undefined
   const to = (i) => { if (i < 0) { if (u > 0) cx.turn(`c/${l.n}/${u - 1}/99`); return } if (i >= N) return; const go = () => cx.turn(`c/${l.n}/${u}/${i}`); if (asks(at) && asks(i)) nextQuestion(box.current, i < at, go); else go() }
@@ -172,7 +172,7 @@ function Cards({ l, u, cx, step, key0, done, quizDone, nextCh, star, mark, close
     <header className="ac-top"><Note say={cx.phone ? undefined : 'הערה'} cx={cx} k={key0} title={`${l.title}, ${UNITS[u][0]}`} />{cx.phone ? <PartsTop progress={p} n={l.n} at={u} step={at + 1} of={N} onOpen={() => menu.current.showModal()} /> : <PartsBar progress={p} n={l.n} at={u} v={(at + 1) / N} text={`${at + 1} מתוך ${N}`} />}<a href="#/map" className="ac-ic" aria-label="יציאה לכל הפרקים"><Icon n="close" /></a></header>
     {!cx.phone && <button type="button" className="ac-where" aria-haspopup="dialog" onClick={() => menu.current.showModal()}><Tile scene={sceneOf(l.n)} full size={44} /><span>{chapter(l.n)}, {l.title}<b>{UNITS[u][0]}, צעד {at + 1} מתוך {N}</b></span><em>חלקים ועזרה</em></button>}
     {cx.off && <p className="ac-off" role="status"><b>אין חיבור.</b> ממשיכים כרגיל. מה שתכתבו נשמר ויעלה לבד. לבדיקת תשובות צריך חיבור.</p>}
-    <Listen key={`v-${u}-${parts[at][0]}`} v={(cx.data.voice || []).find((x) => x.n === l.n && x.u === u)} card={parts[at][0]} cx={cx} />
+    <Listen key={`v-${u}-${parts[at][0]}`} v={(cx.data.voice || []).find((x) => x.n === l.n && x.u === u)} card={parts[at][0]} cx={cx} onEnd={last ? undefined : () => { if (!v && !menu.current?.open && !box.current?.closest('.ac-cards')?.querySelector('dialog[open]')) to(at + 1) }} />
     <div className={`ac-one${asks(at) ? ' is-ask' : ''}`} key={parts[at][0]} ref={box} tabIndex={-1} style={{ '--way': way }} {...swipe}>{parts[at][1]}</div>
     <footer className="ac-under"><button type="button" className="ac-btn ac-prev" disabled={at === 0 && u === 0} aria-label="לכרטיס הקודם" onClick={() => to(at - 1)}><Icon n="prev" /></button><button type="button" className={`ac-btn is-big${wait && !stuck ? '' : ' is-main'}`} onClick={next}>{stuck ? 'לשאלה שעוד לא עניתם' : last ? (u < 3 ? `סיימתי את חלק ${u + 1}` : done ? 'לפרק הבא' : 'סיימתי את הפרק') : wait ? 'לדלג בינתיים' : 'הבא'}</button></footer>
     {v && <Verdict key={`${at}-${v.text}`} v={v} onNext={() => { setV(null); if (v.go) v.go(); else next() }} onAgain={v.again ? () => setV(null) : null} />}

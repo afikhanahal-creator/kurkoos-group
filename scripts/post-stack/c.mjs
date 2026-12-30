@@ -1,5 +1,6 @@
 // אנשים: 12, מאחורי הקלעים: 11, שוק: 11, פרויקט: 8, עונה: 13
-import { N, T, M, E, W, D, R, C, P, L, DOT, HOUSE, sv, seq, tr, tc, tl, ph, veil, top, bottom, chip, post } from './lib.mjs'
+import { N, T, M, E, W, D, R, C, P, L, DOT, HOUSE, sv, seq, tr, tc, tl, ph, veil, top, bottom, chip } from './lib.mjs'
+import { post } from './post.mjs'
 const A = 'אנשים', B = 'מאחורי הקלעים', K = 'שוק', F = 'פרויקט', S = 'עונה'
 export default [
 post(A, 'ליד הבלוקים', N, 'מחפשים אותי?\nאני ליד הבלוקים.', 'שלומי קורקוס, יזם ומבצע\nצילום מהאתר',

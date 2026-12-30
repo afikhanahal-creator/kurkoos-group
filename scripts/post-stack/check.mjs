@@ -14,7 +14,7 @@ const srv = http.createServer((q, r) => { let p = path.join(root, decodeURICompo
 const lib = JSON.parse(fs.readFileSync(dir + 'images.json'))
 // --afik=<file.mjs> checks one file of scripts/post-stack/afik before it is built
 const one = (process.argv.find((a) => a.startsWith('--afik=')) || '').slice(7)
-const posts = (one ? (await import(path.resolve(one))).default.map((p, i) => ({ id: i + 1, ...p })) : ['posts', 'originals', 'more', 'lead', 'afik'].flatMap((n) => fs.existsSync(dir + n + '.json') ? JSON.parse(fs.readFileSync(dir + n + '.json')) : [])).map((p) => ({ ...p, html: p.html.replace(/i\/(\w+)\.webp/g, (s, k) => lib[k] || s) }))
+const posts = (one ? (await import(path.resolve(one))).default.map((p, i) => ({ id: i + 1, ...p })) : ['posts', 'originals', 'more', 'lead', 'shlomi', 'afik'].flatMap((n) => fs.existsSync(dir + n + '.json') ? JSON.parse(fs.readFileSync(dir + n + '.json')) : [])).map((p) => ({ ...p, html: p.html.replace(/i\/(\w+)\.webp/g, (s, k) => lib[k] || s) }))
 // images come from Cloudinary: fetched once here, so a missing one is reported
 const got = new Map(), pull = (u) => got.get(u) || got.set(u, fetch(u).then(async (r) => ({ status: r.status, contentType: r.headers.get('content-type') || '', body: Buffer.from(await r.arrayBuffer()) }), () => ({ status: 502, body: '' }))).get(u)
 const b = await chromium.launch(), pg = await b.newPage({ viewport: { width: 2050, height: 1000 } }), bad = []

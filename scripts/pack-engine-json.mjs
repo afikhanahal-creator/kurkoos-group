@@ -4,7 +4,7 @@ import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { gunzipSync, gzipSync } from 'node:zlib'
 import { fileURLToPath } from 'node:url'
 const dir = fileURLToPath(new URL('../dist/engine/', import.meta.url))
-const FILES = ['copy_v91', 'new_templates', ...['engine', 'images', 'posts', 'originals', 'more', 'lead', 'afik'].map((n) => 'studio/stack/' + n)]
+const FILES = ['copy_v91', 'new_templates', ...['engine', 'images', 'posts', 'originals', 'more', 'lead', 'shlomi', 'afik'].map((n) => 'studio/stack/' + n)]
 let a = 0, b = 0
 for (const n of FILES) {
   const f = `${dir}${n}.json`

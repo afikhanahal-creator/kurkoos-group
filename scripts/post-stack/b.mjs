@@ -1,5 +1,6 @@
 // תהליך: 18, סמכות: 16
-import { N, T, M, E, W, D, R, C, P, L, DOT, HOUSE, sv, seq, tr, tc, tl, ph, veil, top, bottom, chip, post } from './lib.mjs'
+import { N, T, M, E, W, D, R, C, P, L, DOT, HOUSE, sv, seq, tr, tc, tl, ph, veil, top, bottom, chip } from './lib.mjs'
+import { post } from './post.mjs'
 const H = 'תהליך', S = 'סמכות'
 export default [
 post(H, 'גליל הקרקע', W, 'לפני שבונים למעלה,\nשואלים למטה.', 'קידוח ניסיון ודוח יועץ קרקע.',

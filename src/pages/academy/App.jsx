@@ -12,6 +12,7 @@ import Act from './Act.jsx'
 import { actFor } from '../../lib/academy/shlomi.js'
 import Shot, { sceneOf } from './Shot.jsx'
 import Plate from './Plate.jsx'
+import { install, Steps, useInstall } from './Full.jsx'
 
 export function usePhone() { const q = '(max-width: 820px)', [on, set] = useState(() => window.matchMedia(q).matches); useEffect(() => { const m = window.matchMedia(q), f = () => set(m.matches); m.addEventListener('change', f); return () => m.removeEventListener('change', f) }, []); return on }
 
@@ -32,15 +33,7 @@ export function Milestones({ cx }) {
     {rest.length > 0 && <details className="aw-m"><summary>{rest.length === 1 ? 'עוד הישג אחד בדרך' : `עוד ${rest.length} הישגים בדרך`}</summary><ul>{rest.map((m) => <li key={m.title}><span><b>{m.title}</b><small>{m.text}</small></span>{m.need > 1 && <em>{m.have} מתוך {m.need}</em>}</li>)}</ul></details>}</>
 }
 
-/* installing: Android offers it through the browser, an iPhone only from the share menu. Hidden once the app is installed */
-let ask = null; const waiting = new Set()
-window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); ask = e; waiting.forEach((f) => f()) })
-export function Install() {
-  const [, again] = useState(0), inside = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true, ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
-  useEffect(() => { const f = () => again((x) => x + 1); waiting.add(f); return () => waiting.delete(f) }, [])
-  if (inside || (!ask && !ios)) return null
-  return <Section k="האקדמיה על מסך הבית" t="מתקינים כאפליקציה">{ask ? <><p>נפתחת במסך מלא, בלי שורת הדפדפן.</p><button type="button" className="ac-btn is-main" onClick={async () => { const e = ask; ask = null; await e.prompt(); again((x) => x + 1) }}>התקנה</button></> : <ol><li>פותחים את הדף ב-Safari ולוחצים על כפתור השיתוף.</li><li>בוחרים "הוספה למסך הבית".</li><li>נכנסים פעם אחת עם המייל והסיסמה.</li></ol>}</Section>
-}
+export function Install() { const way = useInstall(); return way && <Section k="האקדמיה על מסך הבית" t="ללמוד על כל המסך">{way === 'ask' ? <><p>נפתחת במסך מלא, בלי הפסים של הדפדפן.</p><button type="button" className="ac-btn is-main" onClick={install}>התקנה</button></> : <Steps way={way} />}</Section> }
 
 const DAYS = ['א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ש'], FULL = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'], ICS = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA']
 /* study days. The reminder itself is given by the calendar of the phone, which works also when the app is closed */

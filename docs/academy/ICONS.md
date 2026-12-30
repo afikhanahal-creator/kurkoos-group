@@ -72,6 +72,7 @@ Compared on 2026-12-28 with Carbon (no crane) and Material Symbols Light Sharp (
 | `prev` | `ph:caret-right-bold` | אחורה (בעברית, ימינה) | חזרה | 14 עד 24 |
 | `full` | `ph:corners-out-bold` | מסך מלא | מסמך, מצגת | 14 עד 24 |
 | `unfull` | `ph:corners-in-bold` | יציאה ממסך מלא | מסמך, מצגת | 14 עד 24 |
+| `boxup` | `ph:export-bold` | כפתור השיתוף של אייפון | הוספה למסך הבית | 14 עד 24 |
 | `down` | `ph:download-simple-bold` | הורדה למכשיר | מסמכים | 14 עד 24 |
 | `up` | `ph:upload-simple-bold` | העלאת קובץ | מרכז הידע | 14 עד 24 |
 | `raise` | `ph:arrow-up-bold` | הזזה למעלה ברשימה | ניהול | 14 עד 24 |

@@ -118,3 +118,14 @@ The office cannot edit it in the admin yet: a change is made in the course file.
 ## Ten in a round (2026-12-30)
 
 Owner: "it feels really short, at least ten questions". A round of a level is ten questions, or what there is (`SET` in `bank.js`), and up to six of them are mistakes that come back. The page counts the real number for the chapter that was chosen. Every level of every chapter has at least ten questions in the bank once the drafts are approved (S91).
+
+## Checking a plot (`probe.js`, `Probe.jsx`, 2026-12-30)
+
+`#/probe`: three plots, ten days, eight checks that take twelve days together. The student chooses what to check first and when there is enough to decide. Every plot has another right answer: to stop early, to offer a lower price with conditions, and to say yes. The words are in the course file (`probe`), and belong to a chapter: closed with it, and with the tools.
+
+- A check opens others (a parcel number before the plan, a plan and sales before the zero report), and costs days. A decision that leans on a check is closed until it was done.
+- Half of the score is the decision, a third is what it leans on, and the rest is days that were not wasted. So a right guess is worth less than a check, and whoever stops in time gets the whole score.
+- The drawing shows only what was checked. At the end it says what the missing checks would have found.
+- Only the picks are kept (`progress.probe`), and the result is counted from them (S92).
+
+A course that is uploaded again keeps what was approved and archived in the bank, for every question whose words did not change (`keepStates`, L26).

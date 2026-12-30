@@ -91,3 +91,5 @@ A new chapter film: cut its best frame, upload the large one, and replace the id
 ## A low screen (2026-12-30)
 
 In a phone's browser a card has 393x695 (`play.css`, the block with `max-height: 760px`): the picture gives way, so that a question is seen with all its answers. Of 138 cards that were measured, 59 needed scrolling before and 34 after; what is left are long lists. In the installed application the picture stays large (S100).
+
+On a phone the mistakes of a chapter and its tools come one at a time (`Steps.jsx`, S102): the mistake, a moment to think, what to do instead; and in a tool one question, with the whole page at the end. On a computer both stay as they were.

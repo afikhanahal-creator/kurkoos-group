@@ -11,6 +11,7 @@ import { nextQuestion } from './motion.js'
 import { descOf } from '../../lib/library/core.js'
 import { UNIT_ART } from '../../lib/academy/tone.js'
 import { Icon } from '../library/ui.jsx'
+import { ToolSteps, Traps } from './Steps.jsx'
 import Live, { liveTitle } from './Live.jsx'
 import { Art } from './Plate.jsx'
 import { ChapterLevels, QuestLine } from './Levels.jsx'
@@ -114,7 +115,7 @@ function partsOf({ l, u, cx, phone, tool, setTool, tell = () => {}, play }) {
       ...(l.told || []).map((t, i) => [`told${i}`, <Section className="is-told" k={`${by} מספר`}>{t.split('\n').filter(Boolean).map((x, k) => <p key={k}>{x}</p>)}</Section>]),
       l.study.title && ['study', <Section k="חושבים כמו יזם" t="מקרה בוחן" art={art(`@${sceneOf(l.n)}`)} side={phone && facts(l.study)}><Study s={l.study} split={phone} /></Section>],
       card('traps', 'טעות, או ככה עושים?', <SortGame traps={gameItems(l, 'traps')} art="roads" seed={l.n + 1} onDone={won('traps')} />),
-      l.traps.length > 0 && ['traps', <Section k="ללמוד מטעויות של אחרים" t="טעויות נפוצות">{phone ? <ul className="ac-vs">{l.traps.map(([a, b, c]) => <li key={a}><div><h4>{a}</h4><p>{b}</p></div><div><small>ככה עושים</small><p>{c}</p></div></li>)}</ul> : <PlayFirst key={l.n} kind="traps" l={l} saved={kept('traps')} onDone={won('traps')} open={done} more="להראות לי את כל הטעויות"><ul className="ac-traps">{l.traps.map(([a, b, c]) => <li key={a}><h4>{a}</h4><p>{b}</p><p className="ac-good"><b>במקום:</b> {c}</p></li>)}</ul></PlayFirst>}</Section>],
+      l.traps.length > 0 && ['traps', <Section k="ללמוד מטעויות של אחרים" t="טעויות נפוצות">{phone ? <Traps key={l.n} list={l.traps} /> : <PlayFirst key={l.n} kind="traps" l={l} saved={kept('traps')} onDone={won('traps')} open={done} more="להראות לי את כל הטעויות"><ul className="ac-traps">{l.traps.map(([a, b, c]) => <li key={a}><h4>{a}</h4><p>{b}</p><p className="ac-good"><b>במקום:</b> {c}</p></li>)}</ul></PlayFirst>}</Section>],
       l.qa.length > 0 && ['qa', <Section k="שאלות ששואלים" art={him('chapter', 'ask')}>{l.qa.map(([q, a]) => <details key={q} className="ac-deep"><summary>{q}</summary><div><p>{a}</p></div></details>)}</Section>],
     ] : []),
     ...(u === 2 ? [
@@ -124,7 +125,7 @@ function partsOf({ l, u, cx, phone, tool, setTool, tell = () => {}, play }) {
       cx.data.course.probe?.ch === l.n && cx.rights.tools && ['probe', <Section k="עכשיו אתם בשטח" t="עשרה ימים, מגרש אחד"><p>שלושה מגרשים, ולא מספיק ימים לבדוק הכול. אתם מחליטים מה קודם, ומתי יש לכם מספיק.</p><ProbeCard cx={cx} /></Section>],
       cx.data.course.budget?.ch === l.n && cx.rights.tools && ['budget', <Section k="עכשיו הכסף שלכם" t="התקציב פוגש את האתר"><p>קודם כותבים תקציב לשלושה בתים. אחר כך עוברים שישה רבעונים, ורואים אם הוא מחזיק.</p><BudgetCard cx={cx} /></Section>],
       l.do && ['do', <Section k="תרגול במפגש" t={phone ? 'עשר דקות של עבודה' : undefined} art={him('tool', 'steps')} side={phone && <Clock minutes={10} big />}><p className="ac-case__q">{l.do}</p>{!phone && <Clock minutes={10} />}</Section>],
-      l.tools.length > 0 && ['tools', <Section k="נשאר אצלכם" t="הכלים של הפרק"><div className="ac-chips" role="group" aria-label="בחירת כלי">{l.tools.map((t, i) => <button type="button" key={t.title} className={i === tool ? 'is-on' : ''} aria-pressed={i === tool} onClick={() => setTool(i)}>{t.title}</button>)}</div><Tool key={tool} t={l.tools[tool]} value={p.fill?.[`${l.n}-${tool}`]} can={cx.rights.tools} onChange={(v) => cx.save({ fill: { [`${l.n}-${tool}`]: v } })} /></Section>],
+      l.tools.length > 0 && ['tools', <Section k="נשאר אצלכם" t="הכלים של הפרק"><div className="ac-chips" role="group" aria-label="בחירת כלי">{l.tools.map((t, i) => <button type="button" key={t.title} className={i === tool ? 'is-on' : ''} aria-pressed={i === tool} onClick={() => setTool(i)}>{t.title}</button>)}</div>{phone ? <ToolSteps key={tool} t={l.tools[tool]} value={p.fill?.[`${l.n}-${tool}`]} can={cx.rights.tools} onChange={(v) => cx.save({ fill: { [`${l.n}-${tool}`]: v } })} /> : <Tool key={tool} t={l.tools[tool]} value={p.fill?.[`${l.n}-${tool}`]} can={cx.rights.tools} onChange={(v) => cx.save({ fill: { [`${l.n}-${tool}`]: v } })} />}</Section>],
       files.length > 0 && ['files', <Section k="מסמכים להורדה" art={art('check')}><ul className="ac-files">{files.map((f) => <FileRow key={f.id} f={f} cx={cx} />)}</ul></Section>],
     ] : []),
     ...(u === 3 ? [

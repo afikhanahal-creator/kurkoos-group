@@ -28,8 +28,11 @@ function body(p) {
 }
 // law, planning and tax in a post of Afik: the reader is sent to a professional, on the last line before the tags
 const pro = (p) => p.set == 'afik' && p.chk ? 'יש להתייעץ עם איש מקצוע.\n\n' : ''
-const fb = (p) => `${body(p)}\n\n${sign(p)}\n${body(p).includes(TEL) ? '' : TEL + '\n'}${web(p)}\n\n${pro(p)}${p.tags}`
-const ig = (p) => `${body(p)}\n\n${sign(p)}\n\n${pro(p)}${p.tags}`
+// a post of Shlomi that leads to an article on the site: the line and the field are the ones the engine's editor writes (p.article)
+const page = fs.readFileSync(root + '/engine/index.html', 'utf8'), at = page.indexOf('const ARTICLES=[') + 15, GUIDES = new Map(JSON.parse(page.slice(at, page.indexOf('\n', at)).replace(/;\s*$/, '')).map((a) => [a.id, { id: a.id, url: a.url, t: a.t }]))
+const guide = (p) => { if (!p.guide) return null; const a = GUIDES.get(p.guide); if (!a) throw new Error(`${p.id}: no article ${p.guide}`); return a }
+const fb = (p) => `${body(p)}\n\n${guide(p) ? `לכתבה המלאה: ${guide(p).url}\n\n` : ''}${sign(p)}\n${body(p).includes(TEL) ? '' : TEL + '\n'}${web(p)}\n\n${pro(p)}${p.tags}`
+const ig = (p) => `${body(p)}\n\n${guide(p) ? 'הכתבה המלאה באתר קבוצת קורקוס.\n\n' : ''}${sign(p)}\n\n${pro(p)}${p.tags}`
 const words = (s) => s.replace(/&quot;/g, '"').replace(/&amp;/g, '&').trim()
 const layers = (p) => [...p.html.matchAll(/>([^<>]*[א-ת][^<>]*)</g)].map((m) => words(m[1]))
 const sub = (p) => layers(p).find((t) => t !== 'ייזום, שיווק ותיווך' && t.split(/\s+/).length >= 3 && !bare(p.head).includes(bare(t.replace(/\s+/g, ' ')).slice(0, 12))) || ''
@@ -62,7 +65,7 @@ if (todo.length || out) {
   await b.close(); srv.close()
 }
 
-const list = posts.map((p) => ({ id: p.id, set: p.set, date: p.date, cat: p.cat, head: p.head, sub: sub(p).replace(/\s*\n\s*/g, ' '), cta: p.cta, fb: fb(p), ig: ig(p), ...(p.glow ? { glow: 1 } : {}), ...(live(p) ? { fmt: p.fmt } : { img: flat(p) || done[p.id].url }), ...(flat(p) ? { flat: 1 } : {}), ...(!flat(p) && !/i\/\w+\.webp/.test(p.html) ? { ill: 1 } : {}), ...(proj(p) ? { proj: proj(p) } : {}), ...(p.chk ? { chk: p.chk } : {}) })).sort((x, y) => x.date < y.date ? -1 : 1)
+const list = posts.map((p) => ({ id: p.id, set: p.set, date: p.date, cat: p.cat, head: p.head, sub: sub(p).replace(/\s*\n\s*/g, ' '), cta: p.cta, fb: fb(p), ig: ig(p), ...(p.glow ? { glow: 1 } : {}), ...(live(p) ? { fmt: p.fmt } : { img: flat(p) || done[p.id].url }), ...(flat(p) ? { flat: 1 } : {}), ...(!flat(p) && !/i\/\w+\.webp/.test(p.html) ? { ill: 1 } : {}), ...(guide(p) ? { guide: guide(p) } : {}), ...(proj(p) ? { proj: proj(p) } : {}), ...(p.chk ? { chk: p.chk } : {}) })).sort((x, y) => x.date < y.date ? -1 : 1)
 const bad = list.filter((p) => (!live(p) && !/^https:\/\/res\.cloudinary\.com\//.test(p.img)) || /[–—]|undefined| - /.test(p.fb + p.ig + p.sub) || p.fb.length > 2200 || new RegExp(`${TEL}[^]*${TEL}`).test(p.fb))
 if (bad.length) { console.error('bad posts: ' + bad.map((p) => p.id).join(', ')); process.exit(1) }
 fs.writeFileSync(dir + 'engine.json', '[\n' + list.map((p) => JSON.stringify(p)).join(',\n') + '\n]\n')

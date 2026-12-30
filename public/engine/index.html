@@ -33657,7 +33657,7 @@ const T0 = Date.UTC(2026, 11, 22, 12)
 const make = (x, i) => ({
   id: 'stk_' + x.id, key: '', src: 'stack', tab: 'fb', topic: x.cat, cat: x.cat, hook: x.head, fb: x.fb, ig: x.ig, reel: '', slide: 0, theme: 0, layout: LAY, format: '', series: x.fmt || SERIES[x.set],
   visual: { eyebrow: '', headline: x.head, sub: x.sub, cta: x.cta, items: [], slides: [], layout: LAY },
-  ...(x.proj ? { project: x.proj } : {}), stack: { date: x.date, ...(x.chk ? { chk: x.chk } : {}) },
+  ...(x.proj ? { project: x.proj } : {}), ...(x.guide ? { article: x.guide } : {}), stack: { date: x.date, ...(x.chk ? { chk: x.chk } : {}) },
   fx: { shot: { k: 'stk_' + x.id, r: [0, 0, 1, 1] }, s: ['stk_' + x.id], logo: 'none', canvaFull: 1, stk: { id: x.id, ...(x.set === 'afik' ? { af: 1 } : {}), ...(x.img ? { img: x.img } : {}), ...(x.flat ? { flat: 1 } : {}), ...(x.ill ? { ill: 1 } : {}) } },
   ...(x.set === 'afik' ? { brand: 'afik', voice: 2, stkAfik: 1 } : {}), // written for Afik in its own colours: nothing to convert
   created: new Date((x.set === 'shl' ? T0 + 8 * 864e5 : x.set === 'lead' ? T0 + 7 * 36e5 : T0) - i * 1000).toISOString(), upd: new Date(T0).toISOString(),

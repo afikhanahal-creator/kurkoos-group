@@ -7,7 +7,9 @@
 //   4. one bright thing in a picture, and a signature in one place.
 import * as F from '../forms.mjs'
 import { N, T, M, E, W, D, Z, dark } from '../lib.mjs'
-import { PAL, hash, move, box, light, land, mix, rgb, rgba, solid as solid_, deep as deep_, contact, SOIL } from './kit.mjs'
+import { PAL, hash, move, box, light as light_, land, mix, rgb, rgba, solid as solid_, deep as deep_, contact, SOIL } from './kit.mjs'
+// on the middle blue a strong light would wash out the cream words
+const light = (b, x, y) => b === D ? `<div style="opacity:.2">${light_(b, x, y)}</div>` : light_(b, x, y)
 // the side of a thing. A light one has a periwinkle side, not a grey one
 const deep = (c) => rgb(c).reduce((a, v) => a + v) > 620 ? '#9da1cf' : deep_(c), solid = (art, b) => solid_(art, b, deep)
 const { R, C, P, L, sv, seq, tr, tc, tl, I: J, G } = F
@@ -34,7 +36,8 @@ export const I = { ...J,
 // ---------- the post that is being drawn
 let BG = N, NAME = '', glowing = null // the neon green, while a green post is drawn
 const pickOf = (l, salt = '') => l[hash(NAME + salt) % l.length]
-const ink = (b) => dark(b) ? W : N, soft = (b) => b === N ? M : dark(b) ? W : b === M || b === Z ? N : T
+// the words on a dark background are the light cream: the darker one is hard to read on the middle blue
+const ink = (b) => dark(b) ? E : N, lead = (b) => dark(b) ? E : b === M || b === Z ? N : T, soft = (b) => b === N ? M : dark(b) ? W : b === M || b === Z ? N : T
 const quiet = (b) => b === N ? T : b === T ? N : dark(b) ? T : M
 const back = (b) => ({ [N]: T, [T]: D, [D]: T, [M]: W, [E]: M, [W]: M, [Z]: W })[b]
 // the one marked thing: green in a green post, else blue. On the middle blue background the brand blue would turn black, so it is the light one
@@ -42,7 +45,7 @@ const acc = (b = BG) => glowing || (b === D || b === M ? N : b === T ? M : D)
 const on = (c) => c === Z || c === M ? N : ink(c)
 const own = (h) => BG === T ? h.replaceAll(D, N) : h // on that background the brand blue of an icon reads as black, also in its shade
 // a surface: its colour, words, quiet words, quiet panels, and the marked thing on it
-const face = (c) => c === N ? { bg: N, k: W, s: M, q: '#2d2f4e', a: glowing || (BG === T ? M : D) } : { bg: W, k: N, s: T, q: '#d6d1c2', a: glowing || (BG === T ? T : D) }
+const face = (c) => c === N ? { bg: N, k: E, s: M, q: '#2d2f4e', a: glowing || (BG === T ? M : D) } : { bg: W, k: N, s: T, q: '#d6d1c2', a: glowing || (BG === T ? T : D) }
 const surf = (b = BG) => face(b === N || b === T || b === M || b === D ? W : N)
 
 // ---------- colours, font and logo
@@ -71,17 +74,38 @@ export const neon = (p) => p.green()
 // ---------- words
 // the real width of a line in Rubik, in hundredths of its size, so that a headline fills the width and never leaves its box
 const ABC = '0123456789אבגדהוזחטיכךלמםנןסעפףצץקרשת״׳־.,:?!" ', W5 = [66,46,62,63,65,62,63,54,66,62,61,56,46,56,63,27,40,63,64,26,55,56,53,65,62,42,26,64,60,58,58,56,52,64,54,74,68,44,25,39,27,26,27,56,27,41,23], W8 = [70,53,68,68,71,67,67,60,69,66,65,59,50,56,66,31,42,66,65,30,54,55,54,70,64,45,30,65,65,59,59,61,57,68,56,78,73,53,28,41,30,29,31,62,31,48,20]
+const W6 = W5.map((v, i) => v + (W8[i] - v) * .4), W7 = W5.map((v, i) => v + (W8[i] - v) * .7)
 const wide = (s, t = W8) => [...s].reduce((v, c) => v + (t[ABC.indexOf(c)] ?? 60), 0) / 100 * .88 - s.length * .0176
-const fit = (l, max, w) => Math.min(max, Math.floor(w / Math.max(...l.map((x) => wide(x, W5))) * .97)), heavy = (s, max, w) => Math.min(max, Math.floor(w / wide(s) * .985))
+// the largest size that fits the width, for words of weight 600 (fit) and 800 (heavy)
+const fit = (l, max, w) => Math.min(max, Math.floor(w / Math.max(...l.map((x) => wide(x, W6))) * .97)), heavy = (s, max, w) => Math.min(max, Math.floor(w / wide(s) * .985))
+// Where a person would pause. brk breaks words into lines of width w at size z: few lines, of about the same length, and no line that ends with a
+// word of the next one, splits a number from its unit or leaves one short word alone. lay finds the largest size at which all the texts break well
+const HANG = new Set('של את לא עם על אל גם רק כל מה כי אם או זה הוא היא אין יש בלי עד בין לפני אחרי יותר כמה איך למה מי הכי כבר עוד זו לא ליד בתוך כמו לפי אילו איזה איזו אותו אותה'.split(' '))
+const brk = (t, w, z, max = 2) => {
+  if (t.includes('\n')) { const l = t.split('\n'); return l.every((x) => wide(x) * z <= w) ? { l, bad: 0 } : undefined }
+  const ws = t.split(' '), all = []
+  const go = (i, l) => { if (i === ws.length) return void all.push(l); if (l.length < max) for (let j = i + 1; j <= ws.length; j++) { const x = ws.slice(i, j).join(' '); if (wide(x) * z > w) break; go(j, [...l, x]) } }
+  go(0, [])
+  const bad = (l) => l.slice(0, -1).filter((x) => { const e = x.split(' ').at(-1); return HANG.has(e) || /^\d+$/.test(e) }).length + (l.length > 1 && l.at(-1).replace(/[^א-ת\w]/g, '').length < 5 && wide(l.at(-1)) < .56 * Math.max(...l.map((x) => wide(x))) ? 1 : 0)
+  return all.map((l) => { const q = l.map((x) => wide(x)); return { l, bad: bad(l), v: l.length * 4 + bad(l) * 20 + (/[.,?]$/.test(l[0]) ? -1 : 0) + (Math.max(...q) - Math.min(...q)) / Math.max(...q) } }).sort((p, q) => p.v - q.v)[0]
+}
+const lay = (texts, w, hi, lo, max = 2) => {
+  let second
+  for (let z = hi; z >= lo; z--) { const l = texts.map((t) => brk(t, w, z, max)); if (l.every(Boolean)) { const o = { z, l: l.map((x) => x.l.join('\n')), n: Math.max(...l.map((x) => x.l.length)) }; if (l.every((x) => !x.bad)) return o; second ||= o } }
+  return second
+}
 const split = (s) => { const l = s.split('\n'); return [l.slice(0, -1).join(' '), l.at(-1)] }
-// height of a headline: where the picture under it may begin
-const title = (s, b, y = 76, top = 150) => { const [a, p] = split(s), z1 = a ? fit([a], 64, 900) : 0, z2 = heavy(p, top, 912), y2 = y + (a ? Math.round(z1 * 1.02) + 8 : 0); return (a ? tr(a, 80, y, z1, soft(b), 400, 1.15) : '') + tr(p, 80, y2, z2, ink(b), 800, 1.06) }
-// the signature: the logo, the name, and the closing words of the post beside them
-const sign_ = (b, words) => { const w = words ? words.replace(/\n/g, ' ') : 'ייזום, שיווק ותיווך'; return `<img src="i/l${dark(b) ? 'w' : 'd'}.png" alt="" style="position:absolute;right:80px;top:1196px;height:100px">` + tr('אפיק הנחל', 238, 1204, 40, ink(b), 700, 1.15) + tr(w, 238, 1250, fit([w], 35, 760), soft(b), 400, 1.15) }
+// height of a headline: where the picture under it may begin. The opening line is bold and light, and at most about half of the punch line
+const title = (s, b, y = 76, top = 150) => { const [a, p] = split(s), z2 = heavy(p, top, 912), z1 = a ? fit([a], Math.max(56, Math.min(70, Math.round(z2 * .56))), 912) : 0, y2 = y + (a ? Math.round(z1 * 1.02) + 6 : 0); return (a ? tr(a, 80, y, z1, lead(b), 600, 1.15) : '') + tr(p, 80, y2, z2, ink(b), 800, 1.06) }
+// the signature: the logo, the name, and the closing words of the post beside them, on two lines when they are long
+const sign_ = (b, words) => {
+  const w = words ? words.replace(/\n/g, ' ') : 'ייזום, שיווק ותיווך', { z, l, n } = lay([w], 762, 47, 43, 1) || lay([w], 762, 46, 40, 2), y = n > 1 ? 1158 : 1180
+  return `<img src="i/l${dark(b) ? 'w' : 'd'}.png" alt="" style="position:absolute;right:80px;top:${n > 1 ? 1178 : 1182}px;height:100px">` + tr('אפיק הנחל', 238, y, 47, ink(b), 800, 1.15) + tr(l[0], 238, y + 53, z, lead(b), 600, 1.15)
+}
 const thick = (html, c, n = 3, s = 5) => `<div style="text-shadow:${seq(n, (i) => `0 ${(i + 1) * s}px 0 ${deep(c)}`).join(',')}">${html}</div>`
 
 // ---------- things
-const slab = (x, y, w, h, c, r = 28, dz = 13) => box(Math.round(x), Math.round(y), Math.round(w), Math.round(h), `border-radius:${r}px;background:linear-gradient(165deg,${mix(own(c), '#ffffff', .13)},${mix(own(c), '#ffffff', 0)} 46%,${mix(own(c), '#07071c', .1)});box-shadow:0 ${dz}px 0 ${deep(own(c))},0 ${dz + 24}px 46px rgba(5,5,16,.3),inset 0 2px 0 rgba(255,255,255,.26)`)
+const slab = (x, y, w, h, c, r = 28, dz = 13) => box(Math.round(x), Math.round(y), Math.round(w), Math.round(h), `border-radius:${r}px;background:linear-gradient(165deg,${mix(own(c), '#ffffff', c === D ? .02 : .13)},${mix(own(c), '#ffffff', 0)} 46%,${mix(own(c), '#07071c', .1)});box-shadow:0 ${dz}px 0 ${deep(own(c))},0 ${dz + 24}px 46px rgba(5,5,16,.3),inset 0 2px 0 rgba(255,255,255,.26)`)
 const art = (...a) => solid(own(sv(...a)), BG)
 const knob = (x, y, r, c) => box(x - r, y - r, r * 2, r * 2, `border-radius:50%;background:radial-gradient(circle at 36% 28%,${mix(own(c), '#ffffff', .55)},${mix(own(c), '#ffffff', 0)} 58%,${mix(own(c), '#07071c', .25)});box-shadow:0 7px 12px rgba(5,5,16,.38)`)
 const tilt = (html, deg, cx = 540, cy = 750, k = 1, dx = 0, dy = 0) => move(html, dx, dy, k, deg, cx, cy)
@@ -102,7 +126,7 @@ const glowSpot = (b) => pickOf([
 ], 'spot')() + box(0, 1040, 1080, 310, `background:linear-gradient(180deg,${rgba(b, 0)},${rgba(b, 1)} 46%)`)
 const stage = (b, o, head, foot, art, allow = [0, 1, 2]) => {
   const v = o.v ?? pickOf(allow, 'stage'), a = typeof art === 'function' ? art(v) : art
-  if (v === 1) { const w = wall(b); return glowSpot(b) + light(b, 540, 420) + move(a, 0, -336) + box(0, 866, 1080, 484, `background:${w};box-shadow:0 -18px 44px rgba(5,5,16,.34)`) + box(0, 866, 1080, 4, 'background:rgba(255,255,255,.22)') + title(head, w, 912, 138) + sign_(w, foot) }
+  if (v === 1) { const w = wall(b); return glowSpot(b) + light(b, 540, 420) + move(a, 0, -336) + box(0, 866, 1080, 484, `background:${w};box-shadow:0 -18px 44px rgba(5,5,16,.34)`) + box(0, 866, 1080, 4, 'background:rgba(255,255,255,.22)') + title(head, w, 904, 138) + sign_(w, foot) }
   if (v === 2) { const w = wall(b); return light(b, 540, 800) + box(0, 0, 1080, 470, `background:${w};box-shadow:0 18px 44px rgba(5,5,16,.3)`) + box(0, 466, 1080, 4, 'background:rgba(255,255,255,.14)') + title(head, w, 70, 146) + move(a, 0, 14) + sign_(b, foot) }
   return glowSpot(b) + light(b, 540, 760) + title(head, b) + a + sign_(b, foot)
 }
@@ -135,104 +159,102 @@ export const say = wrap('דעות', (b, o, lines, foot) => {
   const html = lines.map((s, i) => {
     const k = s[0], q = z[i], at = Math.round(y); y += q * .98 + (k === '=' ? 56 : 14)
     if (k === '=') { const w = Math.round(wide(t[i]) * q + 116); return tilt(slab(1080 - 60 - w, at + 8, w, q * .98 + 26, a, 26, 16) + tc(t[i], 1080 - 60 - w / 2, at + 16, q, on(own(a)), 800, 1.06), pickOf([-2, 2, -1.4], 'r' + i), 1020 - w / 2, at + q / 2) }
-    const c = k === '~' || k === '^' ? soft(b) : ink(b)
-    return tr(k === '~' ? `<s style="text-decoration-color:${a};text-decoration-thickness:${Math.round(q / 9)}px">${t[i]}</s>` : t[i], 80, at, q, c, k === '^' ? 400 : 800, 1.06)
+    const c = k === '~' || k === '^' ? lead(b) : ink(b)
+    return tr(k === '~' ? `<s style="text-decoration-color:${a};text-decoration-thickness:${Math.round(q / 17)}px">${t[i]}</s>` : t[i], 80, at, q, c, k === '^' ? 500 : 800, 1.06)
   }).join('')
   return { head: o.head || t.join(' '), html: glowSpot(b) + light(b, pickOf([200, 540, 880], 'x'), 640) + (o.art ? solid(own(o.art), b) : '') + html + sign_(b, foot) }
 })
 const tick = (x, y, c, w = 11) => L(`M${x - 20} ${y}L${x - 5} ${y + 17}L${x + 24} ${y - 22}`, c, w)
 export const list = wrap('רשימות לשמירה', (b, o, head, items, foot) => host(b, o, head, foot, (x, y, w, h, s) => {
-  const st = h / items.length, z = fit(items, 58, w - 120), hot = o.red ?? items.length - 1
+  const st = h / items.length, z = fit(items, 66, w - 120), hot = o.red ?? items.length - 1
   return items.map((_, i) => i === hot ? slab(x - 18, y + st * i + 6, w + 36, st - 14, s.a, 24, 8) : '').join('') + sv(items.map((_, i) => { const cy = y + st * (i + .5), c = i === hot ? on(own(s.a)) : s.k; return [R(x + w - 58, cy - 27, 54, 54, 'none', 14, `stroke="${c}" stroke-width="6"`), i === hot ? tick(x + w - 30, cy - 2, c, 11) : '', i < items.length - 1 && i !== hot && i + 1 !== hot ? L(`M${x} ${y + st * (i + 1)}H${x + w}`, s.q, 4) : ''] }))
-    + items.map((t, i) => tr(t, 1080 - x - w + 88, Math.round(y + st * (i + .5) - z * .6), z, i === hot ? on(own(s.a)) : s.k, i === hot ? 800 : 500, 1.2)).join('')
+    + items.map((t, i) => tr(t, 1080 - x - w + 88, Math.round(y + st * (i + .5) - z * .6), z, i === hot ? on(own(s.a)) : s.k, i === hot ? 800 : 600, 1.2)).join('')
 }))
 // a chart is a street: every bar is a building. The marked one has its lights on
-const words2 = (t, max) => { const l = []; for (const w of t.split(' ')) { if (l.length && (l.at(-1) + ' ' + w).length <= max) l[l.length - 1] += ' ' + w; else l.push(w) } return l }
 export const bars = wrap('גרפים עם חיוך', (b, o, head, rows, foot) => {
-  const n = rows.length, hot = o.red ?? n - 1, cw = 920 / n, longest = Math.max(...rows.flatMap(([t]) => t.split(' ').map((x) => x.length))), z = Math.min(46, Math.floor((cw - 22) / (longest * .47))), max = Math.max(longest, Math.floor((cw - 10) / (z * .47)))
+  const n = rows.length, hot = o.red ?? n - 1, cw = 936 / n, names = rows.map(([t]) => t), under = lay(names, cw - 20, 52, 45, 2) || lay(names, cw - 14, 48, 42, 3)
   const plain = b === N ? T : b === M || !dark(b) ? N : N, a = acc(b)
-  const towers = () => { const base = 972, bw = Math.min(200, cw - 44); return art(rows.map(([, v], i) => { const h = Math.max(70, v * 5.7), X = 1000 - cw * (i + .5) - bw / 2, c = i === hot ? a : plain, win = i === hot ? on(own(c)) : c === N ? T : N, cols = 3, gap = bw / (cols * 2 + 1), rowsN = Math.max(0, Math.floor((h - 34) / 62)); return [R(X, base - h, bw, h, c, 8), P(`M${X + bw} ${base - h + 8}L${X + bw + 22} ${base - h + 26}V${base}H${X + bw}Z`, deep(own(c))), seq(rowsN, (r) => seq(cols, (k) => R(X + gap + k * gap * 2, base - h + 26 + r * 62, gap, 34, win, 3, i === hot || (r * 3 + k + i) % 4 ? '' : 'opacity=".45"')))] })) + sv(R(60, base, 960, 8, soft(b), 4))
-    + rows.map(([t], i) => tc(words2(t, max).join('\n'), Math.round(1000 - cw * (i + .5)), base + 26, z, i === hot && b !== M ? (glowing && dark(b) ? Z : ink(b)) : ink(b), i === hot ? 800 : 500, 1.12)).join('') }
-  const beams = () => { const st = 724 / n, h = st - 84; return rows.map(([t, v], i) => { const w = Math.max(80, 9.2 * v), y = 392 + st * i; return tr(t, 80, Math.round(y), 48, ink(b), i === hot ? 800 : 500, 1.12) + slab(1000 - w, y + 60, w, h, i === hot ? a : plain, 20, 12) }).join('') }
-  const ok = z >= 32 && rows.every(([t]) => words2(t, max).length < 4)
-  return { head, html: stage(b, o, head, foot, (ok && (hash(name_() + 'bars') % 4) ? towers : beams)(), [0, 1]) }
+  const towers = () => { const base = under.n > 2 ? 920 : 952, bw = Math.min(200, cw - 44); return art(rows.map(([, v], i) => { const h = Math.max(70, v * (base - 410) / 100), X = 1008 - cw * (i + .5) - bw / 2, c = i === hot ? a : plain, win = i === hot ? on(own(c)) : c === N ? T : N, cols = 3, gap = bw / (cols * 2 + 1), rowsN = Math.max(0, Math.floor((h - 34) / 62)); return [R(X, base - h, bw, h, c, 8), P(`M${X + bw} ${base - h + 8}L${X + bw + 22} ${base - h + 26}V${base}H${X + bw}Z`, deep(own(c))), seq(rowsN, (r) => seq(cols, (k) => R(X + gap + k * gap * 2, base - h + 26 + r * 62, gap, 34, win, 3, i === hot || (r * 3 + k + i) % 4 ? '' : 'opacity=".45"')))] })) + sv(R(60, base, 960, 8, soft(b), 4))
+    + rows.map(([t], i) => tc(under.l[i], Math.round(1008 - cw * (i + .5)), base + 28, under.z, i === hot && b !== M ? (glowing && dark(b) ? Z : ink(b)) : ink(b), i === hot ? 800 : 600, 1.12)).join('') }
+  const beams = () => { const st = 724 / n, h = st - 98, bz = fit(names, 56, 900); return rows.map(([t, v], i) => { const w = Math.max(80, 9.2 * v), y = 392 + st * i; return tr(t, 80, Math.round(y - 4), bz, ink(b), i === hot ? 800 : 600, 1.12) + slab(1000 - w, y + 62, w, h, i === hot ? a : plain, 20, 12) }).join('') }
+  return { head, html: stage(b, o, head, foot, (under && (hash(name_() + 'bars') % 4) ? towers : beams)(), [0, 1]) }
 })
 const name_ = () => NAME
 export const pie = wrap('גרפים עם חיוך', (b, o, head, parts, foot) => {
-  let a = -Math.PI / 2; const X = 330, Y = 700, r = 262, KY = .84, hot = parts.length - 1
+  let a = -Math.PI / 2; const X = 326, Y = 700, r = 254, KY = .84, hot = parts.length - 1
   const cut = parts.map(([, v, c], i) => { const e = a + v / 100 * Math.PI * 2, m = (a + e) / 2, off = i === hot ? 34 : 0, x = X + off * Math.cos(m), y = Y + off * Math.sin(m) * KY, pt = (t) => `${(x + r * Math.cos(t)).toFixed(1)} ${(y + r * Math.sin(t) * KY).toFixed(1)}`; const d = `M${x.toFixed(1)} ${y.toFixed(1)}L${pt(a)}A${r} ${(r * KY).toFixed(1)} 0 ${v > 50 ? 1 : 0} 1 ${pt(e)}Z`; a = e; return [d, i === hot ? glowing || c : c, y] })
-  const st = 560 / parts.length, y0 = 470, z = fit(parts.map((p) => p[0]), 54, 300)
+  const st = 560 / parts.length, y0 = 470, { z, l } = lay(parts.map((p) => p[0]), 322, 62, 46, 2) || lay(parts.map((p) => p[0]), 322, 54, 40, 3)
   const html = contact(X, Y + 300, 620, .5) + sv(seq(8, (i) => cut.map(([d, c]) => `<g transform="translate(0 ${64 - i * 8})">${P(d, deep(own(c)))}</g>`)), cut.map(([d, c]) => P(d, own(c), `stroke="rgba(255,255,255,.35)" stroke-width="3"`)))
-    + parts.map(([t], i) => slab(940, y0 + st * i, 60, 60, cut[i][1], 18, 8) + tr(words2(t, 11).join('\n'), 164, Math.round(y0 + st * i + 4 - (words2(t, 11).length - 1) * 26), Math.min(54, fit(words2(t, 11), 54, 290)), ink(b), i === hot ? 800 : 500, 1.08)).join('')
+    + parts.map(([t], i) => slab(944, y0 + st * i + 2, 56, 56, cut[i][1], 18, 8) + tr(l[i], 160, Math.round(y0 + st * i + 30 - l[i].split('\n').length * z * .475), z, ink(b), i === hot ? 800 : 600, 1.08)).join('')
   return { head, html: stage(b, o, head, foot, html, [0, 1]) }
 })
 export const chat = wrap('צ׳אטים', (b, o, head, msgs, foot) => {
   const talk = (x, y, w, h, s, open) => {
     const lines = msgs.map((m) => m[1].split('\n')), long = Math.max(...lines.flat().map((l) => wide(l))); let z = Math.min(open ? 66 : 58, Math.floor((w - (open ? 150 : 110)) / long))
-    const tall = () => lines.reduce((v, l) => v + l.length * z * 1.14 + z * 1.05, 0) + (msgs.length - 1) * 20
+    const tall = () => lines.reduce((v, l) => v + l.length * z * 1.14 + z * .9, 0) + (msgs.length - 1) * 18
     while (tall() > h) z--
-    const gap = Math.min(40, 20 + (h - tall()) / Math.max(1, msgs.length - 1)); let at = y
-    return msgs.map(([k, t], i) => { const me = k === 'a', last = i === msgs.length - 1, c = last && glowing ? Z : me ? (open ? (b === D ? N : dark(b) ? D : T) : s.a === Z ? (s.bg === N ? T : T) : s.a) : open ? (b === E || b === W ? N : W) : s.q, c2 = own(c), ls = lines[i], bw = Math.min(w, Math.max(...ls.map((l) => wide(l))) * z + (open ? 104 : 84)), bh = ls.length * z * 1.14 + z * 1.05 - 6, X = me ? x + w - bw : x, k2 = /^#2d2f4e/.test(c) ? W : /^#d6d1c2/.test(c) ? N : on(c2)
-      const out = slab(X, at, bw, bh, c, Math.min(46, bh / 2), open ? 11 : 6) + sv(P(me ? `M${X + bw - 62} ${at + bh - 8}h46q-2 40 14 52q-46 -2 -70 -46Z` : `M${X + 62} ${at + bh - 8}h-46q2 40 -14 52q46 -2 70 -46Z`, own(c))) + tc(t, Math.round(X + bw / 2), Math.round(at + z * .46), z, k2, last ? 800 : 500, 1.14); at += bh + gap; return out }).join('')
+    const gap = Math.min(40, 18 + (h - tall()) / Math.max(1, msgs.length - 1)); let at = y
+    return msgs.map(([k, t], i) => { const me = k === 'a', last = i === msgs.length - 1, c = last && glowing ? Z : me ? (open ? (b === D ? N : dark(b) ? D : T) : s.a === Z ? (s.bg === N ? T : T) : s.a) : open ? (b === E || b === W ? N : W) : s.q, c2 = own(c), ls = lines[i], bw = Math.min(w, Math.max(...ls.map((l) => wide(l))) * z + (open ? 104 : 84)), bh = ls.length * z * 1.14 + z * .9 - 6, X = me ? x + w - bw : x, k2 = /^#2d2f4e/.test(c) ? W : /^#d6d1c2/.test(c) ? N : on(c2)
+      const out = slab(X, at, bw, bh, c, Math.min(46, bh / 2), open ? 11 : 6) + sv(P(me ? `M${X + bw - 62} ${at + bh - 8}h46q-2 40 14 52q-46 -2 -70 -46Z` : `M${X + 62} ${at + bh - 8}h-46q2 40 -14 52q46 -2 70 -46Z`, own(c))) + tc(t, Math.round(X + bw / 2), Math.round(at + z * .385), z, k2, last ? 800 : 600, 1.14); at += bh + gap; return out }).join('')
   }
   const k = o.on || pickOf(['open', 'open', 'phone', 'phone', 'phone'], 'host')
   return k === 'phone' ? { head, html: stage(b, { v: 1 }, head, foot, move(device((x, y, w, h, s) => talk(x, y + 10, w, h - 20, s, 0)), 0, 336)) } : { head, html: stage(b, o, head, foot, talk(80, 396, 920, 690, surf(), 1), [0, 0, 1]) }
 })
 export const says = wrap('אומרים ומתכוונים', (b, o, head, cols, rows, foot) => {
-  const hot = o.red ?? rows.length - 1, z = fit(rows.flat(), 54, 392), a = acc(b), A = dark(b) || b === M ? W : N, plain = b === N ? T : b === T ? N : b === M || !dark(b) ? T : N, st = 640 / rows.length
-  return { head, html: stage(b, o, head, foot, tr(cols[0], 120, 388, 42, ink(b), 700) + tr(cols[1], 580, 388, 42, ink(b), 700) + rows.map(([x, m], i) => { const y = 456 + st * i, h = st - 28, c = i === hot ? a : plain, ty = Math.round(y + h / 2 - z * .58); return slab(80, y, 530, h, c, 24, 11) + slab(552, y, 448, h, A, 24, 11) + sv(P(`M556 ${y + h / 2 - 24}L524 ${y + h / 2}L556 ${y + h / 2 + 24}Z`, A)) + tc(x, 778, ty, z, on(A), 500, 1.16) + tc(m, 302, ty, Math.min(z, fit([m], z, 400)), on(own(c)), 800, 1.16) }).join(''), [0, 1]) }
+  const hot = o.red ?? rows.length - 1, cells = lay(rows.flat(), 396, 58, 48, 1) || lay(rows.flat(), 396, 54, 40, 2), z = cells.z, a = acc(b), A = dark(b) || b === M ? W : N, plain = b === N ? T : b === T ? N : b === M || !dark(b) ? T : N, st = 640 / rows.length
+  return { head, html: stage(b, o, head, foot, tc(cols[0], 778, 384, 50, ink(b), 700) + tc(cols[1], 316, 384, 50, ink(b), 700) + rows.map(([x, m], i) => { const y = 456 + st * i, h = st - 28, c = i === hot ? a : plain, ty = (k) => Math.round(y + h / 2 - cells.l[i * 2 + k].split('\n').length * z * .51); return slab(80, y, 530, h, c, 24, 11) + slab(552, y, 448, h, A, 24, 11) + sv(P(`M556 ${y + h / 2 - 24}L524 ${y + h / 2}L556 ${y + h / 2 + 24}Z`, A)) + tc(cells.l[i * 2], 778, ty(0), z, on(A), 600, 1.16) + tc(cells.l[i * 2 + 1], 302, ty(1), z, on(own(c)), 800, 1.16) }).join(''), [0, 1]) }
 })
 // one number: carved, or on an enamel plate like the number of a house
 export const num = wrap('מספרים', (b, o, n, unit, head, foot) => {
-  const a = glowing || (dark(b) ? W : b === M ? N : D), size = Math.min(600, Math.floor(860 / wide(n))), uz = fit([unit], 62, 900)
-  const big = () => thick(tc(n, 540, Math.round(690 - size * .46), size, a, 800, 1), a, 6, 6) + tc(unit, 540, 1030, uz, ink(b), 500)
-  const plate = () => { const z = Math.min(430, Math.floor(540 / wide(n))), c = b === N || b === M || b === D ? W : N, k = glowing && c === N ? Z : c === W ? (glowing ? N : D) : W; return tilt(slab(190, 398, 700, 560, c, 70, 20) + box(216, 424, 648, 508, `border-radius:50px;border:9px solid ${glowing && c === W ? Z : k};box-sizing:border-box`) + knob(262, 470, 13, M) + knob(818, 470, 13, M) + knob(262, 886, 13, M) + knob(818, 886, 13, M) + tc(n, 540, Math.round(678 - z * .45), z, k, 800, 1), pickOf([-2, 2], 'r'), 540, 680) + tc(unit, 540, 1030, uz, ink(b), 500) }
+  const a = glowing || (dark(b) ? W : b === M ? N : D), size = Math.min(600, Math.floor(860 / wide(n))), u = lay([unit], 900, 68, 56, 1) || lay([unit], 900, 62, 46, 2), uy = u.n > 1 ? 996 : 1026
+  const big = () => thick(tc(n, 540, Math.round(690 - size * .46), size, a, 800, 1), a, 6, 6) + tc(u.l[0], 540, uy, u.z, ink(b), 700, 1.12)
+  const plate = () => { const z = Math.min(430, Math.floor(540 / wide(n))), c = b === N || b === M || b === D ? W : N, k = glowing && c === N ? Z : c === W ? (glowing ? N : D) : W; return tilt(slab(190, 398, 700, 560, c, 70, 20) + box(216, 424, 648, 508, `border-radius:50px;border:9px solid ${glowing && c === W ? Z : k};box-sizing:border-box`) + knob(262, 470, 13, M) + knob(818, 470, 13, M) + knob(262, 886, 13, M) + knob(818, 886, 13, M) + tc(n, 540, Math.round(678 - z * .45), z, k, 800, 1), pickOf([-2, 2], 'r'), 540, 680) + tc(u.l[0], 540, uy, u.z, ink(b), 700, 1.12) }
   return { head, html: stage(b, o, head, foot, (n.length < 4 && hash(NAME + 'num') % 2 ? plate : big)(), [0, 0, 1]) }
 })
 // a city: its name stands on the horizon, a street of drawings under it. art = list of [icon markup, scale]
 export const city = wrap('ערים בשרון', (b, o, town, head, icons, foot) => {
-  const n = icons.length, z = Math.min(300, heavy(town, 300, 912)), a = glowing || ink(b), l = head.split('\n'), zh = fit(l, 62, 900), far = SOIL[b]
+  const n = icons.length, z = Math.min(300, heavy(town, 300, 912)), a = glowing || ink(b), l = head.split('\n'), zh = fit(l, 64, 912), far = SOIL[b]
   const gi = (g) => glowing ? g.replaceAll(D, Z) : g
-  return { head, html: light(b, 760, 620) + sv(C(800, 770, 235, glowing ? Z : back(b), glowing ? 'opacity=".9"' : 'opacity=".75"'), P('M0 860Q200 740 430 830T900 800T1080 840V1350H0Z', mix(far, '#ffffff', .08)), P('M0 940Q320 850 640 930T1080 900V1350H0Z', far)) + thick(tr(town, 80, 70, z, ink(b), 800, 1), ink(b), 3, 5) + tr(head, 80, Math.round(70 + z * .92 + 22), zh, dark(b) ? W : N, 400, 1.18)
+  return { head, html: light(b, 760, 620) + sv(C(800, 770, 235, glowing ? Z : back(b), glowing ? 'opacity=".9"' : 'opacity=".75"'), P('M0 860Q200 740 430 830T900 800T1080 840V1350H0Z', mix(far, '#ffffff', .08)), P('M0 940Q320 850 640 930T1080 900V1350H0Z', far)) + thick(tr(town, 80, 70, z, ink(b), 800, 1), ink(b), 3, 5) + tr(head, 80, Math.round(70 + z * .92 + 22), zh, lead(b), 600, 1.18)
     + land(b, NAME) + icons.map(([g, s = 1.5], i) => { const x = n === 1 ? 540 : 190 + i * (700 / (n - 1)), k = n > 3 ? s * 1.04 : Math.min(1.62, s * 1.3); return contact(x, 1100, 210 * k, .45) + solid(own(sv(G(x, 1100 - 97 * k, k, gi(g)))), b) }).join('') + sign_(b, foot) }
 })
 // numbered steps are a staircase
 export const steps = wrap('צעד אחר צעד', (b, o, head, items, foot) => {
   const n = items.length, a = acc(b), A = dark(b) || b === M ? W : N
-  const stairs = () => { const st = 724 / n; return items.map((t, i) => { const w = 640 + 280 * i / (n - 1), y = 392 + st * i, last = i === n - 1, c = last ? a : A, z = Math.min(62, fit([t], 62, w - 190)); return slab(1000 - w, y, w, st - 22, c, 20, 16) + tr(String(i + 1), 112, Math.round(y + (st - 22) / 2 - 58), 104, last ? on(own(c)) : c === W ? (glowing ? T : D) : M, 800, 1.1) + tr(t, 214, Math.round(y + (st - 22) / 2 - z * .6), z, on(own(c)), last ? 800 : 500, 1.2) }).join('') }
-  const inside = (x, y, w, h, s) => { const st = h / n, z = fit(items, 58, w - 130); return sv(L(`M${x + w - 42} ${y + st / 2}V${y + st * (n - .5)}`, s.q, 12)) + items.map((t, i) => { const last = i === n - 1, cy = y + st * (i + .5), c = last ? s.a : s.k; return slab(x + w - 84, cy - 42, 84, 84, c, 42, 7) + tc(String(i + 1), x + w - 42, Math.round(cy - 31), 52, on(own(c)), 800, 1.1) + tr(t, 1080 - x - w + 116, Math.round(cy - z * .6), z, s.k, last ? 800 : 500, 1.2) }).join('') }
+  const stairs = () => { const st = 724 / n; return items.map((t, i) => { const w = 640 + 280 * i / (n - 1), y = 392 + st * i, last = i === n - 1, c = last ? a : A, z = Math.min(62, fit([t], 62, w - 190)); return slab(1000 - w, y, w, st - 22, c, 20, 16) + tr(String(i + 1), 112, Math.round(y + (st - 22) / 2 - 58), 104, last ? on(own(c)) : c === W ? (glowing ? T : D) : M, 800, 1.1) + tr(t, 214, Math.round(y + (st - 22) / 2 - z * .6), z, on(own(c)), last ? 800 : 600, 1.2) }).join('') }
+  const inside = (x, y, w, h, s) => { const st = h / n, z = fit(items, 66, w - 130); return sv(L(`M${x + w - 42} ${y + st / 2}V${y + st * (n - .5)}`, s.q, 12)) + items.map((t, i) => { const last = i === n - 1, cy = y + st * (i + .5), c = last ? s.a : s.k; return slab(x + w - 84, cy - 42, 84, 84, c, 42, 7) + tc(String(i + 1), x + w - 42, Math.round(cy - 31), 52, on(own(c)), 800, 1.1) + tr(t, 1080 - x - w + 116, Math.round(cy - z * .6), z, s.k, last ? 800 : 600, 1.2) }).join('') }
   return hash(NAME + 'steps') % 3 ? { head, html: stage(b, o, head, foot, stairs(), [0, 1]) } : host(b, o, head, foot, inside)
 })
 // a sign that hangs in the street
 export const sign = wrap('שלטים', (b, o, head, words, foot) => {
-  const l = words.split('\n'), c = glowing || (dark(b) || b === M ? W : N), k = on(c), post = b === N ? T : b === T ? N : dark(b) ? N : T, z = Math.min(...l.map((x) => heavy(x, [230, 190, 180, 132][l.length], 570))), tx = (x, y) => tc(words, x, Math.round(y - l.length * z * .475), z, k, 800, 1.08)
+  const l = words.split('\n'), c = glowing || (dark(b) || b === M ? W : N), k = on(c), post = b === N ? T : b === T ? N : dark(b) ? N : T, z = Math.min(...l.map((x) => heavy(x, [0, 270, 190, 132][l.length], 610))), tx = (x, y) => tc(words, x, Math.round(y - l.length * z * .475), z, k, 800, 1.08)
   const hang = () => contact(930, 1120, 260, .5) + art(R(905, 384, 44, 740, post, 8), R(110, 410, 860, 34, post, 10), P('M905 560L770 444H815L905 520Z', post)) + sv(L('M250 444V520 M690 444V520', soft(b), 8, 'stroke-dasharray="14 9"')) + tilt(slab(130, 516, 690, 470, c, 30, 18) + box(152, 538, 646, 426, `border-radius:18px;border:6px solid ${k};box-sizing:border-box;opacity:.22`) + knob(250, 566, 11, M) + knob(690, 566, 11, M) + tx(475, 752), pickOf([-2.4, 2, -1.2], 'r'), 475, 444)
   const lawn = () => contact(250, 1122, 200, .5) + contact(830, 1122, 200, .5) + art(R(228, 440, 44, 690, post, 8), R(808, 440, 44, 690, post, 8)) + tilt(slab(110, 420, 860, 500, c, 26, 18) + box(134, 444, 812, 452, `border-radius:14px;border:6px solid ${k};box-sizing:border-box;opacity:.22`) + move(tx(540, 670), 0, 0, Math.min(1.25, 700 / 620), 0, 540, 670), pickOf([-1, 1], 'r'), 540, 670)
   return { head, html: light(b, 480, 700) + land(b, NAME) + title(head, b) + pickOf([hang, lawn], 'sign')() + sign_(b, foot) }
 })
 export const ask = wrap('שאלות', (b, o, q, foot) => {
   const l = q.split('\n'), c = glowing || (dark(b) || b === M ? W : N), k = on(c)
-  if (hash(NAME + 'ask') % 2) { const z = Math.min(...l.map((x) => heavy(x, 190, 905))), y = 520 - l.length * z * .52 + 220, a = acc(b); return { head: q, html: light(b, 220, 420) + thick(tilt(tc('?', 260, -150, 1060, a, 800, 1), -10, 260, 400), a, 7, 6) + tr(q, 80, Math.round(Math.max(660, Math.min(y, 1130 - l.length * z * 1.02))), z, ink(b), 800, 1.06) + sign_(b, foot) } }
+  if (hash(NAME + 'ask') % 2) { const z = Math.min(l.length > 2 ? 154 : 190, ...l.map((x) => heavy(x, 190, 905))), y = 520 - l.length * z * .52 + 220, a = acc(b); return { head: q, html: light(b, 220, 420) + thick(tilt(tc('?', 260, -196, 1060, a, 800, 1), -10, 260, 400), a, 7, 6) + tr(q, 80, Math.round(Math.max(684, Math.min(y, 1130 - l.length * z * 1.02))), z, ink(b), 800, 1.06) + sign_(b, foot) } }
   const z = Math.min(...l.map((x) => heavy(x, 200, 800))), h = l.length * z * 1.04 + 190, y = Math.round(Math.max(90, 500 - h / 2)), a = b === D ? T : b === M ? D : glowing ? (b === N ? T : N) : acc(b), y2 = y + h + 84
   return { head: q, html: glowSpot(b) + light(b, 540, 560) + slab(60, y, 960, h, c, 70, 18) + sv(P(`M800 ${y + h - 6}H940Q930 ${y + h + 90} 985 ${y + h + 124}Q860 ${y + h + 110} 800 ${y + h - 6}Z`, own(c))) + tr(q, 140, Math.round(y + 88), z, k, 800, 1.06) + slab(80, y2, 280, 140, a, 70, 12) + [150, 220, 290].map((x) => knob(x, y2 + 70, 17, on(own(a)))).join('') + sign_(b, foot) }
 })
 // wishes on a mixing desk: [right word, left word, 0..100 from the right]
 export const sliders = wrap('מה חשוב לכם', (b, o, head, rows, foot) => host(b, o, head, foot, (x, y, w, h, s) => {
-  const st = h / rows.length, z = fit(rows.flatMap((r) => [r[0], r[1]]), 50, w / 2 - 30)
+  const st = h / rows.length, z = fit(rows.flatMap((r) => [r[0], r[1]]), 58, w / 2 - 24)
   return rows.map(([p, q, v], i) => { const Y = y + st * i + st / 2 + 34, X = x + w - 40 - (w - 80) * v / 100; return box(x, Math.round(Y - 13), w, 26, `border-radius:13px;background:${s.q};box-shadow:inset 0 5px 8px rgba(5,5,16,.3)`) + box(Math.round(X), Math.round(Y - 13), Math.round(x + w - X), 26, `border-radius:13px;background:${mix(own(s.a), '#ffffff', 0)}`) + knob(Math.round(X), Math.round(Y), 37, s.a === Z ? Z : s.a) + tr(p, 1080 - x - w, Math.round(Y - 44 - z * 1.1), z, s.k, 700, 1.15) + tl(q, x, Math.round(Y - 44 - z * 1.1), z, s.k, 700, 1.15) }).join('')
 }, ['card', 'card', 'phone']))
 // a sheet of paper with a marker on the line that matters
 export const paper = wrap('מסמכים במילים פשוטות', (b, o, head, name, lines, mark, foot) => {
-  const st = 480 / lines.length, z = fit(lines, 56, 600), hl = glowing || (b === M ? D : M), r = pickOf([-2.2, 1.8], 'r'), sheet = '#fbfaf5'
+  const st = 480 / lines.length, z = fit(lines, 62, 600), hl = glowing || (b === M ? D : M), r = pickOf([-2.2, 1.8], 'r'), sheet = '#fbfaf5'
   const page = tilt(box(190, 404, 700, 730, 'background:#d9d5c8;border-radius:10px;box-shadow:0 20px 40px rgba(5,5,16,.3)'), -r * 2.4, 540, 770) + tilt(box(170, 392, 720, 736, `background:linear-gradient(160deg,#ffffff,${sheet} 60%,#ebe7da);border-radius:10px;box-shadow:0 26px 50px rgba(5,5,16,.34);clip-path:none`) + sv(P('M170 392H262L170 484Z', deep(M)), P('M262 392V474Q262 484 252 484H170Z', '#e2decf')) + tr(name, 230, 432, fit([name], 66, 480), N, 800, 1.1) + sv(R(230, 526, 620, 6, N, 3))
-    + box(212, Math.round(566 + st * mark), 650, Math.round(st - 22), `background:${mix(hl, '#ffffff', 0)};border-radius:18px 8px 22px 10px;transform:rotate(-.7deg)`) + lines.map((t, i) => tr(t, 236, Math.round(566 + st * i + (st - 22) / 2 - z * .6), z, i === mark && hl === D ? W : N, i === mark ? 800 : 400, 1.2)).join(''), r, 540, 770)
+    + box(212, Math.round(566 + st * mark), 650, Math.round(st - 22), `background:${mix(hl, '#ffffff', 0)};border-radius:18px 8px 22px 10px;transform:rotate(-.7deg)`) + lines.map((t, i) => tr(t, 236, Math.round(566 + st * i + (st - 22) / 2 - z * .6), z, i === mark && hl === D ? W : N, i === mark ? 800 : 600, 1.2)).join(''), r, 540, 770)
   const pen = solid(sv(`<g transform="translate(150 ${Math.round(566 + st * (mark + .5)) + 6}) rotate(-62) scale(1.5)">${R(-24, -140, 48, 170, glowing ? N : own(D), 10) + R(-20, 30, 40, 26, W) + P('M-14 56H14L6 84H-10Z', hl)}</g>`), b)
   return { head, html: stage(b, o, head, foot, page + pen, [0, 0, 2]) }
 })
 // up to three drawings, each on its own stand
 export const scene = wrap('איורים', (b, o, head, items, foot) => {
-  const n = items.length, w = [0, 560, 410, 290][n], x = (i) => n === 1 ? 540 : 1000 - w / 2 - i * (n === 2 ? 510 : 315), s0 = [0, 2.7, 1.95, 1.4][n], c = back(b) === W ? T : back(b), up = pickOf([[0, 46, 0], [46, 0, 46], [0, 40, 80], [80, 40, 0]], 'up'), g_ = (g) => glowing && dark(b) ? g.replaceAll(D, Z) : g
-  return { head, html: stage(b, o, head, foot, items.map(([g, word, s], i) => { const k = Math.min(s || s0, n === 1 ? 2.7 : n === 2 ? 2.1 : 1.5), t = 890 - (n === 1 ? 0 : up[i]), X = Math.round(x(i)); return box(X - w / 2, t, w, 1116 - t, `border-radius:0 0 50% 50%/0 0 34px 34px;background:linear-gradient(90deg,${mix(c, '#07071c', .3)},${mix(c, '#ffffff', .14)} 34%,${mix(c, '#07071c', .22)});box-shadow:0 26px 40px rgba(5,5,16,.28)`) + box(X - w / 2, t - 34, w, 68, `border-radius:50%;background:${mix(c, '#ffffff', .22)}`) + contact(X, t + 4, w * .8, .5) + solid(own(sv(G(X, Math.round(t - 98 * k), k, g_(g)))), b) + (word ? tc(word, X, t + 74, fit([word], 56, w - 40), on(c), 800, 1.1) : '') }).join(''), [0, 1]) }
+  const n = items.length, w = [0, 560, 410, 290][n], names = items.map((x) => x[1] || ''), tag = lay(names, w - 34, 64, 44, 2), x = (i) => n === 1 ? 540 : 1000 - w / 2 - i * (n === 2 ? 510 : 315), s0 = [0, 2.7, 1.95, 1.4][n], c = back(b) === W ? T : back(b), up = pickOf([[0, 46, 0], [46, 0, 46], [0, 40, 80], [80, 40, 0]], 'up'), g_ = (g) => glowing && dark(b) ? g.replaceAll(D, Z) : g
+  return { head, html: stage(b, o, head, foot, items.map(([g, word, s], i) => { const k = Math.min(s || s0, n === 1 ? 2.7 : n === 2 ? 2.1 : 1.5), t = 890 - (n === 1 ? 0 : up[i]), X = Math.round(x(i)); return box(X - w / 2, t, w, 1116 - t, `border-radius:0 0 50% 50%/0 0 34px 34px;background:linear-gradient(90deg,${mix(c, '#07071c', .3)},${mix(c, '#ffffff', c === D ? 0 : .14)} 34%,${mix(c, '#07071c', .22)});box-shadow:0 26px 40px rgba(5,5,16,.28)`) + box(X - w / 2, t - 34, w, 68, `border-radius:50%;background:${mix(c, '#ffffff', .22)}`) + contact(X, t + 4, w * .8, .5) + solid(own(sv(G(X, Math.round(t - 98 * k), k, g_(g)))), b) + (word ? tc(tag.l[i], X, Math.round(t + 104 - tag.l[i].split('\n').length * tag.z * .43), tag.z, on(c), 800, 1.08) : '') }).join(''), [0, 1]) }
 })
 
 // ---------- made for the green mark (glow.mjs). One neon thing in each picture, the rest stays quiet
@@ -260,19 +282,19 @@ const switch_ = (x, y, w, on_, s) => { const h = Math.round(w * .54); return box
 // switches: [words, on?]
 export const toggle = wrap('מתגים', (b, o, head, rows, foot) => host(b, o, head, foot, (x, y, w, h, s) => {
   const st = h / rows.length, z = fit(rows.map((r) => r[0]), 62, w - 210)
-  return sv(rows.map((_, i) => i ? L(`M${x} ${y + st * i}H${x + w}`, s.q, 4) : '')) + rows.map(([t, v], i) => switch_(x, y + st * (i + .5), 168, v, s) + tr(t, 1080 - x - w, Math.round(y + st * (i + .5) - z * .6), z, v ? s.k : s.s, v ? 800 : 400, 1.2)).join('')
+  return sv(rows.map((_, i) => i ? L(`M${x} ${y + st * i}H${x + w}`, s.q, 4) : '')) + rows.map(([t, v], i) => switch_(x, y + st * (i + .5), 168, v, s) + tr(t, 1080 - x - w, Math.round(y + st * (i + .5) - z * .6), z, s.k, v ? 800 : 600, 1.2)).join('')
 }, ['card', 'phone', 'phone']))
 // a search box and what people really look for
 export const search = wrap('חיפוש', (b, o, head, typed, rows, foot) => {
   const lens = (x, y, r, c, w) => [C(x, y, r, 'none', `stroke="${c}" stroke-width="${w}"`), L(`M${x + r * .72} ${y + r * .72}L${x + r * 1.7} ${y + r * 1.7}`, c, w + 1)]
-  const inside = (x, y, w, h, s) => { const z = fit([typed], 62, w - 200), zr = fit(rows, 54, w - 100), st = (h - 170) / rows.length, a = glowing || s.a
+  const inside = (x, y, w, h, s) => { const z = fit([typed], 62, w - 200), zr = fit(rows, 60, w - 100), st = (h - 170) / rows.length, a = glowing || s.a
     return box(x - 14, y, w + 28, 130, `border-radius:65px;background:${s.q};box-shadow:inset 0 5px 10px rgba(5,5,16,.22)`) + slab(x - 2, y + 13, 104, 104, a, 52, 6) + sv(lens(x + 45, y + 60, 18, on(own(a)), 8)) + tr(typed, 1080 - x - w + 24, Math.round(y + 65 - z * .6), z, s.k, 800, 1.2) + box(x + w - 24 - Math.round(wide(typed) * z) - 18, y + 32, 6, 66, `background:${mix(own(a), '#ffffff', 0)};border-radius:3px`)
-      + sv(rows.map((_, i) => [lens(x + w - 36, y + 162 + st * (i + .5), 14, s.s, 6), i ? L(`M${x} ${y + 166 + st * i}H${x + w}`, s.q, 4) : ''])) + rows.map((t, i) => tr(t, 1080 - x - w + 84, Math.round(y + 166 + st * (i + .5) - zr * .6), zr, s.k, 500, 1.2)).join('') }
+      + sv(rows.map((_, i) => [lens(x + w - 36, y + 162 + st * (i + .5), 14, s.s, 6), i ? L(`M${x} ${y + 166 + st * i}H${x + w}`, s.q, 4) : ''])) + rows.map((t, i) => tr(t, 1080 - x - w + 84, Math.round(y + 166 + st * (i + .5) - zr * .6), zr, s.k, 600, 1.2)).join('') }
   return host(b, o, head, foot, inside, ['card', 'phone'])
 })
 // notifications that come out of a locked phone: [title, words]. mark = the one that matters
 export const note = wrap('התראות', (b, o, head, rows, mark, foot) => {
   const n = rows.length, h = 164, st = 178, y0 = 806 - st * n, z = fit(rows.map((r) => r[1]), 56, 720), s = face(b === N ? T : N), S = { ...s, bg: b === N ? T : N, k: W, s: W }
-  const ph = device((x, y, w) => tc('20:47', 540, 152, n > 3 ? 76 : 104, W, 500, 1), S) + rows.map(([t, m], i) => { const me = i === mark, c = me ? glowing || M : W, y = y0 + st * i, w = me ? 1000 : 940, X = 540 - w / 2; return slab(X, y, w, h, c, 44, 9) + slab(X + w - 126, y + 32, 98, 98, me ? N : T, 28, 5) + `<img src="i/lw.png" alt="" style="position:absolute;left:${X + w - 112}px;top:${y + 56}px;width:70px">` + tr(t, 1080 - X - w + 154, y + 22, 38, N, 400, 1.15) + tr(m, 1080 - X - w + 154, y + 70, z, N, 800, 1.15) }).join('')
+  const ph = device((x, y, w) => tc('20:47', 540, 152, n > 3 ? 76 : 104, W, 500, 1), S) + rows.map(([t, m], i) => { const me = i === mark, c = me ? glowing || M : W, y = y0 + st * i, w = me ? 1000 : 940, X = 540 - w / 2; return slab(X, y, w, h, c, 44, 9) + slab(X + w - 126, y + 32, 98, 98, me ? N : T, 28, 5) + `<img src="i/lw.png" alt="" style="position:absolute;left:${X + w - 112}px;top:${y + 56}px;width:70px">` + tr(t, 1080 - X - w + 154, y + 20, 44, N, 600, 1.15) + tr(m, 1080 - X - w + 154, y + 72, z, N, 800, 1.15) }).join('')
   return { head, html: stage(b, { v: 1 }, head, foot, move(ph, 0, 336)) }
 })

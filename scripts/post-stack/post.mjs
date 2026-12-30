@@ -11,7 +11,7 @@ const TAG = {
 // where every drawing ends, measured in a browser by bounds.mjs: { "name|headline": [left, top, right, bottom] }
 const AT = new URL('./bounds.json', import.meta.url), BOUNDS = fs.existsSync(AT) ? JSON.parse(fs.readFileSync(AT)) : {}
 export const keyOf = (name, head) => `${name}|${head.replace(/\n/g, ' ').replace(/[.]$/, '')}`
-export const make = (cat, name, bg, head, html, idea, cap, cta, o = {}) => ({ cat, name, idea, head: head.replace(/\n/g, ' ').replace(/[.]$/, ''), cap: cap.split('|').join('\n\n').split('^').join('\n'), cta, tags: o.tags || TAG[cat], bg, html, ...(o.date ? { date: o.date } : {}), ...(o.chk ? { chk: o.chk } : {}) })
+export const make = (cat, name, bg, head, html, idea, cap, cta, o = {}) => ({ cat, name, idea, head: head.replace(/\n/g, ' ').replace(/[.]$/, ''), cap: cap.split('|').join('\n\n').split('^').join('\n'), cta, tags: o.tags || TAG[cat], bg, html, ...(o.date ? { date: o.date } : {}), ...(o.chk ? { chk: o.chk } : {}), ...(o.guide ? { guide: o.guide } : {}) })
 // a drawing of its own: it is made solid, and scaled to fill the place it gets. A photo keeps its place
 export function post(cat, name, bg, head, foot, art, idea, cap, cta, o = {}) {
   const at = BOUNDS[keyOf(name, head)], photo = /url\(/.test(art), out = (html) => Object.defineProperty(make(cat, name, bg, head, html, idea, cap, cta, o), 'art', { value: art })

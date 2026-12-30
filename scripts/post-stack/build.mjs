@@ -20,6 +20,7 @@ import isrB from './afik/israel-b.mjs'
 import isrC from './afik/israel-c.mjs'
 import isrD from './afik/israel-d.mjs'
 import sh from './shlomi.mjs'
+import shLead from './shlomi-lead.mjs'
 import { relight } from './kit.mjs'
 import { POST_IMAGES } from './originals-images.mjs'
 
@@ -65,11 +66,12 @@ const lead150 = [...d, ...e, ...f].map((p, i) => ({ ...p, id: 1001 + i, set: 'le
 
 // Shlomi, the developer, the contractor and the supervisor (shlomi.mjs): ids from 1201, one on Sunday, Tuesday and Thursday from 3.1.2027, after the other posts of the day.
 // The three jobs take turns, and two of the same arrangement do not follow each other
-const shl = sh.map((p, i) => ({ ...p, id: 1201 + i, set: 'shl', fmt: 'שלומי ' + { 'שוק': 'היזם', 'תהליך': 'הקבלן', 'סמכות': 'המפקח' }[p.cat] }))
-{
-  const HOL = new Set([...OFF, '2027-04-21', '2027-04-28', '2027-06-10', '2027-10-10']), left = [...shl], row = []
+const SHL = { 'שוק': 'היזם', 'תהליך': 'הקבלן', 'סמכות': 'המפקח' }, shl = [...sh, ...shLead].map((p, i) => ({ ...p, id: 1201 + i, set: 'shl', fmt: 'שלומי ' + SHL[p.cat] }))
+// the second part (shlomi-lead.mjs) fills Monday and Wednesday next to the first, and from 14.6.2027 it goes out Sunday to Thursday. The dates of the first part never move
+for (const [list, from, on] of [[shl.slice(0, sh.length), Date.UTC(2027, 0, 3), () => [0, 2, 4]], [shl.slice(sh.length), Date.UTC(2027, 0, 4), (s) => s < '2027-06-14' ? [1, 3] : [0, 1, 2, 3, 4]]]) {
+  const HOL = new Set([...OFF, '2027-04-21', '2027-04-28', '2027-06-10', '2027-10-10']), left = [...list], row = []
   while (left.length) { const last = row.slice(-2), j = left.findIndex((p) => !last.some((q) => q.cat === p.cat) && row.at(-1)?.bg !== p.bg), k = j < 0 ? left.findIndex((p) => row.at(-1)?.cat !== p.cat) : j; row.push(...left.splice(k < 0 ? 0 : k, 1)) }
-  for (let t = Date.UTC(2027, 0, 3); row.length; t += 864e5) { const x = new Date(t), s = x.toISOString().slice(0, 10); if ([0, 2, 4].includes(x.getUTCDay()) && !HOL.has(s)) row.shift().date = s }
+  for (let t = from; row.length; t += 864e5) { const x = new Date(t), s = x.toISOString().slice(0, 10); if (on(s).includes(x.getUTCDay()) && !HOL.has(s)) row.shift().date = s }
 }
 
 // Afik HaNahal, the first 231 (glow.mjs comes after them): one post a day, Sunday to Thursday, from 27.12.2026. Subjects are dealt evenly, and two of a kind or of a colour do not follow each other

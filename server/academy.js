@@ -16,6 +16,7 @@ import { cleanCourse, cleanLesson, cleanPatch, dayOf, dueItems, EMAIL, forStuden
 import { cleanSub, keysOf, sendPush, subId } from './_academy-push.js'
 import { cutTwo, helpsLeft, BANK_MAX, bankStats, cleanQuestion, grade, indexBank, keep, masteryOf, pickSet, pickWay, problemOf, ptsOf, taught, WAYS, wordsIn, LEVELS, mend, prize, sister } from '../src/lib/academy/bank.js'
 import { byPos } from '../src/lib/library/core.js'
+import { voiceOf } from '../src/lib/academy/voice.js'
 
 const scrypt = promisify(crypto.scrypt), SC = { N: 32768, r: 8, p: 1, maxmem: 80 * 1048576 }, DAY = 86400e3
 const COOKIE = '__Secure-acad', IDLE = 14 * DAY, LONGEST = 60 * DAY, UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/, TOKEN = /^[A-Za-z0-9_-]{43}$/
@@ -154,7 +155,8 @@ const STUDENT = {
     const { s, may } = cx, me = { name: s.name, email: s.email, key: sha(`device:${s.id}`).slice(0, 16), course: null, rights: { view: may.view, tools: may.tools, download: may.download, view_until: s.view_until, tools_until: s.tools_until, download_from: s.download_access_start_at, download_until: s.download_access_expires_at } }
     if (!may.view) return { me }
     const c = await courseOf(s.course_id), open = c.lessons.filter((l) => may.modules.includes(l.n)), msgs = (await db(`acad_messages?student_id=eq.${s.id}&select=id,kind,module,body,reply,created_at,replied_at&order=created_at.desc&limit=150`)) || []
-    return { me, course: { title: c.title, name: c.name, sub: c.sub, by: c.by, about: { ...c.about, updated: '' }, tracks: c.tracks, run: may.tools ? c.run : null, talk: may.tools && c.talk && may.modules.includes(c.talk.ch) ? c.talk : null, web: webOf(c, may.modules), bank: indexBank(c, may.modules), lessons: open.map(outlineOf), closed: c.lessons.filter((l) => !may.modules.includes(l.n)).map((l) => ({ n: l.n, title: l.title })) }, progress: mine(s), files: (await docs()).filter((x) => given(x.data, s, may)).sort((x, y) => byPos({ id: x.id, ...x.data }, { id: y.id, ...y.data })).map(fileView), messages: msgs, meets: meetsOf(await rowOf(s.course_id), may), due: dueItems(c, s.progress, may.modules), ai: aiOf(await rowOf(s.course_id)).on, look: cleanLook((await rowOf(s.course_id)).look) }
+    const all = (await docs()).filter((x) => given(x.data, s, may))
+    return { me, course: { title: c.title, name: c.name, sub: c.sub, by: c.by, about: { ...c.about, updated: '' }, tracks: c.tracks, run: may.tools ? c.run : null, talk: may.tools && c.talk && may.modules.includes(c.talk.ch) ? c.talk : null, web: webOf(c, may.modules), bank: indexBank(c, may.modules), lessons: open.map(outlineOf), closed: c.lessons.filter((l) => !may.modules.includes(l.n)).map((l) => ({ n: l.n, title: l.title })) }, progress: mine(s), voice: all.map((x) => voiceOf(x.id, x.data)).filter(Boolean), files: all.filter((x) => x.data.kind !== 'audio').sort((x, y) => byPos({ id: x.id, ...x.data }, { id: y.id, ...y.data })).map(fileView), messages: msgs, meets: meetsOf(await rowOf(s.course_id), may), due: dueItems(c, s.progress, may.modules), ai: aiOf(await rowOf(s.course_id)).on, look: cleanLook((await rowOf(s.course_id)).look) }
   },
   async chapter({ n, keep: hold }, cx) {
     if (!cx.may.modules.includes(n)) throw await denied(cx, 'chapter', n)
@@ -239,8 +241,10 @@ const STUDENT = {
     const from = (Array.isArray(j.chapters) ? j.chapters.map(Number) : []).filter((n) => parts.some((p) => p.n === n)); return { answer: String(j.answer).slice(0, 2500), sources: [...new Set(from)].map((n) => ({ n, title: parts.find((p) => p.n === n).title })) }
   },
   async file({ id, mode }, cx) {
+    /* a recording is heard inside the lesson and never downloaded */
     const down = mode === 'download', x = UUID.test(String(id)) ? (await docs()).find((y) => y.id === id) : null
     if (!x || !given(x.data, cx.s, cx.may)) throw await denied(cx, `file ${line(id, 60)}`)
+    if (down && x.data.kind === 'audio') throw fail('הקלטה נשמעת בתוך השיעור בלבד', 403)
     if (down && !cx.may.download) { await log(cx, 'file_download', { resource: x.data.title, module: x.data.module, result: 'denied', meta: { why: 'expired' } }); throw fail('תקופת ההורדות הסתיימה. אפשר לפנות למנהל התוכנית לחידוש', 403) }
     if (await count(`type=in.(file_download,file_view)&student_id=eq.${cx.s.id}&${since(10)}`) >= 40) throw fail('יותר מדי קבצים בזמן קצר. מנסים שוב בעוד כמה דקות', 429)
     const r = await store(`object/sign/library/${x.data.path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ expiresIn: 60 }) }), u = r.ok ? (await r.json()).signedURL : ''; if (!u) throw fail('הקובץ לא נמצא', 502)

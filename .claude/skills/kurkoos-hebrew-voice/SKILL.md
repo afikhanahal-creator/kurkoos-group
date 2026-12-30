@@ -27,9 +27,12 @@ Do not use Phonikud with Piper here without checking the licence: some of its mo
 2. The recording is transcribed back and compared with the text, word by word. A different word is recorded again with nikud.
 3. A person who speaks Hebrew listens to the first recording of every voice and approves it. A transcript does not hear a wrong stress.
 
+**The free tier (2026-12-30, answered by the API itself):** the key is on the Free tier: 10 recordings a day for each voice model, counted per project and reset at midnight Pacific (10:00 in Israel in winter). A 429 that says "per day" is not retried: stop, and go on after the reset. On this tier Google may use and read what is sent, so only text that a student sees goes there: never answers, teacher's material, names or Shlomi's stories. One voice for one chapter: never fill a missing card with another model.
+
 ## 4. In the academy
 - A voice starts only when the student presses. It never starts by itself, and there is always the text.
 - One recording per text, made once and kept: never a call to an engine for every student.
 - Course recordings are course material: the PRIVATE bucket and a short signed address, never this repository and never a public address.
 - The narrator is never presented as Shlomi. Shlomi's own voice only with his approval, in his words.
 - Check the storage budget first (`storage_usage()`): speech is mono, about 48 kbps, so an hour is about 21 MB.
+- **How a lesson is heard** (`src/pages/academy/Listen.jsx`, `src/lib/academy/voice.js`, test S89): one mp3 for a part of a chapter, `voice-<chapter>-<part>.mp3`, uploaded to the knowledge center as a document of the course and given to its chapter. Its description holds the times of the cards ("זמנים: open 0-16.4, idea0 16.8-33.5"). A card without a time has no button. A recording is heard, never downloaded, and is not listed in the library.

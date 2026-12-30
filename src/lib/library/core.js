@@ -73,7 +73,7 @@ export const folderLabel = (k) => (FOLDERS.find((f) => f[0] === k) || FOLDERS.at
 const TYPES = {
   pdf: ['pdf', 'application/pdf', 'PDF'], docx: ['docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'Word'], xlsx: ['xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'Excel'],
   pptx: ['file', 'application/vnd.openxmlformats-officedocument.presentationml.presentation', 'PowerPoint'], png: ['image', 'image/png', 'תמונה'], jpg: ['image', 'image/jpeg', 'תמונה'], jpeg: ['image', 'image/jpeg', 'תמונה'], webp: ['image', 'image/webp', 'תמונה'],
-  txt: ['text', 'text/plain; charset=utf-8', 'טקסט'], csv: ['text', 'text/csv; charset=utf-8', 'טבלה'], mp4: ['video', 'video/mp4', 'וידאו'], course: ['course', 'application/json', 'קורס'],
+  txt: ['text', 'text/plain; charset=utf-8', 'טקסט'], csv: ['text', 'text/csv; charset=utf-8', 'טבלה'], mp4: ['video', 'video/mp4', 'וידאו'], mp3: ['audio', 'audio/mpeg', 'הקלטה'], course: ['course', 'application/json', 'קורס'],
 }
 export const ACCEPT = Object.keys(TYPES).filter((k) => k !== 'course').map((k) => `.${k}`).join(',') + ',.kurkoos'
 export const extOf = (name) => (/\.([a-z0-9]{2,8})$/i.exec(String(name || '')) || [])[1]?.toLowerCase() || ''

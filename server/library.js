@@ -82,7 +82,7 @@ async function signed(d, download) {
   return `${base()}/storage/v1${u}${download ? `&download=${encodeURIComponent(`${d.title}.${d.ext}`)}` : ''}`
 }
 /* a file whose content is not what its name says is refused */
-const MAGIC = { pdf: '%PDF', docx: 'PK', xlsx: 'PK', pptx: 'PK', png: '\x89PNG', jpg: '\xff\xd8', jpeg: '\xff\xd8', webp: 'RIFF' }
+const MAGIC = { pdf: '%PDF', docx: 'PK', xlsx: 'PK', pptx: 'PK', png: '\x89PNG', jpg: '\xff\xd8', jpeg: '\xff\xd8', webp: 'RIFF', mp3: 'ID3' }
 
 const ACTIONS = {
   async list() {

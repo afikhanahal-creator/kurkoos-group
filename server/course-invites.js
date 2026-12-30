@@ -10,9 +10,14 @@
 //        { type: 'month', from, to }: what stands in the calendar. Our meetings with the student; of anything else only when, never what
 //        { type: 'students' }   { type: 'student', student }   { type: 'forget', email }: typed once, engine_docs collection `course_students`
 //        { type: 'send', invite: { i, title, details, day, time, minutes, guests } }   { type: 'cancel', email, i }
+//   A meeting with Shlomi (admin tab "זימון פגישה עם שלומי", MeetTab.jsx, rules in src/lib/academy/shlomiMeet.js): in the office, a tour of a project or a
+//   video call. The place is worked out here (the office, or the project's own address from the projects table), never taken from the screen.
+//        { type: 'meet-send', meet: { id, kind, project, title, details, day, time, minutes, guests } }   { type: 'meet-cancel', id }
+//        { type: 'people' }   { type: 'person', person }   { type: 'person-forget', email }: typed once, engine_docs collection `meet_people`
 import crypto from 'node:crypto'
 import { adminUser } from './_auth.js'
 import { canSend, cleanStudent, COUNT, eventId, eventOf, isMail, israelToUtc, MENTOR, SENDER } from '../src/lib/academy/meetInvite.js'
+import { cleanPerson, isMeetId, KINDS, MEET_TAG, meetEventOf, placeOf } from '../src/lib/academy/shlomiMeet.js'
 
 const SCOPE = 'https://www.googleapis.com/auth/calendar.events', API = 'https://www.googleapis.com/calendar/v3/calendars/primary/events'
 const KEY = 'google_calendar_invites', COOKIE = 'cal_state', MINUTES = 15
@@ -70,8 +75,9 @@ async function cal(tok, path = '', init = {}) {
 }
 const view = (e) => (e && e.status !== 404 && e.status !== 410 && e.id ? { state: e.status === 'cancelled' ? 'cancelled' : 'sent', start: e.start?.dateTime || e.start?.date || '', link: e.htmlLink || '', answers: (e.attendees || []).filter((a) => a.email !== MENTOR && !a.self).map((a) => a.responseStatus) } : { state: 'none' })
 
-function startSignIn(req, res, user) {
-  const nonce = crypto.randomBytes(18).toString('base64url'), p = Buffer.from(JSON.stringify({ u: user.id, n: nonce, t: Date.now() })).toString('base64url')
+const TABS = ['invites', 'meet']
+function startSignIn(req, res, user, tab) {
+  const nonce = crypto.randomBytes(18).toString('base64url'), p = Buffer.from(JSON.stringify({ u: user.id, n: nonce, t: Date.now(), ...(TABS.includes(tab) && tab !== 'invites' ? { b: tab } : {}) })).toString('base64url')
   res.setHeader('Set-Cookie', `${COOKIE}=${nonce}; Path=/api/finance-oauth; Max-Age=${MINUTES * 60}; HttpOnly; Secure; SameSite=Lax`)
   // no include_granted_scopes: this token must not also open the mailbox or the Drive of the finance system. login_hint picks Afik Hanahal
   const q = new URLSearchParams({ client_id: process.env.GOOGLE_CLIENT_ID, redirect_uri: returnTo(req), response_type: 'code', scope: `${SCOPE} openid email`, access_type: 'offline', prompt: 'select_account consent', login_hint: SENDER, state: `cal.${p}.${mac(p)}` })
@@ -81,11 +87,13 @@ function startSignIn(req, res, user) {
 /** Google sends the person back here after consent (GET /api/finance-oauth?state=cal.…) */
 export async function signInReturn(req, res) {
   const url = new URL(req.url, 'http://x')
-  const back = (result) => { res.statusCode = 302; res.setHeader('Set-Cookie', `${COOKIE}=; Path=/api/finance-oauth; Max-Age=0; HttpOnly; Secure; SameSite=Lax`); res.setHeader('Location', `${origin(req)}/admin?tab=invites&cal=${result}`); res.end() }
+  let tab = 'invites'
+  const back = (result) => { res.statusCode = 302; res.setHeader('Set-Cookie', `${COOKIE}=; Path=/api/finance-oauth; Max-Age=0; HttpOnly; Secure; SameSite=Lax`); res.setHeader('Location', `${origin(req)}/admin?tab=${tab}&cal=${result}`); res.end() }
   try {
     const [, p = '', sig = ''] = String(url.searchParams.get('state') || '').split('.')
     if (!canSignIn() || !same(sig, mac(p))) return back('state')
     const st = JSON.parse(Buffer.from(p, 'base64url').toString())
+    if (TABS.includes(st.b)) tab = st.b
     const cookie = new RegExp(`(?:^|;\\s*)${COOKIE}=([\\w-]+)`).exec(String(req.headers.cookie || ''))?.[1] || ''
     if (Date.now() - st.t > MINUTES * 60_000 || !same(cookie, st.n)) return back('state')
     if (!(await db(`site_staff?user_id=eq.${encodeURIComponent(st.u)}&select=user_id`)).length) return back('staff')
@@ -107,21 +115,39 @@ const students = async () => (await db(`engine_docs?collection=eq.${COL}&select=
 const DAY = /^\d{4}-\d{2}-\d{2}$/
 /** the calendar between two days: ours by its id, and of everything else only the hours. This screen is open to the whole staff, the calendar is not */
 async function month(tok, from, to) {
-  const ours = [], busy = []; let page = ''
+  const ours = [], busy = [], meets = []; let page = ''
   for (let k = 0; k < 4; k++) {
-    const q = new URLSearchParams({ timeMin: israelToUtc(from, '00:00').toISOString(), timeMax: israelToUtc(to, '23:59').toISOString(), singleEvents: 'true', orderBy: 'startTime', maxResults: '250', fields: 'nextPageToken,items(id,status,summary,start,end,htmlLink,transparency,extendedProperties/private,attendees(email,self,responseStatus))', ...(page ? { pageToken: page } : {}) })
+    const q = new URLSearchParams({ timeMin: israelToUtc(from, '00:00').toISOString(), timeMax: israelToUtc(to, '23:59').toISOString(), singleEvents: 'true', orderBy: 'startTime', maxResults: '250', fields: 'nextPageToken,items(id,status,summary,location,hangoutLink,start,end,htmlLink,transparency,extendedProperties/private,attendees(email,self,responseStatus))', ...(page ? { pageToken: page } : {}) })
     const r = await cal(tok, `?${q}`)
     for (const e of r.items || []) {
       if (e.status === 'cancelled' || !e.start?.dateTime) continue
       const at = { start: e.start.dateTime, end: e.end?.dateTime || e.start.dateTime }, i = number(e.extendedProperties?.private?.i || /^מפגש (\d+) מתוך/.exec(e.summary || '')?.[1])
       const who = (e.attendees || []).find((a) => a.email && a.email.toLowerCase() !== MENTOR && !a.self)
       if (/^kc[0-9a-f]{40}$/.test(e.id) && i && who) ours.push({ ...at, i, email: who.email.toLowerCase(), answer: who.responseStatus || '', link: e.htmlLink || '' })
+      else if (isMeetId(e.id) && e.extendedProperties?.private?.meet === MEET_TAG) {
+        // a meeting with Shlomi that this screen sent: the course screen sees only that the hour is taken
+        const p = e.extendedProperties.private
+        meets.push({ ...at, id: e.id, kind: KINDS[p.kind] ? p.kind : 'office', project: p.project || '', title: e.summary || '', place: e.location || '', video: e.hangoutLink || '', email: who?.email?.toLowerCase() || '', answer: who?.responseStatus || '', link: e.htmlLink || '' })
+        busy.push({ ...at, mentor: true, meet: e.id })
+      }
       else if (e.transparency !== 'transparent' && !(e.attendees || []).some((a) => a.self && a.responseStatus === 'declined')) busy.push({ ...at, mentor: (e.attendees || []).some((a) => (a.email || '').toLowerCase() === MENTOR) })
     }
     page = r.nextPageToken || ''; if (!page) break
   }
-  return { ours, busy }
+  return { ours, busy, meets }
 }
+
+/* the people the office meets, typed once (a student or a lead is in the system already) */
+const PEOPLE = 'meet_people', personId = (email) => crypto.createHash('sha256').update(`meet-person|${email}`).digest('hex').slice(0, 24)
+const people = async () => (await db(`engine_docs?collection=eq.${PEOPLE}&select=data&limit=500`)).map((r) => cleanPerson(r.data)).filter((s) => s.name && isMail(s.email)).sort((a, b) => a.name.localeCompare(b.name, 'he'))
+/** the place of a meeting: the office, the project's own address, or none for a video call. Never what the screen sent */
+async function meetPlace(kind, slug) {
+  if (kind !== 'tour') return placeOf(kind)
+  if (!/^[\w\u0590-\u05ff-]{1,120}$/.test(slug || '')) return ''
+  const p = (await db(`projects?slug=eq.${encodeURIComponent(slug)}&select=slug,name,address,location&limit=1`))[0]
+  return p ? placeOf('tour', p) : ''
+}
+const meetView = (e) => (e && e.id && e.status !== 404 && e.status !== 410 ? { state: e.status === 'cancelled' ? 'cancelled' : 'sent', id: e.id, start: e.start?.dateTime || '', link: e.htmlLink || '', video: e.hangoutLink || '' } : { state: 'none' })
 
 const studentOf = (inv) => (inv.guests || []).map((g) => String(g).trim().toLowerCase()).find((g) => isMail(g) && g !== MENTOR) || ''
 const number = (i) => (Number.isInteger(+i) && +i >= 1 && +i <= COUNT ? +i : 0)
@@ -134,7 +160,7 @@ export default async function handler(req, res) {
   const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {}
   try {
     if (body.type === 'status') { const c = await connection().catch(() => null); res.status(200).json({ can: canSignIn(), connected: !!c?.rt, expired: !!c && !c.rt, account: c?.email || '', sender: SENDER }); return }
-    if (body.type === 'connect') { if (!canSignIn()) { res.status(503).json({ error: 'חסרים GOOGLE_CLIENT_ID ו-GOOGLE_CLIENT_SECRET ב-Vercel' }); return } startSignIn(req, res, user); return }
+    if (body.type === 'connect') { if (!canSignIn()) { res.status(503).json({ error: 'חסרים GOOGLE_CLIENT_ID ו-GOOGLE_CLIENT_SECRET ב-Vercel' }); return } startSignIn(req, res, user, body.tab); return }
     // only our copy is deleted: revoking at Google would cancel the whole app for that account, Gmail and Drive of the finance system included
     if (body.type === 'disconnect') { await db(`social_config?key=eq.${KEY}`, { method: 'DELETE' }); access = null; res.status(200).json({ ok: true }); return }
     if (body.type === 'students') { res.status(200).json({ students: await students() }); return }
@@ -145,7 +171,40 @@ export default async function handler(req, res) {
       res.status(200).json({ student: s }); return
     }
     if (body.type === 'forget') { await db(`engine_docs?collection=eq.${COL}&id=eq.${rowId(String(body.email || '').trim().toLowerCase())}`, { method: 'DELETE' }); res.status(200).json({ ok: true }); return }
+    if (body.type === 'people') { res.status(200).json({ people: await people() }); return }
+    if (body.type === 'person') {
+      const s = cleanPerson(body.person)
+      if (s.name.length < 2 || !isMail(s.email) || s.email === MENTOR) { res.status(400).json({ error: 'צריך שם ומייל תקין' }); return }
+      await db('engine_docs?on_conflict=collection,id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ collection: PEOPLE, id: personId(s.email), data: s }) })
+      res.status(200).json({ person: s }); return
+    }
+    if (body.type === 'person-forget') { await db(`engine_docs?collection=eq.${PEOPLE}&id=eq.${personId(String(body.email || '').trim().toLowerCase())}`, { method: 'DELETE' }); res.status(200).json({ ok: true }); return }
     const { token: tok, email: account } = await token()
+    if (body.type === 'meet-cancel') {
+      if (!isMeetId(body.id)) { res.status(400).json({ error: 'חסרה פגישה' }); return }
+      const now = await cal(tok, `/${body.id}`)
+      if (now.extendedProperties?.private?.meet !== MEET_TAG) { res.status(404).json({ error: 'הפגישה לא נמצאה ביומן' }); return }
+      const r = await cal(tok, `/${body.id}?sendUpdates=all`, { method: 'DELETE' })
+      res.status(200).json({ account, how: r.status === 204 ? 'cancelled' : 'none', meeting: { state: 'cancelled', id: body.id } }); return
+    }
+    if (body.type === 'meet-send') {
+      const m = body.meet || {}, id = String(m.id || ''), kind = KINDS[m.kind] ? m.kind : ''
+      if (!isMeetId(id) || !kind || !canSend(m)) { res.status(400).json({ error: 'בזימון חסרים איש קשר עם מייל, סוג פגישה, תאריך או שעה' }); return }
+      const place = await meetPlace(kind, m.project)
+      if (kind === 'tour' && !place) { res.status(400).json({ error: 'לפרויקט הזה אין כתובת באתר. מוסיפים אותה בטאב פרויקטים' }); return }
+      const ev = meetEventOf({ ...m, kind, project: kind === 'tour' ? m.project : '' }, id, place)
+      let r = await cal(tok, '?sendUpdates=all&conferenceDataVersion=1', { method: 'POST', body: JSON.stringify({ id, ...ev }) }), how = 'sent'
+      if (r.status === 409) {
+        const now = await cal(tok, `/${id}`)
+        if (now.extendedProperties?.private?.meet !== MEET_TAG) { res.status(409).json({ error: 'המזהה תפוס ביומן. פותחים פגישה חדשה' }); return }
+        const had = now.start?.dateTime ? new Date(now.start.dateTime).getTime() : 0, want = israelToUtc(m.day, m.time).getTime()
+        if (now.status !== 'cancelled' && had === want && now.summary === ev.summary && (now.location || '') === ev.location && now.extendedProperties?.private?.said === ev.extendedProperties.private.said && now.extendedProperties?.private?.kind === kind) { res.status(200).json({ account, how: 'already', meeting: meetView(now) }); return }
+        // a video call keeps the link it already has; a meeting that stopped being a call loses it
+        const conf = kind === 'video' ? (now.conferenceData?.conferenceId ? { conferenceData: now.conferenceData } : { conferenceData: ev.conferenceData }) : { conferenceData: null }
+        r = await cal(tok, `/${id}?sendUpdates=all&conferenceDataVersion=1`, { method: 'PUT', body: JSON.stringify({ ...ev, ...conf, sequence: (now.sequence || 0) + 1 }) }); how = now.status === 'cancelled' ? 'sent' : had === want ? 'changed' : 'moved'
+      }
+      res.status(200).json({ account, how, meeting: meetView(r) }); return
+    }
     if (body.type === 'month') {
       const { from, to } = body
       if (!DAY.test(from || '') || !DAY.test(to || '') || !(Date.parse(to) >= Date.parse(from)) || Date.parse(to) - Date.parse(from) > 62 * 864e5) { res.status(400).json({ error: 'טווח לא תקין' }); return }

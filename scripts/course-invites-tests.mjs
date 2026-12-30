@@ -53,6 +53,7 @@ globalThis.fetch = async (u, init = {}) => {
   if (url.host === 'db.test' && url.pathname.endsWith('/is_site_staff')) return json(200, staff)
   if (url.host === 'db.test' && url.pathname.endsWith('/social_config')) { const k = (url.searchParams.get('key') || '').replace('eq.', ''); if (m === 'POST') { config.set(body.key, body.value); return json(201) } if (m === 'DELETE') { config.delete(k); return json(204) } return json(200, config.has(k) ? [{ value: config.get(k) }] : []) }
   if (url.host === 'db.test' && url.pathname.endsWith('/site_staff')) return json(200, [{ user_id: 'u1' }])
+  if (url.host === 'db.test' && url.pathname.endsWith('/projects')) { const slug = (url.searchParams.get('slug') || '').replace('eq.', ''); return json(200, [{ slug: 'hankin-41', name: 'חנקין 41', address: 'חנקין 41', location: 'הוד השרון' }, { slug: 'no-address', name: 'בלי כתובת', address: '', location: '' }].filter((p) => p.slug === slug)) }
   if (apiOff && url.host === 'www.googleapis.com') return json(403, { error: { message: 'Google Calendar API has not been used in project 1 before or it is disabled.', errors: [{ reason: 'accessNotConfigured' }] } })
   if (url.host === 'db.test' && url.pathname.endsWith('/engine_docs')) { const id = (url.searchParams.get('id') || '').replace('eq.', ''); if (m === 'POST') { docsRows.set(body.id, body); return json(201) } if (m === 'DELETE') { docsRows.delete(id); return json(204) } return json(200, [...docsRows.values()].filter((r) => url.searchParams.get('collection') === `eq.${r.collection}`).map((r) => ({ data: r.data }))) }
   if (url.host === 'oauth2.googleapis.com') { if (body.grant_type === 'authorization_code') return json(200, { access_token: 'at', refresh_token: 'rt', scope: 'openid https://www.googleapis.com/auth/calendar.events', id_token: `x.${Buffer.from(JSON.stringify({ email: SENDER })).toString('base64url')}.y` }); return json(200, { access_token: 'at', expires_in: 3600 }) }
@@ -97,6 +98,40 @@ t('C20 a student without a mail, and Shlomi himself, are refused', (await call({
 await call({ type: 'forget', email: 'dana@example.com' }); t('C21 forgetting a student leaves the calendar as it is', !(await call({ type: 'students' })).body.students.length && events.size === 1)
 apiOff = true; process.env.GOOGLE_CLIENT_ID = '424242-abc.apps.googleusercontent.com'; const no = await call({ type: 'month', from: '2026-12-27', to: '2027-02-06' }); apiOff = false; process.env.GOOGLE_CLIENT_ID = 'cid'
 t('C22 a Calendar API that is off opens the project of our own client, and not another one', no.code === 502 && no.body.code === 'api-off' && no.body.fix === 'https://console.cloud.google.com/apis/library/calendar-json.googleapis.com?project=424242')
+/* ---------- a meeting with Shlomi: office, a tour of a project, a video call ---------- */
+const { KINDS, OFFICE, meetOf, meetEventOf, newMeetId, isMeetId, projectPlace, cleanPerson } = await import('../src/lib/academy/shlomiMeet.js')
+const dana = { name: 'דנה כהן', email: 'Dana@Example.com' }, hankin = { slug: 'hankin-41', name: 'חנקין 41', address: 'חנקין 41', location: 'הוד השרון' }
+const mo1 = meetOf({ kind: 'office', person: dana, day: '2027-01-05', time: '10:00', minutes: 60 })
+t('M1 an office meeting has the full office address, the way to the room, and Shlomi', mo1.place === OFFICE && OFFICE.includes('הנגר 24') && OFFICE.includes('קומה 2') && OFFICE.includes('מצד שמאל') && mo1.details.includes('בסוף המסדרון מצד שמאל') && mo1.guests.join() === `dana@example.com,${MENTOR}` && mo1.ready)
+const mt = meetOf({ kind: 'tour', project: hankin, person: dana, day: '2027-01-05', time: '10:00' })
+t('M2 a tour takes the project\'s own address and names the project', mt.place === 'חנקין 41, הוד השרון' && mt.title.includes('סיור בחנקין 41') && mt.ready && projectPlace({ name: 'x', address: '', location: '' }) === '')
+t('M3 a tour without a project, or a project without an address, is not ready', !meetOf({ kind: 'tour', person: dana, day: '2027-01-05', time: '10:00' }).ready && !meetOf({ kind: 'tour', project: { slug: 'x', name: 'x' }, person: dana, day: '2027-01-05', time: '10:00' }).ready)
+const mv = meetOf({ kind: 'video', person: dana, day: '2027-01-05', time: '10:00' }), vid = newMeetId(), ve = meetEventOf(mv, vid, '')
+t('M4 a video call has no place and asks Google for a Meet link', mv.place === '' && mv.minutes === KINDS.video.minutes && ve.conferenceData.createRequest.conferenceSolutionKey.type === 'hangoutsMeet' && ve.conferenceData.createRequest.requestId === vid && !meetEventOf(mo1, vid, OFFICE).conferenceData)
+t('M5 a meeting id is one Google takes, and the course ids are not ours', isMeetId(vid) && /^[a-v0-9]{5,1024}$/.test(vid) && !isMeetId(id1) && newMeetId() !== vid)
+t('M6 no empty lines at the top, and a note is kept', !mo1.details.includes('\n\n\n') && meetOf({ kind: 'office', person: dana, day: '2027-01-05', time: '10:00', note: 'מביאים תוכניות' }).details.split('\n')[2] === 'מביאים תוכניות')
+t('M7 a person is kept clean', JSON.stringify(cleanPerson({ name: ' דנה\nכהן ', email: 'A@B.CO ', phone: '050', admin: 1 })) === JSON.stringify({ name: 'דנה כהן', email: 'a@b.co', phone: '050' }))
+t('M8 Shlomi himself is not a person to invite', !meetOf({ kind: 'office', person: { name: 'ש', email: MENTOR }, day: '2027-01-05', time: '10:00' }).ready)
+const mid = newMeetId(), sendM = (m, x = {}) => call({ type: 'meet-send', meet: { ...m, id: mid, ...x } })
+const ms1 = await sendM({ ...mo1, place: 'somewhere else' })
+t('M9 an office meeting is sent from the calendar with the office address, whatever the screen sent', ms1.body.how === 'sent' && events.get(mid).location === OFFICE && events.get(mid).attendees.some((a) => a.email === MENTOR) && calls.at(-1).includes('sendUpdates=all'))
+t('M10 a second press does not send again', (await sendM(mo1)).body.how === 'already')
+t('M11 a new date moves the same meeting and tells the guests', (await sendM(mo1, { day: '2027-01-07' })).body.how === 'moved' && calls.at(-1).startsWith('PUT'))
+const mtid = newMeetId(), mts = await call({ type: 'meet-send', meet: { ...mt, id: mtid } })
+t('M12 a tour takes the address from the projects table', mts.body.how === 'sent' && events.get(mtid).location === 'חנקין 41, הוד השרון')
+t('M13 a tour of a project without an address, or of no project, is refused', (await call({ type: 'meet-send', meet: { ...mt, id: newMeetId(), project: 'no-address' } })).code === 400 && (await call({ type: 'meet-send', meet: { ...mt, id: newMeetId(), project: '' } })).code === 400)
+const mvid = newMeetId(), mvs = await call({ type: 'meet-send', meet: { ...mv, id: mvid } })
+t('M14 a video call asks for a Meet link', mvs.body.how === 'sent' && calls.at(-1).includes('conferenceDataVersion=1') && events.get(mvid).conferenceData?.createRequest && !events.get(mvid).location)
+t('M15 a meeting needs our id, a kind, a person, a day and an hour', (await call({ type: 'meet-send', meet: { ...mo1, id: 'evil' } })).code === 400 && (await call({ type: 'meet-send', meet: { ...mo1, id: newMeetId(), kind: 'party' } })).code === 400 && (await call({ type: 'meet-send', meet: { ...mo1, id: newMeetId(), guests: [MENTOR] } })).code === 400)
+const mm = await call({ type: 'month', from: '2026-12-27', to: '2027-02-06' })
+t('M16 the month lists our meetings with their kind and guest, and keeps the hour taken', mm.body.meets.length === 3 && mm.body.meets.some((m) => m.kind === 'tour' && m.place.includes('חנקין')) && mm.body.meets.every((m) => m.email === 'dana@example.com') && mm.body.busy.filter((b) => b.meet).length === 3 && mm.body.ours.length === 1)
+t('M17 cancelling tells the guests; a course meeting cannot be cancelled from here', (await call({ type: 'meet-cancel', id: mid })).body.how === 'cancelled' && events.get(mid).status === 'cancelled' && (await call({ type: 'meet-cancel', id: id1 })).code === 400)
+const pp = await call({ type: 'person', person: { name: 'יוסי לוי', email: 'YOSSI@x.co', phone: '050-1' } })
+t('M18 a person is typed once, listed, and forgotten', pp.body.person.email === 'yossi@x.co' && (await call({ type: 'people' })).body.people.map((x) => x.name).join() === 'יוסי לוי' && (await call({ type: 'person', person: { name: 'x', email: MENTOR } })).code === 400 && (await call({ type: 'person-forget', email: 'yossi@x.co' })).body.ok && !(await call({ type: 'people' })).body.people.length)
+const c2 = await call({ type: 'connect', tab: 'meet' }), st2 = new URL(c2.body.url).searchParams.get('state'), n2 = JSON.parse(Buffer.from(st2.split('.')[1], 'base64url').toString())
+t('M19 connecting from this tab comes back to it', n2.b === 'meet' && !JSON.parse(Buffer.from(new URL((await call({ type: 'connect', tab: 'evil' })).body.url).searchParams.get('state').split('.')[1], 'base64url').toString()).b)
+const ms = readFileSync(new URL('../src/pages/admin/MeetTab.jsx', import.meta.url), 'utf8')
+t('M20 the screen has our own pickers, and none of the browser', !/<select|type="(time|date|number)"/.test(ms))
 t('C14 an invite without a student is refused', (await call({ type: 'send', invite: { ...inv, guests: [MENTOR] } })).code === 400)
 t('C15 disconnecting forgets the token', (await call({ type: 'disconnect' })).body.ok && !config.has('google_calendar_invites'))
 process.exit(fail)

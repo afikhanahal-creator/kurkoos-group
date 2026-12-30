@@ -63,7 +63,7 @@ export const form = {
   },
   // a guide on the site: the question, three things that are in it, and he is reading or explaining beside them
   article: (b, name, role, head, foot, k, o) => {
-    const c = base(b, name), [it, z] = rows(o.items, 62, 896 - Math.max(456, Math.round((o.x || 270) + (o.h || 640) * .3 + 12)), 52)
+    const c = base(b, name), [it, z] = rows(o.items, 62, o.w || 896 - Math.max(456, Math.round((o.x || 270) + (o.h || 640) * .3 + 12)), 52)
     return paper(b, name) + slab(34, 56, 1012, 1010, '#fdfdfb', 20, 14) + box(34, 56, 1012, 14, `background:${D};border-radius:20px 20px 0 0`) + mid('כתבה באתר', 906, 120, 44, D, 700) + sv(L('M110 124H776', '#c9d6dd', 3)) + title(head, W, 164, 150).html
       + sv(it.map((_, i) => { const y = 548 + i * 156; return [C(948, y, 34, i === 1 ? D : T), i ? L(`M948 ${y - 118}V${y - 40}`, '#c9d6dd', 5) : ''] })) + it.map((s, i) => mid(String(i + 1), 948, 546 + i * 156, 46, W) + tr(s, 184, Math.round(548 + i * 156 - z * .58 * s.split('\n').length), z, N, 700, 1.12)).join('')
       + man(k, o.x || 270, 1124, o.h || 640, o.flip) + floor(1116, c) + strip(c, foot, 0) + plate(role, 56, 1028)

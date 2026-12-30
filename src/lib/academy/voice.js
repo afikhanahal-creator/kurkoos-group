@@ -11,3 +11,5 @@ export function voiceOf(id, d) {
   const m = d?.kind === 'audio' && NAME.exec(d.name || ''); if (!m || +m[1] !== d.module) return null
   const cues = cuesOf(d.desc); return Object.keys(cues).length ? { id, n: +m[1], u: +m[2], cues } : null
 }
+/** Listening on: cards that are only read, so the lesson may move on from them by itself. Any other card asks something of the student, and waits */
+export const goesOn = (card) => /^(open|idea\d|step\d|say|take)$/.test(card || '')

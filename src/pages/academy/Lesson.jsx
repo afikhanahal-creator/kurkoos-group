@@ -11,12 +11,13 @@ import { nextQuestion } from './motion.js'
 import { descOf } from '../../lib/library/core.js'
 import { UNIT_ART } from '../../lib/academy/tone.js'
 import { Icon } from '../library/ui.jsx'
+import { ToolSteps, Traps } from './Steps.jsx'
 import Live, { liveTitle } from './Live.jsx'
 import { Art } from './Plate.jsx'
 import { ChapterLevels, QuestLine } from './Levels.jsx'
 import { Parts, PartsBar, PartsTop } from './Way.jsx'
 import './full.css'
-import Listen from './Listen.jsx'
+import Listen, { quiet } from './Listen.jsx'
 import { TalkCard } from './Talk.jsx'
 import { ProbeCard } from './Probe.jsx'
 import { BudgetCard } from './Budget.jsx'
@@ -114,7 +115,7 @@ function partsOf({ l, u, cx, phone, tool, setTool, tell = () => {}, play }) {
       ...(l.told || []).map((t, i) => [`told${i}`, <Section className="is-told" k={`${by} מספר`}>{t.split('\n').filter(Boolean).map((x, k) => <p key={k}>{x}</p>)}</Section>]),
       l.study.title && ['study', <Section k="חושבים כמו יזם" t="מקרה בוחן" art={art(`@${sceneOf(l.n)}`)} side={phone && facts(l.study)}><Study s={l.study} split={phone} /></Section>],
       card('traps', 'טעות, או ככה עושים?', <SortGame traps={gameItems(l, 'traps')} art="roads" seed={l.n + 1} onDone={won('traps')} />),
-      l.traps.length > 0 && ['traps', <Section k="ללמוד מטעויות של אחרים" t="טעויות נפוצות">{phone ? <ul className="ac-vs">{l.traps.map(([a, b, c]) => <li key={a}><div><h4>{a}</h4><p>{b}</p></div><div><small>ככה עושים</small><p>{c}</p></div></li>)}</ul> : <PlayFirst key={l.n} kind="traps" l={l} saved={kept('traps')} onDone={won('traps')} open={done} more="להראות לי את כל הטעויות"><ul className="ac-traps">{l.traps.map(([a, b, c]) => <li key={a}><h4>{a}</h4><p>{b}</p><p className="ac-good"><b>במקום:</b> {c}</p></li>)}</ul></PlayFirst>}</Section>],
+      l.traps.length > 0 && ['traps', <Section k="ללמוד מטעויות של אחרים" t="טעויות נפוצות">{phone ? <Traps key={l.n} list={l.traps} /> : <PlayFirst key={l.n} kind="traps" l={l} saved={kept('traps')} onDone={won('traps')} open={done} more="להראות לי את כל הטעויות"><ul className="ac-traps">{l.traps.map(([a, b, c]) => <li key={a}><h4>{a}</h4><p>{b}</p><p className="ac-good"><b>במקום:</b> {c}</p></li>)}</ul></PlayFirst>}</Section>],
       l.qa.length > 0 && ['qa', <Section k="שאלות ששואלים" art={him('chapter', 'ask')}>{l.qa.map(([q, a]) => <details key={q} className="ac-deep"><summary>{q}</summary><div><p>{a}</p></div></details>)}</Section>],
     ] : []),
     ...(u === 2 ? [
@@ -124,7 +125,7 @@ function partsOf({ l, u, cx, phone, tool, setTool, tell = () => {}, play }) {
       cx.data.course.probe?.ch === l.n && cx.rights.tools && ['probe', <Section k="עכשיו אתם בשטח" t="עשרה ימים, מגרש אחד"><p>שלושה מגרשים, ולא מספיק ימים לבדוק הכול. אתם מחליטים מה קודם, ומתי יש לכם מספיק.</p><ProbeCard cx={cx} /></Section>],
       cx.data.course.budget?.ch === l.n && cx.rights.tools && ['budget', <Section k="עכשיו הכסף שלכם" t="התקציב פוגש את האתר"><p>קודם כותבים תקציב לשלושה בתים. אחר כך עוברים שישה רבעונים, ורואים אם הוא מחזיק.</p><BudgetCard cx={cx} /></Section>],
       l.do && ['do', <Section k="תרגול במפגש" t={phone ? 'עשר דקות של עבודה' : undefined} art={him('tool', 'steps')} side={phone && <Clock minutes={10} big />}><p className="ac-case__q">{l.do}</p>{!phone && <Clock minutes={10} />}</Section>],
-      l.tools.length > 0 && ['tools', <Section k="נשאר אצלכם" t="הכלים של הפרק"><div className="ac-chips" role="group" aria-label="בחירת כלי">{l.tools.map((t, i) => <button type="button" key={t.title} className={i === tool ? 'is-on' : ''} aria-pressed={i === tool} onClick={() => setTool(i)}>{t.title}</button>)}</div><Tool key={tool} t={l.tools[tool]} value={p.fill?.[`${l.n}-${tool}`]} can={cx.rights.tools} onChange={(v) => cx.save({ fill: { [`${l.n}-${tool}`]: v } })} /></Section>],
+      l.tools.length > 0 && ['tools', <Section k="נשאר אצלכם" t="הכלים של הפרק"><div className="ac-chips" role="group" aria-label="בחירת כלי">{l.tools.map((t, i) => <button type="button" key={t.title} className={i === tool ? 'is-on' : ''} aria-pressed={i === tool} onClick={() => setTool(i)}>{t.title}</button>)}</div>{phone ? <ToolSteps key={tool} t={l.tools[tool]} value={p.fill?.[`${l.n}-${tool}`]} can={cx.rights.tools} onChange={(v) => cx.save({ fill: { [`${l.n}-${tool}`]: v } })} /> : <Tool key={tool} t={l.tools[tool]} value={p.fill?.[`${l.n}-${tool}`]} can={cx.rights.tools} onChange={(v) => cx.save({ fill: { [`${l.n}-${tool}`]: v } })} />}</Section>],
       files.length > 0 && ['files', <Section k="מסמכים להורדה" art={art('check')}><ul className="ac-files">{files.map((f) => <FileRow key={f.id} f={f} cx={cx} />)}</ul></Section>],
     ] : []),
     ...(u === 3 ? [
@@ -159,7 +160,7 @@ function Cards({ l, u, cx, step, key0, done, quizDone, nextCh, star, mark, close
   const play = (kind, r, t, quiet) => { const of = kind === 'film' ? 1 : gameItems(l, kind).length, kept = Math.round((r / t) * of); cx.save({ play: { [`${l.n}-${kind}`]: { r: kept, of } } }); count(r, t); if (quiet) return; setPassed((x) => [...x, parts[at][0]]); setV({ ok: r * 2 >= t, title: r === t ? 'בלי אף טעות!' : `${r} מתוך ${t} בפעם הראשונה`, text: r === t ? '' : kind === 'words' ? 'המילים האלה יחזרו אליכם באימון היומי.' : 'אפשר לחזור לכאן ולשחק שוב, מתי שרוצים.', points: kept * 2 }) }
   const parts = partsOf({ l, u, cx, phone: true, tool, setTool, tell, play })
   const N = parts.length, [start] = useState(() => (done ? 0 : Math.round(((p.pos?.[key0] || 0) / 100) * (N - 1)))), at = Math.min(N - 1, Math.max(0, step ?? start)), box = useRef(null), menu = useRef(null), was = useRef(at), way = at >= was.current ? 1 : -1, last = at === N - 1, x = parts[at][2], wait = !!x?.wait && !passed.includes(parts[at][0]), open = l.quiz.findIndex((_, i) => !p.quiz?.[l.n]?.[i]), stuck = last && u === 3 && !quizDone
-  useEffect(() => { cx.open(l.n, u) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { cx.open(l.n, u); return quiet }, []) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { was.current = at; setV(null); (box.current?.closest('dialog') || window).scrollTo(0, 0); box.current?.focus({ preventScroll: true }); const pct = N > 1 ? Math.round((at / (N - 1)) * 100) : 0; if (Math.abs(pct - (p.pos?.[key0] || 0)) > 1) cx.save({ pos: { [key0]: pct } }) }, [at]) // eslint-disable-line react-hooks/exhaustive-deps
   const asks = (i) => parts[i]?.[2]?.q !== undefined
   const to = (i) => { if (i < 0) { if (u > 0) cx.turn(`c/${l.n}/${u - 1}/99`); return } if (i >= N) return; const go = () => cx.turn(`c/${l.n}/${u}/${i}`); if (asks(at) && asks(i)) nextQuestion(box.current, i < at, go); else go() }
@@ -171,7 +172,7 @@ function Cards({ l, u, cx, step, key0, done, quizDone, nextCh, star, mark, close
     <header className="ac-top"><Note say={cx.phone ? undefined : 'הערה'} cx={cx} k={key0} title={`${l.title}, ${UNITS[u][0]}`} />{cx.phone ? <PartsTop progress={p} n={l.n} at={u} step={at + 1} of={N} onOpen={() => menu.current.showModal()} /> : <PartsBar progress={p} n={l.n} at={u} v={(at + 1) / N} text={`${at + 1} מתוך ${N}`} />}<a href="#/map" className="ac-ic" aria-label="יציאה לכל הפרקים"><Icon n="close" /></a></header>
     {!cx.phone && <button type="button" className="ac-where" aria-haspopup="dialog" onClick={() => menu.current.showModal()}><Tile scene={sceneOf(l.n)} full size={44} /><span>{chapter(l.n)}, {l.title}<b>{UNITS[u][0]}, צעד {at + 1} מתוך {N}</b></span><em>חלקים ועזרה</em></button>}
     {cx.off && <p className="ac-off" role="status"><b>אין חיבור.</b> ממשיכים כרגיל. מה שתכתבו נשמר ויעלה לבד. לבדיקת תשובות צריך חיבור.</p>}
-    <Listen key={`v-${u}-${parts[at][0]}`} v={(cx.data.voice || []).find((x) => x.n === l.n && x.u === u)} card={parts[at][0]} cx={cx} />
+    <Listen key={`v-${u}-${parts[at][0]}`} v={(cx.data.voice || []).find((x) => x.n === l.n && x.u === u)} card={parts[at][0]} cx={cx} onEnd={last ? undefined : () => { if (!v && !menu.current?.open && !box.current?.closest('.ac-cards')?.querySelector('dialog[open]')) to(at + 1) }} />
     <div className={`ac-one${asks(at) ? ' is-ask' : ''}`} key={parts[at][0]} ref={box} tabIndex={-1} style={{ '--way': way }} {...swipe}>{parts[at][1]}</div>
     <footer className="ac-under"><button type="button" className="ac-btn ac-prev" disabled={at === 0 && u === 0} aria-label="לכרטיס הקודם" onClick={() => to(at - 1)}><Icon n="prev" /></button><button type="button" className={`ac-btn is-big${wait && !stuck ? '' : ' is-main'}`} onClick={next}>{stuck ? 'לשאלה שעוד לא עניתם' : last ? (u < 3 ? `סיימתי את חלק ${u + 1}` : done ? 'לפרק הבא' : 'סיימתי את הפרק') : wait ? 'לדלג בינתיים' : 'הבא'}</button></footer>
     {v && <Verdict key={`${at}-${v.text}`} v={v} onNext={() => { setV(null); if (v.go) v.go(); else next() }} onAgain={v.again ? () => setV(null) : null} />}

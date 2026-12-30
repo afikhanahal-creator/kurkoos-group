@@ -238,6 +238,9 @@ const SITE_LINKS =
 /* a local image path as a full URL, for og:image */
 const absImg = (src) => (!src ? '' : /^https?:/.test(src) ? src : SITE + src)
 
+/* הצילומים מהשטח (data/sitePhotos.js), כמו בעמוד החי. קורא בלי JavaScript מקבל תמונות עם תיאור */
+const { photosOf, PHOTOS_TITLE, PHOTOS_LEAD } = await import(pathToFileURL(join(root, 'src/data/sitePhotos.js')).href)
+const photosHtml = (path) => { const l = photosOf(path); return l.length ? `<h2>${esc(PHOTOS_TITLE)}</h2><p>${esc(PHOTOS_LEAD)}</p>` + l.map((x) => `<figure><img src="${esc(x.src)}" alt="${esc(x.alt)}" width="${x.w}" height="${x.h}" loading="lazy"><figcaption>${esc(x.cap)}</figcaption></figure>`).join('') : '' }
 function renderPage({ path, title, description, ogType = 'website', jsonLd = [], bodyHtml = '', image = '' }) {
   const fullTitle = composeTitle(title)
   description = clampDescription(description)
@@ -411,6 +414,7 @@ for (const [dirName, col] of Object.entries(COLUMNS)) {
       (d.related?.length ? '<ul>' + d.related.map((r) => `<li><a href="${esc(r.to)}">${esc(r.label)}</a></li>`).join('') + '</ul>' : '') +
       (d.why?.length ? `<h2>למה ${esc(d.name.he)}</h2><ul>` + d.why.map((w) => `<li><strong>${esc(w.title.he)}</strong>: ${esc(w.desc.he)}</li>`).join('') + '</ul>' : '') +
       (faqs.length ? '<h2>שאלות נפוצות</h2>' + faqs.map((f) => `<h3>${esc(f.q.he)}</h3><p>${esc(f.a.he)}</p>`).join('\n') : '') +
+      photosHtml(path) +
       `<p><a href="/contact">השארת פרטים</a> · <a href="/projects">הפרויקטים שלנו</a></p>`
     done.push(renderPage({
       path,
@@ -449,7 +453,7 @@ for (const [dirName, col] of Object.entries(COLUMNS)) {
 
   const { BUYER_FAQS } = await import(pathToFileURL(join(root, 'src/data/buyerFaqs.js')).href)
   const { PRIVATE_HOUSE_GUIDES } = await import(pathToFileURL(join(root, 'src/data/villasPage.js')).href)
-  const { VILLAS_FAQS, VILLA_PATHS, VILLA_PATH_FAQS } = await import(pathToFileURL(join(root, 'src/data/villasPage.js')).href)
+  const { VILLAS_FAQS, VILLA_PATHS, VILLA_PATH_FAQS, VILLA_AREAS } = await import(pathToFileURL(join(root, 'src/data/villasPage.js')).href)
   const villaFaqs = [
     ...VILLA_PATH_FAQS.map((f) => [f.q, f.a]),
     ...VILLAS_FAQS.map((f) => [f.q, f.a]),
@@ -462,8 +466,10 @@ for (const [dirName, col] of Object.entries(COLUMNS)) {
     bodyHtml:
       `<h1>בניית וילות ובתים פרטיים בהוד השרון</h1>` +
       `<p>קורקוס גרופ היא קבוצת נדל"ן מהוד השרון הבונה וילות ובתים פרטיים באזור השרון. הקבוצה מקימה כיום את יורדי הים 3 בשכונת גרינברג, את הנרייטה סאלד 22-24 במערב הוד השרון ואת חנקין 41 במגדיאל. הביצוע נעשה על ידי ראיתה, זרוע הביצוע של הקבוצה, והפיקוח על ידי שכינתא.</p>` +
+      photosHtml('/villas-sharon') +
       `<h2>לקנות או לבנות וילה בהוד השרון?</h2>` +
       VILLA_PATHS.map((x) => `<h3>${esc(x.title)}</h3><p>${esc(x.desc)} <a href="${esc(x.to)}">${esc(x.cta)}</a></p>`).join('') +
+      `<h2>${esc(VILLA_AREAS.title)}</h2><p>${esc(VILLA_AREAS.lead)}</p>` + VILLA_AREAS.items.map((x) => `<h3>${esc(x.h)}</h3><p>${esc(x.p)}${x.to ? ` <a href="${esc(x.to)}">${esc(x.label)}</a>` : ''}</p>`).join('') +
       `<h2>יורדי הים 3, שכונת גרינברג</h2>` +
       `<p>שתי וילות פרטיות על מגרשים של למעלה מחצי דונם לכל יחידה. כל בית כ-300 מ"ר בנוי בשלושה מפלסים, עם קומת מרתף הכוללת שתי סוויטות פרטיות, חדר גג, וגינה פרטית רחבה עם בריכת שחייה מאושרת 4x9 מטר. אדריכל: רמי שחר. סטטוס: בתכנון.</p>` +
       `<h2>הנרייטה סאלד 22-24, מערב הוד השרון</h2>` +
@@ -536,7 +542,7 @@ for (const [dirName, col] of Object.entries(COLUMNS)) {
      הכותרת, התיאור, ה-H1, השאלות והנתונים המובנים נמשכים מ-data/houseLanding.js,
      אותו מקור שהעמוד החי מרנדר, כך שאין שתי גרסאות. */
   {
-    const { HOUSE_PAGES, HOUSE_STEPS, HOUSE_GUIDES, houseJsonLd } = await import(pathToFileURL(join(root, 'src/data/houseLanding.js')).href)
+    const { HOUSE_PAGES, HOUSE_STEPS, HOUSE_GUIDES, HERO_SIZE, houseJsonLd } = await import(pathToFileURL(join(root, 'src/data/houseLanding.js')).href)
     const houseCms = await loadCmsProjects()
     const HOUSE_PROJECTS = [
       ['yordei-hayam-3', 'יורדי הים 3, שכונת גרינברג, הוד השרון', 'שתי וילות פרטיות', 'בתכנון'],
@@ -563,12 +569,14 @@ for (const [dirName, col] of Object.entries(COLUMNS)) {
         jsonLd: houseJsonLd(pg),
         bodyHtml:
           `<h1>${esc(pg.h1)}</h1>` +
-          `<p>${esc(pg.lead)}</p>` +
+          `<p>${esc(pg.lead)}</p>` + (HERO_SIZE[pg.heroImage] ? `<img src="${esc(pg.heroImage)}" alt="${esc(pg.heroAlt)}" width="${HERO_SIZE[pg.heroImage][0]}" height="${HERO_SIZE[pg.heroImage][1]}" loading="lazy">` : '') +
           `<h2>${esc(pg.intro.q)}</h2><p>${esc(pg.intro.a)}</p>` +
           /* המדריך בעמודי הכסף, כמו בעמוד החי (סקשן guide) */
           (pg.guide ? `<h2>${esc(pg.guide.title)}</h2><p>${esc(pg.guide.lead)}</p>` +
+            (pg.guide.table ? `<table><caption>${esc(pg.guide.table.cap)}</caption><tr>${pg.guide.table.head.map((x) => `<th>${esc(x)}</th>`).join('')}</tr>${pg.guide.table.rows.map((r) => `<tr>${r.map((x, i) => (i ? `<td>${esc(x)}</td>` : `<th>${esc(x)}</th>`)).join('')}</tr>`).join('')}</table>` : '') +
             pg.guide.sections.map((g) => `<h3>${esc(g.h)}</h3>` + g.p.map((t) => `<p>${esc(t)}</p>`).join('') +
               (g.link ? `<p><a href="${esc(g.link.to)}">${esc(g.link.label)}</a></p>` : '')).join('') : '') +
+          photosHtml(pg.path) +
           `<h2>${esc(pg.stepsTitle)}</h2><ol>` +
           steps.map((st) => `<li><strong>${esc(st.t)}</strong> (${esc(st.who)}): ${esc(st.d)}</li>`).join('') + `</ol>` +
           `<h2>${esc(pg.projectsTitle)}</h2><ul>` +

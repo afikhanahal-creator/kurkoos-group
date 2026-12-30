@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { connectSearch, disconnectSearch, fetchIndexState, fetchLastScan, fetchSearch, sendToBing } from '../../lib/adminApi.js'
 import { reportText } from '../../lib/searchConsole/core.js'
 import './AnalyticsTab.css'
+import Focus from './SearchFocus.jsx'
 import './SearchTab.css'
 
 /* ============================================================
@@ -72,14 +73,14 @@ function Chart({ series, prev }) {
 /* טבלת חיפושים אחת לכל הרשימות במסך */
 function Queries({ rows, page = true }) {
   return (
-    <div className="se-scroll"><table className="an-table">
+    <div className="se-scroll is-cards"><table className="an-table">
       <thead><tr><th>חיפוש</th><th className="is-num">מיקום</th><th className="is-num">שינוי</th><th className="is-num">חשיפות</th><th className="is-num">קליקים</th><th className="is-num">אחוז הקלקה</th>{page && <th>העמוד שמופיע</th>}</tr></thead>
       <tbody>{rows.map((q) => (
         <tr key={q.key}>
-          <td className="an-td-main">{q.key}</td><td className="is-num"><Rank v={q.position} /></td>
-          <td className="is-num">{q.prev ? <Change cur={q.position} prev={q.prev.position} position /> : <span className="se-new">חדש</span>}</td>
-          <td className="is-num">{num(q.impressions)}</td><td className="is-num">{num(q.clicks)}</td><td className="is-num">{pct(q.ctr)}</td>
-          {page && <td><PageLink path={q.page} /></td>}
+          <td className="an-td-main">{q.key}</td><td data-l="מיקום" className="is-num"><Rank v={q.position} /></td>
+          <td data-l="שינוי" className="is-num">{q.prev ? <Change cur={q.position} prev={q.prev.position} position /> : <span className="se-new">חדש</span>}</td>
+          <td data-l="חשיפות" className="is-num">{num(q.impressions)}</td><td data-l="קליקים" className="is-num">{num(q.clicks)}</td><td data-l="הקלקה" className="is-num">{pct(q.ctr)}</td>
+          {page && <td className="is-page"><PageLink path={q.page} /></td>}
         </tr>))}</tbody>
     </table></div>
   )
@@ -259,14 +260,16 @@ export default function SearchTab() {
         <div key={l} className="an-metric"><span className="an-metric__label">{l}</span><span className="an-metric__value">{v}</span><span className="an-metric__foot">{ch}</span><span className="se-tip">{tip}</span></div>))}
       </section>
 
+      <Focus />
+
       <Section title="החיפושים החשובים לעסק" sub="לכל חיפוש עמוד אחד שאמור להופיע">
-        <div className="se-scroll"><table className="an-table">
+        <div className="se-scroll is-cards"><table className="an-table">
           <thead><tr><th>חיפוש</th><th className="is-num">מיקום</th><th className="is-num">שינוי</th><th className="is-num">חשיפות</th><th className="is-num">קליקים</th><th>העמוד שמופיע</th></tr></thead>
-          <tbody>{D.money.map((m) => <tr key={m.query}>
-            <td className="an-td-main">{m.query}</td><td className="is-num"><Rank v={m.hit?.position} /></td>
-            <td className="is-num">{m.hit?.prev && <Change cur={m.hit.position} prev={m.hit.prev.position} position />}</td>
-            <td className="is-num">{m.hit ? num(m.hit.impressions) : '—'}</td><td className="is-num">{m.hit ? num(m.hit.clicks) : '—'}</td>
-            <td>{m.hit ? <><PageLink path={m.page} />{m.wrongPage && <span className="se-warn">אמור להיות <bdi dir="ltr">{m.target}</bdi></span>}</> : <span className="an-dim">לא נרשמו חשיפות בתקופה</span>}</td>
+          <tbody>{D.money.map((m) => <tr key={m.query} className={m.hit ? '' : 'is-empty'}>
+            <td className="an-td-main">{m.query}</td><td data-l="מיקום" className="is-num"><Rank v={m.hit?.position} /></td>
+            <td data-l="שינוי" className="is-num">{m.hit?.prev && <Change cur={m.hit.position} prev={m.hit.prev.position} position />}</td>
+            <td data-l="חשיפות" className="is-num">{m.hit ? num(m.hit.impressions) : '—'}</td><td data-l="קליקים" className="is-num">{m.hit ? num(m.hit.clicks) : '—'}</td>
+            <td className="is-page">{m.hit ? <><PageLink path={m.page} />{m.wrongPage && <span className="se-warn">אמור להיות <bdi dir="ltr">{m.target}</bdi></span>}</> : <span className="an-dim">לא נרשמו חשיפות בתקופה</span>}</td>
           </tr>)}</tbody>
         </table></div>
       </Section>

@@ -12,10 +12,11 @@ import SmartImage from '../components/ui/SmartImage.jsx'
 import { listProjectCards, cmsRowToCard, getProjectBySlug, useSettings } from '../lib/cms.js'
 import { srcOfResponsive, optimizeSrc } from '../lib/responsiveImage.js'
 import { BUYER_FAQS } from '../data/buyerFaqs.js'
-import { VILLAS_PROJECTS, VILLAS_FAQS as BASE_FAQS, VILLA_PATHS, VILLA_PATH_FAQS, parseVillasSettings, orderedVillasProjects, matchVillaCard as matchCard } from '../data/villasPage.js'
+import { VILLAS_PROJECTS, VILLAS_FAQS as BASE_FAQS, VILLA_PATHS, VILLA_PATH_FAQS, VILLA_AREAS, parseVillasSettings, orderedVillasProjects, matchVillaCard as matchCard } from '../data/villasPage.js'
 import { HOUSE_PAGES } from '../data/houseLanding.js'
 import site from '../data/site.js'
 import DEF from '../lib/pageBuilder/defs/villas.js'
+import { photosOf, PHOTOS_LEAD, PHOTOS_TITLE } from '../data/sitePhotos.js'
 import { PageSections } from '../lib/pageBuilder/PageRenderer.jsx'
 import { track } from '../lib/track.js'
 import './SharonHub.css'
@@ -243,6 +244,14 @@ const LOCAL = {
         </div>
       </div>
     </section>
+  ),
+  areas: () => (
+    <section className="section vs-areas" aria-labelledby="vs-areas-title"><div className="container">
+      <h2 id="vs-areas-title">{VILLA_AREAS.title}</h2><p className="vs-areas__lead">{VILLA_AREAS.lead}</p>
+      <div className="vs-areas__list">{VILLA_AREAS.items.map((x) => <article key={x.h}><h3>{x.h}</h3><p>{x.p}</p>{x.to && <Link to={x.to}>{x.label}</Link>}</article>)}</div>
+      <h2 className="vs-areas__h">{PHOTOS_TITLE}</h2><p className="vs-areas__lead">{PHOTOS_LEAD}</p>
+      <div className="vs-areas__pics">{photosOf('/villas-sharon').map((x) => <figure key={x.src}><img src={x.src} alt={x.alt} width={x.w} height={x.h} loading="lazy" decoding="async" /><figcaption>{x.cap}</figcaption></figure>)}</div>
+    </div></section>
   ),
   traits: () => (
     <section className="section lhub-services">

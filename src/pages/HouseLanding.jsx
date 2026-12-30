@@ -18,6 +18,7 @@ import {
   HOUSE_PAGES, HOUSE_STEPS, HOUSE_PROOF, HOUSE_ARMS, HOUSE_GUIDES, HERO_SIZE, getHousePage, houseJsonLd,
 } from '../data/houseLanding.js'
 import { track } from '../lib/track.js'
+import { photosOf, PHOTOS_LEAD, PHOTOS_TITLE } from '../data/sitePhotos.js'
 import NotFound from './NotFound.jsx'
 import DEF from '../lib/pageBuilder/defs/house.js'
 import { PageSections } from '../lib/pageBuilder/PageRenderer.jsx'
@@ -159,6 +160,7 @@ const LOCAL = {
       <div className="container hl-guide__inner">
         <h2 className="hl-h2" id="hl-guide-title">{page.guide.title}</h2>
         <p className="hl-guide__lead">{page.guide.lead}</p>
+        {page.guide.table && <div className="hl-cmp"><table><caption>{page.guide.table.cap}</caption><thead><tr>{page.guide.table.head.map((x, i) => (i ? <th key={x} scope="col">{x}</th> : <td key="x" />))}</tr></thead><tbody>{page.guide.table.rows.map(([k, ...v]) => <tr key={k}><th scope="row">{k}</th>{v.map((x, i) => <td key={i}>{x}</td>)}</tr>)}</tbody></table></div>}
         <div className="hl-guide__list">
           {page.guide.sections.map((g) => (
             <article key={g.h} className="hl-guide__item">
@@ -176,6 +178,18 @@ const LOCAL = {
       </div>
     </section>
   ) : null),
+  /* ---------- צילומים מהשטח ---------- */
+  photos: ({ ctx: { page } }) => { const list = photosOf(page.path); return list.length ? (
+    <section className="hl-section hl-photos" aria-labelledby="hl-photos-title">
+      <div className="container">
+        <h2 className="hl-h2" id="hl-photos-title">{PHOTOS_TITLE}</h2>
+        <p className="hl-photos__lead">{PHOTOS_LEAD}</p>
+        <div className="hl-photos__grid">
+          {list.map((x) => <figure key={x.src}><img src={x.src} alt={x.alt} width={x.w} height={x.h} loading="lazy" decoding="async" /><figcaption>{x.cap}</figcaption></figure>)}
+        </div>
+      </div>
+    </section>
+  ) : null },
   /* ---------- התהליך ---------- */
   steps: ({ ctx: { page, timelineRef, C } }) => (
     <section className="hl-section hl-steps" aria-labelledby="hl-steps-title">

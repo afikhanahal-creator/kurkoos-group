@@ -12,6 +12,8 @@ export async function adminPost(route, body = {}) {
 export const fetchSearch = (days = 28) => adminPost('search-console', { type: 'dashboard', days })
 export const fetchIndexState = (from = 0) => adminPost('search-console', { type: 'index', from })
 export const fetchLastScan = () => adminPost('search-console', { type: 'index-last' })
+export const fetchRanks = () => adminPost('search-console', { type: 'rank-last' })
+export const runRanks = () => adminPost('search-console', { type: 'rank-run' })
 export const sendToBing = () => adminPost('search-console', { type: 'bing' })
 export const connectSearch = () => adminPost('search-console', { type: 'connect' })
 export const disconnectSearch = () => adminPost('search-console', { type: 'disconnect' })

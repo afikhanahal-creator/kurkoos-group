@@ -7,7 +7,8 @@ const DAYS = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 
 const monthName = (m) => new Intl.DateTimeFormat('he-IL', { timeZone: 'UTC', month: 'long', year: 'numeric' }).format(new Date(`${m}-15T12:00:00Z`))
 const long = (d) => new Intl.DateTimeFormat('he-IL', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(`${d}T12:00:00Z`))
 
-export default function CourseCalendar({ month, onMonth, today, events, plans, chosen, onPick, off, loading, label }) {
+const KEY = [['is-mine', 'הסטודנט הזה'], ['is-other', 'סטודנט אחר'], ['is-busy', 'תפוס ביומן']]
+export default function CourseCalendar({ month, onMonth, today, events, plans, chosen, onPick, off, loading, label, legend = KEY }) {
   const weeks = daysOf(month, today), here = month === today.slice(0, 7), last = weeks.at(-1).slice(0, 7), by = {}
   for (const e of events) (by[israelOf(e.start).day] ||= []).push(e)
   for (const p of plans) (by[p.day] ||= []).push(p)
@@ -17,14 +18,14 @@ export default function CourseCalendar({ month, onMonth, today, events, plans, c
     <div className="cc-w" aria-hidden="true">{DAYS.map((d) => <span key={d}><b>{d}</b><i>{d === 'שבת' ? 'ש' : { ראשון: 'א', שני: 'ב', שלישי: 'ג', רביעי: 'ד', חמישי: 'ה', שישי: 'ו' }[d]}</i></span>)}</div>
     <div className="cc-g">{weeks.map((d) => {
       const list = (by[d] || []).sort((a, b) => (a.time || israelOf(a.start).time).localeCompare(b.time || israelOf(b.start).time)), past = d < today, out = !here && d.slice(0, 7) !== month
-      const says = list.map((e) => (e.kind === 'busy' ? `תפוס ב-${israelOf(e.start).time}` : `${e.name ? `${e.name}, ` : ''}מפגש ${e.i} ב-${e.time || israelOf(e.start).time}${e.kind === 'plan' ? ', עוד לא נשלח' : ''}`)).join('. ')
+      const says = list.map((e) => (e.kind === 'busy' ? `תפוס ב-${israelOf(e.start).time}` : e.say ? `${e.say} ב-${e.time || israelOf(e.start).time}` : `${e.name ? `${e.name}, ` : ''}מפגש ${e.i} ב-${e.time || israelOf(e.start).time}${e.kind === 'plan' ? ', עוד לא נשלח' : ''}`)).join('. ')
       return <button type="button" key={d} disabled={past || off} aria-pressed={chosen === d} aria-current={d === today ? 'date' : undefined} aria-label={`${long(d)}. ${label ? `${label}. ` : ''}${says}`}
         className={`cc-d${out ? ' is-out' : ''}${past ? ' is-past' : ''}${d === today ? ' is-today' : ''}${chosen === d ? ' is-chosen' : ''}`} onClick={() => onPick(d)}>
         <span className="cc-n">{+d.slice(8)}</span>{here && d.slice(8) === '01' && <small className="cc-m">{new Intl.DateTimeFormat('he-IL', { timeZone: 'UTC', month: 'long' }).format(new Date(`${d}T12:00:00Z`))}</small>}
-        {list.slice(0, 3).map((e, k) => <span key={k} className={`cc-e is-${e.kind}`}><b>{e.kind === 'busy' ? '' : e.i}</b><span>{e.kind === 'busy' ? `תפוס ${israelOf(e.start).time}` : e.kind === 'other' ? e.name : e.time || israelOf(e.start).time}</span></span>)}
+        {list.slice(0, 3).map((e, k) => <span key={k} className={`cc-e is-${e.kind}`}><b>{e.kind === 'busy' ? '' : e.i ?? ''}</b><span>{e.kind === 'busy' ? `תפוס ${israelOf(e.start).time}` : e.kind === 'other' ? e.name : e.time || israelOf(e.start).time}</span></span>)}
         {list.length > 3 && <span className="cc-more">ועוד {list.length - 3}</span>}
       </button>
     })}</div>
-    <ul className="cc-key"><li><i className="is-mine" />הסטודנט הזה</li><li><i className="is-other" />סטודנט אחר</li><li><i className="is-busy" />תפוס ביומן</li></ul>
+    <ul className="cc-key">{legend.map(([c, t]) => <li key={c}><i className={c} />{t}</li>)}</ul>
   </section>
 }

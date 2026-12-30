@@ -2212,11 +2212,12 @@ record('MOBILE11', 'טלפון: סקירה וסרגל ניווט תחתון', '�
   await fetch(`${FAKES}/__who`, { method: 'POST', body: JSON.stringify({ hash: hashOf(src[0]), answer: { recipient_company: 'רוניר', evidence: 'לכבוד: רוניר (בכתב יד)', confidence: 0.95 } }) })
   await fetch(`${FAKES}/__who`, { method: 'POST', body: JSON.stringify({ hash: hashOf(src[1]), answer: { recipient_company: 'רוניר', evidence: 'רו...', confidence: 0.5 } }) })
   const before = (await fetch(`${FAKES}/__log`).then((r) => r.json())).whoCalls || 0
-  const t1 = await api(adminToken, { action: 'heal-companies' })
+  const whoTok = await login('admin@kurkoos.test', 'Passw0rd!x')   // a fresh token: the run is long
+  const t1 = await api(whoTok, { action: 'heal-companies' })
   const row = (id) => sql(`select coalesce(business_id::text,'-')||'|'||coalesce(business_source,'-')||'|'||total_amount::int||'|'||coalesce(extraction->'company_heal'->>'confidence','-')||'|'||(select count(*) from fin_audit where entity_id='${id}' and action='company_from_document')||'|'||(issues::text like '%company_check%') from fin_documents where id='${id}'`)
   const a = row(sure); const b = row(unsure)
   const mid = (await fetch(`${FAKES}/__log`).then((r) => r.json())).whoCalls || 0
-  await api(adminToken, { action: 'heal-companies' })
+  await api(whoTok, { action: 'heal-companies' })
   const fl = await fetch(`${FAKES}/__log`).then((r) => r.json())
   const askedAgain = sql(`select count(*) from fin_documents where id in ('${sure}','${unsure}') and extraction->'company_heal' is not null`)
   sql(`delete from fin_audit where entity_id in ('${sure}','${unsure}'); delete from fin_documents where id in ('${sure}','${unsure}')`)

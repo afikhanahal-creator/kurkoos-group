@@ -515,6 +515,18 @@ await t('S106 the road, the board of places and the glossary that asks first: ev
   const map = /const PAGE = \{([^}]+)\}/.exec(M)[1], art = [...map.matchAll(/: '([a-z]+)'/g)].map((x) => x[1]); assert.equal(new Set(art).size, art.length, 'one drawing for one place'); for (const [, h] of F.matchAll(/'(#\/[a-z/]+)'/g)) assert.ok(map.includes(`'${h}'`) || h === '#/sim', h)
   assert.match(V, /shut = cx\.phone && !t && !every/); assert.match(V, /className="rd" aria-label=/); assert.match(M, /items\.filter\(\(x\) => x\.kind === 'chapter' && x\.href\)/, 'only chapters that are open')
 })
+await t('S107 the tape and the note: the page never gets the number or the wrong line, lines keep their order, and only a number the tape can show is an answer', async () => {
+  const B = await import('../src/lib/academy/bank.js'), base = { id: 'x-n1', n: 1, lv: 2, t: 'נושא', goal: 'מטרה', q: 'כמה?', why: 'כי כך', st: 'on' }
+  const n = B.cleanQuestion({ ...base, k: 'num', min: 0, max: 50, step: 5, ok: 15, tol: 0, unit: 'יחידות' }); assert.equal(B.problemOf(n), ''); const an = B.askOf(n, 's'); assert.ok(!('ok' in an) && !('tol' in an)); assert.deepEqual([an.min, an.max, an.step, an.unit], [0, 50, 5, 'יחידות'])
+  assert.equal(B.grade(n, 15).ok, true); assert.equal(B.grade(n, 20).ok, false); assert.equal(B.grade(n, 20).right, 15); for (const bad of ['15', 55, -5, NaN, null, [15]]) assert.equal(B.grade(n, bad), null, String(bad))
+  const near = B.cleanQuestion({ ...base, k: 'num', min: 0, max: 100, step: 1, ok: 12, tol: 2, unit: 'אחוזים' }); assert.equal(B.grade(near, 14).ok, true); assert.equal(B.grade(near, 15).ok, false)
+  for (const bad of [{ ok: 50 }, { ok: 0 }, { ok: 12 }, { step: 0 }, { min: 60 }, { tol: -1 }, { ok: 'x' }]) assert.ok(B.problemOf(B.cleanQuestion({ ...n, ...bad })), JSON.stringify(bad))
+  const lines = ['שורה א', 'שורה ב', 'שורה ג', 'שורה ד'], sp = B.cleanQuestion({ ...base, id: 'x-s1', k: 'spot', o: lines, ok: 2, fix: 'שורה ג מתוקנת', no: ['בסדר', '', '', ''] }); assert.equal(B.problemOf(sp), '')
+  for (const seed of ['a', 'b', 'c', 'd']) assert.deepEqual(B.askOf(sp, seed).o, lines, 'a note is read in its own order'); assert.ok(!JSON.stringify(B.askOf(sp, 'a')).includes('מתוקנת'))
+  const r = B.grade(sp, 'שורה ג'); assert.equal(r.ok, true); assert.equal(r.fix, 'שורה ג מתוקנת'); const w = B.grade(sp, 'שורה א'); assert.equal(w.ok, false); assert.equal(w.no, 'בסדר'); assert.equal(B.grade(sp, 'אחרת'), null)
+  assert.ok(B.problemOf({ ...sp, fix: '' })); assert.ok(B.problemOf({ ...sp, lv: 4 }), 'levels 4 and 5 stay one out of four'); assert.equal(B.cutTwo(sp, 's'), null)
+  const src = readFileSync(new URL('../src/pages/academy/Ask.jsx', import.meta.url), 'utf8'); assert.match(src, /a === null \? '\?'/, 'nothing is chosen until the tape was moved')
+})
 await t('S90 the whole screen of a phone: the offer is on the home page, true for each phone, put off by a press, and a lesson has one line at its top', () => {
   const at = (f) => readFileSync(new URL(`../src/pages/academy/${f}`, import.meta.url), 'utf8'), f = at('Full.jsx'), l = at('Lesson.jsx'), m = JSON.parse(readFileSync(new URL('../public/academy.webmanifest', import.meta.url), 'utf8'))
   assert.equal(m.display, 'standalone'); assert.match(at('Views.jsx'), /cx\.phone && !cx\.teacher && <Full \/>/); assert.match(f, /!inside\(\) &&/, 'never offered inside the app'); assert.match(f, /CriOS/); assert.match(f, /נכנסים שוב עם המייל והסיסמה/, 'the icon of an iPhone keeps a sign-in of its own'); assert.match(f, /לא עכשיו/); assert.ok(!/await ask\.prompt|showModal\(\) \}, \[/.test(f), 'nothing opens by itself')
@@ -609,4 +621,4 @@ await t('S81 the moments of the mentor: each has a small picture, its own film a
   const act = at('Act.jsx'); assert.match(act, /calm\(el\)/); assert.match(act, /saveData/); assert.match(act, /muted playsInline/); assert.ok(!/<video[^>]* loop/.test(act)); assert.match(act, /aria-hidden="true"/)
 })
 
-console.log(`${n}/106 passed`)
+console.log(`${n}/107 passed`)

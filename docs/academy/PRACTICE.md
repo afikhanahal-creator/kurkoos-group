@@ -17,7 +17,7 @@ advice, the points, the week, the journeys and the achievements. Rules: `src/lib
 - **No answer has a fixed place.** Everywhere: the bank, the tests of the chapters, the cases and the stories (`mixIn`). In 30 of 36 test questions the right one used to be the second.
 - **No letters beside the answers.** A question often speaks about "offer B".
 - The page of the practice shows one level, the one that fits, and the others as lines.
-- **Seven kinds**: one, many, true or false, match, missing word, order, open. An open answer is compared by the student to criteria; it gives points and is never counted as proof.
+- **Nine kinds**: one, many, true or false, match, missing word, order, open, and from 2026-12-31 the tape (`num`) and the note (`spot`), see below. An open answer is compared by the student to criteria; it gives points and is never counted as proof.
 - **An answer is sent as the words that were chosen.** Options are mixed on the server, so no index can hint. The page gets the questions without answers (S60).
 - **The first answer of a day counts.** After the explanation was read, answering again that day changes nothing. Points for a question are given once.
 - **A mistake** comes back tomorrow, and the words of the chapter that it speaks about join the review list.
@@ -157,3 +157,14 @@ A moment is something that really happened and shows once. Nothing loops, a mist
 ## Where the simulations are (2026-12-30)
 
 All four (the project, the negotiation, the plot check, the budget) stand together in the practice, above the short games, each with the student's own result. They used to be split between the practice and the toolbox, two of them in both. The toolbox holds tools only, and a simulation closes back to the practice (S97).
+
+## The tape and the note (2026-12-31, S107)
+
+Owner: "thinking questions, an experience they will not forget". Two kinds that make a student commit before they are told, taken from what works in Brilliant (estimate first) and in worked-example research (find the error in someone else's work):
+- **`num`, the tape.** A number is estimated or worked out on a measuring tape: `min`, `max`, `step`, `ok`, `tol`, `unit`. Nothing is chosen until the tape was moved, numbers grow from left to right also in Hebrew, and the page never gets `ok` or `tol`. Right means within `tol`. The answer shows both marks on the tape.
+- **`spot`, the note.** Four or five lines that somebody wrote, in their own order (never mixed), and exactly one is wrong by what the chapter teaches. `fix` is that line as it should be, shown after the answer; `no` says of a line that was picked by mistake why it is fine.
+- Both are for levels 1 to 3: levels 4 and 5 stay one out of four. "Take two away" is not offered on them.
+
+## The second audit (2026-12-31)
+
+Every question of the bank and of the chapters' tests was read again against the text of its chapter, for clarity, for interest and for what the wrong answers teach. A rewording keeps the id, the kind, the level and the right answer; the script that merged it (kept with the office's files, not here) refuses a change of shape, a right answer that became the longest, a dash as punctuation, and a missing "why not". Questions whose answer could not be proven from the chapter are listed for the mentor and were not changed.

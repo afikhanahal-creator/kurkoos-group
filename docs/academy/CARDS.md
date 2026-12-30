@@ -87,3 +87,7 @@ The owner: "everything looks very generic". One blue tile opened every page and 
 Two heads, not one: `wide` (edge to edge) and the window with a roof. **In a lesson the paper says where you are:** white paper for an idea (part 1), a blueprint for what is done on the site (part 2, `on-blue`), and the scene of the chapter behind the sentence to take and the summary. The colours of a drawing are names in `plate.css`, so one drawing serves both papers. A new idea needs a drawing of its own before it is added (test S54).
 
 A new chapter film: cut its best frame, upload the large one, and replace the id and `c<n>-s.webp`. Test S59.
+
+## A low screen (2026-12-30)
+
+In a phone's browser a card has 393x695 (`play.css`, the block with `max-height: 760px`): the picture gives way, so that a question is seen with all its answers. Of 138 cards that were measured, 59 needed scrolling before and 34 after; what is left are long lists. In the installed application the picture stays large (S100).

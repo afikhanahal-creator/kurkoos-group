@@ -191,7 +191,7 @@ const server = http.createServer(async (req, res) => {
     else if (!/(^|\n)Today is/.test(text) && !/Question:/.test(text)) log.unguarded = (log.unguarded || 0) + 1
     if (verifying) log.verifyCalls = (log.verifyCalls || 0) + 1
     // a reading is given the group's companies, so it can say which one the paper is addressed to (recipient_company)
-    if (!verifying && !understanding && body.output_config.format.schema.properties?.recipient_company && !/tax withheld at source/.test(text) && content.some((c) => c.type === 'document' || c.type === 'image')) { log.readings = (log.readings || 0) + 1; if (/The group companies \(for recipient_company/.test(text) && /רוניר/.test(text)) log.groupListed = (log.groupListed || 0) + 1; else (log.unlisted ||= []).length < 12 && log.unlisted.push(String(content.find((c) => c.type === 'text')?.text || '').slice(0, 160)) }
+    if (!verifying && !understanding && body.output_config.format.schema.properties?.recipient_company && !/tax withheld at source/.test(text) && content.some((c) => c.type === 'document' || c.type === 'image')) { log.readings = (log.readings || 0) + 1; if (/The group companies \(for recipient_company/.test(text) && /קורקוס גרופ/.test(text)) log.groupListed = (log.groupListed || 0) + 1; else (log.unlisted ||= []).length < 12 && log.unlisted.push(String(content.find((c) => c.type === 'text')?.text || '').slice(0, 160)) }
     if (doc) {
       const raw = Buffer.from(doc.source.data, 'base64')
       const hash = crypto.createHash('sha256').update(raw).digest('hex')

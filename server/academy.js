@@ -59,7 +59,8 @@ const given = (d, s, may) => d.kind !== 'course' && !d.internal && !/למנחה|
 const meetsOf = (d, may) => (d.meets || []).filter((m) => m.ok && Date.parse(m.at) > Date.now() - DAY && (m.module === -1 || may.modules.includes(m.module))).sort((a, b) => a.at.localeCompare(b.at)).map(({ ok, ...m }) => m)
 const docs = async () => (await db('engine_docs?collection=eq.library&select=id,data&limit=400')) || []
 /* when a document or the course was made, uploaded or changed is the office's business: a student is never sent a date of it (owner, 2026-12-28, test S46) */
-const fileView = ({ id, data: d }) => ({ id, title: d.title, desc: d.desc || '', kind: d.kind, ext: d.ext, size: d.size, pages: d.pages || null, thumb: d.thumb || '', art: d.art || null, hue: d.hue || null, shelf: d.shelf || null, pin: !!d.pin, must: typeof d.must === 'boolean' ? d.must : null, tags: d.tags || [], folder: 'course', module: d.module, cat: d.cat || 'חומר לימוד' })
+/* "לסטודנט:" is written for the office, that keeps both kinds. A student has only their own */
+const fileView = ({ id, data: d }) => ({ id, title: String(d.title || '').replace(/^לסטודנט\s*[:,-]\s*/, ''), desc: d.desc || '', kind: d.kind, ext: d.ext, size: d.size, pages: d.pages || null, thumb: d.thumb || '', art: d.art || null, hue: d.hue || null, shelf: d.shelf || null, pin: !!d.pin, must: typeof d.must === 'boolean' ? d.must : null, tags: d.tags || [], folder: 'course', module: d.module, cat: d.cat || 'חומר לימוד' })
 
 /* ---------- sessions ---------- */
 const cookieOf = (req) => { const m = new RegExp(`(?:^|;\\s*)${COOKIE}=([^;]+)`).exec(String(req.headers?.cookie || '')); return m && TOKEN.test(m[1]) ? m[1] : '' }
@@ -351,7 +352,7 @@ const STAFF = {
   async 's-recaps'({ id }) {
     const c = await courseOf(id), all = await docs(), box = await mailBox(), list = recapsOf(c), files = {}
     for (const r of list) { const f = recapFile(all, id, r.n); if (f) files[r.n] = { id: f.id, size: f.data.size, pages: f.data.pages || null } }
-    return { recaps: list, titles: c.lessons.map((l) => ({ n: l.n, title: l.title })), files, students: (await people()).map(({ email, name }) => ({ email, name })), sent: (await db(`engine_docs?collection=eq.${SENT}&select=id,data&limit=2000`) || []).map((x) => x.data).filter((x) => x?.course === id).map(({ n, email, at, by, state }) => ({ n, email, at, by, state })), box: { can: canSignIn(), sender: SENDER, ...box } }
+    return { recaps: list, titles: c.lessons.map((l) => ({ n: l.n, title: l.title })), files, students: (await people()).map(({ id: acc, email, name }) => ({ email, name, app: !!acc })), sent: (await db(`engine_docs?collection=eq.${SENT}&select=id,data&limit=2000`) || []).map((x) => x.data).filter((x) => x?.course === id).map(({ n, email, at, by, state }) => ({ n, email, at, by, state })), box: { can: canSignIn(), sender: SENDER, ...box } }
   },
   async 's-recap-connect'(b, cx, req, res, user) { return startSignIn(req, res, user) },
   async 's-recap-disconnect'(b, cx) { await disconnect(); await log(cx, 'content', { resource: 'המייל של סיכומי השיעור נותק' }); return {} },
@@ -364,7 +365,7 @@ const STAFF = {
     if (!r || !l) throw fail('הסיכום לא שלם'); if (!s) throw fail('בוחרים סטודנט מהרשימה')
     const f = recapFile(await docs(), id, r.n); if (!f) throw fail('חסר ה-PDF של השיעור הזה. מעלים את הקובץ של סיכומי השיעור במרכז הידע', 409)
     const g = await store(`object/library/${f.data.path}`); if (!g.ok) throw fail('ה-PDF לא נטען. מנסים שוב', 502); const file = Buffer.from(await g.arrayBuffer())
-    const letter = { to: s.email, name: trial ? 'Kurkoos Academy' : s.name, ...recapMail({ recap: r, title: l.title, name: trial ? '' : s.name, note, last: !recapsOf(c).some((x) => x.n > r.n) }), file, fileName: attachName(r.n, l.title) }
+    const letter = { to: s.email, name: trial ? 'Kurkoos Academy' : s.name, ...recapMail({ recap: r, title: l.title, name: trial ? '' : s.name, note, last: !recapsOf(c).some((x) => x.n > r.n), app: trial ? true : !!s.id }), file, fileName: attachName(r.n, l.title) }
     /* a trial goes to the one who pressed, and to nobody else. It is not counted as a summary that was sent */
     if (trial) { await send(letter); return { trial: true, email: s.email } }
     /* one row for a student and a lesson takes the turn before anything goes out, so two presses never send twice */

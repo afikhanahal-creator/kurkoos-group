@@ -390,6 +390,11 @@ await t('S76 on a phone the course is readable: a small size in its sheets asks 
   assert.match(readFileSync(new URL('Flip.jsx', dir), 'utf8'), /<Shot k=\{sceneOf\(x\.n\)\}/)
 })
 
+await t('S90 the whole screen of a phone: the offer is on the home page, true for each phone, put off by a press, and a lesson has one line at its top', () => {
+  const at = (f) => readFileSync(new URL(`../src/pages/academy/${f}`, import.meta.url), 'utf8'), f = at('Full.jsx'), l = at('Lesson.jsx'), m = JSON.parse(readFileSync(new URL('../public/academy.webmanifest', import.meta.url), 'utf8'))
+  assert.equal(m.display, 'standalone'); assert.match(at('Views.jsx'), /cx\.phone && !cx\.teacher && <Full \/>/); assert.match(f, /!inside\(\) &&/, 'never offered inside the app'); assert.match(f, /CriOS/); assert.match(f, /נכנסים שוב עם המייל והסיסמה/, 'the icon of an iPhone keeps a sign-in of its own'); assert.match(f, /לא עכשיו/); assert.ok(!/await ask\.prompt|showModal\(\) \}, \[/.test(f), 'nothing opens by itself')
+  assert.match(l, /cx\.phone \? <PartsTop/); assert.match(l, /onOpen=\{\(\) => menu\.current\.showModal\(\)\}/, 'the parts and the help are one press away'); assert.match(at('Way.jsx'), /aria-label=\{`\$\{chapterName\(n\)\}, \$\{now\.short\}, צעד/)
+})
 await t('S88 every page says who, which chapter and which part, a lesson names its four parts, and nothing here is said in letters or in English hours', () => {
   const at = (f) => readFileSync(new URL(`../src/pages/academy/${f}`, import.meta.url), 'utf8'), w = at('Way.jsx'), p = at('Portal.jsx'), l = at('Lesson.jsx'), a = at('App.jsx')
   assert.match(p, /<Here cx=\{cx\} \/>/); assert.match(w, /href=\{l \? `#\/c\/\$\{n\}\/\$\{u\}` : '#\/me'\}/, 'one press back to the place'); assert.match(l, /<PartsBar progress=\{p\} n=\{l\.n\} at=\{u\}/); assert.match(l, /צעד \{at \+ 1\} מתוך \{N\}/); assert.match(w, /x\.k === 'done' \? 1 : 0/, 'a part is full only when it was finished')
@@ -478,4 +483,4 @@ await t('S81 the moments of the mentor: each has a small picture, its own film a
   const act = at('Act.jsx'); assert.match(act, /calm\(el\)/); assert.match(act, /saveData/); assert.match(act, /muted playsInline/); assert.ok(!/<video[^>]* loop/.test(act)); assert.match(act, /aria-hidden="true"/)
 })
 
-console.log(`${n}/89 passed`)
+console.log(`${n}/90 passed`)

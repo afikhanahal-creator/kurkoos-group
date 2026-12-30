@@ -14,6 +14,7 @@ import { ChapterLevels } from './Levels.jsx'
 import { bankOn } from './Train.jsx'
 import { Course, HowItGoes, Parts, Stand } from './Way.jsx'
 import { CLOSED_WHY, stateOf } from '../../lib/academy/way.js'
+import Full from './Full.jsx'
 import { CAST } from '../../lib/academy/cast.js'
 
 const day = (t) => new Intl.DateTimeFormat('he-IL', { timeZone: 'Asia/Jerusalem', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(t)), hour = (t) => new Intl.DateTimeFormat('he-IL', { timeZone: 'Asia/Jerusalem', weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).format(new Date(t))
@@ -24,6 +25,7 @@ export function Home({ cx }) {
   const floors = c.tracks.flatMap((t) => t.ch).map((n) => { const x = c.lessons.find((y) => y.n === n), z = sum.chapters.find((y) => y.n === n), me = l?.n === n; return { n, title: x?.title || c.closed.find((y) => y.n === n)?.title || '', now: me, done: !!z?.complete, pct: z ? (z.done / UNITS.length) * 100 : 0, href: x && `#/c/${n}/${me ? u : 0}`, state: stateOf(x && z, me ? u : null).t } })
   return <>
     <Hero k={l ? sceneOf(l.n) : 'c10'} className="ac-home is-tall"><small className="hr-k">{data.me.name.split(' ')[0]}, {!started ? 'כאן מתחילים' : away ? 'טוב שחזרתם. עצרתם כאן' : 'אתם כאן'}</small><h1>{l ? l.title : 'סיימתם את כל הפרקים הפתוחים'}</h1>{take && <p className="hm-was"><small>מה שנשאר מהפעם הקודמת</small>{take}</p>}{l ? <><p className="hm-do"><b>{chName(l.n)}, חלק {u + 1} מתוך {UNITS.length}: {UNITS[u][0]}</b><span>בערך {UNITS[u][1]} דקות</span></p><Parts progress={data.progress} n={l.n} at={u} className="is-dark" /><a className="ac-btn is-go is-big" href={`#/c/${l.n}/${u}`}><Icon n="play" /> {started ? 'ממשיכים ללמוד' : 'מתחילים את השיעור הראשון'}</a></> : <><p className="hm-do"><b>כל הכבוד. נשאר לראות מה הוכחתם, ומה חסר לאישור.</b></p><a className="ac-btn is-go is-big" href="#/me">להתקדמות שלי</a></>}</Hero>
+    {cx.phone && !cx.teacher && <Full />}
     {!started && <HowItGoes />}
     <div className="cr-w"><Course cx={cx} /><figure className="cr-b"><Rise phone={cx.phone} floors={floors} label={`הבניין שלכם: ${done} קומות מתוך ${floors.length}`} /><figcaption>{done === 0 ? 'כל פרק שמסיימים הוא קומה בבניין שלכם.' : done === 1 ? 'קומה אחת כבר עומדת. כל פרק הוא קומה.' : `${done} קומות כבר עומדות. כל פרק הוא קומה.`}</figcaption></figure></div>
     {data.me.rights.download && left <= 30 && <p className="ac-tip" role="status">{left <= 7 ? 'שבוע אחרון להורדת המסמכים.' : 'ההרשאה להורדת מסמכים עומדת להסתיים.'} {clockText(data.me.rights.download_until)}. <a href="#/files">לספרייה</a></p>}

@@ -39,3 +39,8 @@ For motion use `emil-design-eng`; for the small web tells use `mobile-native`. T
 5. Say which things were checked in an emulator and which need a real phone. An emulator does not prove notifications, installing, the notch or the keyboard of an iPhone.
 
 Report every item as one of: implemented and tested, implemented but not fully tested, needs outside configuration, needs developer accounts, planned. Never submit to a store, or change production settings, without the owner's explicit yes.
+
+## The whole screen of a phone (owner, 2026-12-30)
+- No page can hide the bars of a browser on an iPhone. The academy opened from its icon has none, so the offer to add it (`Full.jsx`) stands on the home page of a phone, says the true steps for Safari, Chrome on an iPhone and Android, and rests two weeks after "לא עכשיו". It is never shown inside the app and never opens by itself. On an iPhone the icon keeps a sign-in of its own, and that is said.
+- A lesson on a phone has ONE line at its top (`PartsTop`): the note, the part and the step, the way out. The parts, the help and the settings are behind a press on it. Never add a second line there. A game stands on the page and not in a card inside a card (test S90).
+- Judge a lesson at 393 by 695: that is what Chrome leaves of an iPhone.

@@ -20,6 +20,7 @@ import VillasPageTab from './VillasPageTab.jsx'
 import ContentEngineTab from './ContentEngineTab.jsx'
 import SocialEngineTab, { openEngine } from './SocialEngineTab.jsx'
 import SocialVideosTab from './SocialVideosTab.jsx'
+import LipSyncTab from './LipSyncTab.jsx'
 import ContentTab from './ContentTab.jsx'
 import AnalyticsTab from './AnalyticsTab.jsx'
 import SearchTab from './SearchTab.jsx'
@@ -108,6 +109,7 @@ const TABS = [
   { id: 'offsite', label: 'ביקורות וקישורים', sub: 'בקשת ביקורות מלקוחות וקישורים לאתר', icon: 'offsite', group: 'שיווק' },
   { id: 'social', label: 'מנוע התוכן לרשתות', sub: 'תזמון ועיצוב פוסטים לפייסבוק ולאינסטגרם', icon: 'social', group: 'שיווק', ext: true },
   { id: 'videos', label: 'סרטונים לסושיאל', sub: 'כל סרטון, הכיתוב שלו ומתי פורסם', icon: 'videos', group: 'שיווק' },
+  { id: 'lipsync', label: 'סנכרון שפתיים', sub: 'הפה של הדמות זז לפי הקריינות', icon: 'lipsync', group: 'שיווק' },
   { id: 'engine', label: 'תוכן האתר ותחרות', sub: 'סוכני הכתיבה, הנושאים הבאים והמתחרים', icon: 'engine', group: 'שיווק' },
   { id: 'academy', label: 'Kurkoos Academy', sub: 'סטודנטים, הרשאות, משוב ותוכן הקורס', icon: 'academy', group: 'אקדמיה' },
   { id: 'invites', label: 'זימונים לקורס', sub: 'עשרה מפגשים עם שלומי, נשלחים מהיומן', icon: 'invites', group: 'אקדמיה' },
@@ -312,6 +314,7 @@ export default function Admin() {
           {tab === 'offsite' && <OffsiteTab />}
           {tab === 'social' && <SocialEngineTab />}
           {tab === 'videos' && <SocialVideosTab />}
+          {tab === 'lipsync' && <LipSyncTab onNavigate={setTab} />}
           {tab === 'engine' && <ContentEngineTab onNavigate={setTab} />}
           {tab === 'academy' && <Suspense fallback={<p role="status">טוען…</p>}><AcademyTab /></Suspense>}
           {tab === 'invites' && <CourseInvitesTab />}

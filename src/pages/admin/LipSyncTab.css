@@ -1,0 +1,35 @@
+/* סנכרון שפתיים: הכניסה לסטודיו מתוך הניהול (docs/admin/DESIGN.md) */
+.ls { display: grid; gap: 1.25rem; }
+.ls h2, .ls h3, .ls p { margin: 0; }
+.ls-main { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 2.5rem; align-items: center; padding: clamp(1.5rem, 3vw, 2.5rem); border-radius: var(--adm-radius); background: #07293a; color: #fff; }
+.ls-main h2 { margin-bottom: 0.6rem; font-size: clamp(1.6rem, 3vw, 2.2rem); line-height: 1.2; color: #fff; }
+.ls-main p { max-width: 52ch; line-height: 1.6; color: #dbe6eb; }
+.ls-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; margin-top: 1.5rem; }
+.ls-open { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 1.6rem; border-radius: 8px; background: #fff; color: #07293a; font-weight: 700; text-decoration: none; }
+.ls-open:hover { background: #cfe0e8; }
+.ls-link { min-height: 48px; color: #dbe6eb; text-decoration: underline; text-underline-offset: 4px; }
+.ls-link:hover { color: #fff; }
+.ls-open:focus-visible, .ls-link:focus-visible { outline: 3px solid #8fb6c8; outline-offset: 3px; }
+.ls-start { display: grid; gap: 0.6rem; padding-inline-start: 2.5rem; border-inline-start: 1px solid rgba(255, 255, 255, 0.2); }
+.ls-start h3 { font-size: 1.05rem; color: #fff; }
+.ls-start code { display: block; padding: 0.7rem 0.9rem; border-radius: 8px; background: rgba(0, 0, 0, 0.28); color: #fff; font-size: max(0.92rem, var(--adm-min, 0px)); text-align: left; overflow-wrap: anywhere; user-select: all; }
+.ls-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; border: 1px solid var(--adm-border); border-radius: var(--adm-radius); background: var(--adm-surface); }
+.ls-steps li { padding: 1.25rem; }
+.ls-steps li + li { border-inline-start: 1px solid var(--adm-border); }
+.ls-steps span { color: var(--adm-muted); font-variant-numeric: tabular-nums; }
+.ls-steps h3, .ls-tips h3 { margin-bottom: 0.3rem; font-size: 1.05rem; color: var(--adm-ink); }
+.ls-steps p, .ls-tips li { line-height: 1.6; color: var(--adm-muted); }
+.ls-tips { padding: 1.25rem; border: 1px solid var(--adm-border); border-radius: var(--adm-radius); background: var(--adm-surface); }
+.ls-tips ul { margin: 0; padding-inline-start: 1.2rem; list-style: disc; }
+@media (max-width: 1000px) {
+  .ls-main { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+  .ls-start { padding: 1.25rem 0 0; border-inline-start: 0; border-top: 1px solid rgba(255, 255, 255, 0.2); }
+  .ls-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ls-steps li:nth-child(3) { border-inline-start: 0; }
+  .ls-steps li:nth-child(n + 3) { border-top: 1px solid var(--adm-border); }
+}
+@media (max-width: 560px) {
+  .ls-steps { grid-template-columns: minmax(0, 1fr); }
+  .ls-steps li + li { border-inline-start: 0; border-top: 1px solid var(--adm-border); }
+  .ls-open { width: 100%; }
+}

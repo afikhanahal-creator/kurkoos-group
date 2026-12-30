@@ -24,6 +24,11 @@ You need Python 3.11+, Node 18+ and FFmpeg.
 | macOS / Linux | `install/install_macos.sh`, then `install/run_macos.sh` |
 | Windows | `install\install_windows.ps1`, then `install\run_windows.ps1` |
 
+On Windows, after the install, a double click on `start_studio.bat` starts the studio and opens the browser. The site admin
+links to it from the tab "סנכרון שפתיים" (`src/pages/admin/LipSyncTab.jsx`), which works only on a computer where it is running.
+The interface is in Hebrew, in the look of the office (`docs/admin/DESIGN.md`); the server answers in English and
+`frontend/src/he.ts` translates it, so a new message of the server needs a line there.
+
 Then open <http://localhost:8765>. The face models (about 100 MB) are downloaded once into `models/` by
 `models/fetch_models.py`. The optional Hebrew transcript model (`ivrit-ai/whisper-large-v3-turbo-ct2`,
 about 1.6 GB) is downloaded on first use into the Hugging Face cache; set `LIPSYNC_STUDIO_WHISPER` to use

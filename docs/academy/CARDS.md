@@ -95,3 +95,5 @@ In a phone's browser a card has 393x695 (`play.css`, the block with `max-height:
 On a phone the mistakes of a chapter and its tools come one at a time (`Steps.jsx`, S102): the mistake, a moment to think, what to do instead; and in a tool one question, with the whole page at the end. On a computer both stay as they were.
 
 The labs (`Live.jsx`, S103): each opens with one thing to look for (`Goal`), and it gives no points. On a phone the sliders stand in groups with one open, the figures stay above them, and what they mean comes after, so every slider of a group is seen without scrolling. A table of months or sales lies on its side there.
+
+The road, the board and the glossary (`browse.css`, S106, 2026-12-30): "כל הפרקים" opens with every chapter as a stone in its stage, and a press opens that chapter. The search shows the chapters as a strip of film and the places as drawings before anything is typed. On a phone the glossary shows the word first and tells it when it is pressed; a search, or "לפתוח הכול", shows the words at once.

@@ -15,10 +15,12 @@ import { Facade, NotebookTop } from './Opening.jsx'
 import Shot from './Shot.jsx'
 import { picOf } from '../../lib/academy/tone.js'
 import Tile from './Tile.jsx'
+import { Art } from './Plate.jsx'
 import { descOf, shortTitle } from '../../lib/library/core.js'
 import { Preview } from '../library/Doc.jsx'
 import { useSheet } from './touch.js'
 import './mine.css'
+import './browse.css'
 
 /* ---------- a note beside the lesson: one for each part, the student's own and nobody else's ---------- */
 export function Note({ cx, k, title, className = 'ac-ic', say }) {
@@ -66,6 +68,13 @@ export function Know({ cx, at }) {
 /* ---------- one search ---------- */
 /* every place has a drawing of its own: one picture for ten tools says nothing */
 const PAGE = { '#/sim': 'crane', '#/talk': 'nego', '#/deal': 'binder', '#/me/notes': 'page', '#/me/know': 'net', '#/me/set': 'lever', '#/review': 'shield', '#/me': 'journey' }
+/* before anything is typed: the places as a board of drawings, and the chapters as a strip of film that is pulled with a finger. It opens on the chapter they are in */
+function Browse({ cx, pages, chapters }) {
+  const strip = useRef(null), now = cx.next ? +cx.next.split('-')[0] : null, done = Object.fromEntries((cx.sum?.chapters || []).map((c) => [c.n, c.complete]))
+  useEffect(() => { const b = strip.current, x = b?.querySelector('[data-now]'); if (x) b.scrollLeft = x.offsetLeft - b.offsetLeft - (b.clientWidth - x.offsetWidth) / 2 }, [])
+  return <>{chapters.length > 0 && <section className="bw"><h2>הפרקים</h2><ul className="bw-f" ref={strip} tabIndex={0} aria-label="הפרקים, גוללים לצדדים">{chapters.map((x) => <li key={x.href} data-now={x.n === now ? '' : undefined} className={x.n === now ? 'is-now' : done[x.n] ? 'is-ok' : ''}><a href={x.href}><Shot k={sceneOf(x.n)} /><span><small>{chapterName(x.n)}</small><b>{x.title}</b>{x.n === now ? <em>אתם כאן</em> : done[x.n] ? <em><Icon n="check" size={16} /> הושלם</em> : null}</span></a></li>)}</ul></section>}
+    {pages.length > 0 && <section className="bw"><h2>מקומות באקדמיה</h2><ul className="bw-p">{pages.map((x) => <li key={x.href}><a href={x.href}><Art k={PAGE[x.href] || 'gate'} /><b>{x.title}</b><small>{x.say}</small></a></li>)}</ul></section>}</>
+}
 export function Find({ cx }) {
   const { data } = cx, [q, setQ] = useState(''), box = useRef(null), items = useMemo(() => shelf({ course: data.course, progress: data.progress, files: data.files, tools: cx.rights.tools, liveTitle }), [data, cx.rights.tools]), hit = useMemo(() => find(q, items), [q, items])
   useEffect(() => { box.current?.focus() }, [])
@@ -75,7 +84,7 @@ export function Find({ cx }) {
   return <><h1>חיפוש</h1><label className="ac-search is-wide"><Icon n="find" /><input ref={box} type="search" enterKeyHint="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="פרק, כלי, מילה, מסמך או הערה" aria-label="חיפוש בכל האקדמיה" /></label>
     <p className="ac-dim" role="status">{q.trim().length < 2 ? '' : hit.length === 0 ? '' : hit.length === 1 ? 'תוצאה אחת' : `${hit.length} תוצאות`}</p>
     {q.trim().length > 1 ? hit.length ? <ul className="fd">{hit.map((x, i) => <li key={`${x.kind}${x.href || x.file?.id}${i}`}>{x.file ? <button type="button" onClick={() => cx.view(x.file)}>{body(x)}</button> : <a href={x.href}>{body(x)}</a>}</li>)}</ul> : <div className="ac-card"><h2>לא מצאנו</h2><p>מנסים מילה אחרת, או שואלים את המנטור.</p><a className="ac-btn" href="#/words">לשאלה למנטור</a></div> : <div className="ac-chips" role="group" aria-label="חיפושים לדוגמה">{['נסח', 'קבלן', 'הלוואה', 'מחשבון', 'סיכון'].map((x) => <button type="button" key={x} onClick={() => setQ(x)}>{x}</button>)}</div>}
-    {q.trim().length < 2 && [['page', 'מקומות באקדמיה'], ['chapter', 'הפרקים']].map(([k, t]) => { const l = items.filter((x) => x.kind === k && x.href); return l.length > 0 && <section key={k} className="fd-s"><h2>{t}</h2><ul className="fd">{l.map((x) => <li key={x.href}><a href={x.href}>{body(x)}</a></li>)}</ul></section> })}</>
+    {q.trim().length < 2 && <Browse cx={cx} pages={items.filter((x) => x.kind === 'page' && x.href)} chapters={items.filter((x) => x.kind === 'chapter' && x.href)} />}</>
 }
 
 /* ---------- a goal for the week: days, chosen by the student. A week that was missed is not counted against anyone ---------- */

@@ -868,3 +868,9 @@
 .hl-guide__item p { margin: 0 0 0.75rem; line-height: 1.75; }
 .hl-guide__item .hl-textlink { margin-top: 0.25rem; }
 @media (max-width: 760px) { .hl-guide__list { grid-template-columns: 1fr; gap: 1.75rem; } }
+.hl-photos__lead { max-width: 60ch; margin-bottom: 1.6rem; color: var(--color-text-muted); font-size: 1.05rem; }
+.hl-photos__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.2rem; }
+.hl-photos__grid figure { margin: 0; } .hl-photos__grid img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 8px; background: #dfe8ed; } .hl-photos__grid figcaption { margin-top: 0.6rem; line-height: 1.5; color: var(--hl-navy); }
+@media (max-width: 760px) { .hl-photos__grid { grid-template-columns: minmax(0, 1fr); } }
+.hl-cmp { margin: 0 0 2.4rem; overflow-x: auto; } .hl-cmp table { width: 100%; border-collapse: collapse; line-height: 1.5; } .hl-cmp caption { margin-bottom: 0.7rem; font-weight: 700; font-size: 1.15rem; text-align: start; color: var(--hl-navy); } .hl-cmp :is(th, td) { padding: 0.75rem 0.9rem; border-bottom: 1px solid #cfdde4; text-align: start; vertical-align: top; } .hl-cmp thead th { border-bottom: 2px solid var(--hl-navy); color: var(--hl-navy); } .hl-cmp tbody th { width: 22%; font-weight: 400; color: var(--color-text-muted); }
+@media (max-width: 760px) { .hl-cmp :is(th, td) { padding: 0.65rem 0.45rem; } }

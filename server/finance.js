@@ -15,7 +15,7 @@ import crypto from 'node:crypto'
 import { env } from './finance/env.js'
 import { sb, one, insert, patch, q, caller, audit, removeFile, rpc, download } from './finance/db.js'
 import { PROVIDERS, processStored, revalidate } from './finance/pipeline.js'
-import { syncAll, retryFailed, dailySummary, runDaily, newDocRuns, closeRuns, engineTick, morningReport, quickCollectTick, duplicateSweepTick, mailWatchTick } from './finance/agents.js'
+import { syncAll, retryFailed, dailySummary, runDaily, newDocRuns, closeRuns, engineTick, morningReport, quickCollectTick, duplicateSweepTick, mailWatchTick, companyHealTick } from './finance/agents.js'
 import { ADAPTERS } from './finance/adapters.js'
 import { publicProviders } from './finance/providers.js'
 import { ask } from './finance/assistant.js'
@@ -90,6 +90,7 @@ const ROLES = {
   'mail-notice': ['admin', 'finance_manager'],
   'mail-notice-set': ['admin'],
   tick: ['admin', 'finance_manager', 'employee'],
+  'heal-companies': ['admin'],
   'retry-doc': ['admin', 'finance_manager', 'employee'],
   'duplicate-decide': ['admin', 'finance_manager'],
   'not-relevant': ['admin', 'finance_manager'],
@@ -261,12 +262,14 @@ export default async function handler(req, res) {
       // new mail of the connected mailboxes (every 15 minutes) and email copies of documents already in the system (hourly)
       const collect = await quickCollectTick({ started }).catch((e) => ({ error: String(e.message || e).slice(0, 200) }))
       await duplicateSweepTick().catch(() => null)
+      // documents waiting without a company: each asked once which group company the paper names (a cheap select when none wait)
+      const companies = Date.now() - started < 30_000 ? await companyHealTick({ started }).catch((e) => ({ error: String(e.message || e).slice(0, 200) })) : null
       // the guardian (every 20 minutes): recovers what failed because the reading service was out, fills a missing company or
       // category from the supplier's history, and tells the managers what needs a person (server/finance/guardian.js)
       const guardian = await import('./finance/guardian.js').then((g) => g.guardianTick({ origin: origin(req), started })).catch((e) => ({ error: String(e.message || e).slice(0, 200) }))
       // scheduled reports whose hour has come
       const reports = await import('./finance/reports.js').then((r) => r.reportsTick({ origin: origin(req) })).catch((e) => [{ error: String(e.message || e).slice(0, 200) }])
-      res.status(200).json({ ...(await scanTick({ trigger: 'scan', started })), drive, collect, guardian, reports })
+      res.status(200).json({ ...(await scanTick({ trigger: 'scan', started })), drive, collect, companies, guardian, reports })
     } catch (e) { res.status(500).json({ error: String(e.message || e) }) }
     return
   }
@@ -717,6 +720,11 @@ export default async function handler(req, res) {
       }
       case 'bundle-pdf': {
         res.status(200).json(await bundleForIds({ ids: body.ids, user, period: String(body.period || '').slice(0, 60) || null }))
+        return
+      }
+      case 'heal-companies': {
+        // the same step the engine runs every tick: documents waiting without a company are asked who they are for
+        res.status(200).json(await companyHealTick({}))
         return
       }
       case 'tick': {

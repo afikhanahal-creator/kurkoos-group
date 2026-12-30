@@ -119,6 +119,8 @@ export async function engineTick({ started = Date.now(), trigger = 'tick', force
   try { out.collect = await quickCollectTick({ started }) } catch (e) { out.collect = { error: String(e.message || e).slice(0, 200) } }
   // once an hour: an email document that is the same as one already in the system joins it (no duplicate waits in the lists)
   try { out.duplicates = await duplicateSweepTick({ force }) } catch { /* the next tick tries again */ }
+  // a document waiting without a company is asked once who it is for (the company written on it, also by hand)
+  try { out.companies = await companyHealTick({ started }) } catch (e) { out.companies = { error: String(e.message || e).slice(0, 200) } }
   try { const { flushOutbound } = await import('./outbound.js'); out.outbound = await flushOutbound({ budgetMs: 8_000 }) } catch { /* optional */ }
   return out
 }
@@ -387,4 +389,49 @@ export async function morningReport(origin) {
     try { const { nightlyCheck, tick } = await import('./scan.js'); await nightlyCheck({ pass: 2 }); await tick({ started, trigger: 'cron' }) } catch { /* the report still goes out; the minute run finishes the pass */ }
   }
   return [await automation('morning_report', (cfg) => dailySummary({ origin, email: cfg.email !== false && !Array.isArray(cfg.reports) }))]   // once reports are set up, the schedule sends them
+}
+
+/* documents that wait without a company (owner, 2026-12-30: "you must work out who it belongs to by yourself, without me
+   telling you"): each is asked once, on its own, which group company the paper names as the customer (extract.whoIsItFor).
+   Only the company is filled, never another field a person may have corrected; a certain answer assigns it with a note to
+   look, an unsure one is kept as a suggestion. Four documents a tick, inside the spending cap, every document once. */
+export async function companyHealTick({ started = Date.now(), max = 4 } = {}) {
+  if (process.env.FINANCE_COMPANY_HEAL === '0') return null
+  const since = encodeURIComponent(new Date(Date.now() - 120 * 86400_000).toISOString())
+  const docs = (await sb(`fin_documents?business_id=is.null&status=eq.review&file_path=not.is.null&created_at=gte.${since}&extraction->company_heal=is.null&select=id,file_path,file_mime,file_name,supplier_vat_id,extraction,issues,suggestions&order=created_at.desc&limit=${max}`)) || []
+  if (!docs.length) return { asked: 0 }
+  const { overBudget, noteSpend } = await import('./budget.js'); const cap = await overBudget().catch(() => ({ over: false }))
+  if (cap.over) return { skipped: 'budget' }
+  const { whoIsItFor } = await import('./extract.js')
+  const { groupNames } = await import('./pipeline.js')
+  const { matchRecipient, sameId } = await import('./recipient.js')
+  const { download } = await import('./db.js')
+  const names = await groupNames()
+  const companies = ((await sb('fin_businesses?select=id,name,commercial_name,name_en,vat_id,reg_number,active')) || []).filter((c) => c.active !== false)
+  let asked = 0; let assigned = 0
+  for (const d of docs) {
+    if (Date.now() - started > TIME_BUDGET_MS - 25_000) break
+    const mark = (heal) => patch(`fin_documents?id=eq.${d.id}&business_id=is.null`, { extraction: { ...(d.extraction || {}), company_heal: { at: new Date().toISOString(), ...heal } } }).catch(() => null)
+    let a
+    try {
+      const buf = await download(d.file_path)
+      const mime = d.file_mime || 'application/pdf'
+      a = mime.startsWith('text/') ? await whoIsItFor({ text: buf.toString('utf8').replace(/<[^>]+>/g, ' '), companies: names }) : await whoIsItFor({ buf, mime, companies: names })
+      asked++
+      noteSpend(a._usage?.usd || 0)
+    } catch (e) { if (e?.status === 429 || e?.status >= 500) break; await mark({ error: String(e.message || e).slice(0, 120) }); continue }
+    const first = String(a.recipient_company || '').split(' / ')[0].trim()
+    const exact = first && companies.find((c) => [c.name, c.commercial_name, c.name_en].filter(Boolean).some((n) => n.trim() === first))
+    const m = exact ? { id: exact.id } : first ? matchRecipient(first, companies) : null
+    const co = m && companies.find((c) => c.id === m.id)
+    const issuer = String(d.supplier_vat_id || '').replace(/\D/g, '')
+    const isIssuer = co && issuer && (sameId(co.vat_id, issuer) || sameId(co.reg_number, issuer))
+    const heal = { answer: first || null, evidence: a.evidence || null, confidence: Math.round((Number(a.confidence) || 0) * 100) / 100 }
+    if (!co || isIssuer || heal.confidence < 0.8) { await mark({ ...heal, assigned: false }); continue }
+    const issues = (d.issues || []).filter((i) => !['no_company', 'company_suggested', 'unknown_recipient'].includes(i.code))
+    issues.push({ level: 'warn', code: 'company_check', field: 'business_id', message: `החברה שויכה לפי מה שכתוב במסמך${heal.evidence ? ` ("${String(heal.evidence).slice(0, 60)}")` : ''}. בדקו שהיא נכונה` })
+    const saved = await patch(`fin_documents?id=eq.${d.id}&business_id=is.null`, { business_id: co.id, business_source: 'auto_likely', issues, suggestions: { ...(d.suggestions || {}), business_id: { value: co.id, confidence: heal.confidence, source: 'document', reason: `הנמען במסמך: ${co.name}`, level: 'likely' } }, extraction: { ...(d.extraction || {}), company_heal: { at: new Date().toISOString(), ...heal, assigned: co.id } } }).catch(() => null)
+    if (saved) { assigned++; await audit('document', d.id, 'company_from_document', { business_id: co.id, company: co.name, evidence: heal.evidence, confidence: heal.confidence, usd: a._usage?.usd || 0 }) }
+  }
+  return { asked, assigned }
 }

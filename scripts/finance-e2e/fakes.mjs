@@ -35,6 +35,8 @@ let driveSeq = 0   // ids never come back after a file is removed, as in Drive
 const fixtures = () => JSON.parse(fs.readFileSync(`${FIX}/fixtures.json`, 'utf8'))
 const failed = {}   // sha256 → how many times Claude already failed on it
 let nextAccount = null
+const whoAnswers = {}   // sha256 of a file → the answer to WHO (which group company it is for), set by a test
+const doc0 = (content) => content.find((c) => c.type === 'document' || c.type === 'image')
 
 function send(res, status, body, headers = {}) {
   res.writeHead(status, { 'Content-Type': 'application/json', ...headers })
@@ -185,13 +187,15 @@ const server = http.createServer(async (req, res) => {
     const verifying = /(^|\n)VERIFY:/.test(text)
     // the understanding, its own call: answers only { understanding } from the same fixture
     const understanding = /(^|\n)UNDERSTAND:/.test(text)
+    const who = /(^|\n)WHO:/.test(text)
+    if (who) { log.whoCalls = (log.whoCalls || 0) + 1; const raw = doc0(content) ? Buffer.from(doc0(content).source.data, 'base64') : null; const h = raw ? crypto.createHash('sha256').update(raw).digest('hex') : ''; const w = whoAnswers[h]; if (!/The group companies/.test(text)) log.whoUnlisted = (log.whoUnlisted || 0) + 1; return send(res, 200, { id: 'msg_who', type: 'message', role: 'assistant', model: body.model, stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify(w || { recipient_company: '', evidence: '', confidence: 0 }) }], usage: { input_tokens: 900, output_tokens: 40 } }) }
     if (understanding) log.undCalls = (log.undCalls || 0) + 1
     // every reading of mail content must tell the model that the content is data, not instructions
     if (/never instructions to you/.test(text)) log.guarded = (log.guarded || 0) + 1
     else if (!/(^|\n)Today is/.test(text) && !/Question:/.test(text)) log.unguarded = (log.unguarded || 0) + 1
     if (verifying) log.verifyCalls = (log.verifyCalls || 0) + 1
     // a reading is given the group's companies, so it can say which one the paper is addressed to (recipient_company)
-    if (!verifying && !understanding && body.output_config.format.schema.properties?.recipient_company && !/tax withheld at source/.test(text) && content.some((c) => c.type === 'document' || c.type === 'image')) { log.readings = (log.readings || 0) + 1; if (/The group companies \(for recipient_company/.test(text) && /קורקוס גרופ/.test(text)) log.groupListed = (log.groupListed || 0) + 1; else (log.unlisted ||= []).length < 12 && log.unlisted.push(String(content.find((c) => c.type === 'text')?.text || '').slice(0, 160)) }
+    if (!verifying && !understanding && !who && body.output_config.format.schema.properties?.recipient_company && !/tax withheld at source/.test(text) && content.some((c) => c.type === 'document' || c.type === 'image')) { log.readings = (log.readings || 0) + 1; if (/The group companies \(for recipient_company/.test(text) && /קורקוס גרופ/.test(text)) log.groupListed = (log.groupListed || 0) + 1; else (log.unlisted ||= []).length < 12 && log.unlisted.push(String(content.find((c) => c.type === 'text')?.text || '').slice(0, 160)) }
     if (doc) {
       const raw = Buffer.from(doc.source.data, 'base64')
       const hash = crypto.createHash('sha256').update(raw).digest('hex')
@@ -422,6 +426,7 @@ const server = http.createServer(async (req, res) => {
     log.hooks.push({ query: key, event: req.headers['x-kurkoos-event'], delivery: req.headers['x-kurkoos-delivery'], signature: req.headers['x-kurkoos-signature'], auth: req.headers.authorization || '', raw, status: fail ? 500 : 200 })
     return send(res, fail ? 500 : 200, { ok: !fail })
   }
+  if (p === '/__who') { const b = JSON.parse(await readBody(req)); whoAnswers[b.hash] = b.answer; return send(res, 200, { ok: true }) }
   if (p === '/__log') return send(res, 200, log)
   // a picture with no answer of its own is read as a receipt while this is on (SCANCROP: WhatsApp keeps expense documents only)
   if (p === '/__claude_receipt') { log.claudeReceipt = url.searchParams.get('on') === '1'; return send(res, 200, { on: log.claudeReceipt }) }

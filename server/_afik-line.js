@@ -37,3 +37,10 @@ export async function repliesSince(since) {
   const d = await ask('kurkoos-replies', { since }, 12_000)
   return d.ok ? d.replies || {} : null
 }
+/** The mail of the office, through the same door (afik-hanahal: lib/kurkoos-mail.js). Asking says which address it sends from, or '' */
+let post = { at: 0, from: '' }
+export async function officeMail(now = Date.now()) {
+  if (post.from && now - post.at < 5 * 60e3) return post.from
+  const d = await ask('kurkoos-mail', { check: true }, 8000); post = { at: now, from: d.ok ? String(d.from || '') : '' }; return post.from
+}
+export const sendOfficeMail = (letter) => ask('kurkoos-mail', letter, 26_000)

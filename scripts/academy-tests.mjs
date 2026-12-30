@@ -390,6 +390,13 @@ await t('S76 on a phone the course is readable: a small size in its sheets asks 
   assert.match(readFileSync(new URL('Flip.jsx', dir), 'utf8'), /<Shot k=\{sceneOf\(x\.n\)\}/)
 })
 
+await t('S91 a round is ten questions or what there is, mistakes take six of them at most, and what was answered today is not asked again', async () => {
+  const K = await import('../src/lib/academy/bank.js'), day = '2026-12-30', now = Date.parse('2026-12-30T09:00Z'), of = (len) => ({ tracks: [{ title: 'א', ch: [0] }], lessons: [{ n: 0, tools: [] }], bank: Array.from({ length: len }, (_, i) => K.cleanQuestion({ id: `q-${i}`, n: 0, lv: 2, k: 'tf', q: 'ש', ok: true })) }), p = { units: { '0-0': { d: 1 } } }
+  assert.equal(K.SET, 10); assert.equal(K.pickSet(of(30), p, [0], 2, { day, now }).length, 10); assert.equal(K.pickSet(of(4), p, [0], 2, { day, now }).length, 4)
+  const bank = Object.fromEntries(Array.from({ length: 9 }, (_, i) => [`q-${i}`, { ok: false, first: false, box: 0, n: 1, miss: 1, at: '2026-12-28', lv: 2, due: '2026-12-29T00:00:00Z' }])), ids = K.pickSet(of(30), { ...p, bank }, [0], 2, { day, now }).map((q) => +q.id.slice(2)); assert.equal(ids.filter((x) => x < 9).length, 6); assert.equal(new Set(ids).size, 10)
+  const done = Object.fromEntries(Object.entries(bank).map(([k, v]) => [k, { ...v, ok: true, at: day }])); assert.ok(K.pickSet(of(30), { ...p, bank: done }, [0], 2, { day, now }).every((q) => +q.id.slice(2) > 8))
+  const T = readFileSync(new URL('../src/pages/academy/Train.jsx', import.meta.url), 'utf8'); assert.match(T, /Math\.min\(SET, /); assert.ok(!/חמש שאלות/.test(T), 'the page says the true number')
+})
 await t('S90 the whole screen of a phone: the offer is on the home page, true for each phone, put off by a press, and a lesson has one line at its top', () => {
   const at = (f) => readFileSync(new URL(`../src/pages/academy/${f}`, import.meta.url), 'utf8'), f = at('Full.jsx'), l = at('Lesson.jsx'), m = JSON.parse(readFileSync(new URL('../public/academy.webmanifest', import.meta.url), 'utf8'))
   assert.equal(m.display, 'standalone'); assert.match(at('Views.jsx'), /cx\.phone && !cx\.teacher && <Full \/>/); assert.match(f, /!inside\(\) &&/, 'never offered inside the app'); assert.match(f, /CriOS/); assert.match(f, /נכנסים שוב עם המייל והסיסמה/, 'the icon of an iPhone keeps a sign-in of its own'); assert.match(f, /לא עכשיו/); assert.ok(!/await ask\.prompt|showModal\(\) \}, \[/.test(f), 'nothing opens by itself')
@@ -484,4 +491,4 @@ await t('S81 the moments of the mentor: each has a small picture, its own film a
   const act = at('Act.jsx'); assert.match(act, /calm\(el\)/); assert.match(act, /saveData/); assert.match(act, /muted playsInline/); assert.ok(!/<video[^>]* loop/.test(act)); assert.match(act, /aria-hidden="true"/)
 })
 
-console.log(`${n}/90 passed`)
+console.log(`${n}/91 passed`)

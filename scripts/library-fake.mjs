@@ -9,6 +9,7 @@ export function fake({ used = 600e6, quota = 1073741824, publicBucket = false } 
     if (p.endsWith('/rpc/is_site_staff')) return J(200, tok === 'staff')
     if (!service) throw new Error(`without the service key: ${p}`)
     if (p.endsWith('/rpc/storage_usage')) return J(200, { storage_bytes: used, quota_bytes: quota })
+    if (p === '/rest/v1/social_config') { w.cfg ||= new Map(); const k = (url.searchParams.get('key') || '').replace('eq.', ''); if (m === 'POST') { const b = body(); w.cfg.set(b.key, b.value); return J(201) } if (m === 'DELETE') { w.cfg.delete(k); return new Response(null, { status: 204 }) } return J(200, w.cfg.has(k) ? [{ value: w.cfg.get(k) }] : []) }
     if (p === '/rest/v1/engine_docs') {
       const id = (url.searchParams.get('id') || '').replace('eq.', ''), token = (url.searchParams.get('data->share->>token') || '').replace('eq.', '')
       if (m === 'POST') { if (w.failInsert) return J(500, {}); const b = body(); w.rows.set(b.id, b.data); return J(201) }
@@ -29,4 +30,4 @@ export function fake({ used = 600e6, quota = 1073741824, publicBucket = false } 
   }
   return w
 }
-export async function ask(handler, token, body) { const r = {}; await handler({ method: 'POST', headers: token ? { authorization: `Bearer ${token}` } : {}, body }, { setHeader() {}, status(c) { r.code = c; return this }, json(b) { r.body = b } }); return r }
+export async function ask(handler, token, body, more = {}) { const r = {}; await handler({ method: 'POST', headers: { ...(token ? { authorization: `Bearer ${token}` } : {}), ...more }, body }, { setHeader() {}, status(c) { r.code = c; return this }, json(b) { r.body = b } }); return r }

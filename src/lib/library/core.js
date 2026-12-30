@@ -1,10 +1,12 @@
 import { cleanCourse } from '../academy/core.js'
+import { isVoice } from '../academy/voice.js'
 /* מרכז הידע (/admin?tab=library): כללים משותפים לשרת, למסך ולעמוד השיתוף. בדיקות: scripts/library-tests.mjs */
 export const FOLDERS = [['course', 'קורסים והדרכה'], ['company', 'מסמכי חברה'], ['projects', 'פרויקטים'], ['marketing', 'שיווק'], ['other', 'אחר']]
 /* the tabs of the screen. The documents of the course are shown in two: what a student may hold, and what is for the teacher only.
    It follows the "internal" mark of the document, so nothing has to be moved and one mark decides both */
 export const GROUPS = [['course', 'הקורס'], ['student', 'לסטודנט'], ['teacher', 'למנחה בלבד'], ...FOLDERS.slice(1)]
-export const groupOf = (i) => (i.folder !== 'course' || i.kind === 'course' ? i.folder : i.internal ? 'teacher' : 'student')
+/* the recordings of the lessons have a closed place of their own: they are not documents, for the office or for a student */
+export const groupOf = (i) => (isVoice(i) ? 'voice' : i.folder !== 'course' || i.kind === 'course' ? i.folder : i.internal ? 'teacher' : 'student')
 /** Where a file goes when it is uploaded from a tab */
 export const placeOf = (tab) => (tab === 'student' || tab === 'course' ? { folder: 'course', internal: false } : tab === 'teacher' ? { folder: 'course', internal: true } : { folder: FOLDERS.some((f) => f[0] === tab) ? tab : 'other' })
 /** What moving a document to a tab changes in it */
@@ -28,7 +30,7 @@ export const shelfOf = (i) => {
 /* what it is for, in one plain sentence. The office's own words always win; a document of the course that has none gets these, by its name. Anything else stays without a sentence rather than with a guess */
 const SAYS = [[/סילבוס/, 'מה לומדים בכל מפגש, ולמה. קוראים לפני שמתחילים'], [/ארגז כלים/, 'כל הדפים שממלאים בדרך לעסקה, במקום אחד. מדפיסים וממלאים'], [/תשובות/, 'התשובות הנכונות לדפי המבחן, לבדיקה אחרי המפגש'], [/מדריך למנחה.*לעריכה/, 'אותו מדריך בקובץ Word, למי שרוצה לשנות ולהתאים'], [/מדריך מלא/, 'הסבר רחב על כל נושא, למי שמתכונן למפגש ורוצה רקע'], [/מדריך למנחה/, 'שלושה עמודים לכל שיעור: מה אומרים, מה עושים ועל מה מדברים'],
   [/חוברת לימוד/, 'כל המפגשים במקום אחד: סיפור, רעיונות, מילים ותרגול'], [/מילון/, 'מילים של אנשי מקצוע, בהסבר פשוט'], [/תיק העסקה/, 'עסקה אחת, דף לכל שלב, והחלטה בסוף כל דף'], [/דפי מבחן/, 'דף קצר לכל מפגש, כדי לראות מה נשאר'], [/מהלך מפגש/, 'דף אחד לכל מפגש: מה אומרים, מה מראים וכמה זמן'], [/משחקי כיתה/, 'משחקים קצרים להדפסה, לפתיחה או לסיום של מפגש'], [/דוח אפס.*ריק/, 'ממלאים את התאים הצהובים, והשאר מחושב לבד'], [/דוח אפס.*דוגמה/, 'דוח מלא של פרויקט בדוי, כדי לראות איך זה נראה בסוף']]
-export const descOf = (i) => String(i.desc || '').trim() || (i.folder === 'course' && i.kind !== 'course' ? (SAYS.find(([r]) => r.test(String(i.title || ''))) || [0, ''])[1] : '')
+export const descOf = (i) => (isVoice(i) ? '' : String(i.desc || '').trim() || (i.folder === 'course' && i.kind !== 'course' ? (SAYS.find(([r]) => r.test(String(i.title || ''))) || [0, ''])[1] : ''))
 /* words that help to find a document. Up to six, short, each one once */
 export const cleanTags = (v) => [...new Set((Array.isArray(v) ? v : String(v || '').split(',')).map((x) => cleanTitle(x, 24)).filter(Boolean))].slice(0, 6)
 /** a word inside a document: [{ page, a, m, z }], the text around it, up to sixty. Quotes and vowels do not count, and a space may be any space */

@@ -5694,16 +5694,16 @@ button.fin-trend2__col:focus-visible { outline: 2px solid var(--ocean); outline-
 /* unslop polish, overview (2026-12-30). On a phone the period's spend comes first: the title, the figure, then the
    controls and the companies (four dropdowns and ten company cards used to push it below the fold) */
 .fin-x__title { font-weight: 500; letter-spacing: 0; }
-/* the companies are one row, like tabs, at every width (a wrapping grid left an orphan card on a second row) */
-.fin-x-cos { display: flex; flex-wrap: nowrap; overflow-x: auto; scroll-snap-type: x proximity; overscroll-behavior-x: contain; scrollbar-width: none; }
-.fin-x-cos button, .fin-x-cos button:first-child:nth-last-child(odd) { flex: none; min-width: 132px; grid-column: auto; flex-direction: column; align-items: stretch; }
+/* the companies are an even grid at every width, every card on screen (a ragged wrap left an orphan on its own row) */
+.fin-x-cos { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.fin-x-cos button { min-width: 0; }
+.fin-x-cos button span { overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 760px) {
   .fin-x__head { display: contents; }
   .fin-x__head > div:first-child { order: -3; }
   .fin-x-hero { order: -2; }
   .fin-x-chips { order: -1; }
   .fin-x__controls { order: 0; }
-  .fin-x-cos { display: flex; }
 }
 /* a waiting count is work, not a problem: red stays for errors (the tile used to paint "ממתינים לבדיקה 33" red) */
 .fin-tile.is-attn .fin-tile__value { color: var(--ocean-2); }

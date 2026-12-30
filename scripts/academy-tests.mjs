@@ -494,6 +494,13 @@ await t('S102 the mistakes and the tools come one at a time on a phone, and ever
   /* a sign that does not exist takes the whole page down */
   for (const d of ['academy', 'library']) for (const f of readdirSync(new URL(`../src/pages/${d}/`, import.meta.url)).filter((x) => x.endsWith('.jsx'))) { const s = read(`${d}/${f}`); if (!/import \{[^}]*\bIcon\b[^}]*\} from '\.\.?\/(library\/)?ui\.jsx'/.test(s)) continue; for (const [, n] of s.matchAll(/<Icon n="([a-z]+)"/g)) assert.ok(ACTIONS[n], `${f}: ${n}`) }
 })
+await t('S103 the labs: every goal can be reached with the example it opens with, is not reached before, and gives no points', async () => {
+  const z = { sale: 20, land: 7, build: 5.5, rest: 4.7, drop: 10, rise: 15 }, l = { value: 20, cost: 16.3, loan: 11.4, rate: 6.25, months: 24, delay: 6, drop: 10 }, s = [[4.6, 200], [5.1, 210], [4.4, 190]], rows = [[5, 1], [0, 3], [0, 3], [3, 2], [0, 2], [6, 1]], X = readFileSync(new URL('../src/pages/academy/Live.jsx', import.meta.url), 'utf8')
+  assert.ok(C.zeroOf(z).bad <= 0 && C.zeroOf({ ...z, land: 6 }).bad > 0); assert.ok(C.loanOf(l).bad.profit < 0 && C.loanOf({ ...l, loan: 5 }).bad.profit >= 0); assert.ok(Math.abs(C.compsOf(s, 200, 5.6).gap) > 5 && Math.abs(C.compsOf(s, 200, 4.8).gap) <= 5); assert.ok(C.cutOf(20, 2.8, 5).eaten < 48 && C.cutOf(20, 2.8, 7).eaten >= 48 && C.cutOf(20, 2.8, 7).eaten <= 52)
+  /* the same money in another order: two payments wait for the last month */
+  assert.ok(C.cashOf(rows, 0).low < 0); assert.ok(C.cashOf([[5, 1], [0, 2], [0, 1], [3, 1], [0, 1], [6, 6]], 0).low >= 0)
+  assert.equal((X.match(/<Goal /g) || []).length, 5); assert.ok(!/units:|play:|points/.test(X.replace(/\/\*[\s\S]*?\*\//g, '')))
+})
 await t('S90 the whole screen of a phone: the offer is on the home page, true for each phone, put off by a press, and a lesson has one line at its top', () => {
   const at = (f) => readFileSync(new URL(`../src/pages/academy/${f}`, import.meta.url), 'utf8'), f = at('Full.jsx'), l = at('Lesson.jsx'), m = JSON.parse(readFileSync(new URL('../public/academy.webmanifest', import.meta.url), 'utf8'))
   assert.equal(m.display, 'standalone'); assert.match(at('Views.jsx'), /cx\.phone && !cx\.teacher && <Full \/>/); assert.match(f, /!inside\(\) &&/, 'never offered inside the app'); assert.match(f, /CriOS/); assert.match(f, /נכנסים שוב עם המייל והסיסמה/, 'the icon of an iPhone keeps a sign-in of its own'); assert.match(f, /לא עכשיו/); assert.ok(!/await ask\.prompt|showModal\(\) \}, \[/.test(f), 'nothing opens by itself')
@@ -588,4 +595,4 @@ await t('S81 the moments of the mentor: each has a small picture, its own film a
   const act = at('Act.jsx'); assert.match(act, /calm\(el\)/); assert.match(act, /saveData/); assert.match(act, /muted playsInline/); assert.ok(!/<video[^>]* loop/.test(act)); assert.match(act, /aria-hidden="true"/)
 })
 
-console.log(`${n}/102 passed`)
+console.log(`${n}/103 passed`)

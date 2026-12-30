@@ -11,7 +11,7 @@
 .ac a.cd:active, .ac .tk a:active { transform: scale(0.985); } @media (prefers-reduced-motion: reduce) { .ac :is(.cd, .cd *, .tk a) { transition: none !important; transform: none !important; } } .ac[data-calm="1"] :is(.cd, .cd *, .tk a) { transition: none !important; transform: none !important; }
 
 /* ---------- learning: the lesson takes the paper of its material ---------- */
-.ac.is-focus[data-tone] { --paper: color-mix(in srgb, var(--tb) 62%, #f3f6f8); background: var(--paper); } .ac.is-focus[data-theme="dark"][data-tone] { --paper: color-mix(in srgb, var(--tb) 45%, #0c161d); }
+
 .ac .ac-one > :is(.ac-sec, .ac-intro, .ac-mentor) { border: 1px solid var(--tl) !important; background: var(--card); box-shadow: var(--e3); } .ac .ac-cards .ac-where { color: var(--mut); } .ac .ac-cards .ac-where .mk, .ac .ac-cards .ac-where b { color: var(--tn); --mk: var(--tn); --mo: 0.28; }
 .ac .ac-one .is-idea { position: relative; justify-content: flex-start; padding: 0 !important; overflow: hidden; } .ac .ac-one .is-idea > .ac-spot { flex: 1 1 260px; min-height: 0; max-height: 46vh; width: 100%; margin: 0; padding: 1.6rem 0 0.6rem; background: linear-gradient(var(--tb), var(--tc)); } .ac .ac-one .is-idea > .is-k { position: absolute; z-index: 1; top: 1rem; inset-inline-start: 1.4rem; margin: 0 !important; color: var(--tn); font-weight: 700; } .ac .ac-one .is-idea > h3:not(.is-k) { margin: 0; padding: 1.4rem 1.5rem 0; } .ac .ac-one .is-idea > p { padding: 0.5rem 1.5rem 1.8rem; }
 .ac .ac-one .is-line { background: var(--tn); } .ac .ac-one .is-line > h3:not(.is-k) { font-size: 1.72rem; color: #fff !important; } .ac .ac-one .is-line > p { color: #fff; } .ac[data-theme="dark"] .ac-one .is-line { background: var(--tc); }

@@ -6,7 +6,6 @@ import { Section } from './Lesson.jsx'
 import { Helper } from './Memory.jsx'
 import Shot, { Hero, sceneOf } from './Shot.jsx'
 import Banner from './Banner.jsx'
-import Measure, { stagesOf } from './Measure.jsx'
 import Rise from './Rise.jsx'
 import { WordOfDay } from './Opening.jsx'
 import { Today } from './Today.jsx'
@@ -39,7 +38,8 @@ export function Roadmap({ cx }) {
   const { data, sum } = cx, c = data.course, p = data.progress, now = cx.next && cx.next.split('-').map(Number), L = Object.fromEntries(c.lessons.map((l) => [l.n, l])), all = c.tracks.flatMap((t) => t.ch), begun = Object.keys(p.units || {}).length > 0, [open, setOpen] = useState(null), full = sum.chapters.filter((x) => x.complete).length, cur = now && L[now[0]]
   /* the chapter of now is open, so its parts and its button are seen at once. The others are one line each on a phone */
   const seen = open === null ? now?.[0] ?? null : open
-  return <><header className="rm-top"><h1>כל הפרקים</h1><p>{cur ? <>{begun ? 'אתם ב' : 'מתחילים ב'}<b>{chName(now[0])}</b>, </> : 'סיימתם את כל הפרקים הפתוחים, '}{full === 0 ? 'ועוד לא הושלם פרק.' : <>ו<b>הושלמו {full} מתוך {all.length}</b>.</>}</p><Measure v={sum.learned / 100} n={cx.order.length} labels={stagesOf(c, cx.order)} name="ההתקדמות בקורס" text={`${full} מתוך ${all.length} פרקים הושלמו`} />{!begun && <p className="ac-dim rm-how">בכל פרק ארבעה חלקים קצרים: לומדים, רואים איך זה עובד בשטח, מתרגלים, ובודקים מה הבנתם.</p>}</header>
+  const left = all.length - full, stage = now ? c.tracks.findIndex((t) => t.ch.includes(now[0])) : -1
+  return <><header className="rm-top"><h1>כל הפרקים</h1><p>{!left ? 'סיימתם את כולם. אפשר לחזור לכל פרק.' : <><b>{full === 0 ? `${all.length} פרקים לפניכם` : `סיימתם ${full === 1 ? 'פרק אחד' : `${full} פרקים`}, ${left === 1 ? 'נשאר אחד' : `נשארו ${left}`}`}.</b>{cur && <> {begun ? 'אתם ב' : 'מתחילים ב'}{chName(now[0])}{stage >= 0 && `, בשלב ${stage + 1} מתוך ${c.tracks.length}`}.</>}</>}</p>{!begun && <p className="ac-dim rm-how">בכל פרק ארבעה חלקים קצרים: לומדים, רואים איך זה עובד בשטח, מתרגלים, ובודקים מה הבנתם.</p>}</header>
     {c.tracks.map((t, i) => <section key={t.title} className="rm-t"><h2>{t.title}<small>{t.sub}</small><span>שלב {i + 1} מתוך {c.tracks.length}</span></h2><ol className="rm-g">{t.ch.map((n) => { const l = L[n], s = sum.chapters.find((x) => x.n === n), shut = c.closed.find((x) => x.n === n), me = now?.[0] === n, on = seen === n; if (!l && !shut) return null
       if (!l) return <li key={n} className="rm-c cd is-shut" data-tone={toneOf(n)}><div className="rm-c__h"><Shot k={sceneOf(n)} plan /><span className="rm-b"><small>{chName(n)}</small><b>{shut.title}</b><span className="rm-e"><Stand s={stateOf(null)} /></span><small>{CLOSED_WHY}</small></span></div></li>
       const st = stateOf(s, me ? now[1] : null), go = me ? now[1] : Math.max(0, UNITS.findIndex((_, u) => !p.units?.[`${n}-${u}`]?.d))

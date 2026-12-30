@@ -1,10 +1,11 @@
 import Act from './Act.jsx'
 import { actFor } from '../../lib/academy/shlomi.js'
-import { chapterName, UNITS } from '../../lib/academy/core.js'
+import { chapterName, pointsOf, streakOf, UNITS } from '../../lib/academy/core.js'
 import { partsState, stateOf } from '../../lib/academy/way.js'
 import { Icon } from '../library/ui.jsx'
 import Shot, { sceneOf } from './Shot.jsx'
 import './home.css'
+import './frame.css'
 
 const WORD = { done: 'הושלם', now: 'אתם כאן', new: 'עוד לא התחיל' }
 /** The state of a chapter. A shape, a word and a colour together: never a colour alone */
@@ -12,6 +13,14 @@ export const Stand = ({ s }) => <span className={`wy-s is-${s.k}`}><i aria-hidde
 /** The four parts of a chapter in one line: the same line on the home page, at the beginning of a chapter and at the end of a part */
 export function Parts({ progress, n, at = null, link = false, className = '' }) {
   return <ol className={`wy-p ${className}`} aria-label="ארבעת חלקי הפרק">{partsState(progress, n, at).map((x) => { const body = <><i aria-hidden="true">{x.k === 'done' ? <Icon n="check" size={16} /> : x.u + 1}</i><b>{x.short}</b><span className="ac-sr">{WORD[x.k]}</span></>; return <li key={x.u} className={`is-${x.k}`} aria-current={x.k === 'now' ? 'step' : undefined}>{link ? <a href={`#/c/${n}/${x.u}`}>{body}</a> : body}</li> })}</ol>
+}
+/** The top of a lesson: the four parts of the chapter by name. What was finished is green, the part of now fills up as they go on */
+export const PartsBar = ({ progress, n, at, v, text }) => <ol className="pb" aria-label="איפה אתם בפרק">{partsState(progress, n, at).map((x) => { const now = x.u === at; return <li key={x.u} className={`${now ? 'is-now' : x.k === 'done' ? 'is-ok' : ''}`} aria-current={now ? 'step' : undefined}><i aria-hidden="true"><b style={{ transform: `scaleX(${now ? v : x.k === 'done' ? 1 : 0})` }} /></i><span>{x.short}</span><span className="ac-sr">{now ? `צעד ${text}` : x.k === 'done' ? 'הושלם' : 'עוד לא התחיל'}</span></li> })}</ol>
+/** On every page: who, which chapter and which part, and one press back to it. The points are under it, small: they say how much was done and not where */
+export function Here({ cx }) {
+  const { data, sum, next, phone } = cx, [n, u] = next ? next.split('-').map(Number) : [null, null], all = data.course.tracks.flatMap((t) => t.ch).length, full = sum.chapters.filter((x) => x.complete).length, l = data.course.lessons.find((x) => x.n === n), days = streakOf(data.progress.days)
+  return <div className="hx"><a className="hx-a" href={l ? `#/c/${n}/${u}` : '#/me'}><small>{phone ? 'אתם כאן' : `${data.me.name.split(' ')[0]}, אתם כאן`}</small><b>{l ? `${chapterName(n)}, חלק ${u + 1} מתוך ${UNITS.length}` : 'סיימתם את הפרקים'}</b></a>
+    {!phone && <a className="hx-b" href="#/me"><span className="hx-w" aria-hidden="true">{data.course.tracks.flatMap((t) => t.ch).map((k) => <i key={k} className={sum.chapters.find((x) => x.n === k)?.complete ? 'is-ok' : k === n ? 'is-at' : ''} />)}</span><span>הושלמו {full} מתוך {all} פרקים</span><small>{pointsOf(data.progress)} נקודות{days > 1 && `, ${days} ימים ברצף`}</small></a>}</div>
 }
 /** The home page: what was learned and what is still ahead, by the four stages of a deal. The stage of now is open, chapter by chapter; the others are one line that says what is in them */
 export function Course({ cx, children }) {

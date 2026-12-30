@@ -26,6 +26,7 @@ import AnalyticsTab from './AnalyticsTab.jsx'
 import SearchTab from './SearchTab.jsx'
 import OffsiteTab from './OffsiteTab.jsx'
 import CourseInvitesTab from './CourseInvitesTab.jsx'
+import MeetTab from './MeetTab.jsx'
 import { MEETINGS_PAGE } from '../../lib/academy/meetInvite.js'
 import Look from '../library/Look.jsx'
 import { Modal } from './offsiteUi.jsx'
@@ -113,6 +114,7 @@ const TABS = [
   { id: 'engine', label: 'תוכן האתר ותחרות', sub: 'סוכני הכתיבה, הנושאים הבאים והמתחרים', icon: 'engine', group: 'שיווק' },
   { id: 'academy', label: 'Kurkoos Academy', sub: 'סטודנטים, הרשאות, משוב ותוכן הקורס', icon: 'academy', group: 'אקדמיה' },
   { id: 'invites', label: 'זימונים לקורס', sub: 'עשרה מפגשים עם שלומי, נשלחים מהיומן', icon: 'invites', group: 'אקדמיה' },
+  { id: 'meet', label: 'זימון פגישה עם שלומי', sub: 'משרד, סיור בפרויקט או וידאו, נשלח מהיומן', icon: 'meet', group: 'אקדמיה' },
   { id: 'meetings', label: 'יומן הפגישות עם שלומי', sub: 'כל הפגישות והזימונים', icon: 'meetings', group: 'אקדמיה', out: MEETINGS_PAGE },
   { id: 'library', label: 'מרכז הידע', sub: 'מסמכים וקורסים של הקבוצה', icon: 'library', group: 'אקדמיה' },
   { id: 'fonts', label: 'פונטים וטיפוגרפיה', sub: 'פונטים, גדלים ומשקלים בכל האתר', icon: 'fonts', group: 'עיצוב' },
@@ -318,6 +320,7 @@ export default function Admin() {
           {tab === 'engine' && <ContentEngineTab onNavigate={setTab} />}
           {tab === 'academy' && <Suspense fallback={<p role="status">טוען…</p>}><AcademyTab /></Suspense>}
           {tab === 'invites' && <CourseInvitesTab />}
+          {tab === 'meet' && <MeetTab />}
           {tab === 'library' && <Suspense fallback={<p role="status">טוען…</p>}><LibraryTab onNavigate={setTab} /></Suspense>}
           {tab === 'fonts' && <FontsTab />}
           {tab === 'ai' && <AiControlTab />}

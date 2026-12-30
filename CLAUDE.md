@@ -153,6 +153,13 @@ that starts with `cal.`), the token encrypted in `social_config`. One meeting of
 same event. Its pickers are our own
 (`src/pages/admin/Pickers.jsx`: an hour, a list, a day), never the browser's. What was sent is read from the calendar; of the other events the server gives only the hours, never what they are, because this screen is open to the whole staff.
 
+**A meeting with Shlomi** (admin tab `meet`, "זימון פגישה עם שלומי", owner 2026-12-30): a person who is already in the system (a student, a lead with a mail, or one typed once in
+`engine_docs` collection `meet_people`), a kind (office, a tour of a project, a video call), then a day and an hour; sent through the same calendar connection. Screen
+`src/pages/admin/MeetTab.jsx`, rules `src/lib/academy/shlomiMeet.js`, server `meet-send` / `meet-cancel` in `server/course-invites.js`, tests M1 to M20. The place is worked out on the
+server, never taken from the screen: the office (`OFFICE`, with the building, the floor and the end of the corridor on the left), or the project's own `address` from the `projects`
+table (a tour of a project without one is refused), or none for a video call, where Google makes the Meet link. Shlomi is always a guest. One meeting is one event (`km` + 32 hex, made
+once on the screen), so a second press never sends twice and a new date moves the same event.
+
 ## WhatsApp inquiries are leads
 
 Every WhatsApp button of the site opens the chat through `waHref()` (`src/lib/contact.js`), which adds "הגעתי דרך האתר של קבוצת קורקוס"

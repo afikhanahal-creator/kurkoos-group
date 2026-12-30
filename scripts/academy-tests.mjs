@@ -465,12 +465,15 @@ await t('S98 the summaries of the lessons: for the office only, sent once, to a 
     const y = via.at(-1); assert.equal(y.to, 'yoav98@x.test'); assert.ok(!/\/academy"|ללמוד באפליקציה/.test(y.html + y.text)); assert.match(via[1].html, /ללמוד באפליקציה/); assert.ok(!w.t.acad_students.some((s) => s.email === 'yoav98@x.test')); assert.equal((await hit(api, { body: { type: 'login', email: 'yoav98@x.test', password: 'gan-eden-mivne-7' } })).code, 401)
     const htm = via[1].html; assert.match(htm, /<!doctype html>/); assert.match(htm, /viewport/); assert.ok(!/<script|javascript:|\.webp"|display:\s*(flex|grid)/.test(htm)); assert.ok(htm.length < 90_000, 'Gmail cuts a longer letter')
     /* the owner's own rules for the letter (2026-12-30): only Shlomi, one dark blue with touches of the red and the light blue */
-    const looks = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => Rc.recapMail({ recap: { ...draft, n }, title: 'כ' }).html), pics = looks.map((x) => [...x.matchAll(/<img src="([^"]+)"/g)].map((m) => m[1]).filter((u) => !u.includes('mail-logo'))); for (const x of pics) { assert.equal(x.length, 2); for (const u of x) assert.match(u, /\/kurkoos\/academy\/mail\//) } assert.equal(new Set(pics.map((x) => x[0])).size, 10, 'a picture of his own for every lesson'); for (const x of looks) assert.deepEqual([...new Set(x.match(/#[0-9a-f]{6}\b/g))].filter((k) => !['#07293a', '#a90b0c', '#dcecf3', '#c3dbe6', '#12202b', '#ffffff'].includes(k)), [])
+    const looks = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => Rc.recapMail({ recap: { ...draft, n }, title: 'כ' }).html), pics = looks.map((x) => [...x.matchAll(/<img src="([^"]+)"/g)].map((m) => m[1]).filter((u) => !u.includes('/academy-icons/mail-'))); for (const x of pics) { assert.equal(x.length, 2); for (const u of x) assert.match(u, /\/kurkoos\/academy\/mail\//) } assert.equal(new Set(pics.map((x) => x[0])).size, 10, 'a picture of his own for every lesson'); for (const x of looks) assert.deepEqual([...new Set(x.match(/#[0-9a-f]{6}\b/g))].filter((k) => !['#07293a', '#a90b0c', '#dcecf3', '#c3dbe6', '#12202b', '#ffffff'].includes(k)), [])
     assert.ok(!/\r|\n/.test(Rc.recapMail({ recap: draft, title: 'כ' }).subject)); assert.throws(() => Mail.mime({ to: 'a@x.test\r\nBcc: b@x.test', name: '', subject: '', text: '', html: '', file: Buffer.from(''), fileName: '' }))
   } finally { globalThis.fetch = base; delete process.env.GOOGLE_CLIENT_ID; delete process.env.GOOGLE_CLIENT_SECRET; delete process.env.FINANCE_WHATSAPP_WEBHOOK_TOKEN }
 })
 await t('S99 a student sees the name of a document without the word that the office writes for itself', async () => {
   const S = await make('s99@x.test', [0, 1]), d = await doc({ title: 'לסטודנט: חוברת קטנה' }), me = (await as(S.cookie, { type: 'me' })).body; assert.equal(me.files.find((f) => f.id === d.id).title, 'חוברת קטנה'); assert.ok(!JSON.stringify(me.files).includes('לסטודנט:'))
+})
+await t('S100 on a low screen the picture of a card gives way to the words, and in the installed application it stays large', () => {
+  const css = readFileSync(new URL('../src/pages/academy/play.css', import.meta.url), 'utf8'), m = /@media \(max-width: 640px\) and \(max-height: 760px\) \{([\s\S]*?)\n\}/.exec(css)?.[1] || ''; for (const x of ['.is-quiz > .ac-spot', '.sp.is-act > .sp-a', '.ac-intro__pic > .sc']) assert.ok(m.includes(x), x)
 })
 await t('S90 the whole screen of a phone: the offer is on the home page, true for each phone, put off by a press, and a lesson has one line at its top', () => {
   const at = (f) => readFileSync(new URL(`../src/pages/academy/${f}`, import.meta.url), 'utf8'), f = at('Full.jsx'), l = at('Lesson.jsx'), m = JSON.parse(readFileSync(new URL('../public/academy.webmanifest', import.meta.url), 'utf8'))
@@ -566,4 +569,4 @@ await t('S81 the moments of the mentor: each has a small picture, its own film a
   const act = at('Act.jsx'); assert.match(act, /calm\(el\)/); assert.match(act, /saveData/); assert.match(act, /muted playsInline/); assert.ok(!/<video[^>]* loop/.test(act)); assert.match(act, /aria-hidden="true"/)
 })
 
-console.log(`${n}/99 passed`)
+console.log(`${n}/100 passed`)

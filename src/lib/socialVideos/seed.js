@@ -2,6 +2,17 @@
    אלה נתוני הפתיחה: כל עריכה באדמין נשמרת במסד וגוברת עליהם. סרטון חדש נוסף מהאדמין, או כאן יחד עם קאבר ב-public/social-videos. */
 
 export const VIDEOS = {
+  "pikuach-al-tikun-likuyey-bniya": {
+    "title": "הכתם שחזר",
+    "drive": "https://drive.google.com/file/d/16o3kk4uC8tDZKaX6tDtEisuIlGXddzRO/view",
+    "file": "https://res.cloudinary.com/hb7875r8/video/upload/v1798618333/kurkoos/social-videos/tkyrhdka4c77oxao6a12.mp4",
+    "cover": "/social-videos/pikuach-al-tikun-likuyey-bniya.webp",
+    "caption": "הכתם על הקיר חזר? כנראה שצבעתם אותו ולא עצרתם את המים 💧\n\nבסיפור שלנו הגשם נכנס בכלל ליד החלון, בחיבור בין האדן לקיר. לכן שני תיקונים של שפכטל וצבע לא עזרו.\n\nלפני שהקבלן מתקן, שאלו אותו מאיפה המים מגיעים. כשפותחים את הקיר, עמדו שם והסתכלו פנימה. ואחרי האיטום ממטירים על המקום מים מצינור, ורק אז חוזרים לטיח ולצבע 🎨\n\nקודם עוצרים את המים, אחר כך צובעים.\n\nהכתבה המלאה 👇\nhttps://www.kurkoos-group.co.il/construction-supervision/pikuach-al-tikun-likuyey-bniya\n\nכמה פעמים כבר צבעתם את אותו כתם? ספרו לנו בתגובות.\n\n#קבוצתקורקוס #שלומיעושהסדר #רטיבות #איטום #פיקוחבנייה",
+    "article": "https://www.kurkoos-group.co.il/construction-supervision/pikuach-al-tikun-likuyey-bniya",
+    "made": "2026-12-30",
+    "dur": 39,
+    "series": "שלומי עושה סדר"
+  },
   "fikuach-al-avodot-gmar": {
     "title": "הרצפה שעונה לכם",
     "drive": "https://drive.google.com/file/d/1n5jDHnTDxfDm5HvKXEnwUhGS3EqpV371/view",

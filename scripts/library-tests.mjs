@@ -113,9 +113,12 @@ await t('L25 the recordings: a closed place, no link, open or closed only, and t
   const again = await put('voice-1-0.mp3', 'new', code, { desc: 'זמנים: open 0-7' }); assert.equal(again.body.replaced, true); assert.deepEqual([[...w.rows].filter(([, d]) => d.kind === 'audio').length, v()[0], v()[1].internal, v()[1].desc], [1, id, true, 'זמנים: open 0-7'], 'the same place, its own times, and closed stays closed')
   assert.deepEqual((await raw({ type: 'voice-in', what: 'names' }, code)).body, { names: ['voice-1-0.mp3'] }); await call({ type: 'voice-off' }); assert.equal((await put('voice-1-1.mp3', 'c', code)).code, 401)
 })
+await t('L27 a course goes from the file to the server as it is, so an old screen never drops a part that it does not know', async () => {
+  const { unpack } = await import('../src/lib/library/core.js'), c = { name: 'ק', lessons: [{ title: 'א' }], tomorrow: { x: 1 } }; assert.deepEqual(unpack(JSON.stringify({ app: 'kurkoos-library', files: [], course: c }))[0].course, c)
+})
 await t('L26 a new version of the course keeps what was approved and what was put away, only when the words are the same', async () => {
   call = await mod(); const q = (id, o = {}) => ({ id, n: 0, lv: 1, k: 'tf', t: 'נושא', q: `שאלה ${id}`, ok: true, why: 'כי', goal: 'להבין', st: 'draft', ...o }), up2 = (bank) => call({ type: 'upload', name: 'c.course', title: 'קורס', course: { ...course, bank } }), now = () => JSON.parse(w.files.get([...w.rows.values()].find((d) => d.kind === 'course').path)).bank.map((x) => `${x.id} ${x.st}`)
   await up2([q('0-a', { st: 'on' }), q('0-b', { st: 'old' }), q('0-c', { st: 'on' }), q('0-d')]); assert.equal((await up2([q('0-a'), q('0-b'), q('0-c', { q: 'נוסח אחר' }), q('0-d'), q('0-e')])).code, 200)
   assert.deepEqual(now(), ['0-a on', '0-b old', '0-c draft', '0-d draft', '0-e draft'])
 })
-console.log(`${n}/26 passed`)
+console.log(`${n}/27 passed`)

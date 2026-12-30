@@ -488,6 +488,12 @@ await t('S101 the office corrects a name or a mail, and removes a person, withou
   assert.equal((await staff({ type: 's-person-off', email: 's101@x.test' })).code, 409); assert.equal((await as(S.cookie, { type: 'me' })).code, 200); const r = await staff({ type: 's-person', was: 's101@x.test', name: 'שם מתוקן', email: 's101b@x.test' }); assert.equal(r.code, 200, JSON.stringify(r.body)); assert.equal(r.body.link, true); const acc = w.t.acad_students.find((x) => x.email === 's101b@x.test'); assert.deepEqual([acc.name, acc.setup_hash], ['שם מתוקן', null]); assert.equal((await as(S.cookie, { type: 'me' })).code, 401)
   assert.ok(!JSON.stringify(w.t.acad_events).includes('s101b@x.test'), 'no mail in the record')
 })
+await t('S102 the mistakes and the tools come one at a time on a phone, and every sign that a screen asks for exists', async () => {
+  const { readdirSync } = await import('node:fs'), { ACTIONS } = await import('../src/lib/icons/icons.js'), read = (f) => readFileSync(new URL(`../src/pages/${f}`, import.meta.url), 'utf8'), L = read('academy/Lesson.jsx'), X = read('academy/Steps.jsx')
+  assert.match(L, /phone \? <Traps /); assert.match(L, /phone \? <ToolSteps /); assert.ok(!/play:|points|units:|cx\.save/.test(X.replace(/\/\*[\s\S]*?\*\//g, '')), 'a step card gives no points')
+  /* a sign that does not exist takes the whole page down */
+  for (const d of ['academy', 'library']) for (const f of readdirSync(new URL(`../src/pages/${d}/`, import.meta.url)).filter((x) => x.endsWith('.jsx'))) { const s = read(`${d}/${f}`); if (!/import \{[^}]*\bIcon\b[^}]*\} from '\.\.?\/(library\/)?ui\.jsx'/.test(s)) continue; for (const [, n] of s.matchAll(/<Icon n="([a-z]+)"/g)) assert.ok(ACTIONS[n], `${f}: ${n}`) }
+})
 await t('S90 the whole screen of a phone: the offer is on the home page, true for each phone, put off by a press, and a lesson has one line at its top', () => {
   const at = (f) => readFileSync(new URL(`../src/pages/academy/${f}`, import.meta.url), 'utf8'), f = at('Full.jsx'), l = at('Lesson.jsx'), m = JSON.parse(readFileSync(new URL('../public/academy.webmanifest', import.meta.url), 'utf8'))
   assert.equal(m.display, 'standalone'); assert.match(at('Views.jsx'), /cx\.phone && !cx\.teacher && <Full \/>/); assert.match(f, /!inside\(\) &&/, 'never offered inside the app'); assert.match(f, /CriOS/); assert.match(f, /נכנסים שוב עם המייל והסיסמה/, 'the icon of an iPhone keeps a sign-in of its own'); assert.match(f, /לא עכשיו/); assert.ok(!/await ask\.prompt|showModal\(\) \}, \[/.test(f), 'nothing opens by itself')
@@ -582,4 +588,4 @@ await t('S81 the moments of the mentor: each has a small picture, its own film a
   const act = at('Act.jsx'); assert.match(act, /calm\(el\)/); assert.match(act, /saveData/); assert.match(act, /muted playsInline/); assert.ok(!/<video[^>]* loop/.test(act)); assert.match(act, /aria-hidden="true"/)
 })
 
-console.log(`${n}/101 passed`)
+console.log(`${n}/102 passed`)

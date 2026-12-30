@@ -2206,22 +2206,22 @@ record('MOBILE11', 'טלפון: סקירה וסרגל ניווט תחתון', '�
 {
   const src = sql("select string_agg(id::text, ',' order by created_at) from (select distinct on (file_hash) id, created_at from fin_documents where file_hash is not null and file_mime like 'image/%' order by file_hash, created_at limit 2) t").split(',')
   const ronir = sql("select id from fin_businesses where name='רוניר'")
-  const clone = (id, tag) => sql(`insert into fin_documents select (jsonb_populate_record(null::fin_documents, to_jsonb(d) || jsonb_build_object('id', gen_random_uuid(), 'file_hash', d.file_hash || '-${tag}', 'status', 'review', 'business_id', null, 'business_source', null, 'total_amount', 4321, 'created_at', now(), 'updated_at', now(), 'extraction', coalesce(d.extraction, '{}'::jsonb) - 'company_heal', 'issues', '[{"level":"warn","code":"no_company","field":"business_id","message":"x"}]'::jsonb, 'duplicate_of', null, 'duplicate_state', null, 'flow', null))).* from fin_documents d where id='${id}' returning id`).split('\n')[0]
+  const clone = (id, tag) => sql(`insert into fin_documents select (jsonb_populate_record(null::fin_documents, to_jsonb(d) || jsonb_build_object('id', gen_random_uuid(), 'file_hash', d.file_hash || '-${tag}', 'status', 'review', 'business_id', null, 'business_source', null, 'project_id', null, 'total_amount', 4321, 'created_at', now(), 'updated_at', now(), 'extraction', coalesce(d.extraction, '{}'::jsonb) - 'company_heal', 'issues', '[{"level":"warn","code":"no_company","field":"business_id","message":"x"}]'::jsonb, 'duplicate_of', null, 'duplicate_state', null, 'flow', null))).* from fin_documents d where id='${id}' returning id`).split('\n')[0]
   const sure = clone(src[0], 'who1'); const unsure = clone(src[1], 'who2')
   const hashOf = (id) => sql(`select file_hash from fin_documents where id='${id}'`)
   await fetch(`${FAKES}/__who`, { method: 'POST', body: JSON.stringify({ hash: hashOf(src[0]), answer: { recipient_company: 'רוניר', evidence: 'לכבוד: רוניר (בכתב יד)', confidence: 0.95 } }) })
   await fetch(`${FAKES}/__who`, { method: 'POST', body: JSON.stringify({ hash: hashOf(src[1]), answer: { recipient_company: 'רוניר', evidence: 'רו...', confidence: 0.5 } }) })
   const before = (await fetch(`${FAKES}/__log`).then((r) => r.json())).whoCalls || 0
-  const t1 = await api(adminToken, { action: 'tick', force: true })
+  const t1 = await api(adminToken, { action: 'heal-companies' })
   const row = (id) => sql(`select coalesce(business_id::text,'-')||'|'||coalesce(business_source,'-')||'|'||total_amount::int||'|'||coalesce(extraction->'company_heal'->>'confidence','-')||'|'||(select count(*) from fin_audit where entity_id='${id}' and action='company_from_document')||'|'||(issues::text like '%company_check%') from fin_documents where id='${id}'`)
   const a = row(sure); const b = row(unsure)
   const mid = (await fetch(`${FAKES}/__log`).then((r) => r.json())).whoCalls || 0
-  await api(adminToken, { action: 'tick', force: true })
+  await api(adminToken, { action: 'heal-companies' })
   const fl = await fetch(`${FAKES}/__log`).then((r) => r.json())
   const askedAgain = sql(`select count(*) from fin_documents where id in ('${sure}','${unsure}') and extraction->'company_heal' is not null`)
   sql(`delete from fin_audit where entity_id in ('${sure}','${unsure}'); delete from fin_documents where id in ('${sure}','${unsure}')`)
   record('WHO', 'מסמך בלי חברה: המערכת שואלת לבד למי הוא מיועד', 'מסמך שמחכה בלי חברה ועליו כתוב "לכבוד רוניר" (גם בכתב יד) משויך לרוניר לבד, עם הערה לבדוק ורישום ביומן; סכום שאדם תיקן לא משתנה; תשובה לא בטוחה לא משייכת; כל מסמך נשאל פעם אחת; השאלה כוללת את רשימת החברות',
-    `בטוח: ${a}; לא בטוח: ${b}; שאלות בסבב: ${mid - before}; בסבב השני: ${(fl.whoCalls || 0) - mid}; סומנו: ${askedAgain}; בלי רשימה: ${fl.whoUnlisted || 0}; tick: ${JSON.stringify(t1.data?.companies || t1.data?.result?.companies || null)}`,
+    `בטוח: ${a}; לא בטוח: ${b}; שאלות בסבב: ${mid - before}; בסבב השני: ${(fl.whoCalls || 0) - mid}; סומנו: ${askedAgain}; בלי רשימה: ${fl.whoUnlisted || 0}; סבב: ${t1.status} ${JSON.stringify(t1.data)}`,
     a === `${ronir}|auto_likely|4321|0.95|1|true` && b.startsWith('-|-|4321|0.5|0|') && mid - before >= 2 && (fl.whoCalls || 0) - mid <= 4 && askedAgain === '2' && !(fl.whoUnlisted || 0))
 }
 

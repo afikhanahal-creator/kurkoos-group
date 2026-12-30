@@ -15,7 +15,7 @@ import crypto from 'node:crypto'
 import { env } from './finance/env.js'
 import { sb, one, insert, patch, q, caller, audit, removeFile, rpc, download } from './finance/db.js'
 import { PROVIDERS, processStored, revalidate } from './finance/pipeline.js'
-import { syncAll, retryFailed, dailySummary, runDaily, newDocRuns, closeRuns, engineTick, morningReport, quickCollectTick, duplicateSweepTick, mailWatchTick } from './finance/agents.js'
+import { syncAll, retryFailed, dailySummary, runDaily, newDocRuns, closeRuns, engineTick, morningReport, quickCollectTick, duplicateSweepTick, mailWatchTick, companyHealTick } from './finance/agents.js'
 import { ADAPTERS } from './finance/adapters.js'
 import { publicProviders } from './finance/providers.js'
 import { ask } from './finance/assistant.js'
@@ -90,6 +90,7 @@ const ROLES = {
   'mail-notice': ['admin', 'finance_manager'],
   'mail-notice-set': ['admin'],
   tick: ['admin', 'finance_manager', 'employee'],
+  'heal-companies': ['admin'],
   'retry-doc': ['admin', 'finance_manager', 'employee'],
   'duplicate-decide': ['admin', 'finance_manager'],
   'not-relevant': ['admin', 'finance_manager'],
@@ -717,6 +718,11 @@ export default async function handler(req, res) {
       }
       case 'bundle-pdf': {
         res.status(200).json(await bundleForIds({ ids: body.ids, user, period: String(body.period || '').slice(0, 60) || null }))
+        return
+      }
+      case 'heal-companies': {
+        // the same step the engine runs every tick: documents waiting without a company are asked who they are for
+        res.status(200).json(await companyHealTick({}))
         return
       }
       case 'tick': {

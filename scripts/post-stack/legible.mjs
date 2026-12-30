@@ -23,7 +23,7 @@ const lib = JSON.parse(fs.readFileSync(dir + 'images.json'))
 const posts = (sets.length ? sets : ['posts', 'more', 'lead', 'shlomi', 'afik']).flatMap((n) => JSON.parse(fs.readFileSync(dir + n + '.json')).map((p) => ({ ...p, file: n }))).filter((p) => !ids.size || ids.has(p.id))
   .map((p) => ({ ...p, html: p.html.replace(/i\/(\w+)\.webp/g, (s, k) => LOCAL ? `/_img/${k}.webp` : lib[k] || s) }))
 const b = await chromium.launch(), base = `http://127.0.0.1:${srv.address().port}/engine/studio/stack/`, all = {}
-const css = [300, 400, 700].map((w) => `@font-face{font-family:Almoni;src:url(almoni-${w}.woff2);font-weight:${w}}`).join('') + ['he', 'la'].map((k) => `@font-face{font-family:Rubik;src:url(rubik-${k}.woff2);font-weight:300 900;unicode-range:${k === 'he' ? 'U+0590-05FF,U+200C-2010,U+20AA,U+FB1D-FB4F' : 'U+0000-00FF,U+2011-2027,U+20AC,U+2122'}}`).join('')
+const css = [300, 400, 700].map((w) => `@font-face{font-family:Almoni;src:url(almoni-${w}.woff2);font-weight:${w}}@font-face{font-family:Almoni;src:url(rubik-he.woff2);font-weight:${w};unicode-range:U+05F3-05F4}`).join('') + ['he', 'la'].map((k) => `@font-face{font-family:Rubik;src:url(rubik-${k}.woff2);font-weight:300 900;unicode-range:${k === 'he' ? 'U+0590-05FF,U+200C-2010,U+20AA,U+FB1D-FB4F' : 'U+0000-00FF,U+2011-2027,U+20AC,U+2122'}}`).join('')
 // words that must not close a line, because they belong to the next one
 const HANG = ['של', 'את', 'לא', 'עם', 'על', 'אל', 'גם', 'רק', 'כל', 'מה', 'כי', 'אם', 'או', 'זה', 'הוא', 'היא', 'אין', 'יש', 'בלי', 'עד', 'בין', 'לפני', 'אחרי', 'יותר', 'כמה', 'איך', 'למה', 'מי', 'הכי', 'כבר', 'עוד', 'זו']
 const work = async (list) => {

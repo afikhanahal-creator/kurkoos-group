@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import type { AudioInfo, Key, Track, Viseme } from '../api'
+import type { AudioInfo, Key, Track } from '../api'
+import { shapeColor, shapeLabel } from '../he'
 
 type Props = {
   frames: number; fps: number; frame: number; keys: Key[]; audio: AudioInfo | null; track: Track | null
-  visemes: Viseme[]; onSeek: (f: number) => void; onSelectKey: (f: number | null) => void; selectedKey: number | null
+  onSeek: (f: number) => void; onSelectKey: (f: number | null) => void; selectedKey: number | null
 }
 
 const ROW = { wave: [0, 90], shape: [96, 132], speech: [138, 146], track: [150, 158] }
@@ -14,7 +15,6 @@ export default function Timeline(p: Props) {
   const [zoom, setZoom] = useState(1)          // 1 = whole clip fits
   const [scroll, setScroll] = useState(0)      // first visible frame
   const [width, setWidth] = useState(1000)
-  const color = Object.fromEntries(p.visemes.map(v => [v.id, v.color]))
   const visible = Math.max(10, p.frames / zoom)
   const pxPerFrame = width / visible
 
@@ -36,10 +36,10 @@ export default function Timeline(p: Props) {
     const g = c.getContext('2d')!; g.scale(dpr, dpr); g.clearRect(0, 0, width, H)
     const x = (f: number) => (f - scroll) * pxPerFrame
     // waveform
-    g.fillStyle = '#0b1220'; g.fillRect(0, ROW.wave[0], width, ROW.wave[1])
+    g.fillStyle = '#eef2f4'; g.fillRect(0, ROW.wave[0], width, ROW.wave[1])
     if (p.audio) {
       const pk = p.audio.peaks; const perFrame = pk.length / Math.max(1, p.audio.duration * p.fps)
-      g.strokeStyle = '#38bdf8'; g.beginPath()
+      g.strokeStyle = '#105572'; g.beginPath()
       for (let px = 0; px < width; px++) {
         const f = scroll + px / pxPerFrame; const i = Math.floor(f * perFrame)
         if (i < 0 || i >= pk.length) continue
@@ -53,26 +53,26 @@ export default function Timeline(p: Props) {
     sorted.forEach((k, i) => {
       const end = i + 1 < sorted.length ? sorted[i + 1].f : p.frames
       const x0 = x(k.f), x1 = x(end); if (x1 < 0 || x0 > width) return
-      g.fillStyle = k.v === 'ORIG' ? '#334155' : (color[k.v] ?? '#888')
+      g.fillStyle = shapeColor(k.v)
       g.globalAlpha = k.f === p.selectedKey ? 1 : .82
       g.fillRect(x0, ROW.shape[0], Math.max(1, x1 - x0 - 1), ROW.shape[1] - ROW.shape[0])
       g.globalAlpha = 1
-      if (x1 - x0 > 22) { g.fillStyle = '#fff'; g.font = '600 11px system-ui'; g.fillText(k.v, x0 + 4, ROW.shape[0] + 22) }
+      if (x1 - x0 > 22) { g.fillStyle = '#fff'; g.font = '700 13px Almoni, Heebo, sans-serif'; g.fillText(shapeLabel(k.v), x0 + 4, ROW.shape[0] + 22) }
       g.fillStyle = '#fff'; g.fillRect(x0, ROW.shape[0], 1.5, ROW.shape[1] - ROW.shape[0])
     })
     // speech and tracking lanes
     for (let px = 0; px < width; px += 1) {
       const f = Math.floor(scroll + px / pxPerFrame); if (f >= p.frames) break
-      if (p.audio?.speech[f]) { g.fillStyle = '#22c55e'; g.fillRect(px, ROW.speech[0], 1, 6) }
-      const t = p.track?.[f]; if (t) { g.fillStyle = t[0] ? '#475569' : '#ef4444'; g.fillRect(px, ROW.track[0], 1, 6) }
+      if (p.audio?.speech[f]) { g.fillStyle = '#2e9e6b'; g.fillRect(px, ROW.speech[0], 1, 6) }
+      const t = p.track?.[f]; if (t) { g.fillStyle = t[0] ? '#b9c4ca' : '#a90b0c'; g.fillRect(px, ROW.track[0], 1, 6) }
     }
     // frame ticks when zoomed in
     if (pxPerFrame > 6) {
-      g.fillStyle = '#1e293b'
+      g.fillStyle = '#b9c4ca'
       for (let f = Math.ceil(scroll); f < scroll + visible; f++) g.fillRect(x(f), ROW.wave[1] - 4, 1, 4)
     }
     // playhead
-    g.fillStyle = '#facc15'; g.fillRect(x(p.frame) - 1, 0, 2, H)
+    g.fillStyle = '#a90b0c'; g.fillRect(x(p.frame) - 1, 0, 2, H)
   }, [p.frame, p.keys, p.audio, p.track, width, zoom, scroll, p.selectedKey, p.frames])
 
   const frameAt = (e: React.MouseEvent) => {
@@ -83,12 +83,12 @@ export default function Timeline(p: Props) {
   return (
     <div className="timeline" ref={wrap}>
       <div className="tl-bar">
-        <span>Zoom</span>
-        <input type="range" min={1} max={40} step={.5} value={zoom} onChange={e => setZoom(+e.target.value)} />
-        <span className="muted">{zoom.toFixed(1)}x · wheel to scroll · click to seek · click a shape to select its key</span>
-        <span className="legend"><i style={{ background: '#22c55e' }} /> speech <i style={{ background: '#ef4444' }} /> mouth not tracked (kept original)</span>
+        <span>הגדלה</span>
+        <input type="range" dir="ltr" aria-label="הגדלת ציר הזמן" min={1} max={40} step={.5} value={zoom} onChange={e => setZoom(+e.target.value)} />
+        <span className="muted">לוחצים על הציר כדי לקפוץ לרגע, ומגלגלים כדי לזוז</span>
+        <span className="legend"><i style={{ background: '#2e9e6b' }} /> דיבור <i style={{ background: '#a90b0c' }} /> הפה לא זוהה</span>
       </div>
-      <canvas ref={ref}
+      <canvas ref={ref} dir="ltr"
         onMouseDown={e => {
           setDrag(true); const f = frameAt(e); p.onSeek(f)
           const r = ref.current!.getBoundingClientRect(); const y = e.clientY - r.top

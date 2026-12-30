@@ -24,7 +24,7 @@ export const FULL = ['home', 'chapters', 'deal', 'tools', 'library', 'words', 'm
 /* the menu of the office (Admin.jsx), one sign for each screen, by the id of the tab. A file of its own, so a student never downloads it */
 export const DESK = {
   overview: 'house-line', pages: 'browsers', projects: 'buildings', home_featured: 'star', villas: 'house-simple', headings: 'text-aa', counters: 'hash', logos: 'images-square', activities: 'squares-four', testimonials: 'quotes', content: 'article', covers: 'image',
-  leads: 'user-list', dm: 'chat-circle-dots', newsletter: 'envelope-simple', analytics: 'chart-line-up', seo: 'magnifying-glass', offsite: 'link', social: 'calendar-dots', videos: 'film-strip', engine: 'newspaper',
+  leads: 'user-list', dm: 'chat-circle-dots', newsletter: 'envelope-simple', analytics: 'chart-line-up', seo: 'magnifying-glass', offsite: 'link', social: 'calendar-dots', videos: 'film-strip', lipsync: 'user-sound', engine: 'newspaper',
   academy: 'graduation-cap', invites: 'paper-plane-tilt', meetings: 'calendar-check', library: 'books', fonts: 'text-t', quotes: 'file-text', budget: 'wallet', finance: 'receipt', ai: 'robot', settings: 'gear-six',
 }
 /* the signs on the answers of the practice, white, for the stylesheet only (play.css). A sign says which block it is and never what the answer is */

@@ -13,3 +13,8 @@
   .ac .ac-cards .ac-under { padding-top: 0.5rem; padding-bottom: calc(0.5rem + env(safe-area-inset-bottom)); } .ac .ac-cards .ac-under .ac-prev { width: 52px; min-height: 52px; } .ac .ac-cards .ac-under .is-big { min-height: 52px; }
 }
 .ac[data-calm="1"] .tp-b b { transition: none; } @media (prefers-reduced-motion: reduce) { .ac .tp-b b { transition: none; } }
+
+/* the page itself has the colour of the paper too. Under it stood the navy of the loading screen, and an iPhone that skipped the background of the long layer showed dark words on it (owner, 2026-12-30) */
+body:has(> #root > .ac .ac-main) { --pg: #f3f6f8; background: var(--pg) !important; } body:has(> #root > .ac[data-theme="dark"] .ac-main) { --pg: #0c161d; }
+/* opened from its icon, the clock and the battery are written in white over the page, so they always stand on navy */
+@media (display-mode: standalone) and (max-width: 820px) { .ac:has(.ac-main)::before { content: ''; position: fixed; z-index: 45; inset: 0 0 auto; height: env(safe-area-inset-top); background: var(--n9); pointer-events: none; } }

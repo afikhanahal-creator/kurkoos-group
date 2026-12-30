@@ -2200,6 +2200,31 @@ record('MOBILE11', 'טלפון: סקירה וסרגל ניווט תחתון', '�
     [fmtShot])
 }
 
+// WHO: a document waiting without a company is asked who it is for (owner, 2026-12-30: four handwritten invoices with the
+// company written clearly on them waited without one). Only the company changes; a value a person corrected stays; an unsure
+// answer assigns nothing; each document is asked once.
+{
+  const src = sql("select string_agg(id::text, ',' order by created_at) from (select distinct on (file_hash) id, created_at from fin_documents where file_hash is not null and file_mime like 'image/%' order by file_hash, created_at limit 2) t").split(',')
+  const ronir = sql("select id from fin_businesses where name='רוניר'")
+  const clone = (id, tag) => sql(`insert into fin_documents select (jsonb_populate_record(null::fin_documents, to_jsonb(d) || jsonb_build_object('id', gen_random_uuid(), 'file_hash', d.file_hash || '-${tag}', 'status', 'review', 'business_id', null, 'business_source', null, 'total_amount', 4321, 'created_at', now(), 'updated_at', now(), 'extraction', coalesce(d.extraction, '{}'::jsonb) - 'company_heal', 'issues', '[{"level":"warn","code":"no_company","field":"business_id","message":"x"}]'::jsonb, 'duplicate_of', null, 'duplicate_state', null, 'flow', null))).* from fin_documents d where id='${id}' returning id`).split('\n')[0]
+  const sure = clone(src[0], 'who1'); const unsure = clone(src[1], 'who2')
+  const hashOf = (id) => sql(`select file_hash from fin_documents where id='${id}'`)
+  await fetch(`${FAKES}/__who`, { method: 'POST', body: JSON.stringify({ hash: hashOf(src[0]), answer: { recipient_company: 'רוניר', evidence: 'לכבוד: רוניר (בכתב יד)', confidence: 0.95 } }) })
+  await fetch(`${FAKES}/__who`, { method: 'POST', body: JSON.stringify({ hash: hashOf(src[1]), answer: { recipient_company: 'רוניר', evidence: 'רו...', confidence: 0.5 } }) })
+  const before = (await fetch(`${FAKES}/__log`).then((r) => r.json())).whoCalls || 0
+  const t1 = await api(adminToken, { action: 'tick', force: true })
+  const row = (id) => sql(`select coalesce(business_id::text,'-')||'|'||coalesce(business_source,'-')||'|'||total_amount::int||'|'||coalesce(extraction->'company_heal'->>'confidence','-')||'|'||(select count(*) from fin_audit where entity_id='${id}' and action='company_from_document')||'|'||(issues::text like '%company_check%') from fin_documents where id='${id}'`)
+  const a = row(sure); const b = row(unsure)
+  const mid = (await fetch(`${FAKES}/__log`).then((r) => r.json())).whoCalls || 0
+  await api(adminToken, { action: 'tick', force: true })
+  const fl = await fetch(`${FAKES}/__log`).then((r) => r.json())
+  const askedAgain = sql(`select count(*) from fin_documents where id in ('${sure}','${unsure}') and extraction->'company_heal' is not null`)
+  sql(`delete from fin_audit where entity_id in ('${sure}','${unsure}'); delete from fin_documents where id in ('${sure}','${unsure}')`)
+  record('WHO', 'מסמך בלי חברה: המערכת שואלת לבד למי הוא מיועד', 'מסמך שמחכה בלי חברה ועליו כתוב "לכבוד רוניר" (גם בכתב יד) משויך לרוניר לבד, עם הערה לבדוק ורישום ביומן; סכום שאדם תיקן לא משתנה; תשובה לא בטוחה לא משייכת; כל מסמך נשאל פעם אחת; השאלה כוללת את רשימת החברות',
+    `בטוח: ${a}; לא בטוח: ${b}; שאלות בסבב: ${mid - before}; בסבב השני: ${(fl.whoCalls || 0) - mid}; סומנו: ${askedAgain}; בלי רשימה: ${fl.whoUnlisted || 0}; tick: ${JSON.stringify(t1.data?.companies || t1.data?.result?.companies || null)}`,
+    a === `${ronir}|auto_likely|4321|0.95|1|true` && b.startsWith('-|-|4321|0.5|0|') && mid - before >= 2 && (fl.whoCalls || 0) - mid <= 4 && askedAgain === '2' && !(fl.whoUnlisted || 0))
+}
+
 // INTAKE: what gets in from mail. The night of 2026-11-14 one unsolicited email (an investment offer with seven PDFs)
 // opened two documents that "waited for confirmation" and were copied to Drive. The rule now: a file becomes a document
 // only on positive evidence that it is an expense document.

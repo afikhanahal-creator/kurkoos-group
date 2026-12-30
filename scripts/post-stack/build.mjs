@@ -21,6 +21,7 @@ import isrC from './afik/israel-c.mjs'
 import isrD from './afik/israel-d.mjs'
 import sh from './shlomi.mjs'
 import shLead from './shlomi-lead.mjs'
+import shDays from './shlomi-days.mjs'
 import { relight } from './kit.mjs'
 import { POST_IMAGES } from './originals-images.mjs'
 
@@ -66,10 +67,13 @@ const lead150 = [...d, ...e, ...f].map((p, i) => ({ ...p, id: 1001 + i, set: 'le
 
 // Shlomi, the developer, the contractor and the supervisor (shlomi.mjs): ids from 1201, one on Sunday, Tuesday and Thursday from 3.1.2027, after the other posts of the day.
 // The three jobs take turns, and two of the same arrangement do not follow each other
-const SHL = { 'שוק': 'היזם', 'תהליך': 'הקבלן', 'סמכות': 'המפקח' }, shl = [...sh, ...shLead].map((p, i) => ({ ...p, id: 1201 + i, set: 'shl', fmt: 'שלומי ' + SHL[p.cat] }))
+const SHL = { 'שוק': 'היזם', 'תהליך': 'הקבלן', 'סמכות': 'המפקח' }, shl = [...sh, ...shLead, ...shDays].map((p, i) => ({ ...p, id: 1201 + i, set: 'shl', fmt: 'שלומי ' + SHL[p.cat] }))
+// the third part (shlomi-days.mjs): the Friday posts on Fridays from 15.1.2027, a calendar page on its own date, and the rest Sunday to Thursday from 31.8.2027
+const n2 = sh.length + shLead.length, days3 = shl.slice(n2), pin3 = days3.map((p) => p.date).filter(Boolean)
 // the second part (shlomi-lead.mjs) fills Monday and Wednesday next to the first, and from 14.6.2027 it goes out Sunday to Thursday. The dates of the first part never move
-for (const [list, from, on] of [[shl.slice(0, sh.length), Date.UTC(2027, 0, 3), () => [0, 2, 4]], [shl.slice(sh.length), Date.UTC(2027, 0, 4), (s) => s < '2027-06-14' ? [1, 3] : [0, 1, 2, 3, 4]]]) {
-  const HOL = new Set([...OFF, '2027-04-21', '2027-04-28', '2027-06-10', '2027-10-10']), left = [...list], row = []
+for (const [list, from, on] of [[shl.slice(0, sh.length), Date.UTC(2027, 0, 3), () => [0, 2, 4]], [shl.slice(sh.length, n2), Date.UTC(2027, 0, 4), (s) => s < '2027-06-14' ? [1, 3] : [0, 1, 2, 3, 4]],
+  [days3.filter((p) => p.friday), Date.UTC(2027, 0, 15), () => [5]], [days3.filter((p) => !p.friday && !p.date), Date.UTC(2027, 7, 31), () => [0, 1, 2, 3, 4]]]) {
+  const HOL = new Set([...OFF, '2027-04-21', '2027-04-28', '2027-06-10', '2027-10-10', '2027-04-23', '2027-06-11', '2027-10-01', '2027-10-04', '2027-10-11', ...pin3]), left = [...list], row = []
   while (left.length) { const last = row.slice(-2), j = left.findIndex((p) => !last.some((q) => q.cat === p.cat) && row.at(-1)?.bg !== p.bg), k = j < 0 ? left.findIndex((p) => row.at(-1)?.cat !== p.cat) : j; row.push(...left.splice(k < 0 ? 0 : k, 1)) }
   for (let t = from; row.length; t += 864e5) { const x = new Date(t), s = x.toISOString().slice(0, 10); if (on(s).includes(x.getUTCDay()) && !HOL.has(s)) row.shift().date = s }
 }

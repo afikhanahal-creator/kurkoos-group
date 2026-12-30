@@ -5690,3 +5690,30 @@ button.fin-trend2__col:focus-visible { outline: 2px solid var(--ocean); outline-
 .fin-wa__notice { gap: 0.3rem; }
 .fin-wa__notice.is-on { border-color: color-mix(in srgb, var(--ok, #2f8a5f) 45%, var(--line-2)); background: color-mix(in srgb, var(--ok, #2f8a5f) 10%, var(--sheet)); color: var(--ink); }
 @media (pointer: coarse) { .fin-wa__notice { min-height: 36px; } }
+
+/* unslop polish, overview (2026-12-30). On a phone the period's spend comes first: the title, the figure, then the
+   controls and the companies (four dropdowns and ten company cards used to push it below the fold) */
+.fin-x__title { font-weight: 500; letter-spacing: 0; }
+/* the companies are one row, like tabs, at every width (a wrapping grid left an orphan card on a second row) */
+.fin-x-cos { display: flex; flex-wrap: nowrap; overflow-x: auto; scroll-snap-type: x proximity; overscroll-behavior-x: contain; scrollbar-width: none; }
+.fin-x-cos button, .fin-x-cos button:first-child:nth-last-child(odd) { flex: none; min-width: 132px; grid-column: auto; flex-direction: column; align-items: stretch; }
+@media (max-width: 760px) {
+  .fin-x__head { display: contents; }
+  .fin-x__head > div:first-child { order: -3; }
+  .fin-x-hero { order: -2; }
+  .fin-x-chips { order: -1; }
+  .fin-x__controls { order: 0; }
+  .fin-x-cos { display: flex; }
+}
+/* a waiting count is work, not a problem: red stays for errors (the tile used to paint "ממתינים לבדיקה 33" red) */
+.fin-tile.is-attn .fin-tile__value { color: var(--ocean-2); }
+/* the whole document is the tap target; the hint is a small corner chip that leaves the page readable */
+.fin-preview__tap { align-items: flex-end; justify-content: flex-start; background: none; }
+.fin-preview__tapchip { min-height: 36px; padding: 0 12px; font-size: var(--t-xs); font-weight: 400; opacity: 0.92; }
+@media (max-width: 760px) {
+  /* a notice above the list is one line: what waits and the button (the explanation is on the document itself) */
+  .fin-dupbar { flex-wrap: nowrap; padding: 8px 12px; gap: 10px; }
+  .fin-dupbar__icon { display: none; }
+  .fin-dupbar__text { flex: 1 1 auto; min-width: 0; }
+  .fin-dupbar__text small { display: none; }
+}

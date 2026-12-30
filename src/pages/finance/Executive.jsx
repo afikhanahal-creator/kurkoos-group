@@ -9,7 +9,6 @@ import Select from './Select.jsx'
 import { Empty, Icon, InfoTip, Pill } from './ui.jsx'
 import { payState } from './ledger.js'
 import { unsureNumbers } from './queues.js'
-import { useSession } from './session.js'
 import { ProviderLogo } from './logos.jsx'
 import { docDate, signedTotal, comparable } from './format.js'
 import { openDocs } from './links.js'
@@ -29,7 +28,9 @@ const stored = (k, d) => { try { return JSON.parse(sessionStorage.getItem(k)) ??
 const keep = (k, v) => { try { sessionStorage.setItem(k, JSON.stringify(v)) } catch { /* noop */ } }
 const isoDay = (t) => new Date(t).toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' })
 const nextMonth = (m) => { const [y, mm] = m.split('-').map(Number); return mm === 12 ? `${y + 1}-01` : `${y}-${String(mm + 1).padStart(2, '0')}` }
-const short = (v) => { const a = Math.abs(v); return a >= 1e6 ? `${(v / 1e6).toFixed(a >= 1e7 ? 1 : 2)}M ₪` : a >= 1e5 ? `${Math.round(v / 1e3)}K ₪` : `${Math.round(v).toLocaleString('he-IL')} ₪` }
+// whole shekels, in the same format as every other sum on the screen ("137K" beside "137,165.66" read as two systems)
+const WHOLE = new Intl.NumberFormat('he-IL', { style: 'currency', currency: 'ILS', maximumFractionDigits: 0 })
+const short = (v) => WHOLE.format(Math.round(Number(v) || 0))
 
 function Delta({ value, invert = false, label = 'מהתקופה הקודמת' }) {
   // no fair base (a month before the system was collecting, or nothing in it): nothing is shown, not "no basis"
@@ -40,11 +41,7 @@ function Delta({ value, invert = false, label = 'מהתקופה הקודמת' })
 }
 
 export default function Executive() {
-  const { documents, businesses, projects, categories, allocations, suppliers = [], members, go, can } = useFinance()
-  const me = useSession()
-  const firstName = (members.find((m) => m.user_id === me?.id)?.full_name || '').split(' ')[0]
-  const hour = new Date().getHours()
-  const hello = hour < 12 ? 'בוקר טוב' : hour < 17 ? 'צהריים טובים' : 'ערב טוב'
+  const { documents, businesses, projects, categories, allocations, suppliers = [], go, can } = useFinance()
   const [feed, setFeed] = useState('all')
   const [pk, setPk] = useState(() => { try { return sessionStorage.getItem('fin-x-period') || 'month' } catch { return 'month' } })
   const [custom, setCustom] = useState({ from: '', to: '' })
@@ -154,8 +151,9 @@ export default function Executive() {
     <div className="fin-x">
       <header className="fin-x__head">
         <div>
-          <h2 className="fin-x__title">{hello}{firstName ? `, ${firstName}` : ''}</h2>
-          <p className="fin-x__sub">סקירה פיננסית · {new Date().toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long' })} · {company ? company.name : 'כל החברות בקבוצה'} · {period.label} · עודכן {ago(last)}</p>
+          {/* the page is named by what it shows, the period (a greeting said nothing a person could use) */}
+          <h2 className="fin-x__title">{period.label}</h2>
+          <p className="fin-x__sub">{company ? company.name : 'כל החברות בקבוצה'}, עודכן {ago(last)}</p>
         </div>
         <div className="fin-x__controls">
           <Select value={pk} onChange={(e) => pickPeriod(e.target.value)} aria-label="תקופה">{PERIODS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select>

@@ -2,10 +2,13 @@
 // PRIVATE bucket of the same name that no browser policy opens, so every read is a short signed address given here after a check.
 //   POST { type: 'list' | 'upload' | 'start' | 'done' | 'url' | 'patch' | 'share' | 'unshare' | 'trash' | 'restore' | 'remove' }   site staff
 //   The same file is never kept twice: `upload` and `start` answer { same: true, item } with the one that is there. `replace: <id>` puts a new file in an old document
+//   POST { type: 'voice-state' | 'voice-key' | 'voice-off' }   site staff: the code that lets the recordings be put here without a person
+//   POST { type: 'voice-in', name, data, desc }   with that code in X-Voice-Key: a recording of a lesson and nothing else. It reads no document, and gives no address
 //   POST { type: 'open', token }   anyone who holds a live share link (/k/<token>): the title and the file only. A course is never shared: students open it in /academy
 import crypto from 'node:crypto'
 import { adminUser } from './_auth.js'
 import { cleanCourse } from '../src/lib/academy/core.js'
+import { cuesOf, isVoice, partOf, SPOKEN } from '../src/lib/academy/voice.js'
 import { ART, CATS, cleanTags, cleanTitle, extOf, FOLDERS, HASH, HUES, MAX_FILE, MAX_INLINE, MAX_ITEMS, moduleOf, shareLive, SHELVES, TOKEN, TRASH_DAYS, titleFrom, typeOf } from '../src/lib/library/core.js'
 
 const COL = 'library', BUCKET = 'library', UUID = /^[0-9a-f-]{36}$/
@@ -60,7 +63,7 @@ async function sameFile(hash, size, ext, except) {
 }
 /* a new file in an old document: its name, place, students and link stay. The old file goes only after the new one is written */
 async function swap(id, d, x) {
-  const { hash, size, pages, thumb, path, name, ext, kind } = x, item = await save(id, { ...d, hash, size, pages, thumb, path, name, ext, kind, updated: new Date().toISOString() })
+  const { hash, size, pages, thumb, path, name, ext, kind } = x, item = await save(id, { ...d, hash, size, pages, thumb, path, name, ext, kind, ...(isVoice(x) ? { desc: x.desc } : {}) /* the times of the cards belong to the file */, updated: new Date().toISOString() })
   if (d.path !== path) await dropFile(d.path).catch(() => {}); return item
 }
 const oldOne = async (id) => { const d = await one(id); if (d.kind === 'course' || d.trashed || d.pending) throw fail('אי אפשר להחליף את המסמך הזה'); return d }
@@ -129,8 +132,9 @@ const ACTIONS = {
     return { item: await save(id, { ...rest, size }) }
   },
   async url({ id, download }) { return { url: await signed(await one(id), !!download) } },
-  async patch({ id, title, folder, internal, ...b }) { const p = 'module' in b ? given(b) : {}; if (title !== undefined) { p.title = cleanTitle(title); if (!p.title) throw fail('צריך שם למסמך') } if (folder !== undefined) p.folder = folderOf(folder); if (internal !== undefined) p.internal = !!internal; if (b.pos !== undefined) { if (!Number.isFinite(b.pos) || Math.abs(b.pos) > 1e15) throw fail('מיקום לא תקין'); p.pos = b.pos } if (b.art !== undefined) p.art = b.art === 'page' || ART.includes(b.art) ? b.art : null; if (b.hue !== undefined) p.hue = HUES.includes(b.hue) ? b.hue : null; if (b.shelf !== undefined) p.shelf = SHELVES.some((s) => s[0] === b.shelf) ? b.shelf : null; if (b.pin !== undefined) p.pin = !!b.pin; if (b.must !== undefined) p.must = typeof b.must === 'boolean' ? b.must : null; if (b.tags !== undefined) p.tags = cleanTags(b.tags); if (b.archived !== undefined) p.archived = b.archived ? new Date().toISOString() : null; if (b.thumb !== undefined && thumbOf(b.thumb)) p.thumb = b.thumb; return { item: await change(id, p) } },
-  async share({ id, days }) { if ((await one(id)).kind === 'course') throw fail('קורס נפתח לסטודנטים רק דרך האקדמיה'); const n = [7, 30, 90].includes(+days) ? +days : 0; return { item: await change(id, { share: { token: crypto.randomBytes(24).toString('base64url'), until: n ? new Date(Date.now() + n * 86400e3).toISOString() : null, at: new Date().toISOString(), views: 0 } }) } },
+  async patch({ id, title, folder, internal, ...b }) { if (isVoice(await one(id))) return { item: await change(id, typeof internal === 'boolean' ? { internal } : {}) } /* a recording is open or closed. Its chapter and its times come with the file */
+    const p = 'module' in b ? given(b) : {}; if (title !== undefined) { p.title = cleanTitle(title); if (!p.title) throw fail('צריך שם למסמך') } if (folder !== undefined) p.folder = folderOf(folder); if (internal !== undefined) p.internal = !!internal; if (b.pos !== undefined) { if (!Number.isFinite(b.pos) || Math.abs(b.pos) > 1e15) throw fail('מיקום לא תקין'); p.pos = b.pos } if (b.art !== undefined) p.art = b.art === 'page' || ART.includes(b.art) ? b.art : null; if (b.hue !== undefined) p.hue = HUES.includes(b.hue) ? b.hue : null; if (b.shelf !== undefined) p.shelf = SHELVES.some((s) => s[0] === b.shelf) ? b.shelf : null; if (b.pin !== undefined) p.pin = !!b.pin; if (b.must !== undefined) p.must = typeof b.must === 'boolean' ? b.must : null; if (b.tags !== undefined) p.tags = cleanTags(b.tags); if (b.archived !== undefined) p.archived = b.archived ? new Date().toISOString() : null; if (b.thumb !== undefined && thumbOf(b.thumb)) p.thumb = b.thumb; return { item: await change(id, p) } },
+  async share({ id, days }) { const d = await one(id); if (d.kind === 'course') throw fail('קורס נפתח לסטודנטים רק דרך האקדמיה'); if (isVoice(d)) throw fail('הקלטה של שיעור נשמעת רק בתוך השיעור'); const n = [7, 30, 90].includes(+days) ? +days : 0; return { item: await change(id, { share: { token: crypto.randomBytes(24).toString('base64url'), until: n ? new Date(Date.now() + n * 86400e3).toISOString() : null, at: new Date().toISOString(), views: 0 } }) } },
   async unshare({ id }) { return { item: await change(id, { share: null }) } },
   async trash({ id }) { return { item: await change(id, { trashed: new Date().toISOString(), share: null }) } },
   async restore({ id }) { const d = await one(id); if (d.hash && await sameFile(d.hash, d.size, d.ext, id)) throw fail('המסמך הזה כבר קיים, ולכן לא שוחזר עותק שני'); return { item: await change(id, { trashed: null }) } },
@@ -140,11 +144,30 @@ const ACTIONS = {
     await db(at(id), { method: 'DELETE', headers: { Prefer: 'return=minimal' } }); return {}
   },
 }
+/* ---------- recordings that arrive by themselves ---------- a code is made by the office, shown once, and only its hash is kept. It opens one action */
+const VKEY = 'academy_voice_key', keyRow = async () => { const r = (await db(`social_config?key=eq.${VKEY}&select=value`))?.[0]; try { return r ? JSON.parse(r.value) : null } catch { return null } }
+const putKey = (v) => db('social_config?on_conflict=key', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ key: VKEY, value: JSON.stringify(v) }) })
+Object.assign(ACTIONS, {
+  async 'voice-state'() { const k = await keyRow(); return { on: !!k, at: k?.at || null, last: k?.last || null } },
+  async 'voice-key'(b, user) { const code = `kv_${crypto.randomBytes(32).toString('base64url')}`, at = new Date().toISOString(); await putKey({ h: sha(code), at, by: user.id }); return { code, on: true, at, last: null } },
+  async 'voice-off'() { await db(`social_config?key=eq.${VKEY}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } }); return { on: false } },
+})
+async function voiceIn(b, code) {
+  const no = fail('unauthorized', 401); if (!/^kv_[\w-]{43}$/.test(String(code || ''))) throw no
+  const k = await keyRow(); if (!k?.h || !crypto.timingSafeEqual(Buffer.from(k.h), Buffer.from(sha(String(code))))) throw no
+  const rows = await rowsOf(), courses = rows.filter((r) => r.data.kind === 'course' && !r.data.trashed), mine = rows.filter((r) => isVoice(r.data) && !r.data.trashed)
+  if (b.what === 'names') return { names: mine.map((r) => r.data.name).sort() }
+  const p = partOf(b.name), part = p && SPOKEN.find((x) => x[0] === p.u), desc = cleanTitle(b.desc, 300), c = courses.length === 1 ? courses[0] : null
+  if (!c) throw fail('צריך קורס אחד במרכז הידע'); if (!part || p.n >= c.data.lessons || !Object.keys(cuesOf(desc)).length) throw fail('זו לא הקלטה של שיעור')
+  const old = mine.find((r) => r.data.name === b.name && r.data.course === c.id)
+  const r = await ACTIONS.upload({ name: b.name, data: b.data, desc, title: `קריינות, פרק ${p.n}: ${part[1]}`, folder: 'course', internal: false, course: c.id, module: p.n, replace: old?.id }, { email: 'קריינות' })
+  await putKey({ ...k, last: new Date().toISOString() }); return { ok: true, same: !!r.same, replaced: !!old && !r.same }
+}
 async function openShared({ token, download }) {
   const gone = fail('הקישור לא פעיל יותר. אפשר לבקש קישור חדש ממי ששלח אותו', 404)
   if (!TOKEN.test(String(token))) throw gone
   const row = (await db(`engine_docs?collection=eq.${COL}&data->share->>token=eq.${token}&select=id,data&limit=1`))?.[0], d = row?.data
-  if (!d || d.trashed || d.archived || d.pending || d.kind === 'course' || !shareLive(d.share)) throw gone
+  if (!d || d.trashed || d.archived || d.pending || d.kind === 'course' || isVoice(d) || !shareLive(d.share)) throw gone
   const out = { title: d.title, kind: d.kind, ext: d.ext, size: d.size, until: d.share.until }
   out.url = await signed(d, false); out.download = await signed(d, true)
   if (!download) await db(at(row.id), { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ data: { ...d, share: { ...d.share, views: (d.share.views || 0) + 1, last: new Date().toISOString() } } }) }).catch(() => {})
@@ -158,6 +181,7 @@ export default async function handler(req, res) {
   b = b || {}
   try {
     if (b.type === 'open') { res.status(200).json(await openShared(b)); return }
+    if (b.type === 'voice-in') { res.status(200).json(await voiceIn(b, req.headers?.['x-voice-key'])); return }
     const user = await adminUser(req)
     if (!user) { res.status(401).json({ error: 'unauthorized' }); return }
     if (!Object.hasOwn(ACTIONS, b.type)) { res.status(400).json({ error: 'פעולה לא מוכרת' }); return }

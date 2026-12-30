@@ -129,3 +129,12 @@ Owner: "it feels really short, at least ten questions". A round of a level is te
 - Only the picks are kept (`progress.probe`), and the result is counted from them (S92).
 
 A course that is uploaded again keeps what was approved and archived in the bank, for every question whose words did not change (`keepStates`, L26).
+
+## A budget and its year (`budget.js`, `Budget.jsx`, 2026-12-30)
+
+`#/budget`: a budget for three homes, written from offers and papers, and then six quarters of building in which things happen. Two years to choose from. The words are in the course file (`budget`), closed with its chapter and with the tools.
+
+- What was written too low is paid anyway, out of the money for surprises. When that is over, the missing money is found in a hurry and costs half as much again. So the prettiest paper gives the worst year.
+- Supervision and a margin at the bank are bought at the beginning, and open choices later. A decision that was put off comes back as a bill.
+- The money is drawn as a building: every floor is as high as its cost, and the profit is what is left under the line of the income.
+- The score: decisions 40, the budget 30, the profit against the best that this year allows 30. Only the picks are kept (`progress.budget`, S93).

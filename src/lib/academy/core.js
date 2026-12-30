@@ -4,6 +4,7 @@ import { cleanLook } from '../look.js'
 import { cleanBank, levelOf, ptsOf, questsOf } from './bank.js'
 import { cleanTalk, okTalk, talkOf } from './talk.js'
 import { cleanProbe, okProbe } from './probe.js'
+import { cleanBudget, okBudget } from './budget.js'
 export const UNITS = [['לומדים', 12], ['איך זה עובד בשטח', 12], ['מתרגלים', 14], ['מסכמים ובודקים', 7]]
 export const LIVE = ['journey', 'comps', 'zero', 'nego', 'find', 'loan', 'order', 'cash', 'layers', 'cut', 'plan']
 /* the illustrated films (src/pages/academy/film/films.jsx). The words under each picture are in the course file */
@@ -57,7 +58,7 @@ export function cleanCourse(c) {
   const has = (n) => seen.has(n), a = c.about || {}
   const tracks = arr(c.tracks, 12).map((t) => ({ title: str(t?.title, 60), sub: str(t?.sub, 160), ch: arr(t?.ch, 60).filter(has) })), placed = new Set(tracks.flatMap((t) => t.ch)), rest = lessons.map((l) => l.n).filter((n) => !placed.has(n))
   if (rest.length) tracks.push({ title: tracks.length ? 'עוד פרקים' : 'הפרקים', sub: '', ch: rest })
-  return { title: str(c.title, 120), name: str(c.name, 160), sub: str(c.sub, 200), by: str(c.by, 80), lessons, tracks, run: cleanRun(c.run), talk: cleanTalk(c.talk), probe: cleanProbe(c.probe), bank: cleanBank(c.bank, has), web: arr(c.web, 200).map((x) => list(x, 3, 200)).filter((x) => x.length === 3 && x[0] !== x[1]), about: { get: list(a.get, 10, 200), how: list(a.how, 10, 400), terms: list(a.terms, 14, 600), updated: str(a.updated, 40) } }
+  return { title: str(c.title, 120), name: str(c.name, 160), sub: str(c.sub, 200), by: str(c.by, 80), lessons, tracks, run: cleanRun(c.run), talk: cleanTalk(c.talk), probe: cleanProbe(c.probe), budget: cleanBudget(c.budget), bank: cleanBank(c.bank, has), web: arr(c.web, 200).map((x) => list(x, 3, 200)).filter((x) => x.length === 3 && x[0] !== x[1]), about: { get: list(a.get, 10, 200), how: list(a.how, 10, 400), terms: list(a.terms, 14, 600), updated: str(a.updated, 40) } }
 }
 /** A chapter as a student gets it: without the answers of the test, which the server checks, and without the questions for the teacher.
     Words in the mentor's name are shown only after the mentor approved them (the office marks it in the editor), and only stories that were really written */
@@ -115,6 +116,7 @@ export function cleanPatch(p, course, may) {
   /* the negotiation is kept the same way: the choices only, and only a way that is really there */
   if (p?.talk && course.talk && may.tools && may.modules.includes(course.talk.ch)) { const y = {}; if (okTalk(course.talk, p.talk.now)) y.now = p.talk.now; if (p.talk.best && okTalk(course.talk, p.talk.best, true)) y.best = p.talk.best; if (Object.keys(y).length) out.talk = y }
   if (course.probe && may.tools && may.modules.includes(course.probe.ch)) each('probe', (k, v) => { const y = {}; if (okProbe(course.probe, k, v?.now)) y.now = v.now; if (v?.best && okProbe(course.probe, k, v.best, true)) y.best = v.best; return Object.keys(y).length ? y : undefined })
+  if (course.budget && may.tools && may.modules.includes(course.budget.ch)) each('budget', (k, v) => { const y = {}; if (v?.now === '' || okBudget(course.budget, k, v?.now)) y.now = v.now; if (v?.best && okBudget(course.budget, k, v.best, true)) y.best = v.best; return course.budget.years.some((x) => x.id === k) && Object.keys(y).length ? y : undefined })
   each('notes', (k, v) => { const m = KEY.exec(k); return m && +m[2] < UNITS.length && ok(+m[1]) && typeof v?.t === 'string' ? { t: str(v.t, 4000) } : undefined })
   if (Number.isInteger(p?.goal) && p.goal >= 0 && p.goal <= 5) out.goal = p.goal
   if (p?.look) out.look = cleanLook(p.look)
@@ -181,7 +183,7 @@ export const weekOf = (days, today = dayOf()) => { const w = new Date(`${today}T
 /** On what the points were given: [[what, how many points]]. The same work is never counted twice, because everything is counted again from what was done */
 export function pointsBy(progress) {
   const p = progress || {}, sum = (o, f) => Object.values(o || {}).reduce((a, x) => a + f(x), 0), text = (x) => (String(x?.t ?? '').trim() ? 1 : 0)
-  return [['חלקים בשיעורים', sum(p.units, (u) => (u.d ? 10 : 0))], ['תרגול ברמות', sum(p.bank, (x) => ptsOf(x.lv || 1, x))], ['מבחנים', sum(p.quiz, (q) => sum(q, (x) => (x.first ? 10 : 3)))], ['משחקים ומקרים', sum(p.play, (x) => 2 * x.r) + Object.keys(p.case || {}).length * 2], ['כלי עבודה', sum(p.fill, (f) => (Object.values(f).some((x) => String(x).trim()) ? 5 : 0))], ['תיק עסקה', sum(p.deal, (x) => 10 * text(x))], ['משימות שהוגשו', Object.keys(p.sent || {}).length * 20], ['סימולטור', p.run?.best ? 40 : 0], ['משא ומתן', p.talk?.best ? 40 : 0], ['בדיקת מגרש', sum(p.probe, (x) => (x.best ? 20 : 0))], ['זיכרון', sum(p.mem, (m) => (m.n > 1 && m.ok ? 2 : 0))]].filter((x) => x[1] > 0)
+  return [['חלקים בשיעורים', sum(p.units, (u) => (u.d ? 10 : 0))], ['תרגול ברמות', sum(p.bank, (x) => ptsOf(x.lv || 1, x))], ['מבחנים', sum(p.quiz, (q) => sum(q, (x) => (x.first ? 10 : 3)))], ['משחקים ומקרים', sum(p.play, (x) => 2 * x.r) + Object.keys(p.case || {}).length * 2], ['כלי עבודה', sum(p.fill, (f) => (Object.values(f).some((x) => String(x).trim()) ? 5 : 0))], ['תיק עסקה', sum(p.deal, (x) => 10 * text(x))], ['משימות שהוגשו', Object.keys(p.sent || {}).length * 20], ['סימולטור', p.run?.best ? 40 : 0], ['משא ומתן', p.talk?.best ? 40 : 0], ['בדיקת מגרש', sum(p.probe, (x) => (x.best ? 20 : 0))], ['תקציב', sum(p.budget, (x) => (x.best ? 30 : 0))], ['זיכרון', sum(p.mem, (m) => (m.n > 1 && m.ok ? 2 : 0))]].filter((x) => x[1] > 0)
 }
 export const pointsOf = (progress) => pointsBy(progress).reduce((a, x) => a + x[1], 0)
 /** What to do now, the most useful first. Only from what the student really did */

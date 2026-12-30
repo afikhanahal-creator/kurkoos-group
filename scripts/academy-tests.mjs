@@ -346,7 +346,7 @@ await t('S70 the editor tells what makes a question easy to guess, and the offic
 const { readdirSync } = await import('node:fs')
 await t('S71 a lesson never stretches over a wide screen: only the simulator and the negotiation may open the page', () => {
   const dir = new URL('../src/pages/academy/', import.meta.url), wide = readdirSync(dir).filter((f) => f.endsWith('.css')).flatMap((f) => [...readFileSync(new URL(f, dir), 'utf8').matchAll(/\.is-focus \.ac-main:has\(\.([\w-]+)\)[^{]*\{[^}]*max-width: none/g)].map((m) => m[1]))
-  assert.deepEqual(wide.sort(), ['sm-open', 'svy', 'tlk']); const src = readdirSync(dir).filter((f) => f.endsWith('.jsx') && !['Talk.jsx', 'Sim.jsx', 'Probe.jsx'].includes(f)).map((f) => readFileSync(new URL(f, dir), 'utf8')).join('\n'); for (const k of wide) assert.ok(!new RegExp(`["'\` ]${k}["'\` $]`).test(src), `another screen uses the name ${k}`)
+  assert.deepEqual(wide.sort(), ['bgt', 'sm-open', 'svy', 'tlk']); const src = readdirSync(dir).filter((f) => f.endsWith('.jsx') && !['Talk.jsx', 'Sim.jsx', 'Probe.jsx', 'Budget.jsx'].includes(f)).map((f) => readFileSync(new URL(f, dir), 'utf8')).join('\n'); for (const k of wide) assert.ok(!new RegExp(`["'\` ]${k}["'\` $]`).test(src), `another screen uses the name ${k}`)
 })
 
 await t('S72 Astryx stays inside its own frame: nothing of it on the page itself, no sheet of 180 components, and never with the first screen of a student', async () => {
@@ -406,6 +406,20 @@ await t('S92 checking a plot: only a way that is there, a guess is worth less th
   assert.match(readFileSync(new URL('../server/academy.js', import.meta.url), 'utf8'), /probe: may\.tools && c\.probe && may\.modules\.includes\(c\.probe\.ch\)/)
 })
 
+await t('S93 a budget meets the year: what was written too low is paid anyway, an old decision comes back, a closed choice stays closed, and only the picks are kept', async () => {
+  const K = await import('../src/lib/academy/budget.js'), row = (k, lo, hi, from, real, at, good, o = {}) => ({ k, t: k, know: 'א', lo, hi, from, real, at, good, why: 'כי', ...o }), op = (t, o) => ({ t, why: 'כי', cost: 0, ...o }), step = (...opts) => ({ when: 'ר', t: 'ש', say: 'מה', opts })
+  const raw = { title: 'ת', ch: 1, income: 50, fixed: ['קרקע', 10], want: 5, rows: [row('build', 10, 30, 10, 20, 0, [20, 21]), row('watch', 0, 3, 0, null, null, [2, 2]), row('pot', 0, 9, 0, null, null, [3, 9], { pot: true })], years: [{ id: 'one', t: 'שנה', steps: [step(op('טוב', { good: 1 }), op('דחינו', { later: { at: 2, cost: 4, t: 'חזר' } })), step(op('מפקח', { good: 1, need: ['watch', 2], lock: 'סגור' }), op('מחכים', { months: 3 })), step(op('טוב', { good: 1, cost: 1 }), op('יקר', { cost: 5 }))] }] }, B = K.cleanBudget(raw), r = (x) => K.budgetOf(B, 'one', x)
+  assert.deepEqual(K.cleanBudget(JSON.parse(JSON.stringify(B))), B); assert.equal(K.cleanBudget({ ...raw, rows: raw.rows.slice(0, 2) }), null, 'no money for surprises'); assert.equal(K.paperOf(B, [20, 2, 3]), 15)
+  assert.deepEqual([r('20.2.3/000').profit, r('20.2.3/000').dear, r('20.2.3/000').score], [17, 0, 100]); const low = r('10.2.3/'); assert.equal(low.now.come[0].gap, 10); assert.deepEqual([low.now.s.pot, low.now.s.dear], [0, 4], 'ten were missing, three were kept, and seven cost four more')
+  assert.ok(r('10.2.3/000').profit < r('20.2.3/000').profit, 'a pretty budget earns nothing'); assert.equal(r('20.2.3/100').profit, 11, 'four that came back, one of today, and what was not kept for them cost two more'); assert.equal(r('20.0.3/00').log.length, 1, 'without supervision that way is closed')
+  assert.deepEqual([K.okBudget(B, 'one', '20.2.3/000', true), K.okBudget(B, 'one', '20.2.3/00', true), K.okBudget(B, 'one', '20.0.3/00'), K.okBudget(B, 'one', '30.3.9/'), K.okBudget(B, 'one', '99.2.3/'), K.okBudget(B, 'two', '20.2.3/'), K.okBudget(B, 'one', 'x')], [true, false, false, false, false, false, false])
+  const c = C.cleanCourse({ lessons: [{ title: 'א' }, { title: 'ב' }], budget: raw }), keep = (x, m = [0, 1], tools = true) => C.cleanPatch({ budget: x }, c, { modules: m, tools }).patch.budget; assert.deepEqual(keep({ one: { now: '20.2.3/0', best: '20.2.3/000', score: 100 }, two: { now: '' } }), { one: { now: '20.2.3/0', best: '20.2.3/000' } }); assert.equal(keep({ one: { best: '20.2.3/0' } }), undefined); assert.equal(keep({ one: { now: '' } }, [0]), undefined); assert.equal(keep({ one: { now: '' } }, [0, 1], false), undefined)
+  assert.match(readFileSync(new URL('../server/academy.js', import.meta.url), 'utf8'), /budget: may\.tools && c\.budget && may\.modules\.includes\(c\.budget\.ch\)/)
+})
+
+await t('S94 a game fills the screen of a phone, and its summary is only as high as its words', () => {
+  const at = (f) => readFileSync(new URL(`../src/pages/academy/${f}`, import.meta.url), 'utf8'); assert.match(at('face.css'), /\.is-game > \.gm:has\(> \.gm-sum\)[^{]*\{ flex: 0 0 auto !important; grid-template-rows: auto auto; align-content: start; \}/)
+})
 await t('S90 the whole screen of a phone: the offer is on the home page, true for each phone, put off by a press, and a lesson has one line at its top', () => {
   const at = (f) => readFileSync(new URL(`../src/pages/academy/${f}`, import.meta.url), 'utf8'), f = at('Full.jsx'), l = at('Lesson.jsx'), m = JSON.parse(readFileSync(new URL('../public/academy.webmanifest', import.meta.url), 'utf8'))
   assert.equal(m.display, 'standalone'); assert.match(at('Views.jsx'), /cx\.phone && !cx\.teacher && <Full \/>/); assert.match(f, /!inside\(\) &&/, 'never offered inside the app'); assert.match(f, /CriOS/); assert.match(f, /נכנסים שוב עם המייל והסיסמה/, 'the icon of an iPhone keeps a sign-in of its own'); assert.match(f, /לא עכשיו/); assert.ok(!/await ask\.prompt|showModal\(\) \}, \[/.test(f), 'nothing opens by itself')
@@ -500,4 +514,4 @@ await t('S81 the moments of the mentor: each has a small picture, its own film a
   const act = at('Act.jsx'); assert.match(act, /calm\(el\)/); assert.match(act, /saveData/); assert.match(act, /muted playsInline/); assert.ok(!/<video[^>]* loop/.test(act)); assert.match(act, /aria-hidden="true"/)
 })
 
-console.log(`${n}/92 passed`)
+console.log(`${n}/94 passed`)

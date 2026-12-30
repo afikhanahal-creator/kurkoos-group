@@ -138,3 +138,18 @@ A course that is uploaded again keeps what was approved and archived in the bank
 - Supervision and a margin at the bank are bought at the beginning, and open choices later. A decision that was put off comes back as a bill.
 - The money is drawn as a building: every floor is as high as its cost, and the profit is what is left under the line of the income.
 - The score: decisions 40, the budget 30, the profit against the best that this year allows 30. Only the picks are kept (`progress.budget`, S93).
+
+## The good moments (2026-12-30)
+
+Owner: "a lot more sound at happy moments, and many more Lottie animations when the student succeeds". Nineteen animations of our own (`lot-anims.js`) and sixteen tunes made in the browser (`sound.js`), one for each kind of moment. `joy.js` says which belongs to which.
+
+| Moment | Picture | Tune |
+|---|---|---|
+| A right answer in a lesson | a spirit level, a stamp, a floor or a bulb, in turns | the two notes, higher in a row |
+| Three, five and eight in a row | helmet, windows, flag | a short run on top |
+| A part, without a mistake, on a third day in a row | crane or tower, the key, the sun | win, perfect, sun |
+| A chapter, the last chapter | a house, a flag | the longest tune |
+| A new building, an achievement, a rank | tower, shield, stairs | prize, rise |
+| A task sent, a deal signed, a budget that held | plane, signed page, tower | sent, sign, chapter |
+
+A moment is something that really happened and shows once. Nothing loops, a mistake never gets a celebration, one switch stops all the sound, and with less motion the finished picture stands still (S95).

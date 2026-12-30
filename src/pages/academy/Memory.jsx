@@ -7,7 +7,7 @@ import { Icon } from '../library/ui.jsx'
 import { Section } from './Lesson.jsx'
 import { CaseFile } from './Opening.jsx'
 import { Buddy, mix, Verdict, WordGame } from './Game.jsx'
-import { feel } from './sound.js'
+import { feel, play } from './sound.js'
 import Measure from './Measure.jsx'
 import { nextQuestion } from './motion.js'
 import Parcel from './Parcel.jsx'
@@ -22,6 +22,7 @@ import Tile from './Tile.jsx'
 export function Cards({ items: given, cx, onEnd, endText = 'סיימנו את הסיבוב' }) {
   const [items, setItems] = useState(given), [again, setAgain] = useState(false), [at, setAt] = useState(0), [res, setRes] = useState(null), [err, setErr] = useState(''), [busy, setBusy] = useState(false), [got, setGot] = useState([]), box = useRef(null), x = items[at], good = got.filter((g) => g.ok).length, miss = got.filter((g) => !g.ok && g.x.term).map((g) => g.x), step = () => nextQuestion(box.current, false, () => { setAt(at + 1); setRes(null) })
   /* a second look at what was not known: only for the eye. The answer that counts was already given, and it comes back tomorrow */
+  useEffect(() => { if (!x && got.length) play(good === items.length ? 'perfect' : 'win') }, [!x]) // eslint-disable-line react-hooks/exhaustive-deps
   const redo = () => { setItems(miss); setAgain(true); setGot([]); setAt(0); setRes(null) }
   if (!x) return <div className="wc-end" role="status"><Lot name={good === items.length ? 'key' : 'row'} size={150} /><h2>{endText}</h2><p><b>{good} מתוך {items.length}</b> ידעתם. {good === items.length ? 'הם יחזרו בעוד זמן, כדי שזה יישאר.' : 'מה שהיה קשה יחזור מחר, ומה שהיה קל יחזור בעוד זמן.'}</p>{miss.length > 0 && <div className="gm-sum"><h3>{miss.length === 1 ? 'מילה אחת לקרוא שוב' : 'לקרוא שוב'}</h3><ul>{miss.map((m) => <li key={m.k} className="is-miss"><Icon n="mark" size={22} /><span><b>{m.term}</b>{m.means}</span></li>)}</ul></div>}<div className="ac-row">{miss.length > 0 && <button type="button" className="ac-btn is-big" onClick={redo}>{miss.length === 1 ? 'עוד פעם על המילה הזאת' : `עוד פעם על ה-${miss.length} האלה`}</button>}{onEnd && <button type="button" className="ac-btn is-main is-big" onClick={onEnd}>ממשיכים</button>}</div></div>
   const go = async (p) => { setBusy(true); setErr(''); try { const r = again ? { ok: p.knew } : await cx.call('review', { k: x.k, ...p }); feel(r.ok, good); setGot((g) => [...g, { x, ok: r.ok }]); if (x.term) { setAt(at + 1); setRes(null) } else setRes({ ...r, a: p.a }); return true } catch (e) { setErr(e.message); return false } finally { setBusy(false) } }

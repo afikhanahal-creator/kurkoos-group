@@ -9,6 +9,7 @@ import Plate, { Art } from './Plate.jsx'
 import { Site } from './film/Site.jsx'
 import { useWalk } from './motion.js'
 import { play } from './sound.js'
+import Lot from './Lot.jsx'
 import './sim.css'
 
 /* "My first project": one deal from the first call to the key, played by decisions. The words and the numbers are in the course file (run), the counting in core.js */
@@ -23,7 +24,7 @@ export default function Sim({ cx }) {
   useEffect(() => { (top.current?.closest('dialog') || window).scrollTo(0, 0); top.current?.focus({ preventScroll: true }) }, [picks, on])
   const put = (p) => { const r = runOf(sim, p); cx.save({ run: { now: r.over ? '' : p, ...(r.over && (!best || r.score > best.score) ? { best: p } : {}) } }) }
   const choose = (i) => { const p = picks + i, r = runOf(sim, p), x = r.log.at(-1); setPicks(p); put(p); play(x.good ? 'ok' : 'no'); setSay({ ok: x.good, title: x.good ? undefined : 'יש לזה מחיר', text: x.o.say, seed: p.length, event: x.event }) }
-  const next = () => { if (say?.event) { const e = say.event; setSay(null); setTimeout(() => setSay({ ev: e }), 220); if (e.hit) play('no'); return } setSay(null); if (s.over) play('win') }
+  const next = () => { if (say?.event) { const e = say.event; setSay(null); setTimeout(() => setSay({ ev: e }), 220); if (e.hit) play('no'); return } setSay(null); if (s.over) play(s.broke ? 'no' : s.score >= 90 ? 'chapter' : 'win') }
   const again = () => { setPicks(''); setSay(null); setOn(true); cx.save({ run: { now: '' } }) }
   const site = <Site chapters={sim.steps.map((_, i) => ({ complete: i < s.log.length && !(s.broke && i === s.log.length - 1) }))} total={N} land={s.log.length ? s.log.length - 1 : -1} label={`הבניין: ${s.log.length} מתוך ${N}`} />
   if (!on) return <article className="sm" ref={top} tabIndex={-1}><section className="sm-open"><div className="sm-site is-plate">{actFor('sim') ? <Act id={actFor('sim')[0]} className="is-wide" /> : <Plate k="crane" blue bare />}</div><div><p className="ac-kick">סימולטור יזמות</p><h1>{sim.title}</h1><p>{sim.intro}</p>{best && <p className="sm-best">התוצאה הטובה שלכם: <b>{best.score}</b> מתוך 100, {best.good} החלטות טובות מתוך {N}</p>}<button type="button" className="ac-btn is-go is-big" onClick={() => { play('tap'); setOn(true) }}><Icon n="play" /> {best ? 'מתחילים פרויקט חדש' : 'מתחילים'}</button><a className="ac-text" href="#/">חזרה הביתה</a><small>{sim.note}</small></div></section></article>
@@ -39,7 +40,7 @@ export default function Sim({ cx }) {
 }
 function End({ s, sim, best, cx, site, again }) {
   const miss = s.log.filter((x) => !x.good), titles = Object.fromEntries(cx.data.course.lessons.map((l) => [l.n, l.title])), rec = !best || s.score >= best.score
-  return <section className="sm-end"><div className="sm-site">{site}</div><h1>{s.broke ? 'הקופה התרוקנה' : s.good === sim.steps.length ? 'פרויקט מושלם' : s.score >= 70 ? 'הפרויקט עומד' : 'הפרויקט הסתיים, בקושי'}</h1><p className="sm-score"><b>{s.score}</b> מתוך 100{rec && !s.broke && best && s.score > 0 ? ', התוצאה הטובה שלכם' : ''}</p><p>{s.broke ? 'בלי כסף זמין עוצרים באמצע. עדיף לגלות את זה כאן, ולא באתר.' : `${s.good} החלטות טובות מתוך ${sim.steps.length}.`}</p>
+  return <section className="sm-end"><div className="sm-site">{site}</div>{!s.broke && s.score >= 70 && <Lot name={s.score >= 90 ? 'key' : 'house'} size={120} />}<h1>{s.broke ? 'הקופה התרוקנה' : s.good === sim.steps.length ? 'פרויקט מושלם' : s.score >= 70 ? 'הפרויקט עומד' : 'הפרויקט הסתיים, בקושי'}</h1><p className="sm-score"><b>{s.score}</b> מתוך 100{rec && !s.broke && best && s.score > 0 ? ', התוצאה הטובה שלכם' : ''}</p><p>{s.broke ? 'בלי כסף זמין עוצרים באמצע. עדיף לגלות את זה כאן, ולא באתר.' : `${s.good} החלטות טובות מתוך ${sim.steps.length}.`}</p>
     <div className="sm-acts"><button type="button" className="ac-btn is-main is-big" onClick={again}>{miss.length ? 'מנסים שוב, אחרת' : 'פרויקט חדש'}</button><a className="ac-btn is-big" href="#/">סיום</a></div>
     {miss.length > 0 && <><h2>מה היה קורה אחרת</h2><ul className="sm-miss">{miss.map((x) => { const st = sim.steps[x.i], g = st.opts.find((o) => o.good); return <li key={x.i}><Plate k={st.art} idea className="ac-spot" /><div><b>{st.title}</b><p><s>{x.o.t}</s></p><p className="is-good"><Icon n="check" size={18} /> {g?.t}</p>{titles[st.ch] && <a href={`#/c/${st.ch}/0`}>ללמוד את זה: {titles[st.ch]}</a>}</div></li> })}</ul></>}
     <p className="ac-dim">{sim.note}</p></section>

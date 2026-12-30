@@ -420,6 +420,19 @@ await t('S93 a budget meets the year: what was written too low is paid anyway, a
 await t('S94 a game fills the screen of a phone, and its summary is only as high as its words', () => {
   const at = (f) => readFileSync(new URL(`../src/pages/academy/${f}`, import.meta.url), 'utf8'); assert.match(at('face.css'), /\.is-game > \.gm:has\(> \.gm-sum\)[^{]*\{ flex: 0 0 auto !important; grid-template-rows: auto auto; align-content: start; \}/)
 })
+await t('S95 the good moments: every picture and every tune that is asked for is there, none loops, a mistake never gets one, and one switch stops all the sound', async () => {
+  const { readdirSync: ls } = await import('node:fs'), dir = new URL('../src/pages/academy/', import.meta.url), at = (f) => readFileSync(new URL(f, dir), 'utf8'), { LOT } = await import('../src/pages/academy/lot-anims.js'), J = await import('../src/pages/academy/joy.js'), snd = at('sound.js'), src = ls(dir).filter((f) => f.endsWith('.jsx')).map(at).join('\n')
+  const asked = new Set([...src.matchAll(/<Lot [^>]*?name=(?:"(\w+)"|\{([^}]*)\})/g)].flatMap((m) => (m[1] ? [m[1]] : [...m[2].matchAll(/[?:] '(\w+)'/g)].map((x) => x[1]))).concat(...Object.values(J.JOY), ...[1, 2, 3, 5, 8, 12].map(J.answerLot))); for (const k of asked) assert.ok(LOT[k], `no animation: ${k}`); assert.ok(asked.size >= 16, String(asked.size))
+  const tunes = new Set([...snd.slice(snd.indexOf('const TUNE'), snd.indexOf('export function play')).matchAll(/(?:^|[{,;] ?)\s*(\w+): \((?:up = 0)?\) =>/gm)].map((m) => m[1])); for (const [, a] of src.matchAll(/(?:\bplay|\btune)\(([^)]*)\)/g)) for (const [, k] of a.matchAll(/(?:^|[?:] )'(\w+)'/g)) if (!['film'].includes(k)) assert.ok(tunes.has(k), `no tune: ${k}`); assert.ok(tunes.size >= 15, [...tunes].join())
+  assert.match(snd, /export function play\(k, up\) \{ if \(!soundOn\(\)\) return/); assert.match(at('Lot.jsx'), /loop: false/); assert.match(at('Game.jsx'), /\{v\.ok && <Lot /); assert.match(at('Ask.jsx'), /!r\.ok \? 'barrier' : answerLot\(run\)/)
+})
+await t('S96 a student gets only the documents of the open chapters: nothing of the teacher, even when it was marked by mistake, and a recording is never a file', async () => {
+  const S = await make('s96@x.test', [0, 1]), bad = [await doc({ internal: true }), await doc({ title: 'למנחה: מפתח תשובות' }), await doc({ title: 'מדריך למנחה', module: -1 }), await doc({ module: 2 }), await doc({ module: null }), F.other], good = await doc({ title: 'לסטודנט: חוברת' })
+  const voice = (await hit(library, { staff: 'staff', body: { type: 'upload', name: 'v.mp3', title: 'קריינות', data: Buffer.concat([Buffer.from([0x49, 0x44, 0x33, 4, 0, 0, 0, 0, 0, 0]), Buffer.alloc(200, 7)]).toString('base64'), course: cid, module: 1, voice: { n: 1, u: 0, cues: { open: [0, 2] } } } })).body.item, me = (await as(S.cookie, { type: 'me' })).body, ids = me.files.map((f) => f.id)
+  assert.ok(ids.includes(good.id)); assert.equal((await as(S.cookie, { type: 'file', id: good.id, mode: 'download' })).code, 200)
+  for (const f of bad) { assert.ok(!ids.includes(f.id), f.title); for (const mode of ['view', 'download', undefined]) assert.equal((await as(S.cookie, { type: 'file', id: f.id, mode })).code, 403, `${f.title} ${mode}`) }
+  assert.ok(voice, 'the recording was kept'); assert.ok(!ids.includes(voice.id)); assert.ok(me.files.every((f) => f.kind !== 'audio')); assert.equal((await as(S.cookie, { type: 'file', id: voice.id, mode: 'download' })).code, 403); assert.ok(!/למנחה|מפתח תשובות/.test(JSON.stringify(me)))
+})
 await t('S90 the whole screen of a phone: the offer is on the home page, true for each phone, put off by a press, and a lesson has one line at its top', () => {
   const at = (f) => readFileSync(new URL(`../src/pages/academy/${f}`, import.meta.url), 'utf8'), f = at('Full.jsx'), l = at('Lesson.jsx'), m = JSON.parse(readFileSync(new URL('../public/academy.webmanifest', import.meta.url), 'utf8'))
   assert.equal(m.display, 'standalone'); assert.match(at('Views.jsx'), /cx\.phone && !cx\.teacher && <Full \/>/); assert.match(f, /!inside\(\) &&/, 'never offered inside the app'); assert.match(f, /CriOS/); assert.match(f, /נכנסים שוב עם המייל והסיסמה/, 'the icon of an iPhone keeps a sign-in of its own'); assert.match(f, /לא עכשיו/); assert.ok(!/await ask\.prompt|showModal\(\) \}, \[/.test(f), 'nothing opens by itself')
@@ -514,4 +527,4 @@ await t('S81 the moments of the mentor: each has a small picture, its own film a
   const act = at('Act.jsx'); assert.match(act, /calm\(el\)/); assert.match(act, /saveData/); assert.match(act, /muted playsInline/); assert.ok(!/<video[^>]* loop/.test(act)); assert.match(act, /aria-hidden="true"/)
 })
 
-console.log(`${n}/94 passed`)
+console.log(`${n}/96 passed`)

@@ -4,6 +4,7 @@ import { Icon } from '../library/ui.jsx'
 import Measure from './Measure.jsx'
 import { Verdict } from './Game.jsx'
 import Shot from './Shot.jsx'
+import Lot from './Lot.jsx'
 import { feel, play } from './sound.js'
 import './talk.css'
 
@@ -32,13 +33,13 @@ export default function Talk({ cx }) {
     <section className="tl-left"><div className="tl-stage"><Table mood={moodOf(s.trust)} />{line && <p className="tl-say" key={`${picks}${!!say}`} role="status"><span className="ac-sr">רחל אומרת: </span>{line}</p>}</div><Trust v={s.trust} /><Line t={t} s={s} was={seen?.was.price} />
       <div className="tl-f"><b>מה גיליתם</b>{s.facts.length ? <ul>{t.facts.filter(([k]) => s.facts.includes(k)).map(([k, x]) => <li key={k}><Icon n="check" size={16} /> {x}</li>)}</ul> : <p>עוד כלום. שאלה טובה מגלה יותר ממספר.</p>}</div></section>
     <section className="tl-right">{say ? <><p className="ac-kick">אמרתם</p><h2>{fill(last.o.t, last.was)}</h2></> : <><p className="ac-kick">{step.title}</p><h2>{step.you ? fill(step.say, s) : 'מה אתם אומרים?'}</h2><div className="tl-o">{step.opts.map((o, i) => (o.need && !s.facts.includes(o.need) ? <p key={o.t} className="tl-shut"><Icon n="lock" size={18} /> יש כאן עוד תשובה. היא נפתחת למי ששאל בזמן את השאלה הנכונה.</p> : <button type="button" key={o.t} onClick={() => choose(i)}>{fill(o.t, s)}</button>))}</div></>}</section></div>
-    {say && <Verdict key={picks} v={say} onNext={() => { setSay(null); if (s.over) play('win') }} />}{!say && <p className="ac-dim tl-note">{t.note}</p>}
+    {say && <Verdict key={picks} v={say} onNext={() => { setSay(null); if (s.over) play(s.kind === 'deal' ? 'sign' : s.kind === 'walk' ? 'win' : 'tap') }} />}{!say && <p className="ac-dim tl-note">{t.note}</p>}
   </article>
 }
 const HEAD = { deal: ['סגרתם נכון', 'מחיר בתוך הגבול, ואף אחד לא חתם לבד.'], sign: ['סגרתם, וחתמתם מהר מדי', 'המחיר בתוך הגבול, אבל הדף על השולחן כבר מחייב.'], over: ['סגרתם מעל הגבול', 'זה מרגיש כמו הצלחה, אבל ההפרש יורד ישר מהרווח.'], walk: ['קמתם בזמן', 'המחיר היה מעל מה שהעסקה נושאת. לקום זו החלטה טובה.'], missed: ['השארתם עסקה על השולחן', 'המחיר כבר היה בתוך הגבול שלכם.'], left: ['רחל סיימה את הפגישה', 'בלי אמון, אין עם מי לדבר על מחיר.'] }
 function End({ t, s, best, cx, again }) {
   const [h, p] = HEAD[s.kind], miss = t.facts.filter(([k]) => !s.facts.includes(k)), l = cx.data.course.lessons.find((x) => x.n === t.ch), rec = !best || s.score >= best.score
-  return <section className="tl-end"><Table mood={s.kind === 'left' || s.kind === 'over' ? 'hurt' : moodOf(s.trust)} /><div className="tl-res"><h1>{h}</h1><p>{p}</p><ul>{[['התוצאה', s.score, 'מתוך 100'], ['המחיר', s.price, `הגבול הנכון ${t.limit}`], ['האמון', s.trust, 'מתוך 100']].map(([a, b, c]) => <li key={a}><small>{a}</small><b>{b}</b><small>{c}</small></li>)}</ul>{rec && best && s.score > 0 && <p className="ac-good">זו התוצאה הטובה שלכם עד עכשיו.</p>}<div className="ac-row"><button type="button" className="ac-btn is-main is-big" onClick={again}>נפגשים שוב, אחרת</button><a className="ac-btn is-big" href="#/">סיום</a></div></div>
+  return <section className="tl-end"><Table mood={s.kind === 'left' || s.kind === 'over' ? 'hurt' : moodOf(s.trust)} /><div className="tl-res">{['deal', 'walk'].includes(s.kind) && <Lot name={s.kind === 'deal' ? 'sign' : 'level'} size={120} />}<h1>{h}</h1><p>{p}</p><ul>{[['התוצאה', s.score, 'מתוך 100'], ['המחיר', s.price, `הגבול הנכון ${t.limit}`], ['האמון', s.trust, 'מתוך 100']].map(([a, b, c]) => <li key={a}><small>{a}</small><b>{b}</b><small>{c}</small></li>)}</ul>{rec && best && s.score > 0 && <p className="ac-good">זו התוצאה הטובה שלכם עד עכשיו.</p>}<div className="ac-row"><button type="button" className="ac-btn is-main is-big" onClick={again}>נפגשים שוב, אחרת</button><a className="ac-btn is-big" href="#/">סיום</a></div></div>
     {miss.length > 0 && <div className="tl-miss"><h2>מה לא גיליתם הפעם</h2><ul>{miss.map(([k, , x]) => <li key={k}><Icon n="lock" size={18} /> {x}</li>)}</ul></div>}
     <div className="tl-log"><h2>הפגישה, משפט אחרי משפט</h2><ol>{s.log.map((x) => <li key={x.i} className={x.good ? 'is-ok' : 'is-no'}><i>{x.good && <Icon n="check" size={16} />}</i><div><small>{t.steps[x.i].title}</small><b>{fill(x.o.t, x.was)}</b><p>{x.o.why}</p></div><em>{x.now.price === x.was.price ? '' : `מ-${x.was.price} ל-${x.now.price}`}</em></li>)}</ol>{l && <a href={`#/c/${l.n}/0`}>ללמוד את זה שוב: {l.title}</a>}<p className="ac-dim">{t.note}</p></div></section>
 }

@@ -380,6 +380,13 @@ await t('S76 on a phone the course is readable: a small size in its sheets asks 
   assert.match(readFileSync(new URL('Flip.jsx', dir), 'utf8'), /<Shot k=\{sceneOf\(x\.n\)\}/)
 })
 
+await t('S88 every page says who, which chapter and which part, a lesson names its four parts, and nothing here is said in letters or in English hours', () => {
+  const at = (f) => readFileSync(new URL(`../src/pages/academy/${f}`, import.meta.url), 'utf8'), w = at('Way.jsx'), p = at('Portal.jsx'), l = at('Lesson.jsx'), a = at('App.jsx')
+  assert.match(p, /<Here cx=\{cx\} \/>/); assert.match(w, /href=\{l \? `#\/c\/\$\{n\}\/\$\{u\}` : '#\/me'\}/, 'one press back to the place'); assert.match(l, /<PartsBar progress=\{p\} n=\{l\.n\} at=\{u\}/); assert.match(l, /צעד \{at \+ 1\} מתוך \{N\}/); assert.match(w, /x\.k === 'done' \? 1 : 0/, 'a part is full only when it was finished')
+  assert.ok(!/type="time"/.test(a), 'the browser writes 08:00 PM'); assert.match(a, />\{FULL\[i\]\}<\/button>/, 'days by their names')
+  const css = ['play.css', 'opening.css', 'state.css'].map(at); assert.ok(!/\.ac \.st \{ margin-top: 1\.8rem/.test(css[0]), 'the street of the practice never dresses the settings')
+})
+
 await t('S87 the home page says once where they are, what was learned and what is left, and shows no days without words', () => {
   const at = (f) => readFileSync(new URL(`../src/pages/academy/${f}`, import.meta.url), 'utf8'), v = at('Views.jsx'), home = v.slice(v.indexOf('export function Home('), v.indexOf('export function Roadmap(')), w = at('Way.jsx'), s = at('State.jsx')
   assert.equal((home.match(/<Course/g) || []).length, 1); assert.ok(!/Measure|<Where|<Plan/.test(home)); assert.ok(!/אבגדהוש|weekOf/.test(at('Today.jsx')), 'letters of days say nothing here')
@@ -441,7 +448,7 @@ await t('S79 where am I, what is behind, what is next: one set of words on every
   assert.deepEqual(W.partsState({ units: { '2-0': { o: 1, d: 1 }, '2-1': { o: 1 } } }, 2, 1).map((x) => x.k), ['done', 'now', 'new', 'new'])
   assert.deepEqual(W.around([0, 1, 2, 3], { chapters: [{ n: 0, complete: true }, { n: 1, complete: true }, { n: 2 }, { n: 3 }] }, 2), { before: 1, now: 2, after: 3 })
   for (const f of ['Views.jsx', 'Where.jsx']) assert.match(at(f), /stateOf\(/, f)
-  const nav = at('Portal.jsx'); assert.match(nav, /files: \[\['files', 'library', 'מסמכים'\], \['words'/); assert.match(nav, /\['files', 'library', 'ספרייה'\], \['me', 'me', 'אני'\]\]\.map/); assert.match(at('Lesson.jsx'), /חלק \{u \+ 1\} מתוך/); assert.match(at('Lesson.jsx'), /className="ac-cnt"/)
+  const nav = at('Portal.jsx'); assert.match(nav, /files: \[\['files', 'library', 'מסמכים'\], \['words'/); assert.match(nav, /\['files', 'library', 'ספרייה'\], \['me', 'me', 'אני'\]\]\.map/); assert.match(at('Lesson.jsx'), /חלק \{u \+ 1\} מתוך/); assert.match(at('Lesson.jsx'), /<PartsBar/)
 })
 
 await t('S80 a question says what to do: the situation, the question, what is missing on the button, the answer in sight, and a wide table as cards on a phone', () => {
@@ -461,4 +468,4 @@ await t('S81 the moments of the mentor: each has a small picture, its own film a
   const act = at('Act.jsx'); assert.match(act, /calm\(el\)/); assert.match(act, /saveData/); assert.match(act, /muted playsInline/); assert.ok(!/<video[^>]* loop/.test(act)); assert.match(act, /aria-hidden="true"/)
 })
 
-console.log(`${n}/87 passed`)
+console.log(`${n}/88 passed`)

@@ -1,0 +1,25 @@
+/* Hallmark · redesign: components · shape: app screen · theme: brand (Kurkoos) · signature: every page says who, which chapter, which part, and leads back to it */
+/* on every page: where am I. A sheet pinned to the side of the desk */
+.ac .hx { --fr-ink: #fff; --fr-pale: #c5dbe5; --fr-line: rgba(255, 255, 255, 0.24); --fr-lit: #f2b632; display: grid; gap: 0.7rem; padding: 0 0.2rem; line-height: 1.35; } .ac .hx a { display: grid; color: var(--fr-pale); text-decoration: none; } .ac .hx small { color: var(--fr-pale); font-size: max(0.96rem, var(--ac-min, 0px)); font-weight: 400; }
+.ac .hx-a { padding: 0.7rem 0.9rem 0.8rem; border: 1.5px solid var(--fr-line); border-radius: 4px; } .ac .hx-a b { color: var(--fr-ink); font-size: 1.1rem; } .ac .hx-a > span { color: var(--fr-ink); } .ac .hx-b { gap: 0.15rem; padding: 0 0.7rem; }
+.ac .hx-w { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; margin-bottom: 0.3rem; } .ac .hx-w i { height: 12px; border: 1.5px solid var(--fr-line); border-radius: 1px; } .ac .hx-w .is-ok { border-color: var(--fr-lit); background: var(--fr-lit); } .ac .hx-w .is-at { border-color: var(--fr-ink); }
+.ac .hx a:focus-visible { outline: 3px solid var(--fr-lit); outline-offset: 2px; } .ac .hx a:active { background: rgba(255, 255, 255, 0.08); }
+
+/* the whole menu fits a laptop screen without a scroll */
+@media (min-width: 821px) { .ac .ac-side { gap: 0.8rem; padding-block: 1rem; } .ac .ac-side nav { gap: 0.5rem; } .ac .ac-side nav a { min-height: 41px; } .ac .nv > small { padding-bottom: 0; } }
+
+/* the top of a lesson: four parts by name, and the one of now fills up */
+.ac .pb { flex: 1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; min-width: 0; margin: 0; padding: 0; list-style: none; } .ac .pb li { display: grid; gap: 4px; min-width: 0; margin: 0; color: var(--mut); font-size: max(0.94rem, var(--ac-min, 0px)); line-height: 1.2; text-align: center; } .ac .pb i { display: block; height: 10px; border-radius: 2px; background: var(--card); box-shadow: inset 0 0 0 1.5px var(--edge); overflow: hidden; } .ac .pb i b { display: block; height: 100%; background: var(--good); transform-origin: right; transition: transform 260ms var(--out); }
+.ac .pb .is-ok { color: var(--good); } .ac .pb .is-now { color: var(--head); font-weight: 700; } .ac .pb .is-now i { box-shadow: inset 0 0 0 1.5px var(--n7); } .ac .pb .is-now i b { background: var(--n7); }
+
+/* the chapters: a row is always full, so nothing looks missing beside an open one */
+@media (min-width: 821px) { .ac .ac-page .rm-t ol.rm-g { display: flex; flex-wrap: wrap; } .ac .ac-page .rm-t ol.rm-g > .rm-c { flex: 1 1 calc(33.33% - 1rem); min-width: 0; } .ac .ac-page .rm-t ol.rm-g > .rm-c.is-open { flex: 1 0 100%; } .ac .ac-page .rm-c:not(.is-open) .rm-c__h { height: 230px; min-height: 0; aspect-ratio: auto; } }
+
+/* what comes back, said and not counted in boxes */
+.ac .st-r .st-say { max-width: 60ch; margin: 0.6rem 0 1.2rem; font-size: 1.24rem; line-height: 1.6; color: var(--ink); } .ac .st-r .st-say b { color: var(--head); }
+
+/* the days of the week by their names, and an hour */
+.ac .st .ac-days { display: flex; flex-wrap: wrap; gap: 8px; } .ac .st .ac-days button { flex: 1 1 84px; min-height: 48px; padding: 0 0.7rem; } .ac .hr-p { display: inline-grid; grid-template-columns: 52px 104px 52px; align-items: stretch; justify-self: start; margin: 0.4rem 0 1rem; border: 1.5px solid var(--edge); border-radius: 5px; background: var(--card); overflow: hidden; } .ac .hr-p button { min-height: 52px; margin: 0; padding: 0; border: 0; background: none; color: var(--head); font-size: 1.6rem; line-height: 1; cursor: pointer; } .ac .hr-p button:active { background: var(--soft); } .ac .hr-p button:focus-visible { outline: 3px solid var(--link); outline-offset: -3px; } .ac .hr-p output { display: grid; place-items: center; border-inline: 1.5px solid var(--line); font-size: 1.36rem; font-weight: 700; color: var(--head); font-variant-numeric: tabular-nums; }
+
+@media (max-width: 820px) { .ac .hx { flex: 1; min-width: 0; padding: 0; } .ac .hx-a { justify-content: end; padding: 0.15rem 0.7rem; border: 0; border-radius: 0; text-align: end; } .ac .hx-a b { font-size: 1.05rem; white-space: nowrap; } .ac .hx-a small { font-size: max(0.88rem, var(--ac-min, 0px)); } .ac .pb { gap: 4px; } .ac .pb li { font-size: max(0.86rem, var(--ac-min, 0px)); } .ac .pb i { height: 8px; } .ac .hx a:active { background: none; } }
+.ac[data-calm="1"] .pb i b { transition: none; } @media (prefers-reduced-motion: reduce) { .ac .pb i b { transition: none; } }

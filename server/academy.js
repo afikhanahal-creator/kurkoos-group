@@ -51,7 +51,8 @@ async function courseOf(id) {
   if (kept.size > 20) kept.clear(); kept.set(id, { path: d.path, course }); return course
 }
 /* a file reaches a student only when a manager gave it to this course and to one of the student's chapters. An internal document never does */
-const given = (d, s, may) => d.kind !== 'course' && !d.internal && !d.trashed && !d.archived && !d.pending && d.course === s.course_id && Number.isInteger(d.module) && (d.module === -1 || may.modules.includes(d.module))
+/* the name is a second lock: what says "for the teacher" stays with the office, even when somebody marked it for students by mistake (owner, 2026-12-30) */
+const given = (d, s, may) => d.kind !== 'course' && !d.internal && !/למנחה|למורה|מפתח תשובות/.test(d.title || '') && !d.trashed && !d.archived && !d.pending && d.course === s.course_id && Number.isInteger(d.module) && (d.module === -1 || may.modules.includes(d.module))
 const meetsOf = (d, may) => (d.meets || []).filter((m) => m.ok && Date.parse(m.at) > Date.now() - DAY && (m.module === -1 || may.modules.includes(m.module))).sort((a, b) => a.at.localeCompare(b.at)).map(({ ok, ...m }) => m)
 const docs = async () => (await db('engine_docs?collection=eq.library&select=id,data&limit=400')) || []
 /* when a document or the course was made, uploaded or changed is the office's business: a student is never sent a date of it (owner, 2026-12-28, test S46) */

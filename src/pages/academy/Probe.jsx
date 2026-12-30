@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { FOUR, probeOf, STATE } from '../../lib/academy/probe.js'
 import { Icon } from '../library/ui.jsx'
 import { feel, play } from './sound.js'
+import Lot from './Lot.jsx'
 import './probe.css'
 
 /* Checking a plot. The student chooses what to check and when to stop, and the drawing of the plot fills with what was really found: nothing is on it before it was checked.
@@ -40,7 +41,7 @@ function Work({ cx, p, x }) {
   const s = probeOf(p, x.id, picks), best = k.best ? probeOf(p, x.id, k.best) : null, free = p.checks.some((_, i) => s.can(i) === 'free'), last = seen !== null ? s.log.find((l) => l.i === seen) : null
   useEffect(() => { if (first.current) { first.current = false; return } right.current?.focus({ preventScroll: true }); if (window.matchMedia('(max-width: 900px)').matches && !s.over) right.current?.scrollIntoView({ block: 'nearest' }); if (s.over) window.scrollTo(0, 0) }, [picks, seen, mode]) // eslint-disable-line react-hooks/exhaustive-deps
   const put = (v) => { const r = probeOf(p, x.id, v); setPicks(v); cx.save({ probe: { [x.id]: { now: r.over ? '' : v, ...(r.over && (!best || r.score > best.score) ? { best: v } : {}) } } }); return r }
-  const check = (i) => { put(picks + i); setSeen(i); play('tap') }, decide = (i) => { const r = put(`${picks}d${i}`); feel(r.kind === 'right'); if (r.kind === 'right') play('win') }, again = () => { put(''); setSeen(null); setMode('') }
+  const check = (i) => { put(picks + i); setSeen(i); play('tap') }, decide = (i) => { const r = put(`${picks}d${i}`); feel(r.kind === 'right'); if (r.kind === 'right') setTimeout(() => play(r.score >= 90 ? 'perfect' : 'win'), 380) }, again = () => { put(''); setSeen(null); setMode('') }
   const head = <header className="ac-top"><span className="svy-d" role="img" aria-label={`נשארו ${s.left} ימים מתוך ${x.days}`}>{Array.from({ length: x.days }, (_, i) => <i key={i} className={i < s.left ? '' : 'is-off'} />)}</span><b className="svy-n">{s.left === 0 ? 'נגמרו הימים' : s.left === 1 ? 'נשאר יום אחד' : `נשארו ${s.left} ימים`}</b><a href="#/probe" className="ac-ic" aria-label="יציאה לשלושת המגרשים. מה שבדקתם נשמר"><Icon n="close" /></a></header>
   if (s.over) return <article className="svy" ref={top}>{head}<End p={p} x={x} s={s} best={best} again={again} cx={cx} /></article>
   return <article className="svy" ref={top}>{head}<div className="svy-g"><section className="svy-l"><h1>{x.t}</h1><p className="svy-say"><small>{x.who}:</small> {x.say}</p><Sheet x={x} done={s.done} label={`השרטוט של ${x.t}. ${s.done.length ? `בדקתם: ${s.log.map((l) => l.q.t).join(', ')}` : 'עוד לא בדקתם דבר'}`} /><Four s={s} /></section>
@@ -53,7 +54,7 @@ function Work({ cx, p, x }) {
 const HEAD = { right: 'החלטה נכונה, ועם בסיס', guess: 'צדקתם, אבל זה היה ניחוש', near: 'קרוב, וחסר דבר אחד', wrong: 'ההחלטה הזאת הייתה עולה לכם' }
 function End({ p, x, s, best, again, cx }) {
   const miss = x.core.filter((k) => !s.done.includes(k)).map((k) => p.checks.find((q) => q.k === k)), at = p.cases.indexOf(x), next = p.cases.find((c, i) => i !== at && !kept(cx, c.id).best) || null, l = cx.data.course.lessons.find((y) => y.n === p.ch)
-  return <section className="svy-end"><div className="svy-g"><div className="svy-l"><Sheet x={x} done={s.done} /><Four s={s} /></div><div className="svy-r"><p className="svy-was">החלטתם: {s.end.t}</p><h1>{HEAD[s.kind]}</h1><p className="svy-why">{s.end.why}</p>
+  return <section className="svy-end"><div className="svy-g"><div className="svy-l"><Sheet x={x} done={s.done} /><Four s={s} /></div><div className="svy-r"><p className="svy-was">החלטתם: {s.end.t}</p>{['right', 'guess'].includes(s.kind) && <Lot name={s.kind === 'right' ? 'flag' : 'level'} size={120} />}<h1>{HEAD[s.kind]}</h1><p className="svy-why">{s.end.why}</p>
     <ul className="svy-s"><li><b>{s.score}</b><small>נקודות מתוך 100</small></li><li><b>{s.core.length} מתוך {x.core.length}</b><small>בדיקות שההחלטה נשענת עליהן</small></li><li><b>{s.left}</b><small>{s.left === 1 ? 'יום שנשאר' : 'ימים שנשארו'}</small></li></ul>{best && s.score >= best.score && s.score > 0 && s.kind !== 'wrong' && <p className="ac-good">זו התוצאה הטובה שלכם במגרש הזה.</p>}
     {miss.length > 0 && <div className="svy-m"><h2>מה לא בדקתם, ומה הייתם מגלים</h2><ul>{miss.map((q) => <li key={q.k}><b>{q.t}.</b> {x.found[q.k].t}</li>)}</ul></div>}{!miss.length && s.extra.length > 0 && <p className="svy-x">{s.extra.map((l2) => l2.q.t).join(', ')}: {s.extra.length === 1 ? 'בדיקה טובה, אבל במגרש הזה היא לא שינתה את ההחלטה.' : 'בדיקות טובות, אבל במגרש הזה הן לא שינו את ההחלטה.'}</p>}
     <div className="ac-row">{next && <a className="ac-btn is-main is-big" href={`#/probe/${next.id}`}>למגרש הבא: {next.t}</a>}<button type="button" className={`ac-btn is-big${next ? '' : ' is-main'}`} onClick={again}>בודקים שוב, אחרת</button><a className="ac-btn is-big" href="#/probe">לשלושת המגרשים</a></div>{l && <a className="svy-back" href={`#/c/${l.n}/0`}>ללמוד את זה שוב: {l.title}</a>}</div></div></section>

@@ -27,7 +27,8 @@ import { actFor } from '../../lib/academy/shlomi.js'
 import Play, { gameTitle, PlayFirst } from './Play.jsx'
 import { IdeaGame, OrderGame, PartDone, SortGame, Verdict, WordGame } from './Game.jsx'
 import Cover, { TYPE } from '../library/Cover.jsx'
-import { feel, setSound, soundOn } from './sound.js'
+import { feel, play as tune, setSound, soundOn } from './sound.js'
+import Lot from './Lot.jsx'
 import { device } from './offline.js'
 import { useSheet, useSwipe } from './touch.js'
 
@@ -64,9 +65,10 @@ export function Clock({ minutes, big }) {
 export function FileRow({ f, cx }) { return <li className="ac-file"><Cover item={f} small /><div><b>{f.title}</b>{descOf(f) && <p>{descOf(f)}</p>}<small>{[TYPE[f.kind], f.cat, f.pages && `${f.pages} עמודים`].filter(Boolean).join(', ')}</small></div><button type="button" className="ac-btn is-small" onClick={() => cx.view(f)}>צפייה</button><button type="button" className="ac-ic" disabled={!cx.rights.download} aria-label={`הורדת ${f.title}`} title={cx.rights.download ? 'הורדה' : 'תקופת ההורדות הסתיימה'} onClick={() => cx.download(f)}><Icon n="down" /></button></li> }
 function Send({ l, cx }) {
   const key = `acad-draft-${l.n}`, [t, setT] = useState(() => { try { return localStorage.getItem(key) || '' } catch { return '' } }), [st, setSt] = useState(''), mine = cx.data.messages.filter((m) => m.kind === 'work' && m.module === l.n)
+  const [sent, setSent] = useState(0)
   const put = (v) => { setT(v); try { if (v) localStorage.setItem(key, v); else localStorage.removeItem(key) } catch { /* חלון פרטי */ } }
-  const go = async () => { setSt('שולח…'); try { await cx.send('work', l.n, t); put(''); setSt('המשימה הוגשה') } catch (e) { setSt(e.message) } }
-  return <div className="ac-send"><p className="ac-case__q">{l.home}</p>{mine.map((m) => <div key={m.id} className="ac-msg"><p>{m.body}</p>{m.reply ? <blockquote><b>משוב מהמנטור</b>{m.reply}</blockquote> : <small>הוגש. ממתין למשוב.</small>}</div>)}<label className="ac-field"><span>{mine.length ? 'גרסה נוספת' : 'מה עשיתם, ומה גיליתם'}</span><textarea rows={4} value={t} maxLength={8000} onChange={(e) => put(e.target.value)} /></label><div className="ac-row"><button type="button" className="ac-btn is-main" disabled={t.trim().length < 2} onClick={go}>הגשת המשימה</button><span role="status" className="ac-dim">{st}</span></div></div>
+  const go = async () => { setSt('שולח…'); try { await cx.send('work', l.n, t); put(''); setSt('המשימה הוגשה'); setSent((x) => x + 1); tune('sent') } catch (e) { setSt(e.message) } }
+  return <div className="ac-send"><p className="ac-case__q">{l.home}</p>{mine.map((m) => <div key={m.id} className="ac-msg"><p>{m.body}</p>{m.reply ? <blockquote><b>משוב מהמנטור</b>{m.reply}</blockquote> : <small>הוגש. ממתין למשוב.</small>}</div>)}<label className="ac-field"><span>{mine.length ? 'גרסה נוספת' : 'מה עשיתם, ומה גיליתם'}</span><textarea rows={4} value={t} maxLength={8000} onChange={(e) => put(e.target.value)} /></label><div className="ac-row"><button type="button" className="ac-btn is-main" disabled={t.trim().length < 2} onClick={go}>הגשת המשימה</button>{sent > 0 && <Lot key={sent} name="plane" size={84} />}<span role="status" className="ac-dim">{st}</span></div></div>
 }
 /* a wa.me link opens the student's own WhatsApp with the text ready. We do not send, and we do not say it was sent */
 export function WhatsApp({ l, cx }) {

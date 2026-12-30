@@ -23,6 +23,7 @@ import sh from './shlomi.mjs'
 import shLead from './shlomi-lead.mjs'
 import shDays from './shlomi-days.mjs'
 import { relight } from './kit.mjs'
+import { cast } from './cast.mjs'
 import { POST_IMAGES } from './originals-images.mjs'
 
 const OUT = new URL('../../public/engine/studio/stack/', import.meta.url)
@@ -125,6 +126,10 @@ const ISR = [isrA, isrB, isrC, isrD].flatMap((l, k) => l.map((p, i) => ({ ...p, 
   row.forEach((p, i) => { p.date = days[i] }); ISR.unshift(first); afik.push(...ISR)
 }
 
+// the character: his pose, size and place in each post, corrected by eye (cast.json, cast.mjs)
+const CAST = JSON.parse(fs.readFileSync(new URL('./cast.json', import.meta.url)))
+for (const p of [...shl, ...afik]) if (CAST[p.id]) p.html = cast(p.html, CAST[p.id])
+
 const all = [...org, ...more], bad = [], lib = JSON.parse(fs.readFileSync(new URL('images.json', OUT)))
 for (const p of [...more, ...lead150, ...shl, ...afik]) {
   const t = p.head + ' ' + p.cap + ' ' + p.html.replace(/<[^>]*>/g, ' ')
@@ -134,6 +139,7 @@ for (const p of [...more, ...lead150, ...shl, ...afik]) {
   if (p.head.split(' ').length > 9) bad.push(`${p.id} headline is long: ${p.head}`)
   for (const [, f] of p.html.matchAll(/(i\/[\w]+\.\w+)/g)) if (!(/\.(png|svg)$/.test(f) ? fs.existsSync(new URL(f, OUT)) : lib[f.slice(2, -5)])) bad.push(`${p.id} missing ${f}`)
 }
+for (const id in CAST) if (![...shl, ...afik].some((p) => p.id === +id)) bad.push(`cast.json: no post ${id}`)
 if (lead150.length !== 150 || new Set(lead150.map((p) => p.date)).size !== 150) bad.push('the opinion series: 150 posts, one a day')
 const old = afik.filter((p) => p.id < 2232), green = afik.filter((p) => p.id > 2231 && p.id < 3000)
 if (old.length !== 231 || new Set(old.map((p) => p.date)).size !== 231) bad.push('Afik: 231 posts, one a day')

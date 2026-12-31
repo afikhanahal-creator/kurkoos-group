@@ -2208,6 +2208,8 @@ record('MOBILE11', 'טלפון: סקירה וסרגל ניווט תחתון', '�
   const ronir = sql("select id from fin_businesses where name='רוניר'")
   const clone = (id, tag) => sql(`insert into fin_documents select (jsonb_populate_record(null::fin_documents, to_jsonb(d) || jsonb_build_object('id', gen_random_uuid(), 'file_hash', d.file_hash || '-${tag}', 'status', 'review', 'business_id', null, 'business_source', null, 'project_id', null, 'total_amount', 4321, 'created_at', now(), 'updated_at', now(), 'extraction', coalesce(d.extraction, '{}'::jsonb) - 'company_heal', 'issues', '[{"level":"warn","code":"no_company","field":"business_id","message":"x"}]'::jsonb, 'duplicate_of', null, 'duplicate_state', null, 'flow', null))).* from fin_documents d where id='${id}' returning id`).split('\n')[0]
   const sure = clone(src[0], 'who1'); const unsure = clone(src[1], 'who2')
+  // one asked before the suggestion existed: its stored answer becomes a suggestion with no new question
+  const old = clone(src[0], 'who3'); sql(`update fin_documents set extraction = extraction || '{"company_heal":{"answer":"רוניר","evidence":"לכבוד רוניר","confidence":0.6,"assigned":false}}'::jsonb where id='${old}'`)
   const hashOf = (id) => sql(`select file_hash from fin_documents where id='${id}'`)
   await fetch(`${FAKES}/__who`, { method: 'POST', body: JSON.stringify({ hash: hashOf(src[0]), answer: { recipient_company: 'רוניר', evidence: 'לכבוד: רוניר (בכתב יד)', confidence: 0.95 } }) })
   await fetch(`${FAKES}/__who`, { method: 'POST', body: JSON.stringify({ hash: hashOf(src[1]), answer: { recipient_company: 'רוניר', evidence: 'רו...', confidence: 0.5 } }) })
@@ -2216,14 +2218,16 @@ record('MOBILE11', 'טלפון: סקירה וסרגל ניווט תחתון', '�
   const t1 = await api(whoTok, { action: 'heal-companies' })
   const row = (id) => sql(`select coalesce(business_id::text,'-')||'|'||coalesce(business_source,'-')||'|'||total_amount::int||'|'||coalesce(extraction->'company_heal'->>'confidence','-')||'|'||(select count(*) from fin_audit where entity_id='${id}' and action='company_from_document')||'|'||(issues::text like '%company_check%') from fin_documents where id='${id}'`)
   const a = row(sure); const b = row(unsure)
+  const sugOf = (id) => sql(`select coalesce(suggestions->'business_id'->>'value','-')||'|'||coalesce(suggestions->'business_id'->>'reason','-')||'|'||coalesce(business_id::text,'-') from fin_documents where id='${id}'`)
+  const bs = sugOf(unsure); const os = sugOf(old)
   const mid = (await fetch(`${FAKES}/__log`).then((r) => r.json())).whoCalls || 0
   await api(whoTok, { action: 'heal-companies' })
   const fl = await fetch(`${FAKES}/__log`).then((r) => r.json())
   const askedAgain = sql(`select count(*) from fin_documents where id in ('${sure}','${unsure}') and extraction->'company_heal' is not null`)
-  sql(`delete from fin_audit where entity_id in ('${sure}','${unsure}'); delete from fin_documents where id in ('${sure}','${unsure}')`)
-  record('WHO', 'מסמך בלי חברה: המערכת שואלת לבד למי הוא מיועד', 'מסמך שמחכה בלי חברה ועליו כתוב "לכבוד רוניר" (גם בכתב יד) משויך לרוניר לבד, עם הערה לבדוק ורישום ביומן; סכום שאדם תיקן לא משתנה; תשובה לא בטוחה לא משייכת; כל מסמך נשאל פעם אחת; השאלה כוללת את רשימת החברות',
-    `בטוח: ${a}; לא בטוח: ${b}; שאלות בסבב: ${mid - before}; בסבב השני: ${(fl.whoCalls || 0) - mid}; סומנו: ${askedAgain}; בלי רשימה: ${fl.whoUnlisted || 0}; סבב: ${t1.status} ${JSON.stringify(t1.data)}`,
-    a === `${ronir}|auto_likely|4321|0.95|1|true` && b.startsWith('-|-|4321|0.5|0|') && mid - before >= 2 && (fl.whoCalls || 0) - mid <= 4 && askedAgain === '2' && !(fl.whoUnlisted || 0))
+  sql(`delete from fin_audit where entity_id in ('${sure}','${unsure}','${old}'); delete from fin_documents where id in ('${sure}','${unsure}','${old}')`)
+  record('WHO', 'מסמך בלי חברה: המערכת שואלת לבד למי הוא מיועד', 'מסמך שמחכה בלי חברה ועליו כתוב "לכבוד רוניר" (גם בכתב יד) משויך לרוניר לבד, עם הערה לבדוק ורישום ביומן; סכום שאדם תיקן לא משתנה; תשובה לא בטוחה לא משייכת אלא מציעה את החברה בקצרה, וגם מסמך שנשאל לפני כן מקבל הצעה בלי שאלה חדשה; כל מסמך נשאל פעם אחת; השאלה כוללת את רשימת החברות',
+    `בטוח: ${a}; לא בטוח: ${b}; הצעה: ${bs}; שנשאל קודם: ${os}; שאלות בסבב: ${mid - before}; בסבב השני: ${(fl.whoCalls || 0) - mid}; סומנו: ${askedAgain}; בלי רשימה: ${fl.whoUnlisted || 0}; סבב: ${t1.status} ${JSON.stringify(t1.data)}`,
+    a === `${ronir}|auto_likely|4321|0.95|1|true` && b.startsWith('-|-|4321|0.5|0|') && mid - before >= 2 && (fl.whoCalls || 0) - mid <= 4 && askedAgain === '2' && bs === `${ronir}|כתוב "רו..."|-` && os === `${ronir}|כתוב "לכבוד רוניר"|-` && !(fl.whoUnlisted || 0))
 }
 
 // INTAKE: what gets in from mail. The night of 2026-11-14 one unsolicited email (an investment offer with seven PDFs)

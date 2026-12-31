@@ -404,7 +404,7 @@ export default function DocumentPanel({ doc, onClose, onSaved, onDeleted, onPrev
     if (!name) return null
     return (
       <p className="fin-suggest">
-        <Icon name="sparkle" size={15} /> הצעה: <strong>{name}</strong> <span className="fin-muted">({SOURCE_LABEL[s.source] || s.source}{s.reason ? `: ${s.reason}` : ''})</span>
+        <Icon name="sparkle" size={15} /> הצעה: <strong>{name}</strong> <span className="fin-muted">({/^כתוב /.test(s.reason || '') ? s.reason : <>{SOURCE_LABEL[s.source] || s.source}{s.reason ? `: ${s.reason}` : ''}</>})</span>
         {editable && <button type="button" className="fin-link" onClick={() => setForm((f) => (k === 'category' ? { ...f, category_id: categories.find((c) => c.name === s.value)?.id || f.category_id } : { ...f, [k]: s.value }))}>החלה</button>}{typeof s.confidence === 'number' && <span className="fin-muted"> {Math.round(s.confidence * 100)}%</span>}
       </p>
     )

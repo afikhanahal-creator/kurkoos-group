@@ -398,8 +398,26 @@ export async function morningReport(origin) {
 export async function companyHealTick({ started = Date.now(), max = 4 } = {}) {
   if (process.env.FINANCE_COMPANY_HEAL === '0') return null
   const since = encodeURIComponent(new Date(Date.now() - 120 * 86400_000).toISOString())
+  // documents asked before the suggestion existed: their stored answer becomes the suggestion, with no new question
+  const older = (await sb(`fin_documents?business_id=is.null&status=eq.review&extraction->company_heal->>assigned=eq.false&extraction->company_heal->>answer=not.is.null&extraction->company_heal->>suggested=is.null&select=id,supplier_vat_id,extraction,suggestions&limit=20`).catch(() => [])) || []
+  let suggested = 0
+  if (older.length) {
+    const { matchRecipient: mr, sameId: same } = await import('./recipient.js')
+    const cos = ((await sb('fin_businesses?select=id,name,commercial_name,name_en,vat_id,reg_number,active')) || []).filter((c) => c.active !== false)
+    for (const d of older) {
+      const h = d.extraction.company_heal
+      const first = String(h.answer || '').split(' / ')[0].trim()
+      const exact = cos.find((c) => [c.name, c.commercial_name, c.name_en].filter(Boolean).some((n) => n.trim() === first))
+      const m = exact ? { id: exact.id } : mr(first, cos)
+      const co = m && cos.find((c) => c.id === m.id)
+      const issuer = String(d.supplier_vat_id || '').replace(/\D/g, '')
+      const ok = co && !(issuer && (same(co.vat_id, issuer) || same(co.reg_number, issuer)))
+      await patch(`fin_documents?id=eq.${d.id}&business_id=is.null`, { ...(ok ? { suggestions: { ...(d.suggestions || {}), business_id: healSuggestion(co, h) } } : {}), extraction: { ...d.extraction, company_heal: { ...h, suggested: ok ? co.id : '' } } }).catch(() => null)
+      if (ok) suggested++
+    }
+  }
   const docs = (await sb(`fin_documents?business_id=is.null&status=eq.review&file_path=not.is.null&created_at=gte.${since}&extraction->company_heal=is.null&select=id,file_path,file_mime,file_name,supplier_vat_id,extraction,issues,suggestions&order=created_at.desc&limit=${max}`)) || []
-  if (!docs.length) return { asked: 0 }
+  if (!docs.length) return { asked: 0, suggested }
   const { overBudget, noteSpend } = await import('./budget.js'); const cap = await overBudget().catch(() => ({ over: false }))
   if (cap.over) return { skipped: 'budget' }
   const { whoIsItFor } = await import('./extract.js')
@@ -427,11 +445,22 @@ export async function companyHealTick({ started = Date.now(), max = 4 } = {}) {
     const issuer = String(d.supplier_vat_id || '').replace(/\D/g, '')
     const isIssuer = co && issuer && (sameId(co.vat_id, issuer) || sameId(co.reg_number, issuer))
     const heal = { answer: first || null, evidence: a.evidence || null, confidence: Math.round((Number(a.confidence) || 0) * 100) / 100 }
-    if (!co || isIssuer || heal.confidence < 0.8) { await mark({ ...heal, assigned: false }); continue }
+    if (!co || isIssuer || heal.confidence < 0.8) {
+      // unsure, but a company of ours was named: a short suggestion on the document, applied in one click (owner, 2026-12-31)
+      if (co && !isIssuer) await patch(`fin_documents?id=eq.${d.id}&business_id=is.null`, { suggestions: { ...(d.suggestions || {}), business_id: healSuggestion(co, heal) }, extraction: { ...(d.extraction || {}), company_heal: { at: new Date().toISOString(), ...heal, assigned: false, suggested: co.id } } }).catch(() => null)
+      else await mark({ ...heal, assigned: false })
+      continue
+    }
     const issues = (d.issues || []).filter((i) => !['no_company', 'company_suggested', 'unknown_recipient'].includes(i.code))
     issues.push({ level: 'warn', code: 'company_check', field: 'business_id', message: `החברה שויכה לפי מה שכתוב במסמך${heal.evidence ? ` ("${String(heal.evidence).slice(0, 60)}")` : ''}. בדקו שהיא נכונה` })
     const saved = await patch(`fin_documents?id=eq.${d.id}&business_id=is.null`, { business_id: co.id, business_source: 'auto_likely', issues, suggestions: { ...(d.suggestions || {}), business_id: { value: co.id, confidence: heal.confidence, source: 'document', reason: `הנמען במסמך: ${co.name}`, level: 'likely' } }, extraction: { ...(d.extraction || {}), company_heal: { at: new Date().toISOString(), ...heal, assigned: co.id } } }).catch(() => null)
     if (saved) { assigned++; await audit('document', d.id, 'company_from_document', { business_id: co.id, company: co.name, evidence: heal.evidence, confidence: heal.confidence, usd: a._usage?.usd || 0 }) }
   }
-  return { asked, assigned }
+  return { asked, assigned, suggested }
+}
+
+// the suggestion the document card shows under the company ("הצעה: <company> (מופיע במסמך: כתוב "…") · החלה"), short
+export function healSuggestion(co, heal) {
+  const ev = String(heal.evidence || '').replace(/\s+/g, ' ').trim()
+  return { value: co.id, confidence: Math.round((Number(heal.confidence) || 0) * 100) / 100, source: 'document', reason: ev ? `כתוב "${ev.length > 28 ? `${ev.slice(0, 27)}…` : ev}"` : 'שם החברה במסמך', level: 'unsure' }
 }

@@ -85,9 +85,10 @@ shot, in the order of the narration) and send each with `create-video` (add `mod
   anonymous worker. Three references: his Pixar frame MAHemSggcw4 (`presenter_2`), his real photo MAHdPjHRjy8 (`detail`), and the height
   picture of the two together MAHemfnJi1Y (`scene`). Always write: balding, high bare forehead, no hair between the forehead and the black
   kippa, short greying hair at the sides only, short beard, no glasses, plain white shirt, a white hard hat under his left arm, never on his head.
-- **The third character is Arie, the lawyer** (owner, 2026-12-31), when the story needs a lawyer: 1.92 m, a little taller than Shlomi. References: his 3D character MAHfSJeFPis, a close-up
-  photo of his face MAHfR6K0WSc, and MAHfR5Uqz-Y for the proportions (all three role `detail`). Always write: big wide bald egg-shaped head, full heavy cheeks and jaw, sleepy heavy eyelids with bags,
-  about 65, no glasses, clean-shaven, charcoal suit, white open shirt; never slim, never young. The first try came back young and generic and the owner sent it back.
+- **The third character is Arie, the lawyer** (owner, 2026-12-31), when the story needs a lawyer: 1.92 m, a little taller than Shlomi. References, all role `detail`: his face as a 3D character
+  MAHfSGw3S5c, the same character full-length MAHfSA0GjvY, and a real close-up of his face MAHfR6K0WSc. Always write: SMALL narrow long-oval bald head on a big broad-shouldered body, no bigger than
+  Shlomi's head; dark arched eyebrows, small eyes with bags, forehead lines, about 65, no glasses, clean-shaven, charcoal suit, white open shirt. The owner sent back two earlier versions: a young
+  generic one and one with a big wide round head (MAHfSJeFPis, MAHfR5Uqz-Y: do not use).
 - **Shlomi (1.90 m) is taller than anyone beside him but Arie** (the owner asked for it many times). Words alone gave two men of the same height; the
   height picture plus "the top of Moti's kippa is level with Shlomi's glasses" in `continuity` and in `constraints` fixed it. Both stand upright.
 - **Houses are ours and Israeli** (owner, 2026-12-26: a villa with tiles and dormers was sent back). A new house looks like the Henrietta Szold rendering: two storeys, flat roof,

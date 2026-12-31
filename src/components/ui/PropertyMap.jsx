@@ -186,6 +186,15 @@ export default function PropertyMap({ lat, lng, query, label = '', sublabel = ''
               '<div class="pm-cube">' +
               '<div></div><div></div><div></div><div></div><div></div><div></div>' +
               '</div>'
+            /* לחיצה מדליקה ומכבה את הסיבוב ואת השלט. בטלפון אין ריחוף, ולכן
+               בלי זה הקוביה עומדת. לחיצה במקום אחר במפה מכבה. */
+            el.setAttribute('role', 'button')
+            el.setAttribute('tabindex', '0')
+            el.setAttribute('aria-pressed', 'false')
+            const flip = (on) => { el.classList.toggle('is-on', on); el.setAttribute('aria-pressed', String(el.classList.contains('is-on'))) }
+            el.addEventListener('click', (e) => { e.stopPropagation(); flip() })
+            el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip() } })
+            this.off = map.addListener('click', () => flip(false))
             this.el = el
             this.getPanes().overlayMouseTarget.appendChild(el)
           }
@@ -197,7 +206,7 @@ export default function PropertyMap({ lat, lng, query, label = '', sublabel = ''
             this.el.style.left = Math.round(p.x) + 'px'
             this.el.style.top = Math.round(p.y) + 'px'
           }
-          onRemove() { if (this.el) { this.el.remove(); this.el = null } }
+          onRemove() { this.off?.remove(); if (this.el) { this.el.remove(); this.el = null } }
         }
         new (office ? PinMarker : CubeMarker)().setMap(map)
 

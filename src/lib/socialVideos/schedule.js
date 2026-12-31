@@ -85,6 +85,11 @@ export function netState(r, n, now = Date.now()) {
 /** אפשר לשנות או לבטל רק כל עוד שום ערוץ לא יצא ולא נמסר. שמירה חוזרת של שורה שיצאה בחלקה הייתה מפרסמת פעמיים */
 export const canEdit = (rows) => rows.length > 0 && rows.every((r) => ['queued', 'error'].includes(r.status) && !r.nets.some((n) => sent(r, n)))
 
+/** השרת כותב "לא מחובר" כשהגיע המועד והמשימה לא מסרה את הסרטון. החיבור עצמו תקין, ולכן אומרים מה קרה */
+const whyNot = (n, e) => ((n === 'tt' || n === 'yt') && /לא מחובר ב-Metricool/.test(e) ? 'לא נמסר ל-Metricool לפני המועד' : e)
+/** כל מה שנכשל יוצא רק דרך המשימה, ולכן "ניסיון נוסף" לא יעלה אותו */
+export const onlyBridge = (p, st) => !!p?.failed.length && p.failed.every((x) => bridged(st).includes(x.net))
+
 /** התזמון האחרון של כל סרטון: { videoId: { base, at, rows, nets: [{ net, state, error }], edit, failed } }.
     תזמון שבוטל לא מוצג */
 export function plans(items, now = Date.now()) {
@@ -99,7 +104,7 @@ export function plans(items, now = Date.now()) {
   const out = {}
   for (const [id, groups] of Object.entries(by)) {
     const g = Object.values(groups).sort((a, b) => (a.at < b.at ? 1 : -1))[0]
-    const nets = PUB_IDS.flatMap((n) => g.rows.filter((r) => r.nets.includes(n)).map((r) => ({ net: n, state: netState(r, n, now), error: r.results?.[n]?.error || (netState(r, n, now) === 'error' ? r.last_error : '') || '' })))
+    const nets = PUB_IDS.flatMap((n) => g.rows.filter((r) => r.nets.includes(n)).map((r) => ({ net: n, state: netState(r, n, now), error: whyNot(n, r.results?.[n]?.error || (netState(r, n, now) === 'error' ? r.last_error : '') || '') })))
     out[id] = { ...g, nets, edit: canEdit(g.rows), failed: nets.filter((x) => x.state === 'error') }
   }
   return out

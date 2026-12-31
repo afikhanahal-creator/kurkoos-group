@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Icon from '../../components/ui/Icon.jsx'
 import { israelDate, israelToIso, isoToIsrael } from '../../lib/socialVideos/core.js'
-import { PUB_IDS, PUB_NETS, busyDays, connected, isFile, mcProblem, pending, queueItems, scheduleProblem, bridged, tiktokDraft } from '../../lib/socialVideos/schedule.js'
+import { PUB_IDS, PUB_NETS, busyDays, connected, isFile, mcProblem, pending, queueItems, scheduleProblem, bridged, onlyBridge, tiktokDraft } from '../../lib/socialVideos/schedule.js'
 import { cancelQueued, channels, enqueue, retryQueued, uploadReel } from '../../lib/socialVideos/api.js'
 import SchedulePicker, { whenText } from './SchedulePicker.jsx'
 
@@ -118,7 +118,9 @@ export function ScheduleDialog({ v, plan, queue, onClose, onChange, onFile }) {
           ) : (
             <>
               {locked && (
-                <div className="sv-note is-warn"><p>{live.failed.length
+                <div className="sv-note is-warn"><p>{onlyBridge(live, st)
+                  ? `${names(live.failed.map((x) => x.net))} לא עלו. בודקים בערוץ שהסרטון באמת לא שם, ואז מבקשים מ-Claude להעלות אותו.`
+                  : live.failed.length
                   ? 'חלק מהערוצים כבר יצאו. "ניסיון נוסף" שולח רק את מה שלא עלה.'
                   : 'הסרטון כבר בדרך לפרסום, ולכן אי אפשר לשנות אותו מכאן. ערוץ שנמסר ל-Metricool אפשר לבטל רק שם.'}</p></div>
               )}
@@ -157,7 +159,7 @@ export function ScheduleDialog({ v, plan, queue, onClose, onChange, onFile }) {
         <footer className="sv-dlg__foot">
           {file && !locked && <button type="button" className="sv-btn sv-btn--pri" disabled={!!busy || !st} onClick={() => send(false)}>{busy === 'save' ? 'מתזמן…' : live ? 'עדכון התזמון' : 'תזמון'}</button>}
           {file && !locked && <button type="button" className="sv-btn" disabled={!!busy || !st} onClick={() => send(true)}>{busy === 'now' ? 'שולח…' : sure ? 'כן, לפרסם עכשיו' : 'פרסום עכשיו'}</button>}
-          {locked && live.failed.length > 0 && <button type="button" className="sv-btn sv-btn--pri" disabled={!!busy} onClick={retry}>{busy === 'retry' ? 'שולח…' : 'ניסיון נוסף'}</button>}
+          {locked && st && live.failed.length > 0 && !onlyBridge(live, st) && <button type="button" className="sv-btn sv-btn--pri" disabled={!!busy} onClick={retry}>{busy === 'retry' ? 'שולח…' : 'ניסיון נוסף'}</button>}
           <button type="button" className="sv-btn" onClick={close}>סגירה</button>
           <p className={`sv-msg${msg && !msg.ok ? ' is-bad' : ''}`} role="status">{msg ? msg.text : sure ? `הסרטון יעלה עכשיו ל: ${names((nets || []).filter((n) => on[n]))}` : ''}</p>
           {live && !locked && <button type="button" className="sv-link sv-link--del" disabled={!!busy} onClick={() => run('cancel', () => cancelQueued(live.rows.map((r) => r.item_id)), 'התזמון בוטל')}>{busy === 'cancel' ? 'מבטל…' : 'ביטול התזמון'}</button>}

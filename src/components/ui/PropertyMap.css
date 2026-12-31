@@ -69,6 +69,13 @@
   transform: translateX(-50%) translateY(0);
 }
 }
+/* בלחיצה, בטלפון ובמחשב: אותו דבר. בטלפון אין ריחוף, ומאז שהריחוף הוגבל
+   לעכבר (19.11.2026) לחיצה על הקוביה לא עשתה כלום. is-on נדלק ונכבה בלחיצה. */
+.pm-cube-marker.is-on .pm-cube-label {
+  opacity: 1;
+  visibility: visible;
+  transform: translateX(-50%) translateY(0);
+}
 /* זנב משולש קטן שמצביע אל הקוביה */
 .pm-cube-label::after {
   content: '';
@@ -125,7 +132,16 @@
   --clr: #a90b0c;                       /* אדום המותג (accent-500) */
   --clr-alpha: rgba(169, 11, 12, 0.14); /* מילוי שקוף אדום — רואים דרכו את שאר הפאות */
 }
-/* מסתובבת לאט — רק כשהעכבר מעל הקוביה */
+/* שטח לחיצה של 48px סביב קוביה של 31px, כדי שאצבע תפגע בה */
+.pm-cube-marker::before {
+  content: '';
+  position: absolute;
+  inset: -9px;
+}
+.pm-cube-marker.is-on .pm-cube {
+  animation: pm-cube-spin 6s infinite linear;
+}
+/* מסתובבת לאט — כשהעכבר מעל הקוביה, או אחרי לחיצה */
 @media (hover: hover) and (pointer: fine) {
 .pm-cube-marker:hover .pm-cube {
   animation: pm-cube-spin 6s infinite linear;
@@ -155,6 +171,7 @@
   @media (hover: hover) and (pointer: fine) {
   .pm-cube-marker:hover .pm-cube { animation: none; }
   }
+  .pm-cube-marker.is-on .pm-cube { animation: none; }
 }
 
 /* ---- השלט במובייל — מעט קטן יותר כדי שייכנס במלואו ---- */

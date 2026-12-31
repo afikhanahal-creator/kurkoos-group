@@ -399,7 +399,7 @@ export async function companyHealTick({ started = Date.now(), max = 4 } = {}) {
   if (process.env.FINANCE_COMPANY_HEAL === '0') return null
   const since = encodeURIComponent(new Date(Date.now() - 120 * 86400_000).toISOString())
   // documents asked before the suggestion existed: their stored answer becomes the suggestion, with no new question
-  const older = (await sb(`fin_documents?business_id=is.null&status=eq.review&extraction->company_heal->>assigned=eq.false&extraction->company_heal->>answer=not.is.null&extraction->company_heal->>suggested=is.null&select=id,supplier_vat_id,extraction,suggestions&limit=20`).catch(() => [])) || []
+  const older = (await sb(`fin_documents?business_id=is.null&status=eq.review&extraction->company_heal->>assigned=eq.false&extraction->company_heal->>answer=not.is.null&extraction->company_heal->>filled=is.null&select=id,supplier_vat_id,extraction,suggestions,issues&limit=20`).catch(() => [])) || []
   let suggested = 0
   if (older.length) {
     const { matchRecipient: mr, sameId: same } = await import('./recipient.js')
@@ -412,7 +412,10 @@ export async function companyHealTick({ started = Date.now(), max = 4 } = {}) {
       const co = m && cos.find((c) => c.id === m.id)
       const issuer = String(d.supplier_vat_id || '').replace(/\D/g, '')
       const ok = co && !(issuer && (same(co.vat_id, issuer) || same(co.reg_number, issuer)))
-      await patch(`fin_documents?id=eq.${d.id}&business_id=is.null`, { ...(ok ? { suggestions: { ...(d.suggestions || {}), business_id: healSuggestion(co, h) } } : {}), extraction: { ...d.extraction, company_heal: { ...h, suggested: ok ? co.id : '' } } }).catch(() => null)
+      const fill = ok && Number(h.confidence) >= FILL_AT
+      const body = fill ? filled(d, co, h) : ok ? { suggestions: { ...(d.suggestions || {}), business_id: healSuggestion(co, h) } } : {}
+      const saved = await patch(`fin_documents?id=eq.${d.id}&business_id=is.null`, { ...body, extraction: { ...d.extraction, company_heal: { ...h, suggested: ok ? co.id : '', filled: fill ? co.id : '' } } }).catch(() => null)
+      if (fill && saved) await audit('document', d.id, 'company_from_document', { business_id: co.id, company: co.name, evidence: h.evidence, confidence: h.confidence })
       if (ok) suggested++
     }
   }
@@ -445,20 +448,27 @@ export async function companyHealTick({ started = Date.now(), max = 4 } = {}) {
     const issuer = String(d.supplier_vat_id || '').replace(/\D/g, '')
     const isIssuer = co && issuer && (sameId(co.vat_id, issuer) || sameId(co.reg_number, issuer))
     const heal = { answer: first || null, evidence: a.evidence || null, confidence: Math.round((Number(a.confidence) || 0) * 100) / 100 }
-    if (!co || isIssuer || heal.confidence < 0.8) {
+    if (!co || isIssuer || heal.confidence < FILL_AT) {
       // unsure, but a company of ours was named: a short suggestion on the document, applied in one click (owner, 2026-12-31)
-      if (co && !isIssuer) await patch(`fin_documents?id=eq.${d.id}&business_id=is.null`, { suggestions: { ...(d.suggestions || {}), business_id: healSuggestion(co, heal) }, extraction: { ...(d.extraction || {}), company_heal: { at: new Date().toISOString(), ...heal, assigned: false, suggested: co.id } } }).catch(() => null)
+      if (co && !isIssuer) await patch(`fin_documents?id=eq.${d.id}&business_id=is.null`, { suggestions: { ...(d.suggestions || {}), business_id: healSuggestion(co, heal) }, extraction: { ...(d.extraction || {}), company_heal: { at: new Date().toISOString(), ...heal, assigned: false, suggested: co.id, filled: '' } } }).catch(() => null)
       else await mark({ ...heal, assigned: false })
       continue
     }
-    const issues = (d.issues || []).filter((i) => !['no_company', 'company_suggested', 'unknown_recipient'].includes(i.code))
-    issues.push({ level: 'warn', code: 'company_check', field: 'business_id', message: `החברה שויכה לפי מה שכתוב במסמך${heal.evidence ? ` ("${String(heal.evidence).slice(0, 60)}")` : ''}. בדקו שהיא נכונה` })
-    const saved = await patch(`fin_documents?id=eq.${d.id}&business_id=is.null`, { business_id: co.id, business_source: 'auto_likely', issues, suggestions: { ...(d.suggestions || {}), business_id: { value: co.id, confidence: heal.confidence, source: 'document', reason: `הנמען במסמך: ${co.name}`, level: 'likely' } }, extraction: { ...(d.extraction || {}), company_heal: { at: new Date().toISOString(), ...heal, assigned: co.id } } }).catch(() => null)
+    const saved = await patch(`fin_documents?id=eq.${d.id}&business_id=is.null`, { ...filled(d, co, heal), extraction: { ...(d.extraction || {}), company_heal: { at: new Date().toISOString(), ...heal, assigned: co.id, filled: co.id } } }).catch(() => null)
     if (saved) { assigned++; await audit('document', d.id, 'company_from_document', { business_id: co.id, company: co.name, evidence: heal.evidence, confidence: heal.confidence, usd: a._usage?.usd || 0 }) }
   }
   return { asked, assigned, suggested }
 }
 
+// fill the company the paper names (owner, 2026-12-31: "if you already suggest a company, put it in the field"): the
+// company is set, with a short note to look and an audit line; a person still approves. Below 0.5: a suggestion only.
+export const FILL_AT = 0.5
+function filled(d, co, heal) {
+  const issues = (d.issues || []).filter((i) => !['no_company', 'company_suggested', 'unknown_recipient', 'company_check'].includes(i.code))
+  const ev = String(heal.evidence || '').replace(/\s+/g, ' ').trim()
+  issues.push({ level: 'warn', code: 'company_check', field: 'business_id', message: ev ? `לפי המסמך (כתוב "${ev.length > 28 ? `${ev.slice(0, 27)}…` : ev}"). בדקו לפני האישור` : 'לפי המסמך. בדקו לפני האישור' })
+  return { business_id: co.id, business_source: 'auto_likely', issues, suggestions: { ...(d.suggestions || {}), business_id: { ...healSuggestion(co, heal), level: heal.confidence >= 0.8 ? 'likely' : 'unsure' } } }
+}
 // the suggestion the document card shows under the company ("הצעה: <company> (מופיע במסמך: כתוב "…") · החלה"), short
 export function healSuggestion(co, heal) {
   const ev = String(heal.evidence || '').replace(/\s+/g, ' ').trim()

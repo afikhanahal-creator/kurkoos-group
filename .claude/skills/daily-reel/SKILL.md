@@ -35,7 +35,7 @@ folder with `search_files` (`parentId = '<id>'`, all pages) and never read the c
 Write the done and waiting slugs to `$J/used.txt`, one per line. Folder ids are in "מזהים" below.
 
 If a `waiting__` marker exists, a script is still waiting for Nimrod's recording and there is no key (step 4): do not write another
-script. Tell the owner which one is waiting, with the link, and end.
+script. Tell the owner which one is waiting, with the link and its narration in full (step 8.5), and end.
 
 ## 2. The article
 `node $R/pick.mjs --root /tmp/site --used $J/used.txt > $J/article.json`. It rotates between the five columns and takes the newest article
@@ -139,6 +139,9 @@ moral readable, the same Shlomi in every shot. Go through section 5.3 of the 12 
    merge: say so. The publish dates are read from the networks by the tab itself: never write one by hand.
 5. Finish with a message of at most 6 lines in Hebrew: the title, the moral, the Drive folder link, and the caption ready to copy. If
    something was not done or did not pass, say it first.
+   **The narration goes into the chat every morning (owner, 2026-12-31: "תשלח לי כל בוקר גם את הקריינות לפה"):** the whole script in a code block of
+   its own, one sentence per line, ready to paste into ElevenLabs, with the settings under it (Nimrod2, stability 50, similarity 75). The block does
+   not count in the 6 lines. A script that still waits from an earlier day is sent again in full, not only its link.
 
 ## מזהים
 - "שלומי עושה סדר – סרטון יומי": 19XnnOoY2koMmtYxFMJHgG7KpnoNE6kcr

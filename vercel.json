@@ -559,24 +559,60 @@
       "schedule": "11 6 * * *"
     },
     {
+      "path": "/api/social-videos?check=7",
+      "schedule": "11 7 * * *"
+    },
+    {
       "path": "/api/social-videos?check=8",
       "schedule": "11 8 * * *"
+    },
+    {
+      "path": "/api/social-videos?check=9",
+      "schedule": "11 9 * * *"
     },
     {
       "path": "/api/social-videos?check=10",
       "schedule": "11 10 * * *"
     },
     {
+      "path": "/api/social-videos?check=11",
+      "schedule": "11 11 * * *"
+    },
+    {
       "path": "/api/social-videos?check=12",
       "schedule": "11 12 * * *"
+    },
+    {
+      "path": "/api/social-videos?check=13",
+      "schedule": "11 13 * * *"
+    },
+    {
+      "path": "/api/social-videos?check=14",
+      "schedule": "11 14 * * *"
     },
     {
       "path": "/api/social-videos?check=15",
       "schedule": "11 15 * * *"
     },
     {
+      "path": "/api/social-videos?check=16",
+      "schedule": "11 16 * * *"
+    },
+    {
+      "path": "/api/social-videos?check=17",
+      "schedule": "11 17 * * *"
+    },
+    {
+      "path": "/api/social-videos?check=18",
+      "schedule": "11 18 * * *"
+    },
+    {
       "path": "/api/social-videos?check=19",
       "schedule": "11 19 * * *"
+    },
+    {
+      "path": "/api/social-videos?check=20",
+      "schedule": "11 20 * * *"
     }
   ]
 }

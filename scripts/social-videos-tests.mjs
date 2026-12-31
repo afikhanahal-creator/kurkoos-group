@@ -143,6 +143,7 @@ globalThis.fetch = async (input, init = {}) => {
     if (/\/ai_\w+$/.test(u.pathname)) return ok([])
     if (u.pathname.endsWith('/social_config')) return ok(world.mc ? [{ value: world.mc }] : [])
     if (u.pathname.startsWith('/storage/')) return ok({})
+    if (u.pathname.endsWith('/social_queue')) return ok([])
     if (init.method === 'POST') { for (const r of JSON.parse(init.body)) world.docs[`${r.collection}/${r.id}`] = r.data; return new Response(null, { status: 201 }) }
     const c = u.searchParams.get('collection').slice(3)
     return ok(Object.entries(world.docs).filter(([k]) => k.startsWith(c + '/')).map(([k, data]) => ({ id: k.slice(c.length + 1), data })))

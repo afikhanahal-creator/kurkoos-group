@@ -1,0 +1,27 @@
+name: מסירת סרטונים ל-Metricool
+run-name: handoff ${{ inputs.nonce }}
+
+# הכניסה של המשימה המתוזמנת "טיקטוק ויוטיוב קורקוס" לתור של האתר (docs/engine/tiktok-bridge.md).
+# מופעל רק ע"י scripts/social-handoff.mjs. היומן ציבורי, ולכן התשובה נכתבת בו מוצפנת. בלי מודל ובלי עלות.
+on:
+  workflow_dispatch:
+    inputs:
+      nonce: { required: true, type: string }
+      ask: { required: true, type: string }
+      key: { required: true, type: string }
+
+permissions:
+  contents: read
+
+jobs:
+  ask:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: פנייה לאתר
+        env:
+          AI_CONTROL_SECRET: ${{ secrets.AI_CONTROL_SECRET }}
+          ASK: ${{ inputs.ask }}
+          KEY: ${{ inputs.key }}
+        run: node scripts/social-handoff.mjs --in-actions

@@ -7,6 +7,9 @@
 //                                                    recorded even when nobody opens the tab. Job KG-SOCIAL-VIDEOS
 // POST /api/social-videos { a: 'adopt', keys: [] }  adds a published video that is not on the list (cover = its thumbnail)
 //
+// POST /api/social-videos { a: 'handoff', ... }     the scheduled task that hands TikTok and YouTube to Metricool, and the WhatsApp
+//                                                    alert when something did not go up: server/_social-handoff.js
+//
 // Read only towards the networks: nothing is ever published, edited or deleted there.
 //   Facebook, Instagram  the pages connected in the content engine (social_accounts, brand kurkoos), else Metricool
 //   TikTok               Metricool when it has a key (social_config or METRICOOL_USER_TOKEN), else TikTok's own public
@@ -16,6 +19,7 @@
 // ============================================================
 import { adminUser } from './_auth.js'
 import { NET_IDS, cleanUrl, firstLine, matchPosts, merged, postKey, toIso } from '../src/lib/socialVideos/core.js'
+import { alertMissing, handoff, isTask } from './_social-handoff.js'
 import { POSTS, VIDEOS } from '../src/lib/socialVideos/seed.js'
 
 const BRAND = 'kurkoos'
@@ -105,7 +109,7 @@ async function youtube() {
 /** every network on its own: one that fails or is not connected never hides the others */
 async function readAll() {
   const [accs, conf] = await Promise.all([
-    db(`social_accounts?brand=eq.${BRAND}&network=in.(facebook,instagram)&select=network,account_id,token`),
+    db(`social_accounts?brand=eq.${BRAND}&network=in.(facebook,instagram,tiktok)&select=network,account_id,token`),
     db('social_config?key=eq.metricool_token&select=value'),
   ])
   const acc = (n) => accs.find((a) => a.network === n && a.token)
@@ -131,12 +135,12 @@ async function readAll() {
     }
     nets[n] = { ok: false, error: plain(err) }
   }))
-  return { nets, posts }
+  return { nets, posts, bridge: !mc && !accs.some((a) => a.network === 'tiktok') }
 }
 
 // ---------- actions ----------
-export async function sync() {
-  const [{ nets, posts: found }, vRows, pRows] = await Promise.all([readAll(), docs('social_videos'), docs('social_posts')])
+export async function sync(seen) {
+  const [{ nets, posts: found, bridge }, vRows, pRows] = await Promise.all([readAll(), docs('social_videos'), docs('social_posts')])
   const videos = merged(VIDEOS, vRows), known = merged(POSTS, pRows), stored = new Set(pRows.map((r) => r.id))
   const all = { ...known }, changed = new Set()
   for (const { key: k, rough, ...p } of found) {
@@ -151,6 +155,7 @@ export async function sync() {
   for (const { id, data } of await docs('social_posts')) if (all[id] && (data.how === 'hand' || data.how === 'skip')) all[id] = { ...all[id], video: data.video, how: data.how }
   await save([...changed].map((id) => ({ collection: 'social_posts', id, data: all[id] })))
   await save([{ collection: 'social_sync', id: 'state', data: { at, nets } }])
+  if (seen) Object.assign(seen, { nets, posts: found, bridge })
   return { at, nets, added: [...changed].filter((k) => !known[k]).length }
 }
 
@@ -195,13 +200,20 @@ export default async function handler(req, res) {
     const g = await gate('KG-SOCIAL-VIDEOS')
     if (!g.run) { res.status(200).json({ ok: true, skipped: g.why }); return }
     try {
-      const r = await sync()
+      const seen = {}, r = await sync(seen)
       await runEffect('KG-SOCIAL-VIDEOS', r.added)
+      r.alerts = await alertMissing(seen, db).catch((e) => { console.error('social-videos alert', plain(e)); return { error: true } })
       res.status(200).json(r)
     } catch (e) { console.error('social-videos', plain(e)); res.status(502).json({ error: 'sync failed' }) }
     return
   }
   if (req.method !== 'POST') { res.status(405).json({ error: 'Method not allowed' }); return }
+  if (isTask(req)) {
+    const b = typeof req.body === 'string' ? (() => { try { return JSON.parse(req.body) } catch { return {} } })() : req.body || {}
+    if (b.a !== 'handoff') { res.status(403).json({ error: 'forbidden' }); return }
+    try { res.status(200).json(await handoff(b, db)) } catch (e) { if (!e.code) console.error('social-videos handoff', plain(e)); res.status(Number.isInteger(e.code) ? e.code : 502).json({ error: Number.isInteger(e.code) ? e.message : 'failed' }) }
+    return
+  }
   if (!(await adminUser(req))) { res.status(401).json({ error: 'צריך להתחבר לאדמין' }); return }
   if (!base() || !key()) { res.status(503).json({ error: 'חסר מפתח השרת של Supabase ב-Vercel' }); return }
   let body = req.body

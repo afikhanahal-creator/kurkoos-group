@@ -13,3 +13,8 @@ export function voiceOf(id, d) {
 }
 /** Listening on: cards that are only read, so the lesson may move on from them by itself. Any other card asks something of the student, and waits */
 export const goesOn = (card) => /^(open|idea\d|step\d|say|take)$/.test(card || '')
+/** A chapter as one listening: its recordings in the order of the lesson, each with its pieces in the order they are read. `len` is where the last piece ends */
+export const hearOf = (voice, n) => (voice || []).filter((v, i, all) => v.n === n && all.findIndex((x) => x.n === n && x.u === v.u) === i).sort((a, b) => a.u - b.u).map((v) => { const items = Object.entries(v.cues).map(([k, [a, b]]) => ({ k, a, b })).sort((x, y) => x.a - y.a); return { id: v.id, u: v.u, name: SPOKEN.find((x) => x[0] === v.u)?.[1] || '', items, len: Math.max(...items.map((x) => x.b)) } }).filter((p) => p.items.length)
+const HEAR = { open: 'פתיחה', say: 'משפט לפגישה', traps: 'טעויות נפוצות', take: 'מה נשאר איתכם', terms: 'המילים של הפרק', scene: 'הסיפור של הפרק', case: 'מה אתם הייתם עושים?', study: 'מקרה לניתוח', deep: 'להעמקה', qa: 'שאלות ששואלים' }
+/** The name of a piece, from the lesson's own headings. Before the lesson arrived, a plain name */
+export const hearTitle = (l, k) => { const m = /^(idea|step)(\d+)$/.exec(k || ''); return m ? (m[1] === 'idea' ? l?.ideas?.[+m[2]]?.[0] : l?.field?.steps?.[+m[2]]?.[0]) || (m[1] === 'idea' ? `רעיון ${+m[2] + 1}` : `צעד ${+m[2] + 1}`) : HEAR[k] || 'קטע' }

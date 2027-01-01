@@ -19,11 +19,11 @@ const fmt = (x) => Number(x).toLocaleString('he-IL', { maximumFractionDigits: 2 
 /* the tape: a number is estimated before it is known. Numbers grow from left to right, as on a real tape, also in Hebrew. Nothing is chosen until it was moved */
 function Tape({ q, a, set, r, busy }) {
   const mid = q.min + Math.round((q.max - q.min) / q.step / 2) * q.step, v = a ?? mid, fix = (x) => Math.round(Math.min(q.max, Math.max(q.min, x)) * 100) / 100, at = (x) => `${((x - q.min) / (q.max - q.min)) * 100}%`, off = !!r || busy
-  return <div className={`tp${a === null ? ' is-new' : ''}${r ? (r.ok ? ' is-ok' : ' is-no') : ''}`}><output className="tp-v" aria-live="polite"><b>{a === null ? '?' : fmt(a)}</b> {q.unit}</output>
-    <div className="tp-r" dir="ltr"><button type="button" className="tp-b" aria-label="פחות" disabled={off || v <= q.min} onClick={() => set(fix(v - q.step))}>−</button>
-      <div className="tp-t" style={{ '--at': at(v) }}><input type="range" min={q.min} max={q.max} step={q.step} value={v} disabled={off} aria-label={`${q.t}, ב${q.unit}`} aria-valuetext={a === null ? 'עוד לא נבחר' : `${fmt(a)} ${q.unit}`} onChange={(e) => set(fix(+e.target.value))} onPointerDown={() => a === null && set(v)} />{r && <i className="tp-ok" style={{ insetInlineStart: at(r.right) }} aria-hidden="true" />}</div>
-      <button type="button" className="tp-b" aria-label="יותר" disabled={off || v >= q.max} onClick={() => set(fix(v + q.step))}>+</button></div>
-    <p className="tp-e" dir="ltr" aria-hidden="true"><span>{fmt(q.min)}</span><span>{fmt(q.max)}</span></p></div>
+  return <div className={`mtr${a === null ? ' is-new' : ''}${r ? (r.ok ? ' is-ok' : ' is-no') : ''}`}><output className="mtr-v" aria-live="polite"><b>{a === null ? '?' : fmt(a)}</b> {q.unit}</output>
+    <div className="mtr-r" dir="ltr"><button type="button" className="mtr-b" aria-label="פחות" disabled={off || v <= q.min} onClick={() => set(fix(v - q.step))}>−</button>
+      <div className="mtr-t" style={{ '--at': at(v) }}><input type="range" min={q.min} max={q.max} step={q.step} value={v} disabled={off} aria-label={`${q.t}, ב${q.unit}`} aria-valuetext={a === null ? 'עוד לא נבחר' : `${fmt(a)} ${q.unit}`} onChange={(e) => set(fix(+e.target.value))} onPointerDown={() => a === null && set(v)} />{r && <i className="mtr-ok" style={{ insetInlineStart: at(r.right) }} aria-hidden="true" />}</div>
+      <button type="button" className="mtr-b" aria-label="יותר" disabled={off || v >= q.max} onClick={() => set(fix(v + q.step))}>+</button></div>
+    <p className="mtr-e" dir="ltr" aria-hidden="true"><span>{fmt(q.min)}</span><span>{fmt(q.max)}</span></p></div>
 }
 const Row = ({ on, st, n, dis, onClick, children, multi, cut, words = ['נכון', 'לא נכון'] }) => <button type="button" className={`qa-o${cut ? ' is-cut' : ''}${on ? ' is-on' : ''}${st ? ` is-${st}` : ''}`} aria-pressed={on} disabled={dis} onClick={onClick}><i className={multi ? 'is-sq' : ''}>{st === 'ok' ? <Icon n="check" size={16} /> : st === 'bad' ? <Icon n="close" size={14} /> : n || ''}</i><span>{children}</span>{st && <em>{st === 'ok' ? words[0] : st === 'bad' ? words[1] : 'חסר'}</em>}</button>
 

@@ -432,3 +432,6 @@
 }
 .abs.is-still .abs__track,
 .abs.is-still .abs__glow { animation: none; }
+
+/* בטלפון התגיות היו 11px, הטקסט הקטן ביותר באתר */
+@media (max-width: 768px) { .abs__tag { font-size: 0.8rem; } }

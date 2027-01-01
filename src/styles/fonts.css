@@ -33,6 +33,14 @@
   font-display: swap;
 }
 
+/* ---- Almoni לטלפון (1.1.2027) ----
+   האותיות של Almoni נמוכות: 52% מגודל הפונט, מול כ-57% ב-Rubik. לכן טקסט של 15 עד 16 פיקסל נראה בטלפון כמו 14.
+   אותם קבצים בדיוק, בלי הורדה נוספת, ורק האות גדולה ב-12%. הגדלים, הריווחים והפריסה ב-CSS לא משתנים.
+   מופעל ב-tokens.css עד רוחב 768, באתר הציבורי בלבד. */
+@font-face { font-family: 'Almoni Phone'; src: url('/fonts/almoni-300.woff2') format('woff2'); font-weight: 300; font-display: swap; size-adjust: 112%; }
+@font-face { font-family: 'Almoni Phone'; src: url('/fonts/almoni-400.woff2') format('woff2'); font-weight: 400 500; font-display: swap; size-adjust: 112%; }
+@font-face { font-family: 'Almoni Phone'; src: url('/fonts/almoni-700.woff2') format('woff2'); font-weight: 600 900; font-display: swap; size-adjust: 112%; }
+
 /* ---- Miriam Libre (כותרות/גוף) — SIL OFL · variable wght 400–700 ---- */
 @font-face {
   font-family: 'Miriam Libre';

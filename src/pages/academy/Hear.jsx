@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { chapterName } from '../../lib/academy/core.js'
-import { hearOf, hearTitle } from '../../lib/academy/voice.js'
+import { hearNext, hearOf, hearTitle } from '../../lib/academy/voice.js'
 import { Icon } from '../library/ui.jsx'
 import Shot, { sceneOf, sceneUrl } from './Shot.jsx'
 import './hear.css'
@@ -11,6 +11,12 @@ import './hear.css'
    The place is remembered on this device only. Files are fetched one part at a time, each once */
 const SPEEDS = [1, 1.25, 1.5, 0.85], clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
 const mins = (s) => (s < 90 ? 'דקה' : `${Math.round(s / 60)} דקות`)
+/** One line under the button of the home page: to hear the chapter, or to go on hearing from where it was stopped. Nothing when there is nothing to hear */
+export function HearLink({ cx, now }) {
+  let kept = null; try { const n = +localStorage.getItem('acad-hear'), k = JSON.parse(localStorage.getItem(`acad-hear-${n}`) || 'null'); if (k) kept = { n, pi: +k.pi, t: +k.t } } catch { /* a private window */ }
+  const x = hearNext(cx.data.voice, cx.order, now, kept); if (!x) return null
+  return <a className="hm-hear" href={`#/hear/${x.n}`}><i aria-hidden="true"><Icon n="play" size={18} /></i><span><b>{x.at ? 'ממשיכים להאזין' : 'להאזין לפרק במקום לקרוא'}</b><small>{x.n !== now && `${chapterName(x.n)}, `}{x.at ? `נשארו ${mins(x.left)}` : mins(x.left)}</small></span></a>
+}
 export default function Hear({ cx, n, l }) {
   const list = useMemo(() => hearOf(cx.data.voice, n), [cx.data.voice, n]), total = list.reduce((a, p) => a + p.len, 0), key = `acad-hear-${n}`
   const el = useRef(null), urls = useRef({}), alive = useRef(true), want = useRef(null), [pi, setPi] = useState(0), [t, setT] = useState(0), [st, setSt] = useState('idle'), [speed, setSpeed] = useState(0), [err, setErr] = useState(''), [done, setDone] = useState(false)
@@ -33,7 +39,7 @@ export default function Hear({ cx, n, l }) {
   useEffect(() => { alive.current = true; try { const k = JSON.parse(localStorage.getItem(key) || 'null'); if (k && list[k.pi] && k.t < list[k.pi].len - 2) { setPi(k.pi); setT(k.t) } } catch { /* a private window */ }
     return () => { alive.current = false; el.current?.pause(); Object.values(urls.current).forEach((u) => URL.revokeObjectURL(u)); if ('mediaSession' in navigator) { navigator.mediaSession.metadata = null; navigator.mediaSession.playbackState = 'none' } } }, []) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const x = audio(); x.ontimeupdate = () => { if (alive.current) setT(x.currentTime) }; x.onended = () => { if (!alive.current) return; if (list[pi + 1]) play(pi + 1, 0); else { setSt('idle'); setPi(0); setT(0); setDone(true); x.removeAttribute('src'); if ('mediaSession' in navigator) { navigator.mediaSession.metadata = null; navigator.mediaSession.playbackState = 'none' } try { localStorage.removeItem(key) } catch { /* a private window */ } } } }) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (st === 'idle' && !t) return; try { localStorage.setItem(key, JSON.stringify({ pi, t: Math.floor(t / 5) * 5 })) } catch { /* a private window */ } }, [pi, Math.floor(t / 5), st]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (st === 'idle' && !t) return; try { localStorage.setItem(key, JSON.stringify({ pi, t: Math.floor(t / 5) * 5 })); localStorage.setItem('acad-hear', String(n)) } catch { /* a private window */ } }, [pi, Math.floor(t / 5), st]) // eslint-disable-line react-hooks/exhaustive-deps
   /* the lock screen: what is read now, and the same buttons */
   useEffect(() => { if (!('mediaSession' in navigator) || !at || st === 'idle') return; const m = navigator.mediaSession
     try { m.metadata = new window.MediaMetadata({ title: hearTitle(l, at.k), artist: 'Kurkoos Academy', album: l?.title || chapterName(n), artwork: [{ src: sceneUrl(sceneOf(n)), sizes: '1000x563', type: 'image/webp' }] }); m.playbackState = st === 'play' ? 'playing' : 'paused'

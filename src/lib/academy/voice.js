@@ -18,3 +18,9 @@ export const hearOf = (voice, n) => (voice || []).filter((v, i, all) => v.n === 
 const HEAR = { open: 'פתיחה', say: 'משפט לפגישה', traps: 'טעויות נפוצות', take: 'מה נשאר איתכם', terms: 'המילים של הפרק', scene: 'הסיפור של הפרק', case: 'מה אתם הייתם עושים?', study: 'מקרה לניתוח', deep: 'להעמקה', qa: 'שאלות ששואלים' }
 /** The name of a piece, from the lesson's own headings. Before the lesson arrived, a plain name */
 export const hearTitle = (l, k) => { const m = /^(idea|step)(\d+)$/.exec(k || ''); return m ? (m[1] === 'idea' ? l?.ideas?.[+m[2]]?.[0] : l?.field?.steps?.[+m[2]]?.[0]) || (m[1] === 'idea' ? `רעיון ${+m[2] + 1}` : `צעד ${+m[2] + 1}`) : HEAR[k] || 'קטע' }
+/** What the home page offers to hear: what was stopped in the middle, if that chapter is still open to them; otherwise the chapter they are in. `kept`: { n, pi, t } from this device */
+export function hearNext(voice, order, now, kept) {
+  const list = (n) => (order.includes(n) ? hearOf(voice, n) : []), len = (l) => l.reduce((a, p) => a + p.len, 0), k = kept && list(kept.n)
+  if (k?.[kept.pi]) { const at = len(k.slice(0, kept.pi)) + kept.t; if (kept.t >= 0 && at > 15 && at < len(k) - 5) return { n: kept.n, at, left: len(k) - at } }
+  const l = list(now); return l.length ? { n: now, at: 0, left: len(l) } : null
+}

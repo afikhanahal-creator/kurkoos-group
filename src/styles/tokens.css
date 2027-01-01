@@ -121,3 +121,6 @@
   --z-overlay: 80;
   --z-modal: 100;
 }
+
+/* בטלפון האות של הטקסט הרץ גדולה ב-12% (fonts.css, 'Almoni Phone'). האדמין חוזר לגודל הרגיל ב-admin.css */
+@media (max-width: 768px) { :root { --font-body: 'Almoni Phone', 'Almoni', 'Assistant', 'Heebo', system-ui, sans-serif; } }

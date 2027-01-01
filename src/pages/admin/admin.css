@@ -100,6 +100,8 @@
 /* ============================================================
    APP SHELL
    ============================================================ */
+/* האות המוגדלת של הטלפון היא של האתר הציבורי (tokens.css). כאן הגודל נבחר ב"התצוגה שלי" */
+.adm, .adm-login, .adm-msg { --font-body: 'Almoni', 'Assistant', 'Heebo', system-ui, sans-serif; font-family: var(--font-body); }
 .adm {
   display: grid;
   grid-template-columns: 280px 1fr;

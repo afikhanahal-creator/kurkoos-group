@@ -2,6 +2,17 @@
    אלה נתוני הפתיחה: כל עריכה באדמין נשמרת במסד וגוברת עליהם. סרטון חדש נוסף מהאדמין, או כאן יחד עם קאבר ב-public/social-videos. */
 
 export const VIDEOS = {
+  "real-estate-lawyer-transaction": {
+    "title": "מי בדק את הקיר",
+    "drive": "https://drive.google.com/file/d/1uuyJQoLKxd5TBsNB5gGNpx13iogWfCwF/view",
+    "file": "https://res.cloudinary.com/hb7875r8/video/upload/v1798711276/kurkoos/social-videos/vnj5vaq5e4lv0lhejfyj.mp4",
+    "cover": "/social-videos/real-estate-lawyer-transaction-v2.webp",
+    "caption": "\"עורך הדין כבר בדק את הדירה.\" בטוחים? 🤔\n\nהוא בודק מי באמת מוכר, ואם רשומים על הדירה משכנתה או עיקול. רטיבות בקיר ומרפסת שנסגרה בלי היתר לא כתובות בנסח הטאבו.\n\nאת ההיתר בודקים בתיק הבניין בעירייה, ואת הקיר בדירה עצמה. ואת עורך הדין מכניסים לפני שחותמים, אפילו על דף אחד שנראה לא מחייב ✍️\n\nעורך הדין בודק את הנייר. את הקיר תבדקו אתם.\n\nהכתבה המלאה 👇\nhttps://www.kurkoos-group.co.il/real-estate-guide/real-estate-lawyer-transaction\n\nהמידע כללי ואינו ייעוץ משפטי.\n\nמה גיליתם בדירה רק אחרי שהזזתם ארון? ספרו לנו בתגובות.\n\n#קבוצתקורקוס #שלומיעושהסדר #קנייתדירה #עורךדיןמקרקעין #נדלן",
+    "article": "https://www.kurkoos-group.co.il/real-estate-guide/real-estate-lawyer-transaction",
+    "made": "2026-12-31",
+    "dur": 37,
+    "series": "שלומי עושה סדר"
+  },
   "pikuach-al-tikun-likuyey-bniya": {
     "title": "הכתם שחזר",
     "drive": "https://drive.google.com/file/d/16o3kk4uC8tDZKaX6tDtEisuIlGXddzRO/view",

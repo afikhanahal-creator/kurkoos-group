@@ -4,6 +4,8 @@ export const FONTS = [
   { id: 'almoni', name: 'Almoni', note: 'פונט המותג', stack: "'Almoni', 'Assistant', Arial, sans-serif", scale: 1 },
   { id: 'rubik', name: 'Rubik', note: 'עגול ונעים', stack: "'UI Rubik', 'Almoni', Arial, sans-serif", scale: 0.88 },
   { id: 'heebo', name: 'Heebo', note: 'נקי ומודרני', stack: "'UI Heebo', 'Almoni', Arial, sans-serif", scale: 0.9 },
+  /* NBM Panda came with one weight, Black. Titles, buttons and bold words are in it, and running text stays in Almoni (ui-fonts.css) until the lighter files arrive. `bold`: the sample shows the weight that exists */
+  { id: 'panda', name: 'Panda', note: 'כותרות עבות וצרות, והטקסט ב-Almoni', stack: "'UI Panda', 'Almoni', Arial, sans-serif", scale: 1, bold: true },
   { id: 'arial', name: 'Arial', note: 'מוכר ופשוט', stack: 'Arial, "Arial Hebrew", "Helvetica Neue", sans-serif', scale: 0.9 },
 ]
 export const SIZES = [['s', 'קטן', 0.92], ['m', 'רגיל', 1], ['l', 'גדול', 1.12], ['xl', 'גדול מאוד', 1.25]]

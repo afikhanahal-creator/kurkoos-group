@@ -527,6 +527,22 @@ await t('S107 the tape and the note: the page never gets the number or the wrong
   assert.ok(B.problemOf({ ...sp, fix: '' })); assert.ok(B.problemOf({ ...sp, lv: 4 }), 'levels 4 and 5 stay one out of four'); assert.equal(B.cutTwo(sp, 's'), null)
   const src = readFileSync(new URL('../src/pages/academy/Ask.jsx', import.meta.url), 'utf8'); assert.match(src, /a === null \? '\?'/, 'nothing is chosen until the tape was moved')
 })
+await t('S108 a chapter by ear: the recordings in the order of the lesson, one for a part, started by a press, and nothing is marked as learned', async () => {
+  const V = await import('../src/lib/academy/voice.js'), v = [{ id: 'b', n: 1, u: 1, cues: { step1: [6, 12], step0: [0, 5.5] } }, { id: 'a', n: 1, u: 0, cues: { open: [0, 10], idea0: [10.5, 20] } }, { id: 'old', n: 1, u: 0, cues: { open: [0, 9] } }, { id: 'z', n: 2, u: 0, cues: { open: [0, 4] } }]
+  const h = V.hearOf(v, 1); assert.deepEqual(h.map((x) => [x.id, x.len, x.items.map((y) => y.k).join()]), [['a', 20, 'open,idea0'], ['b', 12, 'step0,step1']]); assert.deepEqual(V.hearOf(v, 3), []); assert.deepEqual(V.hearOf(undefined, 1), [])
+  const l = { ideas: [['רעיון ראשון', '']], field: { steps: [['צעד ראשון', '']] } }; assert.equal(V.hearTitle(l, 'idea0'), 'רעיון ראשון'); assert.equal(V.hearTitle(l, 'step0'), 'צעד ראשון'); assert.equal(V.hearTitle(null, 'idea2'), 'רעיון 3'); assert.equal(V.hearTitle(l, 'terms'), 'המילים של הפרק')
+  const src = readFileSync(new URL('../src/pages/academy/Hear.jsx', import.meta.url), 'utf8'); assert.ok(!/autoPlay|cx\.save\(|cx\.open\(/.test(src), 'listening saves nothing to the progress'); assert.match(src, /artist: 'Kurkoos Academy'/); assert.ok(!/data\.me/.test(src), 'no name of a person on the lock screen'); assert.match(src, /האזנה לא מסמנת את הפרק כנלמד/)
+  const P = readFileSync(new URL('../src/pages/academy/Portal.jsx', import.meta.url), 'utf8'); assert.match(P, /a === 'hear' \? \(!order\.includes\(\+b\) \? <Closed \/>/, 'a chapter that is not open is not heard')
+})
+await t('S109 every font that can be chosen has a file for plain and for bold text, and every file is there', async () => {
+  const { FONTS, cleanLook } = await import('../src/lib/look.js'), { existsSync } = await import('node:fs'), css = readFileSync(new URL('../src/styles/ui-fonts.css', import.meta.url), 'utf8'), faces = [...css.matchAll(/@font-face \{ font-family: '([^']+)'; src: url\('([^']+)'\)[^}]*?font-weight: (\d+)(?: (\d+))?/g)].map(([, f, u, a, b]) => ({ f, u, a: +a, b: +(b || a) }))
+  for (const x of faces) assert.ok(existsSync(new URL(`../public${x.u}`, import.meta.url)), x.u)
+  for (const f of FONTS) { assert.deepEqual(cleanLook({ font: f.id }), { font: f.id }); const own = /^'(UI [^']+)'/.exec(f.stack)?.[1]; if (own) for (const w of [400, 500, 600, 700, 800]) assert.ok(faces.some((x) => x.f === own && x.a <= w && x.b >= w), `${own} ${w}`) }
+  assert.ok(FONTS.some((f) => f.id === 'panda')); const P = faces.filter((x) => x.f === 'UI Panda'); assert.ok(P.every((x) => x.u.includes('panda') === (x.a >= 600)), 'small running text is never in the black weight')
+})
+await t('S110 the tape of a question has names of its own: it once took over the bar at the top of a lesson, which is also called tp', async () => {
+  const at = (f) => readFileSync(new URL(`../src/pages/academy/${f}`, import.meta.url), 'utf8'); assert.match(at('Ask.jsx'), /className=\{`mtr\$/); assert.match(at('full.css'), /\.tp-b/); assert.ok(!/\.tp[-.\s{]/.test(at('play.css')), 'play.css is loaded last and does not touch the bar')
+})
 await t('S90 the whole screen of a phone: the offer is on the home page, true for each phone, put off by a press, and a lesson has one line at its top', () => {
   const at = (f) => readFileSync(new URL(`../src/pages/academy/${f}`, import.meta.url), 'utf8'), f = at('Full.jsx'), l = at('Lesson.jsx'), m = JSON.parse(readFileSync(new URL('../public/academy.webmanifest', import.meta.url), 'utf8'))
   assert.equal(m.display, 'standalone'); assert.match(at('Views.jsx'), /cx\.phone && !cx\.teacher && <Full \/>/); assert.match(f, /!inside\(\) &&/, 'never offered inside the app'); assert.match(f, /CriOS/); assert.match(f, /נכנסים שוב עם המייל והסיסמה/, 'the icon of an iPhone keeps a sign-in of its own'); assert.match(f, /לא עכשיו/); assert.ok(!/await ask\.prompt|showModal\(\) \}, \[/.test(f), 'nothing opens by itself')
@@ -621,4 +637,4 @@ await t('S81 the moments of the mentor: each has a small picture, its own film a
   const act = at('Act.jsx'); assert.match(act, /calm\(el\)/); assert.match(act, /saveData/); assert.match(act, /muted playsInline/); assert.ok(!/<video[^>]* loop/.test(act)); assert.match(act, /aria-hidden="true"/)
 })
 
-console.log(`${n}/107 passed`)
+console.log(`${n}/110 passed`)

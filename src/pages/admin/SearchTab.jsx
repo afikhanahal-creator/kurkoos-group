@@ -262,6 +262,13 @@ export default function SearchTab() {
 
       <Focus />
 
+      {D.split && <Section title="מי חיפש אתכם, ומי חיפש שירות" sub={D.split.by === 'google' ? 'לפי החלוקה של גוגל. השורה השנייה היא מה שהקידום מביא' : 'לפי מילות החיפוש שגוגל מציג. חיפושים נדירים שהוא מסתיר לא נכללים'}>
+        <div className="se-scroll is-cards"><table className="an-table">
+          <thead><tr><th>סוג</th><th className="is-num">קליקים</th><th className="is-num">שינוי</th><th className="is-num">חשיפות</th><th className="is-num">מיקום</th></tr></thead>
+          <tbody>{[['brand', 'חיפשו את השם: קורקוס, ראיתה'], ['service', 'חיפשו שירות: בניית וילה, פיקוח']].map(([k, t]) => { const x = D.split[k]; return <tr key={k}><td className="an-td-main">{t}</td><td data-l="קליקים" className="is-num">{num(x.cur.clicks)}</td><td data-l="שינוי" className="is-num">{x.prev && <Change cur={x.cur.clicks} prev={x.prev.clicks} />}</td><td data-l="חשיפות" className="is-num">{num(x.cur.impressions)}</td><td data-l="מיקום" className="is-num">{x.cur.impressions ? pos(x.cur.position) : '—'}</td></tr> })}</tbody>
+        </table></div>
+      </Section>}
+
       <Section title="החיפושים החשובים לעסק" sub="לכל חיפוש עמוד אחד שאמור להופיע">
         <div className="se-scroll is-cards"><table className="an-table">
           <thead><tr><th>חיפוש</th><th className="is-num">מיקום</th><th className="is-num">שינוי</th><th className="is-num">חשיפות</th><th className="is-num">קליקים</th><th>העמוד שמופיע</th></tr></thead>

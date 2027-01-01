@@ -172,4 +172,10 @@ await t('F4 the agent runs with its secret or for the staff, and its answer has 
   for (const who of ['', 'other', 'y'.repeat(20)]) assert.equal((await call(who, { type: 'rank-run' })).code, 401); assert.equal((await call('other', { type: 'rank-last' })).code, 401)
   const kept = saved; saved = null; const r = await call('x'.repeat(20), { type: 'rank-run' }); assert.equal(r.code, 200, JSON.stringify(r.body)); assert.ok(Object.values(r.body).every((v) => typeof v !== 'string'), JSON.stringify(r.body)); assert.equal(r.body.searches, 10); assert.equal((await call('staff', { type: 'rank-last' })).body.pages.length, r.body.pages); saved = kept
 })
-console.log(`${n}/31 passed`)
+await t('B1 searches by name apart from searches for a service: Google first, the words when it is silent, and nothing invented', async () => {
+  const { brandSplit } = await import('../src/lib/searchConsole/core.js'), r = (k, c, i, p) => ({ keys: k ? [k] : [], clicks: c, impressions: i, ctr: c / i, position: p })
+  const g = brandSplit({ brand: [r('', 30, 100, 2)], service: [r('', 9, 900, 20)], servicePrev: [r('', 5, 700, 22)], queries: [r('קורקוס', 1, 1, 1)] }); assert.equal(g.by, 'google'); assert.equal(g.service.cur.clicks, 9); assert.equal(g.service.prev.clicks, 5); assert.equal(g.brand.prev, null)
+  for (const empty of [{}, { brand: null, service: null }, { brand: [], service: [] }]) { const w = brandSplit({ ...empty, queries: [r('קבוצת קורקוס', 8, 10, 1), r('בניית וילה', 2, 30, 8), r('פיקוח בנייה', 0, 10, 40)] }); assert.equal(w.by, 'words'); assert.equal(w.brand.cur.clicks, 8); assert.deepEqual([w.service.cur.clicks, w.service.cur.impressions, w.service.cur.position], [2, 40, 16]); assert.equal(w.service.prev, null) }
+  assert.equal(brandSplit({}), null)
+})
+console.log(`${n}/32 passed`)

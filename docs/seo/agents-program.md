@@ -63,3 +63,9 @@
 1. URL Inspection ו-Request Indexing לשני העמודים החדשים ולעמודי החטיבות שכותרתם השתנתה.
 2. לוודא שה-sitemap `https://www.kurkoos-group.co.il/sitemap.xml` תקין ללא שגיאות.
 3. ייצוא חדש של 3 חודשים (Queries, Pages) ב-11.11.2026 ל-`scratchpad/seo/gsc/` או לשיתוף עם הסוכן, לפי `docs/seo/measurement.md`.
+
+## ה-MCP של גוגל ל-Search Console (1.1.2027)
+
+- **השרת:** `https://searchconsole.googleapis.com/mcp`, של גוגל. שני כלים לקריאה בלבד: `query` ו-`sites_list`. אין בו בקשת אינדוקס.
+- **באדמין אין צורך בו:** המסך "דירוגים בגוגל" קורא את אותו API ישירות, וגם בודק אינדקס ומפות אתר, שאין ב-MCP. מה שהיה חסר, ההפרדה בין חיפושי שם לחיפושי שירות, נוסף למסך (`brandSplit`, בדיקה B1).
+- **ב-Claude הוא כן מועיל:** שאלות חופשיות על הנתונים. מתחבר כ-custom connector עם OAuth client נפרד מזה של מערכת הכספים.

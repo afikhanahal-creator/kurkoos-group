@@ -174,6 +174,8 @@ async function dashboard(token, site, days) {
   }).then((d) => d.rows || [])
   const soft = (p) => p.catch(() => null)   // extra blocks: a failure hides the block, never the report
   const AI = { scope: 'GENERATIVE_AI' }
+  /* who looked for the company by name, and who looked for a service: Google's own split (the field its MCP server shows too) */
+  const named = (v) => ({ dimensionFilterGroups: [{ filters: [{ dimension: 'BRANDED_CLASSIFICATION', operator: 'EQUALS', expression: v }] }] })
   const names = {
     totals: ask({}), totalsPrev: ask({}, 1),
     days: ask({ dimensions: ['DATE'] }), daysPrev: ask({ dimensions: ['DATE'] }, 1),
@@ -182,6 +184,7 @@ async function dashboard(token, site, days) {
     queryPages: ask({ dimensions: ['QUERY', 'PAGE'], rowLimit: 10000 }),
     devices: soft(ask({ dimensions: ['DEVICE'] })),
     ai: soft(ask(AI)), aiPrev: soft(ask(AI, 1)), aiPages: soft(ask({ ...AI, dimensions: ['PAGE'], rowLimit: 50 })),
+    brand: soft(ask(named('BRANDED'))), brandPrev: soft(ask(named('BRANDED'), 1)), service: soft(ask(named('NON_BRANDED'))), servicePrev: soft(ask(named('NON_BRANDED'), 1)),
     sitemaps: soft(google(token, `/webmasters/v3/sites/${encodeURIComponent(site)}/sitemaps`).then((d) => d.sitemap || [])),
   }
   const keys = Object.keys(names), vals = await Promise.all(Object.values(names))

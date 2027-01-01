@@ -495,6 +495,76 @@ D('lifestyle', (c, F, o) => {
   return { pages: [b.L], meta: { tone: 'paper', family: 'image' } }
 })
 
+// 13 · Detail macro: one real detail fills the frame, a narrow caption column explains it
+D('detail', (c, F, o) => {
+  const b = B(F, o), k = F.k, m = F.side
+  const v = o.variant % 2
+  b.rect(0, 0, F.w, F.h, 'paper', { name: 'רקע' })
+  const iw = Math.round(F.w * (v ? 0.58 : 0.66))
+  b.img(c.img, v ? F.w - iw : 0, 0, iw, Math.round(F.h * 0.82), { name: 'פרט מהשטח', zoom: 1.25 })
+  const x = v ? m : iw + 48 * k, w = v ? F.w - iw - m - 48 * k : F.w - x - m
+  b.rect(v ? x + w - 56 * k : F.w - m - 56 * k, F.top, 56 * k, 6 * k, 'red', { name: 'פס אדום' })
+  b.text('eyebrow', 'label', c.eyebrow || 'פרט אחד', x, F.top + 30 * k, w, 60 * k, { color: 'teal', maxLines: 2 })
+  const hl = b.text('headline', 'title', c.headline, x, F.h * 0.34, w, F.h * 0.3, { color: 'navy', maxLines: 5, ...headStyle(o), fit: { min: 40 * k, max: 72 * k } })
+  if (c.sub && !(o.fix && o.fix.dropSub)) b.text('sub', 'body', c.sub, x, F.h * 0.34 + (hl ? hl._h : 0) + 28 * k, w, F.h * 0.24, { color: 'inkSoft', maxLines: 6 })
+  const cap = [c.location, c.project].filter(Boolean).join(' · ')
+  if (cap) b.text('location', 'caption', cap, m, F.h * 0.82 + 24 * k, F.w - 2 * m, 30 * k, { color: 'inkSoft', maxLines: 1 })
+  signature(b, F, c, false, F.sig)
+  return { pages: [b.L], meta: { tone: 'paper', family: 'editorial' } }
+})
+
+// 14 · Quote: a person and one sentence. No stock smile, no decorative quote marks pile
+D('quote', (c, F, o) => {
+  const b = B(F, o), k = F.k, m = F.side
+  b.rect(0, 0, F.w, F.h, 'navy', { name: 'רקע' })
+  if (c.img) { b.img(c.img, 0, 0, Math.round(F.w * 0.42), F.h, { name: 'האדם מאחורי העבודה' }); b.grad(0, 0, Math.round(F.w * 0.55), F.h, 'left', [[0, 0], [1, 0.85]]) }
+  const x = c.img ? Math.round(F.w * 0.42) + 56 * k : m, w = F.w - x - m
+  b.rect(F.w - m - 64 * k, F.top, 64 * k, 6 * k, 'red', { name: 'פס אדום' })
+  b.text('eyebrow', 'label', c.eyebrow || 'מהשטח', x, F.top + 34 * k, w, 30 * k, { color: 'mist', maxLines: 1 })
+  const hl = b.text('headline', 'headline', c.headline, x, F.h * 0.3, w, F.h * 0.42, { color: 'white', maxLines: 5, balance: true, ...headStyle({ ...o, type: 'light' }), fit: { min: 48 * k, max: 92 * k } })
+  const who = c.sub || c.location
+  if (who) b.text('sub', 'body', who, x, F.h * 0.3 + (hl ? hl._h : 0) + 36 * k, w, 90 * k, { color: 'mist', maxLines: 2 })
+  b.logo(false, F.w - m - F.logoH * LOGO_RATIO, F.sig, F.logoH * LOGO_RATIO, F.logoH, 'right')
+  return { pages: [b.L], meta: { tone: 'navy', family: 'type' } }
+})
+
+// 15 · Place: location first, photo as a framed plate, facts in a ledger strip
+D('map', (c, F, o) => {
+  const b = B(F, o), k = F.k, m = F.side
+  b.rect(0, 0, F.w, F.h, 'navy', { name: 'רקע' })
+  b.text('eyebrow', 'label', c.eyebrow || 'המיקום', m, F.top, F.w - 2 * m, 30 * k, { color: 'mist', maxLines: 1 })
+  const hl = b.text('headline', 'headline', c.headline, m, F.top + 54 * k, F.w - 2 * m, 220 * k, { color: 'white', maxLines: 3, balance: true, ...headStyle(o), fit: { min: 48 * k, max: 88 * k } })
+  const iy = F.top + 54 * k + (hl ? hl._h : 0) + 56 * k
+  const ih = Math.max(300 * k, F.sig - iy - 150 * k)
+  b.img(c.img, m, iy, F.w - 2 * m, ih, { name: 'המקום' })
+  b.rect(F.w - m - 10 * k, iy, 10 * k, ih, 'red', { name: 'סמן מיקום' })
+  const facts = [c.location, c.project, c.sub].filter(Boolean).join('  ·  ')
+  if (facts) b.text('location', 'body', facts, m, iy + ih + 28 * k, F.w - 2 * m, 70 * k, { color: 'mist', maxLines: 2 })
+  signature(b, F, c, true, F.sig)
+  return { pages: [b.L], meta: { tone: 'navy', family: 'place' } }
+})
+
+// 16 · Ledger: an architect schedule. Rows, hairlines, one red index, generous air
+D('ledger', (c, F, o) => {
+  const b = B(F, o), k = F.k, m = F.side
+  const items = (c.items || []).filter((i) => i.v || i.l).slice(0, 5)
+  b.rect(0, 0, F.w, F.h, 'paper', { name: 'רקע' })
+  b.text('eyebrow', 'label', c.eyebrow || 'לפי הסדר', m, F.top, F.w - 2 * m, 30 * k, { color: 'teal', maxLines: 1 })
+  const hl = b.text('headline', 'headline', c.headline, m, F.top + 54 * k, F.w - 2 * m, 240 * k, { color: 'navy', maxLines: 3, balance: true, ...headStyle(o), fit: { min: 48 * k, max: 84 * k } })
+  let y = F.top + 54 * k + (hl ? hl._h : 0) + 70 * k
+  const rows = items.length ? items : [{ v: c.sub || '' }].filter((i) => i.v)
+  const rowH = Math.min(170 * k, (F.sig - 70 * k - y) / Math.max(1, rows.length))
+  rows.forEach((it, i) => {
+    b.line(m, y, F.w - 2 * m, 'lineStrong', 2 * k)
+    b.text('n' + i, 'label', String(i + 1).padStart(2, '0'), F.w - m - 64 * k, y + 26 * k, 64 * k, 30 * k, { color: i === 0 ? 'red' : 'teal', maxLines: 1, weight: 800, name: 'מספור' })
+    b.text('item' + i + 'v', 'title', it.v || it.l, m, y + 22 * k, F.w - 2 * m - 110 * k, rowH - 40 * k, { color: 'navy', maxLines: 2, weight: 700, fit: { min: 34 * k, max: 54 * k }, name: 'שורה' })
+    if (it.v && it.l) b.text('item' + i + 'l', 'body', it.l, m, y + rowH - 58 * k, F.w - 2 * m - 110 * k, 44 * k, { color: 'inkSoft', maxLines: 1, name: 'פירוט' })
+    y += rowH
+  })
+  signature(b, F, c, false, F.sig)
+  return { pages: [b.L], meta: { tone: 'paper', family: 'structure' } }
+})
+
 // ------------------------------------------------------------------ suitability
 // How well a direction suits this content (0 = cannot be built honestly). Used to pick the three concepts.
 export function suitability(id, c) {
@@ -520,6 +590,10 @@ export function suitability(id, c) {
   if (id === 'beforeafter') s = c.img2 && c.img.project && c.img.project === c.img2.project ? s + 1.5 : 0
   // a lifestyle or full bleed post is a photograph of a real place; an illustration or a brand graphic cannot carry it
   if ((id === 'lifestyle' || id === 'fullbleed') && ['drawing', 'brand', 'atmo', 'env'].includes(kind)) s = 0
+  if (id === 'detail') s = c.img && ['detail','site','interior','finish'].includes(kind) ? s + 1.2 : c.img ? s : 0
+  if (id === 'quote') s += words(c.headline) <= 12 ? 0.8 : -0.8
+  if (id === 'map') s = c.location ? s + 1.2 : 0
+  if (id === 'ledger') s = (c.items || []).length >= 3 ? s + 1.1 : 0
   if (id === 'corporate') s += c.img ? -0.4 : 0.8
   if (c.division === 'afik' && ['realestate', 'lifestyle', 'launch'].includes(id)) s += 0.6
   if (c.division === 'raita' && ['progress', 'beforeafter'].includes(id)) s += 0.6
@@ -527,7 +601,7 @@ export function suitability(id, c) {
   return Math.max(0, s)
 }
 // families: three concepts must come from different families so they differ in composition, not in colour
-export const FAMILY = { editorial: 'editorial', progress: 'editorial', beforeafter: 'editorial', typographic: 'type', realestate: 'image', fullbleed: 'image', launch: 'image', lifestyle: 'image', corporate: 'structure', specs: 'structure', authority: 'structure', edu: 'structure' }
+export const FAMILY = { editorial: 'editorial', progress: 'editorial', beforeafter: 'editorial', detail: 'editorial', typographic: 'type', quote: 'type', realestate: 'image', fullbleed: 'image', launch: 'image', lifestyle: 'image', corporate: 'structure', specs: 'structure', authority: 'structure', edu: 'structure', ledger: 'structure', map: 'place' }
 export function divisionOf(c) {
   if (c.division && DIV[c.division]) return c.division
   const t = [c.domain, c.topic, c.headline, c.sub, c.body].join(' ')

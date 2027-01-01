@@ -116,6 +116,24 @@ export async function review(scene, ctx = {}) {
   if (recent >= 2) add('originality', 'warn', 'repeat', `אותו כיוון שימש ${recent} פעמים לאחרונה`, null)
   if (!head) add('marketing', 'fail', 'nohead', 'אין כותרת', null)
 
+
+  // studio design system checks: air, grid, red budget, image share, repetition signature
+  const frameArea = scene.w * scene.h
+  const textArea = boxes.reduce((n, [, b]) => n + b[2] * b[3], 0)
+  const imgLayers = page.layers.filter((l) => l.type === 'image' && !l.hidden)
+  const imgArea = imgLayers.reduce((n, l) => n + Math.min(l.w * l.h, frameArea), 0)
+  const whitespace = 1 - Math.min(1, (textArea + imgArea * 0.55) / frameArea)
+  if (whitespace < 0.3) add('composition', 'warn', 'air', `מעט אוויר בעיצוב (${Math.round(whitespace * 100)}%). להוריד טקסט או להקטין תמונה`, { compact: true, smallImage: true })
+  if (textArea / frameArea > 0.3) add('readability', 'warn', 'ink', 'שטח הטקסט גדול מדי ביחס לפריים', { compact: true, dropSub: true })
+  if (imgLayers.length && imgArea / frameArea < 0.24 && !['typographic','corporate','quote','ledger','specs','authority','edu'].includes(scene.direction))
+    add('image', 'warn', 'smallimg', 'התמונה קטנה מדי ביחס לפריים, היא לא מובילה את הפוסט', null)
+  const offGrid = boxes.filter(([, b]) => Math.abs(b[0] / (8 * k) - Math.round(b[0] / (8 * k))) > 0.35).length
+  if (offGrid > 2) add('composition', 'warn', 'grid', `${offGrid} בלוקי טקסט לא יושבים על גריד 8`, null)
+  if (reds > 2) add('brand', 'fail', 'redbudget', `האדום מופיע ב-${reds} מקומות. תקציב האדום הוא הדגשה אחת`, null)
+  const sig = `${scene.direction}|${scene.meta && scene.meta.tone}`
+  const sigRepeat = (ctx.recentSigs || []).slice(-6).filter((x) => x === sig).length
+  if (sigRepeat >= 2) add('originality', 'fail', 'signature', `אותה קומפוזיציה וטון חזרו ${sigRepeat} פעמים לאחרונה`, null)
+  for (const [l] of texts) if (l.family && l.family !== 'Almoni') add('brand', 'fail', 'almoni', `פונט ${l.family} בעיצוב. אלמוני בלבד`, null)
   // scores
   const score = {}
   for (const c of CRIT) {

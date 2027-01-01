@@ -63,7 +63,7 @@ function resultsHtml() {
   return rows + more
 }
 
-async function improveOne(row, i, usedPhotos) {
+async function improveOne(row, i, usedPhotos, history = []) {
   const p = row.post, idx = state.scan.idx, byKey = photosByKey()
   let rewrite = null, source = 'מקומי'
   if (state.useClaude && CTX.sample) {
@@ -76,7 +76,8 @@ async function improveOne(row, i, usedPhotos) {
   if (!rewrite) rewrite = rewriteLocal(p)
   const pick = needsNewPhoto(p, idx, byKey) ? pickRealPhoto(p, CTX.photos() || [], idx, usedPhotos) : null
   if (pick) usedPhotos.add(pick.key)
-  const design = designBrief(p, i)
+  const design = designBrief(p, i, history, pick ? pick.photo : (byKey[p.photoKey] || {}))
+  history.push(design)
   const content = { ...contentFromPost(p, byKey), headline: rewrite.headline, sub: rewrite.sub }
   if (pick) content.img = { key: pick.key, src: pick.photo.url || pick.photo.src, kind: pick.photo.kind, name: pick.photo.name, project: pick.photo.project }
   let scene = null
@@ -135,10 +136,10 @@ export function bindBulk(root, ctx, redraw) {
       if (!rows.length) { ctx.toast('אין פוסטים חלשים בסינון הזה'); return }
       state.running = true; state.cancel = false; state.done = 0; state.total = rows.length; state.results = []; state.shown = 60
       redraw()
-      const usedPhotos = new Set()
+      const usedPhotos = new Set(); const history = []
       for (let k = 0; k < rows.length; k++) {
         if (state.cancel) break
-        try { state.results.push(await improveOne(rows[k], k, usedPhotos)) }
+        try { state.results.push(await improveOne(rows[k], k, usedPhotos, history)) }
         catch (e) { state.results.push({ state: 'failed', post: rows[k].post, design: designBrief(rows[k].post, k), before: { headline: postHeadline(rows[k].post), caption: postCaption(rows[k].post), score: rows[k].qa.score, fixes: [String(e.message || e)] }, after: { headline: '', caption: '', score: 0 } }) }
         state.done = k + 1
         const bar = root.querySelector('.bk-prog span'), txt = root.querySelector('[data-bk-progress]')

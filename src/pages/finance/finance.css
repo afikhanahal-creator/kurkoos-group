@@ -5724,3 +5724,23 @@ button.fin-trend2__col:focus-visible { outline: 2px solid var(--ocean); outline-
   .fin-rep__actions .fin-btn--primary { flex: 1.4 1 0; }
   .fin-rep__actions .fin-btn:not(.fin-btn--primary) { flex: 1 1 0; padding-inline: 8px; }
 }
+/* unslop polish, round 3 (2027-01-02): the long lists on a phone. A row keeps what tells it apart and drops labels
+   that say what the eye already sees */
+@media (max-width: 760px) {
+  /* the activity log: the action and its time on one line, what it was about under it, no label before each value */
+  .fin-table-wrap:not(.fin-table-wrap--flat) .fin-table--log tbody tr:not(.fin-log-day) { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 10px 14px; }
+  .fin-table--log td.fin-td-main { grid-column: 1 !important; grid-row: 1; }
+  .fin-table--log td[data-label="מתי"] { grid-column: 2 !important; grid-row: 1; color: var(--text-2); font-variant-numeric: tabular-nums; }
+  .fin-table--log td[data-label]::before { content: none !important; }
+  .fin-table--log td[data-label="על מה"] { grid-column: 1 / -1 !important; color: var(--text-2); }
+  .fin-table--log td[data-label="על מה"]:has(> .fin-muted:only-child) { display: none !important; }
+  /* the figures of a category, a project or a company: label and value on one line, side by side, not two boxes */
+  .fin-table-wrap:not(.fin-table-wrap--flat) .fin-table.fin-table--ent td.fin-ent-stat, .fin-table-wrap:not(.fin-table-wrap--flat) .fin-table.fin-table--ent td.fin-ent-stat:not(.fin-ent-stat--wide) { display: flex; align-items: baseline; gap: 6px; padding: 0; background: none; border: 0; font-size: var(--t-md); }
+  .fin-table-wrap:not(.fin-table-wrap--flat) .fin-table.fin-table--ent td.fin-ent-stat::before { order: 0; font-size: var(--t-sm); }
+}
+@media (max-width: 700px) {
+  /* a receipt: when it arrived is in the document itself; the button is as wide as its words */
+  .fin-receipts__table td.fin-receipts__got { display: none !important; }
+  .fin-receipts__table td.fin-receipts__act .fin-btn { width: auto; min-height: 40px; padding-inline: 16px; }
+  .fin-receipts__table td.fin-receipts__act { margin-top: 4px; justify-content: space-between; }
+}

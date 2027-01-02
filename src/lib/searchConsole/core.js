@@ -105,7 +105,9 @@ export function competing(byQuery) {
 /** How many searches stand at each place: 1 to 3, the rest of the first page, the second page, further. prev is null when there is no earlier period */
 export function bandsOf(raw) {
   const count = (rows) => { const o = { top: 0, first: 0, second: 0, far: 0 }; for (const r of rows || []) o[r.position <= 3 ? 'top' : r.position <= 10 ? 'first' : r.position <= 20 ? 'second' : 'far']++; return o }
-  return { cur: count(raw.queries), prev: raw.queriesPrev?.length ? count(raw.queriesPrev) : null }
+  // the ruler: how many searches stand at each place, 1 to 40, and the last number is everything after it. 10.1 is already the second page, as in the bands
+  const places = Array(41).fill(0); for (const r of raw.queries || []) places[Math.min(41, Math.max(1, Math.ceil(r.position))) - 1]++
+  return { cur: count(raw.queries), prev: raw.queriesPrev?.length ? count(raw.queriesPrev) : null, places }
 }
 /** Searches by the name of the company apart from searches for a service. Only the second kind is what SEO brings.
     Google's own split when it answers with numbers; otherwise by the words of the searches it shows, and then the rare searches it hides are missing (`by: 'words'`) */

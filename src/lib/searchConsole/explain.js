@@ -31,6 +31,7 @@ export function brief(D) {
   if (up != null) out.push(Math.abs(up) < 0.05 ? { t: 'יציב', s: `נכנסו מגוגל ${n0(c.clicks)} פעמים, כמו בתקופה הקודמת.` } : { t: up > 0 ? 'בצמיחה' : 'בירידה', s: `נכנסו מגוגל ${n0(c.clicks)} פעמים, לעומת ${n0(p.clicks)} בתקופה הקודמת.` })
   else out.push({ t: 'התחלה', s: `נכנסו מגוגל ${n0(c.clicks)} פעמים. עוד אין תקופה קודמת להשוות אליה.` })
   const all = D.firstPage.all, far = all - D.firstPage.cur; if (all) out.push({ t: 'מה עוצר', s: far / all >= 0.5 ? `ב-${n0(far)} מתוך ${n0(all)} חיפושים האתר נמצא אחרי העמוד הראשון, ושם כמעט לא לוחצים.` : `ב-${n0(D.firstPage.cur)} מתוך ${n0(all)} חיפושים האתר כבר בעמוד הראשון. עכשיו עובדים על המקום בתוכו.` })
-  const near = D.near.length, un = D.unclicked.length; if (near || un) out.push({ t: 'איפה מתחילים', s: near ? `${near === 1 ? 'חיפוש אחד נמצא' : `${n0(near)} חיפושים נמצאים`} ממש מתחת לעמוד הראשון. זה המקום שבו עבודה קטנה יכולה להביא הכי הרבה.` : `${un === 1 ? 'חיפוש אחד' : `${n0(un)} חיפושים`} בעמוד הראשון כמעט בלי קליקים. מתחילים מהכותרות שלהם.`, view: 'plan' })
+  // the same number the ruler points at: places 11 to 15
+  const P = D.bands?.places, near = P ? P.slice(10, 15).reduce((a, b) => a + b, 0) : D.near.length, un = D.unclicked.length; if (near || un) out.push({ t: 'איפה מתחילים', s: near ? `${near === 1 ? 'חיפוש אחד נמצא' : `${n0(near)} חיפושים נמצאים`} ממש מתחת לעמוד הראשון, במקומות 11 עד 15. זה המקום שבו עבודה קטנה יכולה להביא הכי הרבה.` : `${un === 1 ? 'חיפוש אחד' : `${n0(un)} חיפושים`} בעמוד הראשון כמעט בלי קליקים. מתחילים מהכותרות שלהם.`, view: 'plan' })
   return out
 }

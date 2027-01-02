@@ -19,6 +19,7 @@ import isrA from './afik/israel.mjs'
 import isrB from './afik/israel-b.mjs'
 import isrC from './afik/israel-c.mjs'
 import isrD from './afik/israel-d.mjs'
+import isrE from './afik/israel-e.mjs'
 import sh from './shlomi.mjs'
 import shLead from './shlomi-lead.mjs'
 import shDays from './shlomi-days.mjs'
@@ -124,6 +125,16 @@ const ISR = [isrA, isrB, isrC, isrD].flatMap((l, k) => l.map((p, i) => ({ ...p, 
   const wetDay = (s) => /-(11|12|01|02|03)-/.test(s)
   row.forEach((p, i) => { if (i && WET.test(p.head) && !wetDay(days[i])) { const j = row.findIndex((q, k) => k > 0 && wetDay(days[k]) && !WET.test(q.head) && q.bg === p.bg); if (j > 0) [row[i], row[j]] = [row[j], row[i]] } })
   row.forEach((p, i) => { p.date = days[i] }); ISR.unshift(first); afik.push(...ISR)
+}
+
+// Part E, plots (israel-e.mjs, ids from 3401): Sunday, Tuesday and Thursday from 3.1.2027, the days the first 200 leave free, so there is a post about land on every day from Sunday to Friday.
+// Dealt apart from them: their dates never move. New posts go to the end of the file
+const ISE = isrE.map((p, i) => ({ ...p, id: 3401 + i, set: 'afik', isr: 1, ...(p.chk ? { chk: LAWYER } : {}) }))
+{
+  const HOL = new Set([...OFF, '2027-04-21', '2027-04-22', '2027-06-10', '2027-10-03', '2027-10-10']), taken = new Set(ISR.map((p) => p.date)), left = [...ISE], row = []
+  while (left.length) { const q = row.at(-1), j = left.findIndex((p) => !q || (p.bg !== q.bg && p.fmt !== q.fmt)), k = j < 0 ? left.findIndex((p) => p.bg !== q.bg) : j; row.push(...left.splice(k < 0 ? 0 : k, 1)) }
+  for (let t = Date.UTC(2027, 0, 3); row.length; t += 864e5) { const x = new Date(t), s = x.toISOString().slice(0, 10); if ([0, 2, 4].includes(x.getUTCDay()) && !HOL.has(s) && !taken.has(s)) row.shift().date = s }
+  ISR.push(...ISE); afik.push(...ISE)
 }
 
 // the character: his pose, size and place in each post, corrected by eye (cast.json, cast.mjs)

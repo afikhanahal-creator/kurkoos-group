@@ -163,7 +163,7 @@ function Cards({ l, u, cx, step, key0, done, quizDone, nextCh, star, mark, close
   useEffect(() => { cx.open(l.n, u); return quiet }, []) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { was.current = at; setV(null); (box.current?.closest('dialog') || window).scrollTo(0, 0); box.current?.focus({ preventScroll: true }); const pct = N > 1 ? Math.round((at / (N - 1)) * 100) : 0; if (Math.abs(pct - (p.pos?.[key0] || 0)) > 1) cx.save({ pos: { [key0]: pct } }) }, [at]) // eslint-disable-line react-hooks/exhaustive-deps
   const asks = (i) => parts[i]?.[2]?.q !== undefined
-  const to = (i) => { if (i < 0) { if (u > 0) cx.turn(`c/${l.n}/${u - 1}/99`); return } if (i >= N) return; const go = () => cx.turn(`c/${l.n}/${u}/${i}`); if (asks(at) && asks(i)) nextQuestion(box.current, i < at, go); else go() }
+  const to = (i) => { if (i < 0) { if (u > 0) cx.turn(`c/${l.n}/${u - 1}/99`); return } if (i >= N) return; tune('page'); const go = () => cx.turn(`c/${l.n}/${u}/${i}`); if (asks(at) && asks(i)) nextQuestion(box.current, i < at, go); else go() }
   const next = () => { if (stuck) { to(parts.findIndex((y) => y[2]?.q === open)); return } if (!last) { to(at + 1); return } close(); if (u < 3) setEnd(true); else if (!done) cx.finished(l.n); else cx.go(nextCh !== undefined ? `c/${nextCh}/0` : 'me') }
   /* the card moves with the finger. Sliders, tables, games and the edge of the screen keep their own gesture */
   const swipe = useSwipe({ can: (d) => !v && (d > 0 ? at < N - 1 : at > 0 || u > 0), go: (d) => to(at + d), blocked: (t) => t.closest('input, textarea, select') || slides(t) }), sheet = useSheet(menu)

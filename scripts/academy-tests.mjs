@@ -543,6 +543,9 @@ await t('S109 every font that can be chosen has a file for plain and for bold te
 await t('S110 the tape of a question has names of its own: it once took over the bar at the top of a lesson, which is also called tp', async () => {
   const at = (f) => readFileSync(new URL(`../src/pages/academy/${f}`, import.meta.url), 'utf8'); assert.match(at('Ask.jsx'), /className=\{`mtr\$/); assert.match(at('full.css'), /\.tp-b/); assert.ok(!/\.tp[-.\s{]/.test(at('play.css')), 'play.css is loaded last and does not touch the bar')
 })
+await t('S116 the map of what is known opens with one thing to do: what should come back first, and only then something new', () => {
+  const m = readFileSync(new URL('../src/pages/academy/Mine.jsx', import.meta.url), 'utf8'), k = m.slice(m.indexOf('export function Know('), m.indexOf('function Browse(')), a = k.indexOf("count('back') > 0 ?"); assert.ok(a > 0 && a < k.indexOf('fresh && <a') && k.indexOf('fresh && <a') < k.indexOf('className="kn-all"')); assert.equal(k.split('href="#/review"').length, 2, 'said once')
+})
 await t('S115 the real sounds: one small file asked for after the first touch, every cue inside it, each with a licence, and off means off', async () => {
   const { statSync } = await import('node:fs'), at = (f) => readFileSync(new URL(f, import.meta.url), 'utf8'), s = at('../src/pages/academy/sound.js'), d = at('../docs/academy/SOUNDS.md'), cue = Object.fromEntries([...s.match(/const CUE = \{([^}]*)\}/)[1].matchAll(/(\w+): \[([\d.]+), ([\d.]+)\]/g)].map((m) => [m[1], [+m[2], +m[3]]]))
   assert.ok(Object.keys(cue).length >= 10); const size = statSync(new URL('../public/academy-sfx/site-1.mp3', import.meta.url)).size; assert.ok(size < 90e3, String(size)); const long = (size * 8) / 56e3; for (const [k, [a, l]] of Object.entries(cue)) { assert.ok(a + l < long + 0.1 && l <= 1.4, k); assert.ok(d.includes(k.replace(/\d$/, '')), `no source: ${k}`) }
@@ -661,4 +664,4 @@ await t('S81 the moments of the mentor: each has a small picture, its own film a
   const act = at('Act.jsx'); assert.match(act, /calm\(el\)/); assert.match(act, /saveData/); assert.match(act, /muted playsInline/); assert.ok(!/<video[^>]* loop/.test(act)); assert.match(act, /aria-hidden="true"/)
 })
 
-console.log(`${n}/115 passed`)
+console.log(`${n}/116 passed`)

@@ -198,4 +198,10 @@ await t('B5 it learns: a kind that helped comes before one that did not, within 
   const r = (kind, verdict, n) => Array.from({ length: n }, () => ({ kind, verdict })); assert.equal(E.learned([], 'near'), 1); assert.equal(E.learned(r('near', 'up', 9), 'near'), 1.5); assert.equal(E.learned(r('near', 'down', 9), 'near'), 0.5); assert.equal(E.learned(r('near', 'few', 9), 'near'), 1)
   const { CHANGES } = await import('../src/lib/searchConsole/changes.js'); for (const c of CHANGES) { assert.match(c.day, /^20\d\d-\d\d-\d\d$/); assert.ok(c.path.startsWith('/') && E.KINDS[c.kind] && c.what, JSON.stringify(c)) }
 })
-console.log(`${n}/36 passed`)
+await t('B6 every number is explained from the report itself: no earlier period, no clicks and a falling share are said as they are', async () => {
+  const { explain, brief } = await import('../src/lib/searchConsole/explain.js'), m = (c, i, p) => ({ clicks: c, impressions: i, ctr: i ? c / i : 0, position: p }), rep = (cur, prev, x = {}) => ({ days: 28, series: [], totals: { cur, prev }, firstPage: { cur: 2, all: 10 }, near: [], unclicked: [], ...x })
+  const a = explain(rep(m(139, 11574, 20.4), m(117, 5500, 22))); assert.match(a.clicks.now, /139 כניסות ב-28 ימים, בערך 5 ביום\. 22 יותר מבתקופה/); assert.match(a.impressions.now, /מכל 83 הופעות/); assert.match(a.ctr.act, /לא בהכרח בעיה/); assert.match(a.position.now, /20\.4 הוא אזור העמוד השני\. השתפר ב-1\.6/)
+  for (const r of [rep(m(0, 0, null), null), rep(m(0, 40, 33), null), rep(m(3, 40, 101), m(9, 90, 50))]) { const s = JSON.stringify([explain(r), brief(r)]); assert.ok(!/NaN|Infinity|undefined|null/.test(s), s) }
+  assert.match(explain(rep(m(3, 40, 30), m(9, 90, 12))).position.now, /ירד ב-18/); assert.equal(brief(rep(m(5, 9, 4), m(9, 9, 4)))[0].t, 'בירידה'); assert.equal(brief(rep(m(5, 9, 4), m(5, 9, 4), { near: [1, 2] })).at(-1).view, 'plan')
+})
+console.log(`${n}/37 passed`)

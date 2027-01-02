@@ -29,7 +29,7 @@ const METRICS = [
 /* round steps: 0, 5, 10 and never 3.5 clicks */
 const ticks = (max, whole) => { const raw = max / 3, p = 10 ** Math.floor(Math.log10(raw)), s = [1, 2, 5, 10].map((k) => k * p).find((k) => k >= raw), step = whole ? Math.max(1, s) : s; return Array.from({ length: Math.ceil(max / step) + 1 }, (_, i) => i * step) }
 
-export function Trend({ totals, series, prev }) {
+export function Trend({ totals, series, prev, words }) {
   const [m, setM] = useState('clicks'), [at, setAt] = useState(null), [W, setW] = useState(0), box = useRef(null), id = useId()
   useEffect(() => { const el = box.current; if (!el) return undefined; const o = new ResizeObserver(([e]) => setW(Math.round(e.contentRect.width))); o.observe(el); return () => o.disconnect() }, [])
   const [, label, fmt] = METRICS.find((x) => x[0] === m), flip = m === 'position', n = series.length
@@ -60,9 +60,14 @@ export function Trend({ totals, series, prev }) {
         {at != null && <div className="an-tip" role="status" style={{ left: `clamp(84px, ${x(at, n)}px, calc(100% - 84px))`, right: 'auto', insetInlineStart: 'auto' }}>
           <b>{day(series[at].date)}</b><span>{label}: <b>{fmt(series[at][m])}</b></span>{prev[at] && <span className="an-tip__prev">בתקופה הקודמת: {fmt(prev[at][m])}</span>}</div>}
       </div>}
+      {words && <dl className="se-words" aria-live="polite">{[['מה זה', words[m].what], ['מה זה אומר אצלכם', words[m].now], ['מה עושים עם זה', words[m].act]].map(([a, b]) => <div key={a}><dt>{a}</dt><dd>{b}</dd></div>)}</dl>}
     </div>
   </section>
 }
+/** The screen in three sentences, before any number */
+export const Brief = ({ lines, onGo }) => <section className="se-brief" aria-label="בקצרה">{lines.map((x) => <p key={x.t}><b>{x.t}</b>{x.s}{x.view && <button type="button" onClick={() => onGo(x.view)}>להמלצות</button>}</p>)}</section>
+/** What the shades and the small signs of the tables mean */
+export const Key = () => <div className="se-keys"><b>איך קוראים את הטבלאות</b><ul>{[[2, '1 עד 3'], [7, '4 עד 10, עמוד ראשון'], [15, '11 עד 20, עמוד שני'], [30, '21 ומעלה']].map(([v, t]) => <li key={v}><i className={`is-${bandOf(v)}`} aria-hidden="true" />מיקום {t}</li>)}<li><span className="an-delta se-ch is-good"><Icon n="caret" size={13} />2</span> עלה שני מקומות</li></ul><p>חשיפה היא הופעה בתוצאות. קליק הוא כניסה לאתר. "חדש" הוא חיפוש שלא היה בתקופה הקודמת.</p></div>
 
 /** One bar cut into its parts. The words and the numbers are in the list next to it, so the bar itself is silent */
 export function Parts({ rows }) { const all = rows.reduce((a, r) => a + r.n, 0); return all > 0 && <div className="se-parts" aria-hidden="true">{rows.map((r) => r.n > 0 && <i key={r.k} className={`is-${r.tone}`} style={{ flexGrow: r.n }} />)}</div> }

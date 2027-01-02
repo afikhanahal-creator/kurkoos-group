@@ -7,7 +7,7 @@ import './AnalyticsTab.css'
 import Focus from './SearchFocus.jsx'
 import SearchPlan from './SearchPlan.jsx'
 import './SearchTab.css'
-import { Bands, Brief, Change, day, Key, Loading, num, pct, pos, Rank, Split, Trend } from './SearchFigures.jsx'
+import { Brief, Change, day, Key, Legend, Loading, num, pct, pos, Rank, Ruler, Split, Trend } from './SearchFigures.jsx'
 
 /* ============================================================
    דירוגים בגוגל: נתונים חיים מ-Google Search Console.
@@ -206,13 +206,11 @@ export default function SearchTab() {
       <div className="se-view" hidden={view !== 'now'}>
       <Brief lines={brief(D)} onGo={setView} />
       <Trend totals={D.totals} series={D.series} prev={D.seriesPrev} words={words} />
-      <div className="se-half">
-        {D.bands && <Section title="איפה החיפושים עומדים"><Bands bands={D.bands} /><p className="se-mean">{words.bands}</p></Section>}
-        {D.split && <Section title="מי חיפש אתכם, ומי חיפש שירות" sub={D.split.by === 'google' ? 'לפי החלוקה של גוגל' : 'לפי החיפושים שגוגל מציג. חיפושים נדירים לא נכללים'}><Split split={D.split} /><p className="se-mean">{words.split}</p></Section>}
+      {D.bands?.places && <Section title={`${num(D.firstPage.cur)} מתוך ${num(D.firstPage.all)} חיפושים בעמוד הראשון`} sub="כל החיפושים לפי המקום של האתר בהם. מקום 1 מימין"><Ruler bands={D.bands} queries={D.queries} /><Legend bands={D.bands} /><p className="se-mean">{words.bands}</p></Section>}
+      <div className={`se-wide${move && D.split ? '' : ' is-one'}`}>
+        {move && <Section title="מה זז הכי הרבה" sub="מקום בתקופה הקודמת, ומקום עכשיו"><div className="se-moves">{[['עלו', D.movers.up], ['ירדו', D.movers.down]].map(([t, l]) => <div key={t}><h5>{t}</h5>{l.length === 0 ? <p className="an-dim">אין בתקופה הזו</p> : <ul>{l.map((q) => <li key={q.key}><bdi>{q.key}</bdi><span>{pos(q.prev.position)}</span><Rank v={q.position} /></li>)}</ul>}</div>)}</div></Section>}
+        {D.split && <Section title="לקוחות חדשים מול מי שכבר מכיר"><Split split={D.split} /><p className="se-mean">{words.split}{D.split.by === 'words' && ' החלוקה לפי החיפושים שגוגל מציג, בלי הנדירים.'}</p></Section>}
       </div>
-      {move && <div className="se-half">{[['עלו הכי הרבה', D.movers.up], ['ירדו הכי הרבה', D.movers.down]].map(([t, l]) => <Section key={t} title={t}>
-        {l.length === 0 ? <p className="an-empty">אין בתקופה הזו</p> : l.map((q) => <div key={q.key} className="se-go"><span>{q.key}</span><span className="se-was">היה {pos(q.prev.position)}</span><Rank v={q.position} /><Change cur={q.position} prev={q.prev.position} position /></div>)}
-      </Section>)}</div>}
       {D.ai && <Section title="תשובות ה-AI של גוגל" sub="הופעות של האתר בתוך AI Overviews ו-AI Mode">
         <div className="se-ai"><span><i>חשיפות</i><b>{num(D.ai.cur.impressions)}</b><Change cur={D.ai.cur.impressions} prev={D.ai.prev?.impressions} /></span><span><i>קליקים</i><b>{num(D.ai.cur.clicks)}</b><Change cur={D.ai.cur.clicks} prev={D.ai.prev?.clicks} /></span></div>
         {D.ai.pages.map((x) => <div key={x.key} className="an-row"><PageLink path={x.key} /><b>{num(x.impressions)}</b></div>)}

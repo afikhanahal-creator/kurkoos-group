@@ -22,3 +22,4 @@ Owner, 2026-12-28: "the desk of a project manager", for all the tabs. Test: `nod
 ## "דירוגים בגוגל" (2027-01-02)
 Three views, kept in the address (`view`): the state, the searches, the pages and the index. The four figures choose the chart (`SearchFigures.jsx`, `searchFigures.css`). A place in Google has one scale of four
 shades on the whole screen (1 to 3, 4 to 10, 11 to 20, further): the darker, the closer to the top. Green and red only say that something changed. A long list opens with a few rows.
+Its moment is the ruler (`Ruler`): an architect's scale bar from place 1 on the right, and every search stands on it at its place. A change always says what it is compared to ("לעומת 117"). Two cards side by side are never of the same size and the same kind.

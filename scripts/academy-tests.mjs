@@ -543,6 +543,11 @@ await t('S109 every font that can be chosen has a file for plain and for bold te
 await t('S110 the tape of a question has names of its own: it once took over the bar at the top of a lesson, which is also called tp', async () => {
   const at = (f) => readFileSync(new URL(`../src/pages/academy/${f}`, import.meta.url), 'utf8'); assert.match(at('Ask.jsx'), /className=\{`mtr\$/); assert.match(at('full.css'), /\.tp-b/); assert.ok(!/\.tp[-.\s{]/.test(at('play.css')), 'play.css is loaded last and does not touch the bar')
 })
+await t('S115 the real sounds: one small file asked for after the first touch, every cue inside it, each with a licence, and off means off', async () => {
+  const { statSync } = await import('node:fs'), at = (f) => readFileSync(new URL(f, import.meta.url), 'utf8'), s = at('../src/pages/academy/sound.js'), d = at('../docs/academy/SOUNDS.md'), cue = Object.fromEntries([...s.match(/const CUE = \{([^}]*)\}/)[1].matchAll(/(\w+): \[([\d.]+), ([\d.]+)\]/g)].map((m) => [m[1], [+m[2], +m[3]]]))
+  assert.ok(Object.keys(cue).length >= 10); const size = statSync(new URL('../public/academy-sfx/site-1.mp3', import.meta.url)).size; assert.ok(size < 90e3, String(size)); const long = (size * 8) / 56e3; for (const [k, [a, l]] of Object.entries(cue)) { assert.ok(a + l < long + 0.1 && l <= 1.4, k); assert.ok(d.includes(k.replace(/\d$/, '')), `no source: ${k}`) }
+  for (const [, k] of s.matchAll(/real\('(\w+)'/g)) assert.ok(cue[k], k); assert.match(s, /pointerdown', \(\) => \{ if \(soundOn\(\)\)/); assert.match(s, /\{ once: true, passive: true \}/); assert.match(s, /if \(!site\) return false/, 'without the file the notes play alone'); assert.match(d, /CC0 1\.0/)
+})
 await t('S114 on a phone the progress is short: floors nobody reached are one frame that says how many, and opens; nothing that was done is folded', () => {
   const w = readFileSync(new URL('../src/pages/academy/Where.jsx', import.meta.url), 'utf8')
   assert.match(w, /cx\.phone && !whole \? order\.slice\(reached \+ 2\)/); assert.match(w, /עוד \{far\.length\} קומות בדרך/); assert.match(w, /onClick=\{\(\) => setWhole\(true\)\}/); assert.match(w, /\?\.done \|\| next\?\.\[0\] === n \? i : a/, 'the highest floor with something done is always shown')
@@ -656,4 +661,4 @@ await t('S81 the moments of the mentor: each has a small picture, its own film a
   const act = at('Act.jsx'); assert.match(act, /calm\(el\)/); assert.match(act, /saveData/); assert.match(act, /muted playsInline/); assert.ok(!/<video[^>]* loop/.test(act)); assert.match(act, /aria-hidden="true"/)
 })
 
-console.log(`${n}/114 passed`)
+console.log(`${n}/115 passed`)

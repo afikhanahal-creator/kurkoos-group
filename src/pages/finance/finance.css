@@ -5717,3 +5717,10 @@ button.fin-trend2__col:focus-visible { outline: 2px solid var(--ocean); outline-
   .fin-dupbar__text { flex: 1 1 auto; min-width: 0; }
   .fin-dupbar__text small { display: none; }
 }
+/* the report's bar on a phone is one row (Excel, mail, PDF, CSV): two rows covered a fifth of the list */
+@media (max-width: 760px) {
+  .fin-rep__long { display: none; }
+  .fin-rep__actions { flex-wrap: nowrap; }
+  .fin-rep__actions .fin-btn--primary { flex: 1.4 1 0; }
+  .fin-rep__actions .fin-btn:not(.fin-btn--primary) { flex: 1 1 0; padding-inline: 8px; }
+}

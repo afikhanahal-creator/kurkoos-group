@@ -477,8 +477,6 @@ export default function Documents({ preset = 'all' }) {
         </div>
       )}
 
-      {/* always in the page (mounting and unmounting it on every scroll step made it blink); it fades in and out */}
-      <div className={`fin-monthchip ${monthNow ? 'is-on' : ''}`} aria-hidden="true"><span>{monthNow || ' '}</span></div>
       {/* cards and the list have no table head to tick: the same "all" lives in a bar above them */}
       {rows.length > 0 && (
         <div className={`fin-selall ${view === 'table' ? 'fin-selall--phone' : ''}`}>
@@ -487,6 +485,9 @@ export default function Documents({ preset = 'all' }) {
         </div>
       )}
       <div className="fin-doclistbox" ref={listRef}>
+      {/* always in the list (mounting and unmounting it on every scroll step made it blink); it fades in and out. Inside the
+          list, not a row of the page: a row of its own added one more gap above the list on a phone */}
+      <div className={`fin-monthchip ${monthNow ? 'is-on' : ''}`} aria-hidden="true"><span>{monthNow || ' '}</span></div>
       {rows.length === 0 ? (
         tab === 'numbers' && documents.length && !only && !q && !activeFilters ? <Empty title="מעולה, אין מספרים לבדוק" icon="check">כל הסכומים במסמכים שממתינים נקראו בביטחון ומסתדרים. מסמך שהמערכת לא בטוחה בסכומים שלו יופיע כאן.</Empty> : <Empty title={documents.length ? 'אין מסמכים שמתאימים' : 'עוד אין מסמכים'} icon="docs" action={!documents.length && can('connect') && <button type="button" className="fin-btn fin-btn--primary" onClick={() => go('/mailboxes')}>חיבור תיבת מייל</button>}>
           {documents.length ? 'נסו להסיר חלק מהמסננים או מהחיפוש.' : 'חברו תיבת מייל כדי שהחשבוניות ייאספו לבד, או העלו קבצים.'}

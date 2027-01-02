@@ -35,16 +35,19 @@ export function useTrain(cx) {
 
 /* where a round of one chapter was opened from: its X goes back there */
 let came = ''
-/* the level that was chosen on the stairs, with what it asks and one button */
-function Level({ x, few, fits, cx, known }) {
+/* the level that was chosen on the stairs. Its button comes before everything that only explains, so on a phone it is on the first screen (S112) */
+function Level({ x, few, fits, why, cx, known }) {
   const [ch, setCh] = useState(null), of = (n) => levelOf(cx.data.course, cx.data.progress, cx.order, x.lv, [n]).all, chs = known.filter(of), one = chs.includes(ch) ? ch : null
   const shut = !x.all, over = x.all > 0 && x.today >= x.all, n = Math.min(SET, one === null ? x.all : of(one)), full = x.total > 0 && x.right >= x.total
   return <section className={`tr-now is-${x.key}`}><span className="tr-now__p"><Floors lv={x.lv} /></span>
-    <div><p className="ac-kick">רמה {x.lv} מתוך 5{fits && (few ? ', מתחילים כאן' : ', מתאימה לכם עכשיו')}</p><h2>{x.name}</h2><p><b>{x.say}.</b> {x.what}.</p><p className="tr-ask"><small>שאלה לדוגמה</small>{x.ask}</p>
+    <div><p className="ac-kick">רמה {x.lv} מתוך 5{fits && (few ? ', מתחילים כאן' : ', מתאימה לכם עכשיו')}</p><h2>{x.name}</h2><p><b>{x.say}.</b> {x.what}.</p>
       <p className="tr-facts">{shut ? `${x.total} שאלות. הן נפתחות עם הפרקים שתלמדו.` : <>{n === 1 ? 'שאלה אחת' : `${n} שאלות`}, {Math.max(1, Math.round((x.min * n) / 5)) === 1 ? 'בערך דקה' : `בערך ${Math.round((x.min * n) / 5)} דקות`}. {x.pts} נקודות לכל תשובה נכונה.</>}</p>
-      {x.asked > 0 && <><Measure small v={x.total ? x.right / x.total : 0} n={10} name={`ההתקדמות ברמת ${x.name}`} text={`${x.right} מתוך ${x.total}`} /><small className="tr-got">{full ? 'עניתם נכון על הכול' : `${x.right} מתוך ${x.total} נכונות`}</small></>}
+      
+      
+      <a className="ac-btn is-main is-big" onClick={() => { came = '#/train' }} href={over || shut ? undefined : `#/train/${x.lv}${one === null ? '' : `-${one}`}`} aria-disabled={over || shut || undefined}>{shut ? 'נפתח אחרי עוד פרקים' : over ? 'סיימתם להיום. מחר יש עוד' : x.asked ? 'ממשיכים בסיבוב' : 'מתחילים סיבוב'}</a>
       {!shut && !over && chs.length > 1 && <div className="tr-ch" role="group" aria-label="שאלות מאיזה פרק"><span>שאלות מ</span>{[null, ...chs].map((n) => <button type="button" key={n ?? 'all'} aria-pressed={n === one} onClick={() => setCh(n)}>{n === null ? 'כל מה שלמדתם' : chapterName(n)}</button>)}</div>}
-      <a className="ac-btn is-main is-big" onClick={() => { came = '#/train' }} href={over || shut ? undefined : `#/train/${x.lv}${one === null ? '' : `-${one}`}`} aria-disabled={over || shut || undefined}>{shut ? 'נפתח אחרי עוד פרקים' : over ? 'סיימתם להיום. מחר יש עוד' : x.asked ? 'ממשיכים בסיבוב' : 'מתחילים סיבוב'}</a></div></section>
+      {x.asked > 0 && <><Measure small v={x.total ? x.right / x.total : 0} n={10} name={`ההתקדמות ברמת ${x.name}`} text={`${x.right} מתוך ${x.total}`} /><small className="tr-got">{full ? 'עניתם נכון על הכול' : `${x.right} מתוך ${x.total} נכונות`}</small></>}
+      <p className="tr-ask"><small>שאלה לדוגמה</small>{x.ask}</p>{fits && why && <p className="tr-why">{why}</p>}</div></section>
 }
 /* Five levels, and it says so: a staircase from the easy side to the hard one, each step a level with its number, what it asks and how far it went.
    They used to be a list beside the card, and not everybody understood that these are levels (owner, 2026-12-29). A press chooses; the button of the card starts */
@@ -61,8 +64,8 @@ export function Quest({ q, open }) {
 function Hub({ cx }) {
   const [pick, setPick] = useState(null), t = useTrain(cx), c = cx.data.course, terms = c.lessons.filter((l) => t.known.includes(l.n)).flatMap((l) => l.terms).length, docs = t.levels.some((x) => x.asked), cur = t.quests.find((q) => !q.done), title = (n) => c.lessons.find((l) => l.n === n)?.title
   if (!bankOn(cx)) return <><h1>תרגול</h1><ul className="tr-ws"><Way href="#/review" k="learn" t="אימון יומי" s="חזרות ומילים מהפרקים שלמדתם" /></ul></>
-  return <><header className="tr-h"><h1>תרגול</h1><p>{t.first ? <>השאלות עכשיו מהפרק הראשון. <a href={`#/c/${t.known[0]}/0`}>כדאי ללמוד אותו קודם</a>.</> : <>סיבוב הוא עד {SET} שאלות, רק על מה שכבר למדתם. אפשר לעצור באמצע, ומה שעניתם נשמר.</>}</p><p className="tr-why">{t.advice.why}</p></header>
-    {(() => { const here = t.levels.filter((x) => x.total), fit = here.find((x) => x.lv === t.advice.lv) || here[0], now = here.find((x) => x.lv === pick) || fit; return now && <div className="tr-ls"><Stairs list={here} now={now} fit={fit} on={setPick} /><Level key={now.lv} x={now} few={t.advice.few} fits={now === fit} cx={cx} known={t.known} /></div> })()}
+  return <><header className={`tr-h${t.first ? ' is-first' : ''}`}><h1>תרגול</h1><p>{t.first ? <>השאלות עכשיו מהפרק הראשון. <a href={`#/c/${t.known[0]}/0`}>כדאי ללמוד אותו קודם</a>.</> : <>סיבוב הוא עד {SET} שאלות, רק על מה שכבר למדתם. אפשר לעצור באמצע, ומה שעניתם נשמר.</>}</p></header>
+    {(() => { const here = t.levels.filter((x) => x.total), fit = here.find((x) => x.lv === t.advice.lv) || here[0], now = here.find((x) => x.lv === pick) || fit; return now && <div className="tr-ls"><Stairs list={here} now={now} fit={fit} on={setPick} /><Level key={now.lv} x={now} few={t.advice.few} fits={now === fit} why={t.advice.why} cx={cx} known={t.known} /></div> })()}
     <Street levels={t.levels} />
     {t.again.length > 0 ? <p className="ac-tip"><b>זה חוזר בטעויות: {t.again[0].t}.</b> נתרגל את אותו רעיון בשאלה אחרת. <a href="#/train/fix">לתיקון</a>, או <a href={`#/c/${t.again[0].n}/0`}>לקרוא שוב את {title(t.again[0].n)}</a>.</p> : t.weak.length > 0 && <p className="ac-tip">כדאי לחזור על: {t.weak.slice(0, 3).map((w, i) => <span key={w.n}>{i > 0 && ', '}<a href={`#/c/${w.n}/0`}>{title(w.n)}</a> ({w.right} מתוך {w.asked} נכונות)</span>)}.</p>}
     {cx.rights.tools && (c.run || c.talk || c.probe || c.budget) && <section className="tr-s" aria-labelledby="tr-sims"><h2 id="tr-sims">סימולציות</h2><p className="ac-dim">מחליטים כמו יזם, ורואים מה קורה. אפשר לצאת באמצע ולחזור לאותו מקום.</p><div className="tk-p"><SimCard cx={cx} /><TalkCard cx={cx} /><ProbeCard cx={cx} /><BudgetCard cx={cx} /></div></section>}

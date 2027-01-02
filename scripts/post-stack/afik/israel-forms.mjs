@@ -55,7 +55,7 @@ const face = (pose) => pick(FACE[pose] || ['face_wink'], 'face')
 const WIDE = new Set(['glasses', 'doubt', 'thumb'])
 const fig = (pose, cx, h, flip = 0, foot = 1350) => `<img src="i/isr_${pose}.webp" alt="ישראל בן יהודה" style="position:absolute;left:${cx + (WIDE.has(pose) ? Math.round(h * (cx > 540 ? 0.085 : -0.04)) : 0)}px;top:${foot - h}px;height:${h}px;max-width:none;transform:translateX(-50%)${flip ? ' scaleX(-1)' : ''}">`
 const big = (pose) => pick(LIKE[pose] || [pose], 'pose'), small = (pose) => pick(FULL[pose] || [pose], 'full')
-const SEAT = 0.36 // how much of the sitting figure hangs below the seat
+const SEAT = 0.41 // how much of the sitting figure hangs below the seat
 // a crouching or sitting man is shorter than a standing one
 const TALL = { f_crouch: 0.66, f_crate: 0.88 }
 const tiny = (pose, cx, h, foot = 1312) => { const p = small(pose), q = Math.round(h * (TALL[p] || 1)); return contact(cx, foot - 8, h * .52) + fig(p, cx, q, 0, foot) }

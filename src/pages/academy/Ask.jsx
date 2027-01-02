@@ -1,3 +1,4 @@
+import { play } from './sound.js'
 import { useEffect, useRef, useState } from 'react'
 import { LevelMark } from './Floors.jsx'
 import { KINDS, LEVELS } from '../../lib/academy/bank.js'
@@ -21,7 +22,7 @@ function Tape({ q, a, set, r, busy }) {
   const mid = q.min + Math.round((q.max - q.min) / q.step / 2) * q.step, v = a ?? mid, fix = (x) => Math.round(Math.min(q.max, Math.max(q.min, x)) * 100) / 100, at = (x) => `${((x - q.min) / (q.max - q.min)) * 100}%`, off = !!r || busy
   return <div className={`mtr${a === null ? ' is-new' : ''}${r ? (r.ok ? ' is-ok' : ' is-no') : ''}`}><output className="mtr-v" aria-live="polite"><b>{a === null ? '?' : fmt(a)}</b> {q.unit}</output>
     <div className="mtr-r" dir="ltr"><button type="button" className="mtr-b" aria-label="פחות" disabled={off || v <= q.min} onClick={() => set(fix(v - q.step))}>−</button>
-      <div className="mtr-t" style={{ '--at': at(v) }}><input type="range" min={q.min} max={q.max} step={q.step} value={v} disabled={off} aria-label={`${q.t}, ב${q.unit}`} aria-valuetext={a === null ? 'עוד לא נבחר' : `${fmt(a)} ${q.unit}`} onChange={(e) => set(fix(+e.target.value))} onPointerDown={() => a === null && set(v)} />{r && <i className="mtr-ok" style={{ insetInlineStart: at(r.right) }} aria-hidden="true" />}</div>
+      <div className="mtr-t" style={{ '--at': at(v) }}><input type="range" min={q.min} max={q.max} step={q.step} value={v} disabled={off} aria-label={`${q.t}, ב${q.unit}`} aria-valuetext={a === null ? 'עוד לא נבחר' : `${fmt(a)} ${q.unit}`} onChange={(e) => { play('tape'); set(fix(+e.target.value)) }} onPointerDown={() => a === null && set(v)} />{r && <i className="mtr-ok" style={{ insetInlineStart: at(r.right) }} aria-hidden="true" />}</div>
       <button type="button" className="mtr-b" aria-label="יותר" disabled={off || v >= q.max} onClick={() => set(fix(v + q.step))}>+</button></div>
     <p className="mtr-e" dir="ltr" aria-hidden="true"><span>{fmt(q.min)}</span><span>{fmt(q.max)}</span></p></div>
 }
@@ -35,7 +36,7 @@ export default function Ask({ q, send, onNext, last, was, say, round, help, chap
   const go = async (h) => { setBusy(true); setErr(''); try { const x = await send(a, h); setR(x); say?.(x) } catch (e) { setErr(e.message) } finally { setBusy(false) } }, lv = LEVELS[q.lv - 1], done = r && (!r.self || r.has)
   const flip = (x) => setA(a.includes(x) ? a.filter((y) => y !== x) : [...a, x]), of = (x) => (!r ? '' : q.k === 'many' ? (r.right.includes(x) ? (a.includes(x) ? 'ok' : 'miss') : a.includes(x) ? 'bad' : '') : r.right === x ? 'ok' : a === x ? 'bad' : '')
   const [pre, post] = q.k === 'gap' ? q.q.split('___') : []
-  return <article className={`qa is-${lv.key}`} ref={box} tabIndex={-1} aria-label={`שאלה, רמת ${lv.name}`}>
+  return <article className={`qa is-${lv.key}`} onClickCapture={(e) => { if (e.target.closest?.('.qa-o, .qa-tf button, .qa-w, .qa-p')) play('tap') }} ref={box} tabIndex={-1} aria-label={`שאלה, רמת ${lv.name}`}>
     <div className={`qa-b${q.s || q.doc ? '' : ' is-bare'}`}><header className="qa-h"><span className="qa-lv"><LevelMark lv={q.lv} /> {lv.name}</span><span>{q.t}</span>{chapter && <small>{chapter}{more.length > 0 && `, יחד עם ${more.join(', ')}`}</small>}</header>{q.s && <div className="qa-s"><small>המצב</small><p>{q.s}</p></div>}{q.doc && <Doc d={q.doc} />}
     {(q.s || q.doc) && <small className="qa-k">השאלה</small>}<h2 className="qa-q">{q.k === 'gap' ? <>{pre}<mark>{a || '\u00a0'}</mark>{post}</> : q.q}</h2></div><div className="qa-u"><p className="qa-hint">{HINT[q.k]}</p>{half && !r && !off.length && q.k === 'one' && q.o.length === 4 && <button type="button" className="qa-half" disabled={busy || half.left < 1} onClick={async () => { setBusy(true); setErr(''); try { const x = await half.ask(q.id); setOff(x.off); if (x.off.includes(a)) setA(null) } catch (e) { setErr(e.message) } finally { setBusy(false) } }}><b>להוריד שתיים</b><small>{half.left < 1 ? 'מחר יש עזרות חדשות' : `חצי מהנקודות. נשארו ${half.left} היום`}</small></button>}{off.length > 0 && !r && <p className="qa-cut">ירדו שתי תשובות. נשארו שתיים.</p>}</div>
     {['one', 'gap'].includes(q.k) && <div className={`qa-l${q.k === 'gap' ? ' is-chips' : ' is-one'}`} role="group" aria-label="התשובות">{q.o.map((x) => <Row key={x} cut={off.includes(x)} on={a === x} st={of(x)} dis={!!r || busy || off.includes(x)} onClick={() => setA(x)}>{x}</Row>)}</div>}

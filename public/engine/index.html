@@ -27930,7 +27930,7 @@ async function enqueue(it,force,atNow){if(!ON_SITE()||!want(it)||!it.at)return;
  if(!nets.length){it.pub.state='nochannel';it.pub.err='אין ערוץ מחובר של '+BRAND_HE[brand];try{saveSched(it)}catch(e){}return}
  const upd=video?'reel:'+reelUrl(it):String(p.upd||'')+'|'+(p.slide||0);
  try{
-  if(force||!it.pub.media||it.pub.mupd!==upd){it.pub.media=video?reelUrl(it):await renderJpeg(p);it.pub.mupd=upd}
+  if(force||!it.pub.media||it.pub.mupd!==upd){it.pub.media=video?reelUrl(it):await renderJpeg(p);it.pub.mupd=upd;if(!video&&window.__stackPic)it.pub.pic=__stackPic(p)}
   if(!it.at||!it.pub.on||!APP.sched.items.some(i=>i.id===it.id))return; // taken off while its picture was being made
   const at=atNow?new Date():new Date(it.at.length===16?it.at+':00':it.at);
   const d=await call('enqueue',{items:[{item_id:it.id,post_id:p?p.id:null,brand,media_kind:video?'video':'image',title:(video&&nets.includes('yt')&&it.ytTitle||it.label||'').slice(0,100),label:(it.label||'').slice(0,120),at:at.toISOString(),nets,link:it.link||linkIn(it,brand),text_fb:itemText(it,'fb'),text_ig:itemText(it,'ig'),media_url:it.pub.media}]});
@@ -28214,30 +28214,35 @@ async function rewrite(p){const sample=await (window.claude&&window.claude.use?w
 try{VTITLE.afik=['אפיק הנחל','הפוסטים והעמודים של משרד התיווך']}catch(e){}
 try{if(Array.isArray(VIEWS)&&!VIEWS.some(g=>g[1].some(v=>v[0]==='afik'))){(VIEWS[1]||VIEWS[0])[1].push(['afik','אפיק הנחל','layers'])}}catch(e){}
 // the posts about brokerage and property are what the tab opens on; copies of Kurkoos posts are one choice away. Every state is shown: what went out is dark and last. (v178_f2 is read once, without its state: it hid what was published)
-const AF=Object.assign({q:'',set:'own',cat:'',use:'',hue:'',lim:48,plan:7},(()=>{try{const n=localStorage.getItem('v178_f3');if(n)return JSON.parse(n);const o=JSON.parse(localStorage.getItem('v178_f2')||'{}');delete o.use;return o}catch(e){return {}}})(),{q:'',lim:48});
+const AF=Object.assign({q:'',set:'own',cat:'',use:'',hue:'',sort:'new',lim:48,plan:7},(()=>{try{const n=localStorage.getItem('v178_f3');if(n)return JSON.parse(n);const o=JSON.parse(localStorage.getItem('v178_f2')||'{}');delete o.use;return o}catch(e){return {}}})(),{q:'',lim:48});
 const green=p=>!!(window.__stackGlow&&__stackGlow.has(p.id));
 const stk=p=>!!(p.fx&&p.fx.stk&&p.fx.stk.af),useOf=p=>{const u=window.__used&&__used.of(p);return u&&!u.sim?u:null},stOf=p=>{const u=window.__used&&__used.of(p);return !u?'free':u.sim?'sim':u.k};
 const dHe=d=>String(d||'').slice(0,10).split('-').reverse().map(Number).join('.');
 const all=()=>AG.posts.filter(isAfik);
 function list(){const q=AF.q.toLowerCase();return all().filter(p=>(!AF.set||(AF.set==='own')===stk(p))&&(!AF.hue||(AF.hue==='green')===green(p))&&(!AF.cat||p.cat===AF.cat)&&(!AF.use||AF.use===stOf(p))&&(!q||(((p.visual&&p.visual.headline)||'')+' '+(p.fb||'')).toLowerCase().includes(q))).map(p=>[p,stOf(p)==='pub'?1:0]).sort((x,y)=>x[1]-y[1]||srt(x[0],y[0])).map(x=>x[0])}
-function srt(a,b){return stk(b)-stk(a)||(stk(a)?a.stack.date<b.stack.date?-1:1:0)}
+// the day a post joined the engine: kept in engine.json ("add"), because "created" of a ready post is not a real date. Posts of one day go by their number
+const addOf=p=>(window.__stackAdd&&__stackAdd.get(p.id))||String(p.created||'').slice(0,10),numOf=p=>stk(p)?+p.fx.stk.id||0:0;
+const byAdd=(a,b)=>addOf(a).localeCompare(addOf(b))||numOf(a)-numOf(b)||String(a.created||'').localeCompare(String(b.created||''));
+// only the last batch is marked, for two weeks: everything marked would say nothing
+const lastAdd=()=>{let m='';all().forEach(p=>{if(stk(p)&&addOf(p)>m)m=addOf(p)});return Date.now()-Date.parse(m)<14*864e5?m:'-'};
+function srt(a,b){if(AF.sort!=='plan')return AF.sort==='old'?byAdd(a,b):byAdd(b,a);return stk(b)-stk(a)||(stk(a)?a.stack.date<b.stack.date?-1:1:0)}
 function card(p){const h=String((p.visual&&p.visual.headline)||p.hook||'').replace(/\*/g,'').replace(/\n/g,' ').slice(0,70),u=useOf(p),own=stk(p);
  return `<figure class="v178c${u&&u.k==='pub'?' isout':''}" data-afid="${E(p.id)}"><button type="button" class="v178open" data-v178="view" data-id="${E(p.id)}" aria-label="פתיחה: ${E(h)}"><canvas data-tp="${E(p.id)}" width="216" height="270"></canvas>${window.__used?__used.strip(p):''}</button>
-  <figcaption><b>${E(h)}</b><small>${E(own?[p.cat,'מוצע ל-'+dHe(p.stack.date)].join(' · '):'שוכפל מפוסט של קורקוס')}</small></figcaption>
+  <figcaption><b>${E(h)}</b><small>${own&&addOf(p)===AF.last?'<span class="v266tag">חדש</span> ':''}${E(own?p.cat:'שוכפל מפוסט של קורקוס')}</small><small>${E([AF.sort!=='plan'&&addOf(p)?'נוסף '+dHe(addOf(p)):'',own?'מוצע '+dHe(p.stack.date):''].filter(Boolean).join(' · '))}</small></figcaption>
   <div class="v178a"><button type="button" class="px-btn sm${u&&u.k==='pub'?'':' pri'}" data-v178="sched" data-id="${E(p.id)}">${u&&u.k==='sched'?'שינוי מועד':u&&u.k==='pub'?'תזמון חוזר':'תזמון'}</button><button type="button" class="px-btn sm" data-v178="view" data-id="${E(p.id)}">טקסט ועריכה</button><button type="button" class="px-btn sm" data-v178="dl" data-id="${E(p.id)}" aria-label="הורדה">${I('dl')}</button>${own?'':`<button type="button" class="px-btn sm" data-v178="ai" data-id="${E(p.id)}">${I('wand')} התאמת הטקסט</button>`}<button type="button" class="px-btn sm v178del" data-v178="del" data-id="${E(p.id)}" aria-label="מחיקה">${I('trash')}</button></div></figure>`}
 // the posts that can be put on the calendar on their suggested dates, for the coming days
-function planIds(){const to=Date.now()+AF.plan*864e5;return window.__stackPlan?list().filter(p=>stk(p)&&__stackPlan.can(p.id)&&Date.parse(p.stack.date)<to).map(p=>p.id):[]}
-function vAfik(){const A=all(),l=list(),W=window.__v266,old=window.__v265.stale().length;const top=W?W.card()+W.bulk():'';
+function planIds(){const to=Date.now()+AF.plan*864e5;return window.__stackPlan?list().filter(p=>stk(p)&&__stackPlan.can(p.id)&&Date.parse(p.stack.date)<to).sort((a,b)=>a.stack.date<b.stack.date?-1:1).map(p=>p.id):[]}
+function vAfik(){AF.last=lastAdd();const A=all(),l=list(),W=window.__v266,old=window.__v265.stale().length;const top=W?W.card()+W.bulk():'';
  const sel=(k,name,o)=>`<label class="v178s"><span>${name}</span><select data-v178f="${k}">${o.map(([v,t])=>`<option value="${E(v)}"${String(AF[k])===String(v)?' selected':''}>${E(t)}</option>`).join('')}</select></label>`;
  if(!A.length)return top+`<div class="v178empty"><b>עוד אין פוסטים של אפיק הנחל</b><p>הפוסטים המוכנים נטענים תוך כמה שניות. אפשר גם לסמן פוסטים בטאב "פוסטים" וללחוץ "שכפול לאפיק הנחל".</p><button type="button" class="px-btn red" data-view="gallery">לפוסטים</button></div>`;
  const n=k=>A.filter(p=>stk(p)===k).length,cats=[...new Set(A.map(p=>p.cat).filter(c=>c&&A.some(p=>stk(p)&&p.cat===c)))],plan=planIds().length;
  return top+`<div class="v178bar"><label class="v178q">${I('search')}<input type="search" data-v178q value="${E(AF.q)}" placeholder="חיפוש בכותרת ובטקסט" aria-label="חיפוש בפוסטים של אפיק הנחל"></label>
-  ${sel('set','סדרה',[['own','תיווך ונדל"ן ('+n(true)+')'],['copy','ששוכפלו מקורקוס ('+n(false)+')'],['','כל הפוסטים ('+A.length+')']])}${sel('hue','צבע',[['','כל הצבעים'],['green','עם ירוק זוהר ('+A.filter(green).length+')'],['calm','בלי ירוק']])}${sel('cat','נושא',[['','כל הנושאים'],...cats.map(c=>[c,c+' ('+A.filter(p=>p.cat===c&&(!AF.set||(AF.set==='own')===stk(p))).length+')'])])}${sel('use','מצב',[['','הכול'],...[['free','עוד לא בשימוש'],['sched','בתזמון'],['pub','פורסמו'],['past','היו בלוח'],['sim','דומים לפוסט אחר']].map(([k,t])=>[k,t,A.filter(p=>stOf(p)===k&&(!AF.set||(AF.set==='own')===stk(p))).length]).filter(([k,,c])=>c||k===AF.use||k==='free'||k==='pub').map(([k,t,c])=>[k,t+' ('+c+')'])])}</div>
+  ${sel('set','סדרה',[['own','תיווך ונדל"ן ('+n(true)+')'],['copy','ששוכפלו מקורקוס ('+n(false)+')'],['','כל הפוסטים ('+A.length+')']])}${sel('sort','מיון',[['new','מהחדש לישן'],['old','מהישן לחדש'],['plan','לפי התאריך המוצע']])}${sel('hue','צבע',[['','כל הצבעים'],['green','עם ירוק זוהר ('+A.filter(green).length+')'],['calm','בלי ירוק']])}${sel('cat','נושא',[['','כל הנושאים'],...cats.map(c=>[c,c+' ('+A.filter(p=>p.cat===c&&(!AF.set||(AF.set==='own')===stk(p))).length+')'])])}${sel('use','מצב',[['','הכול'],...[['free','עוד לא בשימוש'],['sched','בתזמון'],['pub','פורסמו'],['past','היו בלוח'],['sim','דומים לפוסט אחר']].map(([k,t])=>[k,t,A.filter(p=>stOf(p)===k&&(!AF.set||(AF.set==='own')===stk(p))).length]).filter(([k,,c])=>c||k===AF.use||k==='free'||k==='pub').map(([k,t,c])=>[k,t+' ('+c+')'])])}</div>
   <div class="v178sub"><b class="v178n" role="status">${l.length===1?'פוסט אחד':l.length+' פוסטים'}</b>${window.__stackPlan?`<span class="v178pl">${sel('plan','לפי התאריכים המוצעים',[[7,'השבוע הקרוב'],[14,'שבועיים'],[31,'חודש']])}${window.__v177.gSwitch('afik')}<button type="button" class="px-btn red" data-v178="plan"${plan?'':' disabled'}>${plan===1?'הכנסת פוסט אחד ללוח':plan?`הכנסת ${plan} פוסטים ללוח`:'אין מה להכניס ללוח'}</button></span>`:''}
   ${old?`<button type="button" class="px-btn" data-v178="fresh">עדכון ${old===1?'פוסט אחד':old+' פוסטים'} לפונט ולסגנון של אפיק</button>`:''}</div>
   ${l.length?`<div class="v178grid">${l.slice(0,AF.lim).map(card).join('')}</div>`:'<div class="v178empty"><b>אין פוסטים בסינון הזה</b></div>'}${l.length>AF.lim?`<button type="button" class="px-btn v178more" data-v178="more">עוד פוסטים (${l.length-AF.lim})</button>`:''}`}
 function again(){const box=document.getElementById('appviews');if(APP.view!=='afik'||!box)return;box.innerHTML=vAfik();try{paint(box)}catch(x){}}
-document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.v178f)return;const k=t.dataset.v178f;AF[k]=k==='plan'?+t.value:t.value;AF.lim=48;try{localStorage.setItem('v178_f3',JSON.stringify({set:AF.set,hue:AF.hue,cat:AF.cat,use:AF.use,plan:AF.plan}))}catch(x){}again();const n=document.querySelector(`[data-v178f="${k}"]`);if(n)n.focus({preventScroll:true})});
+document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.v178f)return;const k=t.dataset.v178f;AF[k]=k==='plan'?+t.value:t.value;AF.lim=48;try{localStorage.setItem('v178_f3',JSON.stringify({set:AF.set,sort:AF.sort,hue:AF.hue,cat:AF.cat,use:AF.use,plan:AF.plan}))}catch(x){}again();const n=document.querySelector(`[data-v178f="${k}"]`);if(n)n.focus({preventScroll:true})});
 try{render=(f=>function(){if(APP.view!=='afik'){document.querySelectorAll('.wrap > footer.view-hidden').forEach(x=>x.classList.remove('view-hidden'));return f.apply(this,arguments)}renderNav();const [t,s]=VTITLE.afik;document.getElementById('vt').textContent=t;document.getElementById('vs').textContent=s;
  document.body.dataset.pxview='afik';document.querySelectorAll('.wrap > section,.wrap > footer').forEach(sec=>sec.classList.add('view-hidden'));const act=document.getElementById('vact');if(act)act.innerHTML='';const box=document.getElementById('appviews');box.innerHTML=vAfik();try{paint(box)}catch(e){}try{window.__v266&&__v266.opened()}catch(e){}})(render)}catch(e){console.error('v178 view',e)}
 
@@ -31465,7 +31470,7 @@ function list(){const f=G.f;const q=f.q.trim().toLowerCase().split(/\s+/).filter
     if(q.length){const hay=(m.head+' '+(r.p.fb||'')+' '+(r.p.ig||'')+' '+m.ser+' '+(PH()[m.proj]||m.proj)).toLowerCase();if(!q.every(w=>hay.includes(w)))return false}return true};
   rows.forEach(r=>{['st','plat','proj','ser','cat','type'].forEach(k=>{if(!pass(r,k))return;const v=r.m[k];(Array.isArray(v)?v:[v]).forEach(x=>{if(x)facets[k][x]=(facets[k][x]||0)+1})})});
   facets.use={free:0,used:0};rows.forEach(r=>{if(pass(r,'use'))facets.use[r.m.u?'used':'free']++});facets.stack=rows.filter(r=>r.p.fx&&r.p.fx.stk&&pass(r,'ser')).length;const planOf=r=>r.m.at||Date.parse((r.p.stack||{}).date||'')||9e15;
-  const out=rows.filter(r=>pass(r));const S={new:(a,b)=>(b.m.created||0)-(a.m.created||0),upd:(a,b)=>(b.m.upd||0)-(a.m.upd||0),plan:(a,b)=>planOf(a)-planOf(b),az:(a,b)=>a.m.head.localeCompare(b.m.head,'he')};out.sort(f.use==='used'?(a,b)=>String(b.m.u.at).localeCompare(String(a.m.u.at)):S[f.sort]||S.new);return {out,facets,total:rows.length}}
+  const out=rows.filter(r=>pass(r));const S={new:(a,b)=>(b.m.created||0)-(a.m.created||0),old:(a,b)=>(a.m.created||0)-(b.m.created||0),upd:(a,b)=>(b.m.upd||0)-(a.m.upd||0),plan:(a,b)=>planOf(a)-planOf(b),az:(a,b)=>a.m.head.localeCompare(b.m.head,'he')};out.sort(f.use==='used'?(a,b)=>String(b.m.u.at).localeCompare(String(a.m.u.at)):S[f.sort]||S.new);return {out,facets,total:rows.length}}
 // ---------- the page ----------
 function chip(st,at){const s=ST[st]||ST.draft;return `<span class="v207st st-${st}"><i class="dot" aria-hidden="true"></i>${s[0]}${at&&st==='scheduled'?' · '+fmtDT(at):at&&st==='published'?' · '+fmtD(at):''}</span>`}
 function sel(k,label,opts,all){return `<label class="v207fl"><span>${label}</span><select data-v207f="${k}"><option value="">${all}</option>${opts.map(([v,l,n])=>`<option value="${E(v)}"${G.f[k]===v?' selected':''}>${E(l)}${n!=null?' ('+n+')':''}</option>`).join('')}</select></label>`}
@@ -31481,7 +31486,7 @@ function page(){const {out,facets,total}=list();const f=G.f;const F=facets;const
   const stTabs=[['','הכל',out.length+0],...Object.keys(ST).map(k=>[k,ST[k][0],F.st[k]||0])];const active=['plat','proj','ser','cat','type','date'].filter(k=>f[k]).length;
   if(!total)return `<div class="v207"><div class="v207empty"><h2>עוד אין פוסטים</h2><p>מתחילים מתבנית, מהסוכן או מהעלאת תמונות. כל פוסט שנוצר מופיע כאן עם התצוגה שלו והסטטוס.</p><div class="v207row"><button type="button" class="v207b pri" data-v207="go" data-v="templates">פוסט חדש מתבנית</button><button type="button" class="v207b" data-v207="go" data-v="agent">יצירה עם הסוכן</button></div></div></div>`;
   return `<div class="v207"><div class="v207bar"><label class="v207q"><span class="v207sr">חיפוש בפוסטים</span><input type="search" data-v207f="q" value="${E(f.q)}" placeholder="חיפוש פוסט"></label>
-   <label class="v207fl"><span>מיון</span><select data-v207f="sort">${[['new','החדשים קודם'],['upd','עודכנו לאחרונה'],['plan','לפי מועד פרסום'],['az','לפי כותרת']].map(([v,l])=>`<option value="${v}"${f.sort===v?' selected':''}>${l}</option>`).join('')}</select></label>
+   <label class="v207fl"><span>מיון</span><select data-v207f="sort">${[['new','מהחדש לישן'],['old','מהישן לחדש'],['upd','עודכנו לאחרונה'],['plan','לפי מועד פרסום'],['az','לפי כותרת']].map(([v,l])=>`<option value="${v}"${f.sort===v?' selected':''}>${l}</option>`).join('')}</select></label>
    <button type="button" class="v207b" data-v207="flt" aria-expanded="${!!G.fopen}">סינון${active?' ('+active+')':''}</button><button type="button" class="v207b ghost" data-v207="old">התצוגה הקודמת</button></div>
    <div class="v207tabs" role="tablist" aria-label="סטטוס">${stTabs.map(([k,l,n])=>`<button type="button" role="tab" aria-selected="${f.st===k&&(k!==''||(f.ser!=='stack'&&!f.use))}" data-v207="st" data-k="${k}">${k?`<i class="dot st-${k}" aria-hidden="true"></i>`:''}${l}<small>${k?n:''}</small></button>`).map((h,i)=>i?h:h+stk+use).join('')}</div>
    ${G.fopen?`<div class="v207flt">${sel('plat','פלטפורמה',Object.keys(F.plat).map(k=>[k,PLAT[k]||k,F.plat[k]]),'כל הפלטפורמות')}${sel('type','סוג תוכן',Object.keys(F.type).map(k=>[k,TYPES[k]||k,F.type[k]]),'כל הסוגים')}${sel('cat','קטגוריה',Object.keys(F.cat).map(k=>[k,C[k]||k,F.cat[k]]),'כל הקטגוריות')}${sel('proj','פרויקט',Object.keys(F.proj).sort().map(k=>[k,P[k]||k,F.proj[k]]),'כל הפרויקטים')}${sel('ser','סדרה או קמפיין',(F.stack?[['stack','כל הסדרות שלנו',F.stack]]:[]).concat(Object.keys(F.ser).sort((a,b)=>a.localeCompare(b,'he')).slice(0,80).map(k=>[k,k,F.ser[k]])),'כל הסדרות')}${sel('date','תאריך',[['week','עודכנו השבוע'],['month','עודכנו החודש'],['planned','מתוכננים לעתיד']],'כל התאריכים')}${active?'<button type="button" class="v207b" data-v207="clear">ניקוי הסינון</button>':''}</div>`:''}
@@ -33665,6 +33670,7 @@ const make = (x, i) => ({
 async function addAll() {
   const list = await kcJson('studio/stack/engine.json'), have = new Set(AG.posts.map((p) => p.id))
   window.__stackGlow = new Set(list.filter((x) => x.glow).map((x) => 'stk_' + x.id)) // Afik posts with a neon green mark
+  window.__stackAdd = new Map(list.filter((x) => x.add).map((x) => ['stk_' + x.id, x.add])) // the day each one joined
   const add = list.map(make).filter((p) => !have.has(p.id) && SYNC.h[p.id] !== 'x')
   // the line "see a professional" also reaches posts that were already here, only where the text is still the one that was written
   const PRO = 'יש להתייעץ עם איש מקצוע.\n\n', by = new Map(AG.posts.map((p) => [p.id, p])); let told = 0
@@ -33679,8 +33685,23 @@ async function addAll() {
   }
   if (add.length) { add.forEach((p) => { SYNC.h[p.id] = 'new' }); AG.posts.unshift(...add) }
   if (add.length || told || drew) saveAgent()
+  pics = new Map(list.filter((x) => x.pic || x.draw).map((x) => ['stk_' + x.id, x.pic || x.draw])); setTimeout(() => redraw().catch((e) => console.warn('stack queue', e)), 6000)
   return add.length + told + drew
 }
+// a post drawn from its layers that waits in the queue keeps a ready picture on the server. When the drawing changed since (a better face, a fixed
+// logo) the picture is made again, so what goes out is what the calendar shows. A post whose design was edited by hand keeps its picture
+let pics = new Map()
+window.__stackPic = (p) => isStk(p) && !p.fx.stk.html && !p.fx.stk.img && pics.get(p.id) || ''
+async function redraw() {
+  const X = window.__v177; if (window.__ENGINE_HOST !== 'site' || !X) return 0; let n = 0
+  for (const it of [...APP.sched.items]) {
+    if (!it.at || it.reel || !(it.pub && it.pub.on && it.pub.state === 'queued') || Date.parse(it.at) < Date.now() + 6e5) continue
+    const k = __stackPic(itemPost(it)); if (!k || it.pub.pic === k) continue
+    await X.enqueue(it, true); n++
+  }
+  return n
+}
+window.__stackRedraw = redraw
 let tries = 0
 ;(function wait() {
   // only after the posts of the cloud are in: a post that was deleted or edited on another device is known by then

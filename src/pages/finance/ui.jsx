@@ -297,7 +297,7 @@ export function UploadZone({ businessId, projectId, categoryId, assignedTo, onDo
       <input ref={cam} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { take(e.target.files, 'camera'); e.target.value = '' }} />
       <span className="fin-drop__icon"><Icon name="upload" size={22} /></span>
       <div className="fin-drop__text">
-        <strong>{busy ? `מעלה ${busy} קבצים…` : queue.length ? 'אפשר להוסיף עוד קבצים' : 'גררו לכאן חשבוניות וקבלות'}</strong>
+        <strong>{busy ? `מעלה ${busy} קבצים…` : queue.length ? 'אפשר להוסיף עוד קבצים' : (typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches ? 'חשבוניות וקבלות' : 'גררו לכאן חשבוניות וקבלות')}</strong>
         {!compact && <span>PDF או תמונה, עד 12MB. הסוכנים יקראו את הספק, הסכומים, המע״מ והתאריך.</span>}
       </div>
       <div className="fin-drop__actions">

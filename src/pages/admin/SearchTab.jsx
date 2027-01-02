@@ -4,6 +4,7 @@ import { connectSearch, disconnectSearch, fetchIndexState, fetchLastScan, fetchS
 import { reportText } from '../../lib/searchConsole/core.js'
 import './AnalyticsTab.css'
 import Focus from './SearchFocus.jsx'
+import SearchPlan from './SearchPlan.jsx'
 import './SearchTab.css'
 import { Bands, Change, day, Loading, num, pct, pos, Rank, Split, Trend } from './SearchFigures.jsx'
 
@@ -12,7 +13,7 @@ import { Bands, Change, day, Loading, num, pct, pos, Rank, Split, Trend } from '
    השרת: server/search-console.js · הכללים: src/lib/searchConsole/core.js
    מיקום נמוך יותר הוא טוב יותר, ו-1 עד 10 הוא העמוד הראשון.
    ============================================================ */
-const VIEWS = [['now', 'תמונת מצב'], ['searches', 'חיפושים'], ['pages', 'עמודים ואינדקס']]
+const VIEWS = [['now', 'תמונת מצב'], ['plan', 'המלצות'], ['searches', 'חיפושים'], ['pages', 'עמודים']]
 const DAYS = [[7, '7 ימים'], [28, '28 יום'], [90, '90 יום']]
 const DEVICE = { MOBILE: 'טלפון', DESKTOP: 'מחשב', TABLET: 'טאבלט' }
 
@@ -217,6 +218,7 @@ export default function SearchTab() {
 
       </div>
 
+      {view === 'plan' && <div className="se-view"><SearchPlan /></div>}
       <div className="se-view" hidden={view !== 'searches'}>
       <Focus />
 

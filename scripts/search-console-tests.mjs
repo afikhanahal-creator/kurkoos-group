@@ -183,4 +183,19 @@ await t('B2 where the searches stand: every search is counted once, the first pa
   const d = build({ totals: [], queries: q, queriesPrev: [r(2)], queryPages: [] }); assert.deepEqual(d.bands.cur, { top: 2, first: 2, second: 2, far: 2 }); assert.equal(d.bands.cur.top + d.bands.cur.first, d.firstPage.cur); assert.equal(d.bands.prev.top, 1)
   assert.equal(bandsOf({ queries: q }).prev, null)
 })
-console.log(`${n}/33 passed`)
+const E = await import('../src/lib/searchConsole/engine.js'), NOW = Date.parse('2027-01-20T10:00:00Z'), er = (k, i, p, c = 0) => ({ keys: [].concat(k), impressions: i, position: p, clicks: c, ctr: c / i })
+const ED = build({ totals: [], queries: [er('בניית וילה', 119, 7.7, 0), er('קבלן וילות', 60, 17), er('פינוי מושכר בתביעה', 90, 14), er('קבוצת קורקוס', 400, 4, 0)], queryPages: [er(['בניית וילה', S + '/constructions/bniyat-vila-mah-kolel'], 119, 7.7), er(['קבלן וילות', S + '/divisions/execution'], 60, 17), er(['פינוי מושכר בתביעה', S + '/x/pinui'], 90, 14), er(['קבוצת קורקוס', S + '/about'], 400, 4)] })
+await t('B3 the engine: what brings clients comes first, never the name of the company, one thing for a page, and a page that was just changed is left alone', () => {
+  const p = E.plan({ D: ED, now: NOW }); assert.deepEqual(p.agent.map((x) => x.path), ['/constructions/bniyat-vila-mah-kolel', '/divisions/execution', '/x/pinui']); assert.equal(p.agent[0].kind, 'title'); assert.ok(p.agent.every((x) => E.KINDS[x.kind] && x.hold === null))
+  const c = [{ day: '2027-01-10', path: '/divisions/execution', kind: 'near' }]; assert.equal(E.plan({ D: ED, changes: c, now: NOW }).agent[1].hold, '2027-01-31'); assert.equal(E.holdOf('/divisions/execution', c, Date.parse('2027-02-01')), null)
+  const y = E.plan({ D: ED, scan: [{ path: '/a', verdict: 'NEUTRAL' }, { path: '/b', verdict: 'PASS' }, { path: '/terms', verdict: 'NEUTRAL' }], ranks: { a: [7, 1, 1], b: null, c: null }, now: NOW }).you; assert.deepEqual(y.map((x) => [x.kind, x.n]), [['index', 1], ['reviews', 1], ['links', 2]])
+})
+await t('B4 a change is measured by equal periods, not before its time, and too few impressions is never a success', () => {
+  const c = { day: '2027-01-01' }; assert.equal(E.windowsOf(c, Date.parse('2027-01-25T23:00:00Z')), null); assert.deepEqual(E.windowsOf(c, Date.parse('2027-01-26T01:00:00Z')), { before: ['2026-12-11', '2026-12-31'], after: ['2027-01-02', '2027-01-22'] })
+  const m = (i, p) => ({ impressions: i, position: p, clicks: 0 }); assert.equal(E.judge(m(0, null), m(12, 4)), 'few'); assert.equal(E.judge(m(0, null), m(60, 18)), 'up'); assert.equal(E.judge(m(100, 12), m(100, 9)), 'up'); assert.equal(E.judge(m(100, 9), m(110, 12)), 'down'); assert.equal(E.judge(m(100, 9), m(105, 9.3)), 'same'); assert.equal(E.judge(m(100, 9), m(60, 9)), 'down')
+})
+await t('B5 it learns: a kind that helped comes before one that did not, within a limit; every line of the changes is whole', async () => {
+  const r = (kind, verdict, n) => Array.from({ length: n }, () => ({ kind, verdict })); assert.equal(E.learned([], 'near'), 1); assert.equal(E.learned(r('near', 'up', 9), 'near'), 1.5); assert.equal(E.learned(r('near', 'down', 9), 'near'), 0.5); assert.equal(E.learned(r('near', 'few', 9), 'near'), 1)
+  const { CHANGES } = await import('../src/lib/searchConsole/changes.js'); for (const c of CHANGES) { assert.match(c.day, /^20\d\d-\d\d-\d\d$/); assert.ok(c.path.startsWith('/') && E.KINDS[c.kind] && c.what, JSON.stringify(c)) }
+})
+console.log(`${n}/36 passed`)

@@ -108,6 +108,10 @@ The index agent (`scripts/index-agent.mjs`, daily through `.github/workflows/ind
 the answer for that screen (`social_config`, `seo_index_last`) and submits the sitemap with the service account. Google has no API that requests
 indexing of an ordinary page: a person does that from the screen. After the scan it runs the agent of the ten searches the owner chose (2026-12-30, `src/lib/searchConsole/focus.js`, tests F1 to F4): where each stands and the next step, by rules only, kept in `social_config`, `seo_rank_agent`. The repository is public, so its logs print public addresses only.
 
+**The engine** (owner, 2027-01-02: "an engine that works by itself"): `src/lib/searchConsole/engine.js`, view "המלצות" (`SearchPlan.jsx`), tests B3 to B5. Once a day, inside the index agent, rules decide what is worth doing next (no model, no cost) and measure
+what was done. Every change of a text, a title or links for SEO adds a line to `src/lib/searchConsole/changes.js` in the same change: the page is then left alone for 21 days and compared with the 21 days before, and kinds that helped come first. The working agent takes the `work:` lines of
+the public log (addresses and kinds only). Never promise a place in Google, and never call a change the proven reason for a move.
+
 ## Google review requests ("ביקורות וקישורים")
 
 Asks real clients for a Google review over the office's WhatsApp line (Green API): screen `src/pages/admin/ReviewsPanel.jsx`, server

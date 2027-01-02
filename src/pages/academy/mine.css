@@ -25,3 +25,4 @@
 .ac .fd-s { margin-top: 2rem; } .ac .fd-s h2 { margin: 0 0 0.4rem; font-size: 1.42rem; } @media (min-width: 821px) { .ac .fd-s .fd { display: block; columns: 2; column-gap: 2.4rem; } .ac .fd-s .fd li { break-inside: avoid; } }
 @media (max-width: 820px) { .ac .mt-1 { grid-template-columns: minmax(0, 1fr); } .ac .mt-1 .sc { min-height: 0; height: 170px; } .ac .mt-1 > span:not(.sc) { padding: 1.2rem 1.1rem 1.3rem; } .ac .mt-1 b { font-size: 1.5rem; } .ac .mt-1 em { width: 100%; } .ac .mn ul.mt-l { columns: 1; } }
 .ac .fd-s .fd { gap: 0; } .ac .fd-s .fd li { border-top: 1px solid var(--line); } .ac .fd-s .fd a { padding: 0.5rem 0; border: 0; background: none; } .ac .fd-s .fd a small { color: var(--mut); font-size: max(0.98rem, var(--ac-min, 0px)); }
+.ac .op-f .op-f__go { margin: 0.9rem 0 1.2rem; } @media (max-width: 820px) { .ac .op-f .op-f__go { width: 100%; justify-content: center; } .ac .kn > .kn-say { order: -1; } }

@@ -16,9 +16,9 @@ export function NotebookTop({ name, say }) {
   return <header className="op-n"><div><time dateTime={dayOf()}>{day}</time><h1>המחברת של {name}</h1><p>{say}</p></div><span className="op-n__p"><Shot k="notes" first /></span></header>
 }
 /** What is known, as the front of a house: a column for a chapter, a window for a word. A window is lit when the word is remembered */
-export function Facade({ cols, sel, onPick, state, title, phone }) {
+export function Facade({ cols, sel, onPick, state, title, phone, children }) {
   const all = cols.flatMap((c) => c.x), lit = all.filter((x) => x.state === 'kept').length, used = all.filter((x) => x.state === 'used').length
-  return <header className="op-f"><Shot k="know" first /><div className="op-f__h"><h1>{title}</h1><p>כל חלון הוא מילה, וכל עמודה היא פרק. חלון נדלק כשזוכרים. {lit === 0 ? 'החלון הראשון עוד מחכה.' : lit === 1 ? 'חלון אחד כבר דולק.' : `${lit} חלונות כבר דולקים.`}{used > 0 && ` ${used === 1 ? 'עוד אחד' : `עוד ${used}`} בדרך.`}</p>
+  return <header className="op-f"><Shot k="know" first /><div className="op-f__h"><h1>{title}</h1><p>כל חלון הוא מילה, וכל עמודה היא פרק. חלון נדלק כשזוכרים. {lit === 0 ? 'החלון הראשון עוד מחכה.' : lit === 1 ? 'חלון אחד כבר דולק.' : `${lit} חלונות כבר דולקים.`}{used > 0 && ` ${used === 1 ? 'עוד אחד' : `עוד ${used}`} בדרך.`}</p>{children}
     <div className="op-f__w" style={{ '--n': cols.length }}>{cols.map((c) => <div key={c.n} role={phone ? 'img' : 'group'} aria-label={phone ? `${c.title}: ${c.x.filter((x) => x.state === 'kept').length} מתוך ${c.x.length} דולקים` : c.title}>{c.x.map((x) => phone ? <i key={x.key} className={`is-${x.state}`} /> : <button type="button" key={x.key} title={x.w} aria-label={`${x.w}, ${state[x.state]}`} aria-pressed={x.key === sel} className={`is-${x.state}`} onClick={() => onPick(x.key)} />)}</div>)}</div></div></header>
 }
 

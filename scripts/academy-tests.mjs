@@ -543,6 +543,11 @@ await t('S109 every font that can be chosen has a file for plain and for bold te
 await t('S110 the tape of a question has names of its own: it once took over the bar at the top of a lesson, which is also called tp', async () => {
   const at = (f) => readFileSync(new URL(`../src/pages/academy/${f}`, import.meta.url), 'utf8'); assert.match(at('Ask.jsx'), /className=\{`mtr\$/); assert.match(at('full.css'), /\.tp-b/); assert.ok(!/\.tp[-.\s{]/.test(at('play.css')), 'play.css is loaded last and does not touch the bar')
 })
+await t('S113 the chapters, the toolbox and the deal file open with the next thing to do, and a tool that is not allowed is not offered', () => {
+  const f = (n) => readFileSync(new URL(`../src/pages/academy/${n}.jsx`, import.meta.url), 'utf8'), v = f('Views'), k = f('Toolkit'), m = f('Memory')
+  assert.ok(v.indexOf('rm-now') > v.indexOf('className="rd"') && v.indexOf('rm-now') < v.indexOf('className="rm-t"')); assert.match(v, /\{cur && <a className="ac-btn is-go is-big rm-now"/)
+  assert.ok(k.indexOf('ac-btn is-go is-small') < k.indexOf('הדפסת תיק היזם')); assert.match(m, /next && cx\.rights\.tools && <button/); assert.ok(m.indexOf('next && cx.rights.tools') < m.indexOf('הדפסת התיק'))
+})
 await t('S112 the practice opens with its button: it comes before everything that only explains, and the reason for the level is said once', () => {
   const s = readFileSync(new URL('../src/pages/academy/Train.jsx', import.meta.url), 'utf8'), l = s.slice(s.indexOf('function Level('), s.indexOf('const Stairs')), at = (x) => { const i = l.indexOf(x); assert.ok(i > 0, x); return i }
   const go = at("'מתחילים סיבוב'"); for (const x of ['"tr-ask"', '"tr-ch"', 'className="tr-got"', '"tr-why"']) assert.ok(at(x) > go, x); assert.ok(at('"tr-facts"') < go); assert.equal(s.split('"tr-why"').length, 2)
@@ -647,4 +652,4 @@ await t('S81 the moments of the mentor: each has a small picture, its own film a
   const act = at('Act.jsx'); assert.match(act, /calm\(el\)/); assert.match(act, /saveData/); assert.match(act, /muted playsInline/); assert.ok(!/<video[^>]* loop/.test(act)); assert.match(act, /aria-hidden="true"/)
 })
 
-console.log(`${n}/112 passed`)
+console.log(`${n}/113 passed`)

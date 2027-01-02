@@ -13,6 +13,9 @@ import { googleToken } from './analytics.js'
 import { submit } from './indexnow.js'
 import { build, MONEY, pickSite, rangeOf, SITE_HOST } from '../src/lib/searchConsole/core.js'
 import { FOCUS, record, remember } from '../src/lib/searchConsole/focus.js'
+import { CHANGES } from '../src/lib/searchConsole/changes.js'
+import { judge, plan, windowsOf } from '../src/lib/searchConsole/engine.js'
+import { one } from '../src/lib/searchConsole/core.js'
 
 const API = 'https://searchconsole.googleapis.com'
 const SCOPE = 'https://www.googleapis.com/auth/webmasters.readonly'
@@ -232,14 +235,25 @@ async function lastScan() {
 }
 /* The agent of the ten searches (src/lib/searchConsole/focus.js): one record a day, kept for the screen. It answers with counts only, because its log is public */
 const RANKS = 'seo_rank_agent'
+/* every change whose three weeks are over, next to the three weeks before it. What was measured once is kept and not asked again */
+async function measure(token, site, kept = []) {
+  const known = new Map(kept.map((r) => [`${r.day} ${r.path}`, r])), out = []
+  for (const c of CHANGES.slice(0, 200)) {
+    const old = known.get(`${c.day} ${c.path}`), w = !old && windowsOf(c); if (old) { out.push(old); continue } if (!w || out.length - known.size >= 12) continue
+    const ask = ([startDate, endDate]) => google(token, `/webmasters/v3/sites/${encodeURIComponent(site)}/searchAnalytics/query`, { startDate, endDate, type: 'WEB', dataState: 'FINAL', dimensionFilterGroups: [{ filters: [{ dimension: 'PAGE', operator: 'EQUALS', expression: `https://www.${SITE_HOST}${c.path}` }] }] }).then((d) => one(d.rows?.[0]))
+    try { const [before, after] = await Promise.all([ask(w.before), ask(w.after)]); out.push({ ...c, before, after, verdict: judge(before, after) }) } catch { /* asked again tomorrow */ }
+  }
+  return out
+}
 async function rankRun() {
   const { site, token } = await reader(); if (!site) return { configured: false }
   const d = await keep(`d:${site}:28:${rangeOf(28).end}`, 3600e3, () => dashboard(token, site, 28)), paths = [...new Set(FOCUS.map((m) => m[1]))], html = {}
   await Promise.all(paths.map(async (p) => { try { const r = await fetch(`https://www.${SITE_HOST}${p}`, { signal: AbortSignal.timeout(15_000) }); if (r.ok) html[p] = await r.text() } catch { /* one page that did not answer does not stop the rest */ } }))
   const index = Object.fromEntries((await inspect(token, site, paths.map((p) => `https://www.${SITE_HOST}${p}`))).map((x) => [x.path, x.error ? null : { verdict: x.verdict, state: x.state, crawled: x.crawled }]))
-  const old = (await db(`social_config?key=eq.${RANKS}&select=value`))[0], rec = remember(old ? JSON.parse(old.value) : null, record({ money: d.money, html, index, at: new Date().toISOString() }))
+  const old = (await db(`social_config?key=eq.${RANKS}&select=value`))[0], was = old ? JSON.parse(old.value) : null, rec = remember(was, record({ money: d.money, html, index, at: new Date().toISOString() }))
+  rec.results = await measure(token, site, was?.results); rec.engine = plan({ D: d, scan: (await lastScan().catch(() => ({ pages: [] }))).pages, ranks: rec.ranks, changes: CHANGES, results: rec.results })
   await db('social_config?on_conflict=key', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ key: RANKS, value: JSON.stringify(rec), updated_at: new Date().toISOString() }) })
-  const r = Object.values(rec.ranks); return { configured: true, searches: r.length, shown: r.filter(Boolean).length, first: r.filter((x) => x && x[0] <= 10).length, top: r.filter((x) => x && x[0] <= 3).length, pages: rec.pages.length, read: rec.pages.filter((p) => p.page).length }
+  const r = Object.values(rec.ranks), work = rec.engine.agent.filter((x) => !x.hold).slice(0, 6).map((x) => ({ path: x.path, kind: x.kind })); return { work, held: rec.engine.agent.length - rec.engine.agent.filter((x) => !x.hold).length, measured: rec.results.length, rose: rec.results.filter((x) => x.verdict === 'up').length, configured: true, searches: r.length, shown: r.filter(Boolean).length, first: r.filter((x) => x && x[0] <= 10).length, top: r.filter((x) => x && x[0] <= 3).length, pages: rec.pages.length, read: rec.pages.filter((p) => p.page).length }
 }
 const rankLast = async () => { const row = (await db(`social_config?key=eq.${RANKS}&select=value`))[0]; return row ? JSON.parse(row.value) : { pages: [] } }
 function inspect(token, site, urls) {

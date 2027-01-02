@@ -140,7 +140,7 @@ export function build(raw) {
 /* Demand for the article agents and the admin: searches where the site shows but far from the first page, and which column
    they belong to. 'write' = no article of ours answers it (another kind of page shows); 'improve' = an article does, too low */
 const ARTICLE = /^\/(yazamut-nadlan|constructions|construction-supervision|real-estate-guide|madrich-yazamim)\/[^/]+$/
-const BRAND = /קורקוס|kurkoos|kurkus|ראיתה|שכינתא|אפיק הנחל/i
+export const BRAND = /קורקוס|kurkoos|kurkus|ראיתה|שכינתא|אפיק הנחל/i
 export const COLUMN_HE = { constructions: 'ביצוע ובנייה', supervision: 'פיקוח בנייה', brokerage: 'רוכש ומוכר', yazamut: 'יזמות נדל"ן', mentorguide: 'יזמים צעירים' }
 export function columnOf(query) {
   const q = norm(query)

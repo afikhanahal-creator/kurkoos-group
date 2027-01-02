@@ -24,3 +24,9 @@ if (saved.sitemap !== 'submitted') process.exitCode = 1
 // The agent of the ten searches (src/lib/searchConsole/focus.js): where each one stands today and what to do next. The log gets counts only
 const ranks = await ask(API, { method: 'POST', body: JSON.stringify({ type: 'rank-run' }) }).catch((e) => ({ error: String(e.message).replace(/[^\w ]/g, '') }))
 console.log(ranks.error ? `ranks: ${ranks.error}` : `ranks: ${Number(ranks.shown)} of ${Number(ranks.searches)} shown, ${Number(ranks.first)} on the first page, ${Number(ranks.top)} in the top three, pages read: ${Number(ranks.read)} of ${Number(ranks.pages)}`)
+// The engine (src/lib/searchConsole/engine.js): the pages the working agent takes next. Public addresses and the kind of work, no searches and no numbers of theirs
+if (!ranks.error) {
+  const clean = (v) => String(v || '').replace(/[^\w/.-]/g, '').slice(0, 160)
+  for (const x of ranks.work || []) console.log(`work: ${clean(x.path)} | ${clean(x.kind)}`)
+  console.log(`engine: ${(ranks.work || []).length} to do, ${Number(ranks.held) || 0} left alone after a change, ${Number(ranks.measured) || 0} measured, ${Number(ranks.rose) || 0} rose`)
+}

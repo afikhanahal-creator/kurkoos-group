@@ -172,4 +172,38 @@ await t('F4 the agent runs with its secret or for the staff, and its answer has 
   for (const who of ['', 'other', 'y'.repeat(20)]) assert.equal((await call(who, { type: 'rank-run' })).code, 401); assert.equal((await call('other', { type: 'rank-last' })).code, 401)
   const kept = saved; saved = null; const r = await call('x'.repeat(20), { type: 'rank-run' }); assert.equal(r.code, 200, JSON.stringify(r.body)); assert.ok(Object.values(r.body).every((v) => typeof v !== 'string'), JSON.stringify(r.body)); assert.equal(r.body.searches, 10); assert.equal((await call('staff', { type: 'rank-last' })).body.pages.length, r.body.pages); saved = kept
 })
-console.log(`${n}/31 passed`)
+await t('B1 searches by name apart from searches for a service: Google first, the words when it is silent, and nothing invented', async () => {
+  const { brandSplit } = await import('../src/lib/searchConsole/core.js'), r = (k, c, i, p) => ({ keys: k ? [k] : [], clicks: c, impressions: i, ctr: c / i, position: p })
+  const g = brandSplit({ brand: [r('', 30, 100, 2)], service: [r('', 9, 900, 20)], servicePrev: [r('', 5, 700, 22)], queries: [r('קורקוס', 1, 1, 1)] }); assert.equal(g.by, 'google'); assert.equal(g.service.cur.clicks, 9); assert.equal(g.service.prev.clicks, 5); assert.equal(g.brand.prev, null)
+  for (const empty of [{}, { brand: null, service: null }, { brand: [], service: [] }]) { const w = brandSplit({ ...empty, queries: [r('קבוצת קורקוס', 8, 10, 1), r('בניית וילה', 2, 30, 8), r('פיקוח בנייה', 0, 10, 40)] }); assert.equal(w.by, 'words'); assert.equal(w.brand.cur.clicks, 8); assert.deepEqual([w.service.cur.clicks, w.service.cur.impressions, w.service.cur.position], [2, 40, 16]); assert.equal(w.service.prev, null) }
+  assert.equal(brandSplit({}), null)
+})
+await t('B2 where the searches stand: every search is counted once, the first page is the same number as the report, and no earlier period is not zero', async () => {
+  const { bandsOf } = await import('../src/lib/searchConsole/core.js'), r = (p) => ({ keys: ['x' + p], clicks: 0, impressions: 1, ctr: 0, position: p }), q = [1, 3, 3.1, 10, 10.1, 20, 20.1, 80].map(r)
+  const d = build({ totals: [], queries: q, queriesPrev: [r(2)], queryPages: [] }); assert.deepEqual(d.bands.cur, { top: 2, first: 2, second: 2, far: 2 }); assert.equal(d.bands.cur.top + d.bands.cur.first, d.firstPage.cur); assert.equal(d.bands.prev.top, 1)
+  const P = d.bands.places; assert.equal(P.length, 41); assert.equal(P.reduce((a, b) => a + b), 8); assert.deepEqual([P[0], P[2], P[3], P[9], P[10], P[19], P[20], P[40]], [1, 1, 1, 1, 1, 1, 1, 1]); assert.equal(P.slice(0, 10).reduce((a, b) => a + b), d.firstPage.cur)
+  assert.equal(bandsOf({ queries: q }).prev, null)
+})
+const E = await import('../src/lib/searchConsole/engine.js'), NOW = Date.parse('2027-01-20T10:00:00Z'), er = (k, i, p, c = 0) => ({ keys: [].concat(k), impressions: i, position: p, clicks: c, ctr: c / i })
+const ED = build({ totals: [], queries: [er('בניית וילה', 119, 7.7, 0), er('קבלן וילות', 60, 17), er('פינוי מושכר בתביעה', 90, 14), er('קבוצת קורקוס', 400, 4, 0)], queryPages: [er(['בניית וילה', S + '/constructions/bniyat-vila-mah-kolel'], 119, 7.7), er(['קבלן וילות', S + '/divisions/execution'], 60, 17), er(['פינוי מושכר בתביעה', S + '/x/pinui'], 90, 14), er(['קבוצת קורקוס', S + '/about'], 400, 4)] })
+await t('B3 the engine: what brings clients comes first, never the name of the company, one thing for a page, and a page that was just changed is left alone', () => {
+  const p = E.plan({ D: ED, now: NOW }); assert.deepEqual(p.agent.map((x) => x.path), ['/constructions/bniyat-vila-mah-kolel', '/divisions/execution', '/x/pinui']); assert.equal(p.agent[0].kind, 'title'); assert.ok(p.agent.every((x) => E.KINDS[x.kind] && x.hold === null))
+  const c = [{ day: '2027-01-10', path: '/divisions/execution', kind: 'near' }]; assert.equal(E.plan({ D: ED, changes: c, now: NOW }).agent[1].hold, '2027-01-31'); assert.equal(E.holdOf('/divisions/execution', c, Date.parse('2027-02-01')), null)
+  const y = E.plan({ D: ED, scan: [{ path: '/a', verdict: 'NEUTRAL' }, { path: '/b', verdict: 'PASS' }, { path: '/terms', verdict: 'NEUTRAL' }], ranks: { a: [7, 1, 1], b: null, c: null }, now: NOW }).you; assert.deepEqual(y.map((x) => [x.kind, x.n]), [['index', 1], ['reviews', 1], ['links', 2]])
+})
+await t('B4 a change is measured by equal periods, not before its time, and too few impressions is never a success', () => {
+  const c = { day: '2027-01-01' }; assert.equal(E.windowsOf(c, Date.parse('2027-01-25T23:00:00Z')), null); assert.deepEqual(E.windowsOf(c, Date.parse('2027-01-26T01:00:00Z')), { before: ['2026-12-11', '2026-12-31'], after: ['2027-01-02', '2027-01-22'] })
+  const m = (i, p) => ({ impressions: i, position: p, clicks: 0 }); assert.equal(E.judge(m(0, null), m(12, 4)), 'few'); assert.equal(E.judge(m(0, null), m(60, 18)), 'up'); assert.equal(E.judge(m(100, 12), m(100, 9)), 'up'); assert.equal(E.judge(m(100, 9), m(110, 12)), 'down'); assert.equal(E.judge(m(100, 9), m(105, 9.3)), 'same'); assert.equal(E.judge(m(100, 9), m(60, 9)), 'down')
+})
+await t('B5 it learns: a kind that helped comes before one that did not, within a limit; every line of the changes is whole', async () => {
+  const r = (kind, verdict, n) => Array.from({ length: n }, () => ({ kind, verdict })); assert.equal(E.learned([], 'near'), 1); assert.equal(E.learned(r('near', 'up', 9), 'near'), 1.5); assert.equal(E.learned(r('near', 'down', 9), 'near'), 0.5); assert.equal(E.learned(r('near', 'few', 9), 'near'), 1)
+  const { CHANGES } = await import('../src/lib/searchConsole/changes.js'); for (const c of CHANGES) { assert.match(c.day, /^20\d\d-\d\d-\d\d$/); assert.ok(c.path.startsWith('/') && E.KINDS[c.kind] && c.what, JSON.stringify(c)) }
+})
+await t('B6 every number is explained from the report itself: no earlier period, no clicks and a falling share are said as they are', async () => {
+  const { explain, brief } = await import('../src/lib/searchConsole/explain.js'), m = (c, i, p) => ({ clicks: c, impressions: i, ctr: i ? c / i : 0, position: p }), rep = (cur, prev, x = {}) => ({ days: 28, series: [], totals: { cur, prev }, firstPage: { cur: 2, all: 10 }, near: [], unclicked: [], ...x })
+  const a = explain(rep(m(139, 11574, 20.4), m(117, 5500, 22))); assert.match(a.clicks.now, /139 כניסות ב-28 ימים, בערך 5 ביום\. 22 יותר מבתקופה/); assert.match(a.impressions.now, /מכל 83 הופעות/); assert.match(a.ctr.act, /לא בהכרח בעיה/); assert.match(a.position.now, /20\.4 הוא אזור העמוד השני\. השתפר ב-1\.6/)
+  for (const r of [rep(m(0, 0, null), null), rep(m(0, 40, 33), null), rep(m(3, 40, 101), m(9, 90, 50))]) { const s = JSON.stringify([explain(r), brief(r)]); assert.ok(!/NaN|Infinity|undefined|null/.test(s), s) }
+  assert.match(explain(rep(m(3, 40, 30), m(9, 90, 12))).position.now, /ירד ב-18/); assert.equal(brief(rep(m(5, 9, 4), m(9, 9, 4)))[0].t, 'בירידה'); assert.equal(brief(rep(m(5, 9, 4), m(5, 9, 4), { near: [1, 2] })).at(-1).view, 'plan')
+  const P = Array(41).fill(0); P[10] = 3; P[14] = 4; P[15] = 9; assert.match(brief(rep(m(5, 9, 4), m(5, 9, 4), { bands: { places: P }, near: [1] })).at(-1).s, /^7 חיפושים/)
+})
+console.log(`${n}/37 passed`)

@@ -102,6 +102,22 @@ export function competing(byQuery) {
   return out.sort((a, b) => b.impressions - a.impressions).slice(0, 10)
 }
 
+/** How many searches stand at each place: 1 to 3, the rest of the first page, the second page, further. prev is null when there is no earlier period */
+export function bandsOf(raw) {
+  const count = (rows) => { const o = { top: 0, first: 0, second: 0, far: 0 }; for (const r of rows || []) o[r.position <= 3 ? 'top' : r.position <= 10 ? 'first' : r.position <= 20 ? 'second' : 'far']++; return o }
+  // the ruler: how many searches stand at each place, 1 to 40, and the last number is everything after it. 10.1 is already the second page, as in the bands
+  const places = Array(41).fill(0); for (const r of raw.queries || []) places[Math.min(41, Math.max(1, Math.ceil(r.position))) - 1]++
+  return { cur: count(raw.queries), prev: raw.queriesPrev?.length ? count(raw.queriesPrev) : null, places }
+}
+/** Searches by the name of the company apart from searches for a service. Only the second kind is what SEO brings.
+    Google's own split when it answers with numbers; otherwise by the words of the searches it shows, and then the rare searches it hides are missing (`by: 'words'`) */
+export function brandSplit(raw) {
+  const has = (r) => +r?.[0]?.impressions > 0
+  if (has(raw.brand) || has(raw.service)) return { by: 'google', brand: { cur: one(raw.brand?.[0]), prev: raw.brandPrev?.[0] ? one(raw.brandPrev[0]) : null }, service: { cur: one(raw.service?.[0]), prev: raw.servicePrev?.[0] ? one(raw.servicePrev[0]) : null } }
+  const sum = (rows, yes) => { const l = (rows || []).filter((r) => BRAND.test(r.keys[0]) === yes), clicks = l.reduce((a, r) => a + r.clicks, 0), impressions = l.reduce((a, r) => a + r.impressions, 0); return impressions ? { clicks, impressions, ctr: clicks / impressions, position: l.reduce((a, r) => a + r.position * r.impressions, 0) / impressions } : null }
+  const side = (yes) => ({ cur: sum(raw.queries, yes) || one(null), prev: sum(raw.queriesPrev, yes) })
+  return raw.queries?.length ? { by: 'words', brand: side(true), service: side(false) } : null
+}
 export function build(raw) {
   const queries = compare(raw.queries, raw.queriesPrev)
   const pages = compare(raw.pages, raw.pagesPrev, (r) => pathOf(r.keys[0]))
@@ -118,6 +134,7 @@ export function build(raw) {
     devices: (raw.devices || []).map((r) => ({ key: r.keys[0], ...one(r) })),
     // null = Google did not answer this question for the property; it is not zero
     ai: raw.ai ? { cur: one(raw.ai[0]), prev: raw.aiPrev?.[0] ? one(raw.aiPrev[0]) : null, pages: (raw.aiPages || []).map((r) => ({ key: pathOf(r.keys[0]), ...one(r) })).slice(0, 15) } : null,
+    split: brandSplit(raw), bands: bandsOf(raw),
     sitemaps: (raw.sitemaps || []).map((s) => ({ path: s.path, read: s.lastDownloaded || null, pending: !!s.isPending, errors: +s.errors || 0, warnings: +s.warnings || 0 })),
   }
 }
@@ -125,7 +142,7 @@ export function build(raw) {
 /* Demand for the article agents and the admin: searches where the site shows but far from the first page, and which column
    they belong to. 'write' = no article of ours answers it (another kind of page shows); 'improve' = an article does, too low */
 const ARTICLE = /^\/(yazamut-nadlan|constructions|construction-supervision|real-estate-guide|madrich-yazamim)\/[^/]+$/
-const BRAND = /קורקוס|kurkoos|kurkus|ראיתה|שכינתא|אפיק הנחל/i
+export const BRAND = /קורקוס|kurkoos|kurkus|ראיתה|שכינתא|אפיק הנחל/i
 export const COLUMN_HE = { constructions: 'ביצוע ובנייה', supervision: 'פיקוח בנייה', brokerage: 'רוכש ומוכר', yazamut: 'יזמות נדל"ן', mentorguide: 'יזמים צעירים' }
 export function columnOf(query) {
   const q = norm(query)

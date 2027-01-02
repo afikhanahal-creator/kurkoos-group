@@ -1,12 +1,13 @@
 import { plainError } from '../../lib/toast.js'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { connectSearch, disconnectSearch, fetchIndexState, fetchLastScan, fetchSearch, sendToBing } from '../../lib/adminApi.js'
+import { brief, explain } from '../../lib/searchConsole/explain.js'
 import { reportText } from '../../lib/searchConsole/core.js'
 import './AnalyticsTab.css'
 import Focus from './SearchFocus.jsx'
 import SearchPlan from './SearchPlan.jsx'
 import './SearchTab.css'
-import { Bands, Change, day, Loading, num, pct, pos, Rank, Split, Trend } from './SearchFigures.jsx'
+import { Bands, Brief, Change, day, Key, Loading, num, pct, pos, Rank, Split, Trend } from './SearchFigures.jsx'
 
 /* ============================================================
    דירוגים בגוגל: נתונים חיים מ-Google Search Console.
@@ -190,7 +191,7 @@ export default function SearchTab() {
   if (st.phase === 'setup') return <div className="an"><Setup state={st} returned={returned} onRetry={load} /><Bing /></div>
   if (st.phase === 'error') return <div className="an"><section className="an-setup"><h3>הדירוגים לא נטענו</h3><p className="an-error" role="alert">{st.message}</p><button type="button" className="se-btn" onClick={load}>ניסיון נוסף</button></section></div>
 
-  const hits = D.money.filter((m) => m.hit), misses = D.money.filter((m) => !m.hit), move = D.movers.up.length + D.movers.down.length > 0
+  const words = explain(D), hits = D.money.filter((m) => m.hit), misses = D.money.filter((m) => !m.hit), move = D.movers.up.length + D.movers.down.length > 0
   return (
     <div className="an" aria-busy={st.phase === 'refresh'}>
       <header className="se-head">
@@ -203,10 +204,11 @@ export default function SearchTab() {
 
       {/* שלוש התצוגות נשארות טעונות: בדיקת אינדקס שרצה לא נעצרת כשעוברים תצוגה */}
       <div className="se-view" hidden={view !== 'now'}>
-      <Trend totals={D.totals} series={D.series} prev={D.seriesPrev} />
+      <Brief lines={brief(D)} onGo={setView} />
+      <Trend totals={D.totals} series={D.series} prev={D.seriesPrev} words={words} />
       <div className="se-half">
-        {D.bands && <Section title="איפה החיפושים עומדים"><Bands bands={D.bands} /></Section>}
-        {D.split && <Section title="מי חיפש אתכם, ומי חיפש שירות" sub={D.split.by === 'google' ? 'לפי החלוקה של גוגל' : 'לפי החיפושים שגוגל מציג. חיפושים נדירים לא נכללים'}><Split split={D.split} /></Section>}
+        {D.bands && <Section title="איפה החיפושים עומדים"><Bands bands={D.bands} /><p className="se-mean">{words.bands}</p></Section>}
+        {D.split && <Section title="מי חיפש אתכם, ומי חיפש שירות" sub={D.split.by === 'google' ? 'לפי החלוקה של גוגל' : 'לפי החיפושים שגוגל מציג. חיפושים נדירים לא נכללים'}><Split split={D.split} /><p className="se-mean">{words.split}</p></Section>}
       </div>
       {move && <div className="se-half">{[['עלו הכי הרבה', D.movers.up], ['ירדו הכי הרבה', D.movers.down]].map(([t, l]) => <Section key={t} title={t}>
         {l.length === 0 ? <p className="an-empty">אין בתקופה הזו</p> : l.map((q) => <div key={q.key} className="se-go"><span>{q.key}</span><span className="se-was">היה {pos(q.prev.position)}</span><Rank v={q.position} /><Change cur={q.position} prev={q.prev.position} position /></div>)}
@@ -220,6 +222,7 @@ export default function SearchTab() {
 
       {view === 'plan' && <div className="se-view"><SearchPlan /></div>}
       <div className="se-view" hidden={view !== 'searches'}>
+      <Key />
       <Focus />
 
       <Section title="החיפושים החשובים לעסק" sub="לכל חיפוש עמוד אחד שאמור להופיע">

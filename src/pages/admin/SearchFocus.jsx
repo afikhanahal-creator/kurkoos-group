@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { plainError } from '../../lib/toast.js'
 import { fetchRanks, runRanks } from '../../lib/adminApi.js'
 import { Rank } from './SearchFigures.jsx'
 import { trend } from '../../lib/searchConsole/focus.js'
@@ -9,8 +10,8 @@ const when = (t) => new Intl.DateTimeFormat('he-IL', { timeZone: 'Asia/Jerusalem
 function Move({ v }) { return v === null || v === undefined ? null : v === 'new' ? <em className="is-up">חדש השבוע</em> : Math.abs(v) < 0.5 ? <em>בלי שינוי השבוע</em> : <em className={v > 0 ? 'is-up' : 'is-down'}>{v > 0 ? 'עלה' : 'ירד'} {Math.abs(v)} מקומות השבוע</em> }
 export default function Focus() {
   const [d, setD] = useState(null), [busy, setBusy] = useState(false), [err, setErr] = useState('')
-  const load = useCallback(() => fetchRanks().then((r) => { setD(r); setErr('') }).catch((e) => setErr(e.message)), []); useEffect(() => { load() }, [load])
-  const run = async () => { setBusy(true); setErr(''); try { await runRanks(); await load() } catch (e) { setErr(e.message) } finally { setBusy(false) } }
+  const load = useCallback(() => fetchRanks().then((r) => { setD(r); setErr('') }).catch((e) => setErr(plainError(e))), []); useEffect(() => { load() }, [load])
+  const run = async () => { setBusy(true); setErr(''); try { await runRanks(); await load() } catch (e) { setErr(plainError(e)) } finally { setBusy(false) } }
   const ranks = Object.values(d?.ranks || {}), first = ranks.filter((r) => r && r[0] <= 10).length, top = ranks.filter((r) => r && r[0] <= 3).length, shown = ranks.filter(Boolean).length
   return <section className="an-section sf"><div className="an-sect-head"><h4 className="an-h5">הסוכן של עשרת החיפושים</h4><span className="an-sub">{d?.at ? `נבדק ב-${when(d.at)}. בודק לבד כל יום` : 'בודק כל יום איפה אנחנו עומדים, ומה הצעד הבא'}</span></div>
     {err && <p className="an-error" role="alert">{err}</p>}

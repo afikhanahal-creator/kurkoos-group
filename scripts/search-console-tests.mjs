@@ -178,4 +178,9 @@ await t('B1 searches by name apart from searches for a service: Google first, th
   for (const empty of [{}, { brand: null, service: null }, { brand: [], service: [] }]) { const w = brandSplit({ ...empty, queries: [r('קבוצת קורקוס', 8, 10, 1), r('בניית וילה', 2, 30, 8), r('פיקוח בנייה', 0, 10, 40)] }); assert.equal(w.by, 'words'); assert.equal(w.brand.cur.clicks, 8); assert.deepEqual([w.service.cur.clicks, w.service.cur.impressions, w.service.cur.position], [2, 40, 16]); assert.equal(w.service.prev, null) }
   assert.equal(brandSplit({}), null)
 })
-console.log(`${n}/32 passed`)
+await t('B2 where the searches stand: every search is counted once, the first page is the same number as the report, and no earlier period is not zero', async () => {
+  const { bandsOf } = await import('../src/lib/searchConsole/core.js'), r = (p) => ({ keys: ['x' + p], clicks: 0, impressions: 1, ctr: 0, position: p }), q = [1, 3, 3.1, 10, 10.1, 20, 20.1, 80].map(r)
+  const d = build({ totals: [], queries: q, queriesPrev: [r(2)], queryPages: [] }); assert.deepEqual(d.bands.cur, { top: 2, first: 2, second: 2, far: 2 }); assert.equal(d.bands.cur.top + d.bands.cur.first, d.firstPage.cur); assert.equal(d.bands.prev.top, 1)
+  assert.equal(bandsOf({ queries: q }).prev, null)
+})
+console.log(`${n}/33 passed`)

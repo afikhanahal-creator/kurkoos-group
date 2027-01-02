@@ -18,3 +18,7 @@ Owner, 2026-12-28: "the desk of a project manager", for all the tabs. Test: `nod
 7. A chip is a small square (`--radius-pill` is 6px inside `.adm`). Only a switch and a dot are round.
 8. The whole width of the screen (owner, 2026-12-27).
 9. **On a phone nothing is under 16px** (owner, 2026-12-28: "everything is really small"). A small size is written `max(0.84rem, var(--adm-min, 0px))`, and `--adm-min` is 16px up to 820px. Figures stand two in a row and are never cut at the edge (test A7).
+
+## "דירוגים בגוגל" (2027-01-02)
+Three views, kept in the address (`view`): the state, the searches, the pages and the index. The four figures choose the chart (`SearchFigures.jsx`, `searchFigures.css`). A place in Google has one scale of four
+shades on the whole screen (1 to 3, 4 to 10, 11 to 20, further): the darker, the closer to the top. Green and red only say that something changed. A long list opens with a few rows.

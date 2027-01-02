@@ -5,84 +5,33 @@ import { reportText } from '../../lib/searchConsole/core.js'
 import './AnalyticsTab.css'
 import Focus from './SearchFocus.jsx'
 import './SearchTab.css'
+import { Bands, Change, day, Loading, num, pct, pos, Rank, Split, Trend } from './SearchFigures.jsx'
 
 /* ============================================================
    דירוגים בגוגל: נתונים חיים מ-Google Search Console.
    השרת: server/search-console.js · הכללים: src/lib/searchConsole/core.js
    מיקום נמוך יותר הוא טוב יותר, ו-1 עד 10 הוא העמוד הראשון.
    ============================================================ */
+const VIEWS = [['now', 'תמונת מצב'], ['searches', 'חיפושים'], ['pages', 'עמודים ואינדקס']]
 const DAYS = [[7, '7 ימים'], [28, '28 יום'], [90, '90 יום']]
-const num = (n) => (n == null ? '—' : Math.round(n).toLocaleString('he-IL'))
-const pct = (n) => (n == null ? '—' : `${(n * 100).toFixed(1)}%`)
-const pos = (n) => (n == null ? '—' : n.toFixed(1))
-const day = (d) => (d ? d.slice(0, 10).split('-').reverse().map(Number).join('.') : '—')
 const DEVICE = { MOBILE: 'טלפון', DESKTOP: 'מחשב', TABLET: 'טאבלט' }
 
-/* שינוי באחוזים, או במקומות כשמדובר במיקום (שם ירידה במספר היא שיפור) */
-function Change({ cur, prev, position = false }) {
-  if (cur == null || prev == null || (!position && !prev)) return null
-  const d = position ? prev - cur : (cur - prev) / prev
-  if (Math.abs(d) < (position ? 0.1 : 0.005)) return <span className="an-delta an-delta--na">ללא שינוי</span>
-  const good = d > 0
-  const size = position ? Math.abs(d).toFixed(1) : `${Math.abs(d * 100).toFixed(0)}%`
-  return <span className={`an-delta ${good ? 'is-good' : 'is-bad'}`} aria-label={good ? 'שיפור' : 'ירידה'}>{good ? '↑' : '↓'}{size}</span>
-}
-
-const Rank = ({ v }) => <span className={`se-rank ${v == null ? 'is-none' : v <= 3 ? 'is-top' : v <= 10 ? 'is-first' : v <= 20 ? 'is-second' : 'is-far'}`}>{pos(v)}</span>
 const PageLink = ({ path }) => (path ? <a className="se-page" href={path} target="_blank" rel="noopener noreferrer" dir="ltr">{path}</a> : <span className="an-dim">—</span>)
 
-const METRICS = [['clicks', 'קליקים', num], ['impressions', 'חשיפות', num], ['position', 'מיקום ממוצע', pos]]
-function Chart({ series, prev }) {
-  const [m, setM] = useState('clicks')
-  const [at, setAt] = useState(null)
-  const box = useRef(null)
-  if (series.length < 2) return <p className="an-empty">אין עדיין מספיק ימים לגרף</p>
-  const [, label, fmt] = METRICS.find((x) => x[0] === m)
-  const flip = m === 'position'   // מיקום 1 למעלה
-  const W = 960, H = 260, L = 44, R = 10, T = 14, B = 26
-  const vals = [...series, ...prev].map((d) => d[m]).filter((v) => v != null)
-  const max = Math.max(1, ...vals), min = flip ? 1 : 0
-  const x = (i, n) => L + (i / Math.max(1, n - 1)) * (W - L - R)
-  const y = (v) => { const f = (v - min) / Math.max(1e-6, max - min); return T + (flip ? f : 1 - f) * (H - T - B) }
-  const line = (l) => l.map((d, i) => (d[m] == null ? '' : `${i ? 'L' : 'M'}${x(i, l.length).toFixed(1)},${y(d[m]).toFixed(1)}`)).join('').replace(/^L/, 'M')
-  const n = series.length, step = Math.ceil(n / 8)
-  const move = (e) => { const r = box.current.getBoundingClientRect(); const i = Math.round((((e.clientX - r.left) / r.width) * W - L) / (W - L - R) * (n - 1)); setAt(i >= 0 && i < n ? i : null) }
-  return (
-    <div className="an-hero">
-      <div className="an-hero__bar">
-        <div className="an-seg" role="group" aria-label="מדד בגרף">{METRICS.map(([k, l]) => <button key={k} type="button" aria-pressed={m === k} className={m === k ? 'is-on' : ''} onClick={() => setM(k)}>{l}</button>)}</div>
-        <span className="an-sub">קו מלא: התקופה הזו · קו מקווקו: התקופה הקודמת</span>
-      </div>
-      <div className="an-hero__plot" ref={box} onPointerMove={move} onPointerLeave={() => setAt(null)}>
-        <svg viewBox={`0 0 ${W} ${H}`} dir="ltr" role="img" aria-label={`${label} לפי יום`}>
-          {[0, 0.5, 1].map((f) => { const v = min + (max - min) * f; return <g key={f}><line x1={L} x2={W - R} y1={y(v)} y2={y(v)} className="an-grid" /><text x={L - 7} y={y(v) + 4} className="an-axis" textAnchor="end">{fmt(v)}</text></g> })}
-          {series.map((d, i) => i % step === 0 && <text key={d.date} x={x(i, n)} y={H - 7} className="an-axis" textAnchor="middle">{day(d.date).replace(/\.\d{4}$/, '')}</text>)}
-          {prev.length > 1 && <path d={line(prev)} className="an-line--prev" fill="none" />}
-          <path d={line(series)} className="an-line" fill="none" />
-          {at != null && <line x1={x(at, n)} x2={x(at, n)} y1={T} y2={H - B} className="an-cross" />}
-        </svg>
-        {at != null && <div className="an-tip" style={{ left: `clamp(70px, ${(x(at, n) / W) * 100}%, calc(100% - 90px))`, right: 'auto', insetInlineStart: 'auto' }}>
-          <b>{day(series[at].date)}</b><span>{label}: <b>{fmt(series[at][m])}</b></span>
-          {prev[at] && <span className="an-tip__prev">תקופה קודמת: {fmt(prev[at][m])}</span>}
-        </div>}
-      </div>
-    </div>
-  )
-}
-
 /* טבלת חיפושים אחת לכל הרשימות במסך */
-function Queries({ rows, page = true }) {
+function Queries({ rows, page = true, cap = 6 }) {
+  const [all, setAll] = useState(false)
   return (
-    <div className="se-scroll is-cards"><table className="an-table">
+    <><div className="se-scroll is-cards"><table className="an-table">
       <thead><tr><th>חיפוש</th><th className="is-num">מיקום</th><th className="is-num">שינוי</th><th className="is-num">חשיפות</th><th className="is-num">קליקים</th><th className="is-num">אחוז הקלקה</th>{page && <th>העמוד שמופיע</th>}</tr></thead>
-      <tbody>{rows.map((q) => (
+      <tbody>{(all ? rows : rows.slice(0, cap)).map((q) => (
         <tr key={q.key}>
           <td className="an-td-main">{q.key}</td><td data-l="מיקום" className="is-num"><Rank v={q.position} /></td>
           <td data-l="שינוי" className="is-num">{q.prev ? <Change cur={q.position} prev={q.prev.position} position /> : <span className="se-new">חדש</span>}</td>
           <td data-l="חשיפות" className="is-num">{num(q.impressions)}</td><td data-l="קליקים" className="is-num">{num(q.clicks)}</td><td data-l="הקלקה" className="is-num">{pct(q.ctr)}</td>
           {page && <td className="is-page"><PageLink path={q.page} /></td>}
         </tr>))}</tbody>
-    </table></div>
+    </table></div>{!all && rows.length > cap && <button type="button" className="se-btn is-quiet" onClick={() => setAll(true)}>להציג את כל {rows.length}</button>}</>
   )
 }
 
@@ -194,9 +143,9 @@ function IndexState() {
       {s.phase === 'ready' && missing.length === 0 && failed.length === 0 && <p className="se-ok">כל עמודי האתר באינדקס של גוגל</p>}
       {missing.length > 0 && <>
         <p className="an-footnote">לוחצים "בקשה", ובמסך של גוגל לוחצים "בקשה להוספה לאינדקס". גוגל מאפשר בערך 10 בקשות ביום.</p>
-        <div className="se-scroll"><table className="an-table"><thead><tr><th>עמוד</th><th>מה גוגל אומר</th><th className="is-num">סריקה אחרונה</th><th>פעולה</th></tr></thead>
-          <tbody>{(all ? missing : missing.slice(0, 10)).map((p) => <tr key={p.path}><td><PageLink path={p.path} /></td><td>{p.state || 'לא ידוע'}</td><td className="is-num">{day(p.crawled)}</td><td><a className="se-ask" href={inspect(p)} target="_blank" rel="noopener noreferrer">בקשה</a></td></tr>)}</tbody></table></div>
-        <div className="se-acts">{!all && missing.length > 10 && <button type="button" className="se-btn" onClick={() => setAll(true)}>להציג את כל {missing.length}</button>}<button type="button" className="se-btn" onClick={copy}>{copied ? 'הועתק' : 'העתקת הרשימה'}</button></div>
+        <div className="se-scroll is-cards"><table className="an-table"><thead><tr><th>עמוד</th><th>מה גוגל אומר</th><th className="is-num">סריקה אחרונה</th><th>פעולה</th></tr></thead>
+          <tbody>{(all ? missing : missing.slice(0, 10)).map((p) => <tr key={p.path}><td className="an-td-main"><PageLink path={p.path} /></td><td className="is-page">{p.state || 'לא ידוע'}</td><td data-l="סריקה אחרונה" className="is-num">{day(p.crawled)}</td><td><a className="se-ask" href={inspect(p)} target="_blank" rel="noopener noreferrer">בקשה</a></td></tr>)}</tbody></table></div>
+        <div className="se-acts">{!all && missing.length > 10 && <button type="button" className="se-btn is-quiet" onClick={() => setAll(true)}>להציג את כל {missing.length}</button>}<button type="button" className="se-btn is-quiet" onClick={copy}>{copied ? 'הועתק' : 'העתקת הרשימה'}</button></div>
       </>}
     </Section>
   )
@@ -219,7 +168,8 @@ export default function SearchTab() {
   const [days, setDays] = useState(28)
   const [st, setSt] = useState({ phase: 'loading' })
   const [find, setFind] = useState('')
-  const [more, setMore] = useState(false)
+  const [view, setV] = useState(() => { const v = new URLSearchParams(window.location.search).get('view'); return VIEWS.some(([k]) => k === v) ? v : 'now' })
+  const setView = (v) => { setV(v); const u = new URL(window.location.href); if (v === 'now') u.searchParams.delete('view'); else u.searchParams.set('view', v); window.history.replaceState(window.history.state, '', u) }
   const [copied, setCopied] = useState(false)
   // נקרא פעם אחת ומנוקה מהכתובת, כדי שרענון לא יציג הודעה ישנה
   const [returned] = useState(() => new URLSearchParams(window.location.search).get('gsc'))
@@ -235,53 +185,53 @@ export default function SearchTab() {
   const D = st.data
   const list = useMemo(() => (D?.queries || []).filter((q) => q.key.includes(find.trim().toLowerCase())), [D, find])
 
-  if (st.phase === 'loading') return <div className="an"><div className="an-skeleton" role="status">טוען דירוגים מגוגל…</div></div>
+  if (st.phase === 'loading') return <Loading />
   if (st.phase === 'setup') return <div className="an"><Setup state={st} returned={returned} onRetry={load} /><Bing /></div>
   if (st.phase === 'error') return <div className="an"><section className="an-setup"><h3>הדירוגים לא נטענו</h3><p className="an-error" role="alert">{st.message}</p><button type="button" className="se-btn" onClick={load}>ניסיון נוסף</button></section></div>
 
-  const c = D.totals.cur, p = D.totals.prev
-  const tiles = [
-    ['קליקים מגוגל', num(c.clicks), <Change key="a" cur={c.clicks} prev={p?.clicks} />, 'כמה פעמים לחצו על האתר בתוצאות החיפוש'],
-    ['חשיפות', num(c.impressions), <Change key="b" cur={c.impressions} prev={p?.impressions} />, 'כמה פעמים האתר הופיע בתוצאות החיפוש'],
-    ['אחוז הקלקה', pct(c.ctr), <Change key="c" cur={c.ctr} prev={p?.ctr} />, 'מתוך מי שראה את האתר, כמה לחצו'],
-    ['מיקום ממוצע', pos(c.position), <Change key="d" cur={c.position} prev={p?.position} position />, 'נמוך יותר הוא טוב יותר. 1 עד 10 הוא העמוד הראשון'],
-    ['חיפושים בעמוד הראשון', num(D.firstPage.cur), <Change key="e" cur={D.firstPage.cur} prev={D.firstPage.prev} />, `מתוך ${num(D.firstPage.all)} חיפושים שבהם האתר הופיע`],
-  ]
+  const hits = D.money.filter((m) => m.hit), misses = D.money.filter((m) => !m.hit), move = D.movers.up.length + D.movers.down.length > 0
   return (
     <div className="an" aria-busy={st.phase === 'refresh'}>
-      <header className="an-top">
+      <header className="se-head">
         <div><h3 className="an-title">דירוגים בגוגל</h3><span className="an-sub">{day(D.range.start)} עד {day(D.range.end)}, מול התקופה הקודמת. גוגל מסכם כל יום באיחור של כשלושה ימים.</span></div>
-        <button type="button" className="se-btn" onClick={() => navigator.clipboard.writeText(reportText(D)).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2500) }).catch(() => setCopied(false))}>{copied ? 'הועתק' : 'העתקת הנתונים'}</button>
-        <div className="an-seg" role="group" aria-label="תקופה">{DAYS.map(([d, l]) => <button key={d} type="button" aria-pressed={days === d} className={days === d ? 'is-on' : ''} onClick={() => setDays(d)}>{l}</button>)}</div>
+        <button type="button" className="se-btn is-quiet" onClick={() => navigator.clipboard.writeText(reportText(D)).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2500) }).catch(() => setCopied(false))}>{copied ? 'הועתק' : 'העתקת הנתונים'}</button>
+        <div className="se-days" role="group" aria-label="תקופה">{DAYS.map(([d, l]) => <button key={d} type="button" aria-pressed={days === d} onClick={() => setDays(d)}>{l}</button>)}</div>
       </header>
-
       {returned === 'ok' && <p className="se-ok" role="status">החיבור לגוגל הצליח</p>}
-      <section className="an-metrics se-metrics">{tiles.map(([l, v, ch, tip]) => (
-        <div key={l} className="an-metric"><span className="an-metric__label">{l}</span><span className="an-metric__value">{v}</span><span className="an-metric__foot">{ch}</span><span className="se-tip">{tip}</span></div>))}
-      </section>
+      <nav className="se-tabs" aria-label="תצוגות">{VIEWS.map(([k, l]) => <button key={k} type="button" aria-pressed={view === k} onClick={() => setView(k)}>{l}</button>)}</nav>
 
-      <Focus />
-
-      {D.split && <Section title="מי חיפש אתכם, ומי חיפש שירות" sub={D.split.by === 'google' ? 'לפי החלוקה של גוגל. השורה השנייה היא מה שהקידום מביא' : 'לפי מילות החיפוש שגוגל מציג. חיפושים נדירים שהוא מסתיר לא נכללים'}>
-        <div className="se-scroll is-cards"><table className="an-table">
-          <thead><tr><th>סוג</th><th className="is-num">קליקים</th><th className="is-num">שינוי</th><th className="is-num">חשיפות</th><th className="is-num">מיקום</th></tr></thead>
-          <tbody>{[['brand', 'חיפשו את השם: קורקוס, ראיתה'], ['service', 'חיפשו שירות: בניית וילה, פיקוח']].map(([k, t]) => { const x = D.split[k]; return <tr key={k}><td className="an-td-main">{t}</td><td data-l="קליקים" className="is-num">{num(x.cur.clicks)}</td><td data-l="שינוי" className="is-num">{x.prev && <Change cur={x.cur.clicks} prev={x.prev.clicks} />}</td><td data-l="חשיפות" className="is-num">{num(x.cur.impressions)}</td><td data-l="מיקום" className="is-num">{x.cur.impressions ? pos(x.cur.position) : '—'}</td></tr> })}</tbody>
-        </table></div>
+      {/* שלוש התצוגות נשארות טעונות: בדיקת אינדקס שרצה לא נעצרת כשעוברים תצוגה */}
+      <div className="se-view" hidden={view !== 'now'}>
+      <Trend totals={D.totals} series={D.series} prev={D.seriesPrev} />
+      <div className="se-half">
+        {D.bands && <Section title="איפה החיפושים עומדים"><Bands bands={D.bands} /></Section>}
+        {D.split && <Section title="מי חיפש אתכם, ומי חיפש שירות" sub={D.split.by === 'google' ? 'לפי החלוקה של גוגל' : 'לפי החיפושים שגוגל מציג. חיפושים נדירים לא נכללים'}><Split split={D.split} /></Section>}
+      </div>
+      {move && <div className="se-half">{[['עלו הכי הרבה', D.movers.up], ['ירדו הכי הרבה', D.movers.down]].map(([t, l]) => <Section key={t} title={t}>
+        {l.length === 0 ? <p className="an-empty">אין בתקופה הזו</p> : l.map((q) => <div key={q.key} className="se-go"><span>{q.key}</span><span className="se-was">היה {pos(q.prev.position)}</span><Rank v={q.position} /><Change cur={q.position} prev={q.prev.position} position /></div>)}
+      </Section>)}</div>}
+      {D.ai && <Section title="תשובות ה-AI של גוגל" sub="הופעות של האתר בתוך AI Overviews ו-AI Mode">
+        <div className="se-ai"><span><i>חשיפות</i><b>{num(D.ai.cur.impressions)}</b><Change cur={D.ai.cur.impressions} prev={D.ai.prev?.impressions} /></span><span><i>קליקים</i><b>{num(D.ai.cur.clicks)}</b><Change cur={D.ai.cur.clicks} prev={D.ai.prev?.clicks} /></span></div>
+        {D.ai.pages.map((x) => <div key={x.key} className="an-row"><PageLink path={x.key} /><b>{num(x.impressions)}</b></div>)}
       </Section>}
 
+      </div>
+
+      <div className="se-view" hidden={view !== 'searches'}>
+      <Focus />
+
       <Section title="החיפושים החשובים לעסק" sub="לכל חיפוש עמוד אחד שאמור להופיע">
-        <div className="se-scroll is-cards"><table className="an-table">
+        {hits.length > 0 && <div className="se-scroll is-cards"><table className="an-table">
           <thead><tr><th>חיפוש</th><th className="is-num">מיקום</th><th className="is-num">שינוי</th><th className="is-num">חשיפות</th><th className="is-num">קליקים</th><th>העמוד שמופיע</th></tr></thead>
-          <tbody>{D.money.map((m) => <tr key={m.query} className={m.hit ? '' : 'is-empty'}>
+          <tbody>{hits.map((m) => <tr key={m.query}>
             <td className="an-td-main">{m.query}</td><td data-l="מיקום" className="is-num"><Rank v={m.hit?.position} /></td>
             <td data-l="שינוי" className="is-num">{m.hit?.prev && <Change cur={m.hit.position} prev={m.hit.prev.position} position />}</td>
             <td data-l="חשיפות" className="is-num">{m.hit ? num(m.hit.impressions) : '—'}</td><td data-l="קליקים" className="is-num">{m.hit ? num(m.hit.clicks) : '—'}</td>
             <td className="is-page">{m.hit ? <><PageLink path={m.page} />{m.wrongPage && <span className="se-warn">אמור להיות <bdi dir="ltr">{m.target}</bdi></span>}</> : <span className="an-dim">לא נרשמו חשיפות בתקופה</span>}</td>
           </tr>)}</tbody>
-        </table></div>
+        </table></div>}
+        {misses.length > 0 && <p className="se-none"><b>{misses.length} חיפושים שבהם האתר עוד לא הופיע בתקופה</b>{misses.map((m) => m.query).join(', ')}</p>}
       </Section>
-
-      <Section title="לאורך זמן"><Chart series={D.series} prev={D.seriesPrev} /></Section>
 
       {/* במסך רחב שתי הטבלאות זו לצד זו, בצר זו מתחת לזו */}
       <div className="se-pair">
@@ -289,34 +239,22 @@ export default function SearchTab() {
       {D.unclicked.length > 0 && <Section title="רואים ולא לוחצים" sub="בעמוד הראשון עם מעט קליקים: כותרת לשיפור, או תשובת AI מעל התוצאות"><Queries rows={D.unclicked} page={false} /></Section>}
       </div>
 
-      {(D.movers.up.length > 0 || D.movers.down.length > 0) && <div className="an-cols">
-        {[['עלו הכי הרבה', D.movers.up], ['ירדו הכי הרבה', D.movers.down]].map(([t, l]) => <Section key={t} title={t}>
-          {l.length === 0 ? <p className="an-empty">אין בתקופה הזו</p> : l.map((q) => <div key={q.key} className="an-row"><span>{q.key}</span><span className="se-move"><bdi dir="ltr">{pos(q.prev.position)} → {pos(q.position)}</bdi> <Change cur={q.position} prev={q.prev.position} position /></span></div>)}
-        </Section>)}
-      </div>}
-
-      {D.ai && <Section title="תשובות ה-AI של גוגל" sub="הופעות של האתר בתוך AI Overviews ו-AI Mode">
-        <div className="se-ai"><span><i>חשיפות</i><b>{num(D.ai.cur.impressions)}</b><Change cur={D.ai.cur.impressions} prev={D.ai.prev?.impressions} /></span><span><i>קליקים</i><b>{num(D.ai.cur.clicks)}</b><Change cur={D.ai.cur.clicks} prev={D.ai.prev?.clicks} /></span></div>
-        {D.ai.pages.map((x) => <div key={x.key} className="an-row"><PageLink path={x.key} /><b>{num(x.impressions)}</b></div>)}
-      </Section>}
-
       {D.competing.length > 0 && <Section title="עמודים שלנו שמתחרים זה בזה" sub="שני עמודים על אותו חיפוש מחלישים אחד את השני">
         {D.competing.map((x) => <div key={x.query} className="se-comp"><b>{x.query}</b>{x.pages.map((g) => <span key={g.path}><PageLink path={g.path} /> <span className="an-dim">מיקום {pos(g.position)}, {num(g.impressions)} חשיפות</span></span>)}</div>)}
       </Section>}
 
-      <div className="se-pair">
       <Section title="כל החיפושים" sub={`${num(D.firstPage.all)} חיפושים בתקופה${D.firstPage.all > D.queries.length ? `, מוצגים ${D.queries.length} המובילים` : ''}`}>
         <input className="an-search" value={find} onChange={(e) => setFind(e.target.value)} placeholder="חיפוש ברשימה" aria-label="חיפוש ברשימת החיפושים" />
-        {list.length ? <Queries rows={more || find ? list : list.slice(0, 20)} /> : <p className="an-empty">אין חיפוש כזה בתקופה</p>}
-        {!more && !find && list.length > 20 && <button type="button" className="se-btn" onClick={() => setMore(true)}>להציג את כל {list.length}</button>}
+        {list.length ? <Queries key={find ? 'f' : 'all'} rows={list} cap={find ? 200 : 12} /> : <p className="an-empty">אין חיפוש כזה בתקופה</p>}
       </Section>
 
-      <Section title="עמודים לפי חשיפות"><div className="se-scroll"><table className="an-table">
-        <thead><tr><th>עמוד</th><th className="is-num">מיקום</th><th className="is-num">שינוי</th><th className="is-num">חשיפות</th><th className="is-num">קליקים</th><th className="is-num">אחוז הקלקה</th></tr></thead>
-        <tbody>{D.pages.slice(0, 25).map((g) => <tr key={g.key}><td><PageLink path={g.key} /></td><td className="is-num"><Rank v={g.position} /></td><td className="is-num">{g.prev && <Change cur={g.position} prev={g.prev.position} position />}</td><td className="is-num">{num(g.impressions)}</td><td className="is-num">{num(g.clicks)}</td><td className="is-num">{pct(g.ctr)}</td></tr>)}</tbody>
-      </table></div></Section>
-
       </div>
+
+      <div className="se-view" hidden={view !== 'pages'}>
+      <Section title="עמודים לפי חשיפות"><div className="se-scroll is-cards"><table className="an-table">
+        <thead><tr><th>עמוד</th><th className="is-num">מיקום</th><th className="is-num">שינוי</th><th className="is-num">חשיפות</th><th className="is-num">קליקים</th><th className="is-num">אחוז הקלקה</th></tr></thead>
+        <tbody>{D.pages.slice(0, 25).map((g) => <tr key={g.key}><td className="an-td-main"><PageLink path={g.key} /></td><td data-l="מיקום" className="is-num"><Rank v={g.position} /></td><td data-l="שינוי" className="is-num">{g.prev && <Change cur={g.position} prev={g.prev.position} position />}</td><td data-l="חשיפות" className="is-num">{num(g.impressions)}</td><td data-l="קליקים" className="is-num">{num(g.clicks)}</td><td data-l="הקלקה" className="is-num">{pct(g.ctr)}</td></tr>)}</tbody>
+      </table></div></Section>
 
       <IndexState />
       <Bing />
@@ -325,6 +263,7 @@ export default function SearchTab() {
         <Section title="מפות אתר">{D.sitemaps.length ? D.sitemaps.map((s) => <div key={s.path} className="an-row"><bdi dir="ltr" className="se-page">{s.path.replace(/^https?:\/\/[^/]+/, '')}</bdi><span className={s.errors ? 'an-delta is-bad' : ''}>{s.errors ? `${s.errors} שגיאות` : `נקראה ${day(s.read)}`}</span></div>) : <p className="an-empty">אין מידע</p>}</Section>
       </div>
       <Account via={D.via} account={D.account} onChange={load} />
+      </div>
     </div>
   )
 }

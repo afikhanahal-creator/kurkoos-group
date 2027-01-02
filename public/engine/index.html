@@ -1999,7 +1999,6 @@ body:not([data-v176v="gallery"]):not([data-v176v="photos"]) #appviews :is(h1,h2,
 .v178open canvas{width:100%;height:100%;display:block}
 .v178c figcaption b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font:600 16px/1.3 Almoni,Heebo,sans-serif;color:#07293a}
 .v178a{display:flex;gap:8px}.v178a .px-btn{flex:0 0 auto}.v178a .v178del{margin-inline-start:auto}
-@media (max-width:560px){.v178a{flex-wrap:wrap}}
 .v178a .px-btn{min-height:40px}
 .v178a .v178del{color:#58606e}.v178a .v178del:is(:hover,:focus-visible){color:#a90b0c}.v178a .pri{flex:1 1 auto}
 .v178empty{padding:28px 20px;border:1px dashed #cbd2db;border-radius:16px;text-align:center;background:#fff}
@@ -23832,20 +23831,26 @@ window.fetch=async function(input,init){const u=typeof input==='string'?input:(i
  try{const hit=await c.match(u);if(hit){STATS.hits++;if(m==='swr'){realFetch(input,init).then(r=>{if(r&&r.ok)c.put(u,r.clone()).catch(()=>{})}).catch(()=>{})}return hit}}catch(e){}
  const r=await realFetch(input,init);try{if(r&&r.ok&&r.status===200)c.put(u,r.clone()).catch(()=>{})}catch(e){}STATS.miss++;return r};
 // ---- 3. thumbnails that survive a reload
-let dbP=null;function tdb(){if(!('indexedDB' in window))return Promise.resolve(null);if(!dbP)dbP=new Promise(res=>{try{const r=indexedDB.open('kurkoos_thumbs',1);r.onupgradeneeded=()=>{const s=r.result.createObjectStore('t',{keyPath:'k'});s.createIndex('t','t')};r.onsuccess=()=>res(r.result);r.onerror=()=>res(null);r.onblocked=()=>res(null)}catch(e){res(null)}});return dbP}
+let dbP=null;function tdb(){if(!('indexedDB' in window))return Promise.resolve(null);if(!dbP)dbP=new Promise(res=>{try{const r=indexedDB.open('kurkoos_thumbs',2);r.onupgradeneeded=()=>{/* 2: the copies of version 1 were small, and stayed after a design changed */if(r.result.objectStoreNames.contains('t'))r.result.deleteObjectStore('t');const s=r.result.createObjectStore('t',{keyPath:'k'});s.createIndex('t','t')};r.onsuccess=()=>res(r.result);r.onerror=()=>res(null);r.onblocked=()=>res(null)}catch(e){res(null)}});return dbP}
 function tget(k){return tdb().then(db=>db?new Promise(res=>{try{const q=db.transaction('t').objectStore('t').get(k);q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null)}catch(e){res(null)}}):null)}
-function tput(k,blob){return tdb().then(db=>{if(!db)return;try{db.transaction('t','readwrite').objectStore('t').put({k,blob,t:Date.now()});STATS.stored++}catch(e){}})}
+function tput(k,blob,w){return tdb().then(db=>{if(!db)return;try{db.transaction('t','readwrite').objectStore('t').put({k,blob,w,t:Date.now()});STATS.stored++}catch(e){}})}
 function tprune(){tdb().then(db=>{if(!db)return;try{const idx=db.transaction('t','readwrite').objectStore('t').index('t');const lim=Date.now()-45*DAY;idx.openCursor(IDBKeyRange.upperBound(lim)).onsuccess=e=>{const c=e.target.result;if(c){c.delete();c.continue()}}}catch(e){}})}
-function sizeFor(cv){const w=cv.clientWidth?Math.round(cv.clientWidth*2):216;return [w,Math.round(w*1.25)]}
-function drawBlob(cv,blob){return (window.createImageBitmap?createImageBitmap(blob):Promise.reject()).then(bm=>{const [w,h]=sizeFor(cv);cv.width=w;cv.height=h;cv.getContext('2d').drawImage(bm,0,0,w,h);bm.close&&bm.close();return true}).catch(()=>new Promise(res=>{const i=new Image();i.onload=()=>{const [w,h]=sizeFor(cv);cv.width=w;cv.height=h;cv.getContext('2d').drawImage(i,0,0,w,h);URL.revokeObjectURL(i.src);res(true)};i.onerror=()=>res(false);i.src=URL.createObjectURL(blob)}))}
-function store(cv,k){try{if(!cv.width)return;cv.toBlob(b=>{if(b)tput(k,b)},'image/jpeg',.82)}catch(e){}}
+// the real pixels of this screen (a phone has three to a point), never more than the post itself has
+function sizeFor(cv){const w=Math.min(1080,Math.round((cv.clientWidth||108)*Math.min(3,Math.max(2,window.devicePixelRatio||1))));return [w,Math.round(w*1.25)]}
+function put(cv,im){const [w,h]=sizeFor(cv);cv.width=w;cv.height=h;const x=cv.getContext('2d');x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.drawImage(im,0,0,w,h);cv.classList.add('painted')}
+function drawBlob(cv,blob){return (window.createImageBitmap?createImageBitmap(blob):Promise.reject()).then(bm=>{put(cv,bm);bm.close&&bm.close();return true}).catch(()=>new Promise(res=>{const i=new Image();i.onload=()=>{put(cv,i);URL.revokeObjectURL(i.src);res(true)};i.onerror=()=>res(false);i.src=URL.createObjectURL(blob)}))}
+// the copy is made from the full drawing, at least 640 wide, so it is sharp in every list
+function store(cv,k,p,s){try{const b=bigOf(p,s),w=Math.max(640,sizeFor(cv)[0]),c=document.createElement('canvas');c.width=w;c.height=Math.round(w*1.25);const x=c.getContext('2d');x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.drawImage(b,0,0,c.width,c.height);c.toBlob(bl=>{c.width=c.height=0;if(bl)tput(k,bl,w)},'image/jpeg',.9)}catch(e){}}
 if(typeof paintOne==='function'&&typeof sigOf==='function'&&typeof thumb==='function'){const orig=paintOne;paintOne=function(cv){
  if(!cv||!cv.dataset||!cv.dataset.tp)return orig.apply(this,arguments);
  const p=AG.posts.find(x=>x.id===cv.dataset.tp);if(!p)return orig.apply(this,arguments);
- const s=+(cv.dataset.s||0);const k=sigOf(p,s);
- if(TC.has(k)){thumb(cv,p,s);return}
- tget(k).then(rec=>{if(!cv.isConnected)return;if(rec&&rec.blob){STATS.thumbHit++;return drawBlob(cv,rec.blob).then(ok=>{if(!ok)orig(cv)})}
-  STATS.thumbMiss++;return ensureImgs(p).then(()=>{if(!cv.isConnected)return;thumb(cv,p,s);store(cv,k)})}).catch(()=>orig(cv))}}
+ const s=+(cv.dataset.s||0);
+ if(TC.has(sigOf(p,s))){thumb(cv,p,s);return}
+ // a ready post is drawn from its layers, and a better drawing does not change the post. Its copy is kept under the signature of the drawing
+ // (V252), so a new face or logo replaces it. While the signatures are not here (null) no copy is used or kept
+ let k=null;
+ Promise.resolve(window.__stackSign?__stackSign(p):'').then(d=>{k=d===null?null:sigOf(p,s)+'|'+d;return k&&tget(k)}).then(rec=>{if(!cv.isConnected)return;if(rec&&rec.blob&&(rec.w||0)+2>=sizeFor(cv)[0]){STATS.thumbHit++;return drawBlob(cv,rec.blob).then(ok=>{if(!ok)orig(cv)})}
+  STATS.thumbMiss++;return ensureImgs(p).then(()=>{if(!cv.isConnected)return;thumb(cv,p,s);if(k)store(cv,k,p,s)})}).catch(()=>orig(cv))}}
 // a saved edit invalidates by signature (the key changes), old entries age out
 setTimeout(tprune,15000);
 })();
@@ -33668,7 +33673,7 @@ const make = (x, i) => ({
   created: new Date((x.set === 'shl' ? T0 + 8 * 864e5 : x.set === 'lead' ? T0 + 7 * 36e5 : T0) - i * 1000).toISOString(), upd: new Date(T0).toISOString(),
 })
 async function addAll() {
-  const list = await kcJson('studio/stack/engine.json'), have = new Set(AG.posts.map((p) => p.id))
+  const list = await ready(), have = new Set(AG.posts.map((p) => p.id))
   window.__stackGlow = new Set(list.filter((x) => x.glow).map((x) => 'stk_' + x.id)) // Afik posts with a neon green mark
   window.__stackAdd = new Map(list.filter((x) => x.add).map((x) => ['stk_' + x.id, x.add])) // the day each one joined
   const add = list.map(make).filter((p) => !have.has(p.id) && SYNC.h[p.id] !== 'x')
@@ -33685,13 +33690,16 @@ async function addAll() {
   }
   if (add.length) { add.forEach((p) => { SYNC.h[p.id] = 'new' }); AG.posts.unshift(...add) }
   if (add.length || told || drew) saveAgent()
-  pics = new Map(list.filter((x) => x.pic || x.draw).map((x) => ['stk_' + x.id, x.pic || x.draw])); setTimeout(() => redraw().catch((e) => console.warn('stack queue', e)), 6000)
+  setTimeout(() => redraw().catch((e) => console.warn('stack queue', e)), 6000)
   return add.length + told + drew
 }
 // a post drawn from its layers that waits in the queue keeps a ready picture on the server. When the drawing changed since (a better face, a fixed
 // logo) the picture is made again, so what goes out is what the calendar shows. A post whose design was edited by hand keeps its picture
-let pics = new Map()
-window.__stackPic = (p) => isStk(p) && !p.fx.stk.html && !p.fx.stk.img && pics.get(p.id) || ''
+let pics = null, got = null
+const ready = () => got || (got = kcJson('studio/stack/engine.json').then((l) => { pics = new Map(l.filter((x) => x.pic || x.draw).map((x) => ['stk_' + x.id, x.pic || x.draw])); return l }).catch((e) => { got = null; throw e }))
+// what the small copies of V111 are kept under: the drawing's signature, '' for a post that is not drawn here, null when it is not known yet
+window.__stackSign = (p) => !isStk(p) || p.fx.stk.html || p.fx.stk.img ? '' : pics ? pics.get(p.id) || '' : ready().then(() => pics.get(p.id) || '', () => null)
+window.__stackPic = (p) => isStk(p) && !p.fx.stk.html && !p.fx.stk.img && pics && pics.get(p.id) || ''
 async function redraw() {
   const X = window.__v177; if (window.__ENGINE_HOST !== 'site' || !X) return 0; let n = 0
   for (const it of [...APP.sched.items]) {

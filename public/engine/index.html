@@ -27930,7 +27930,7 @@ async function enqueue(it,force,atNow){if(!ON_SITE()||!want(it)||!it.at)return;
  if(!nets.length){it.pub.state='nochannel';it.pub.err='אין ערוץ מחובר של '+BRAND_HE[brand];try{saveSched(it)}catch(e){}return}
  const upd=video?'reel:'+reelUrl(it):String(p.upd||'')+'|'+(p.slide||0);
  try{
-  if(force||!it.pub.media||it.pub.mupd!==upd){it.pub.media=video?reelUrl(it):await renderJpeg(p);it.pub.mupd=upd}
+  if(force||!it.pub.media||it.pub.mupd!==upd){it.pub.media=video?reelUrl(it):await renderJpeg(p);it.pub.mupd=upd;if(!video&&window.__stackPic)it.pub.pic=__stackPic(p)}
   if(!it.at||!it.pub.on||!APP.sched.items.some(i=>i.id===it.id))return; // taken off while its picture was being made
   const at=atNow?new Date():new Date(it.at.length===16?it.at+':00':it.at);
   const d=await call('enqueue',{items:[{item_id:it.id,post_id:p?p.id:null,brand,media_kind:video?'video':'image',title:(video&&nets.includes('yt')&&it.ytTitle||it.label||'').slice(0,100),label:(it.label||'').slice(0,120),at:at.toISOString(),nets,link:it.link||linkIn(it,brand),text_fb:itemText(it,'fb'),text_ig:itemText(it,'ig'),media_url:it.pub.media}]});
@@ -33685,8 +33685,23 @@ async function addAll() {
   }
   if (add.length) { add.forEach((p) => { SYNC.h[p.id] = 'new' }); AG.posts.unshift(...add) }
   if (add.length || told || drew) saveAgent()
+  pics = new Map(list.filter((x) => x.pic || x.draw).map((x) => ['stk_' + x.id, x.pic || x.draw])); setTimeout(() => redraw().catch((e) => console.warn('stack queue', e)), 6000)
   return add.length + told + drew
 }
+// a post drawn from its layers that waits in the queue keeps a ready picture on the server. When the drawing changed since (a better face, a fixed
+// logo) the picture is made again, so what goes out is what the calendar shows. A post whose design was edited by hand keeps its picture
+let pics = new Map()
+window.__stackPic = (p) => isStk(p) && !p.fx.stk.html && !p.fx.stk.img && pics.get(p.id) || ''
+async function redraw() {
+  const X = window.__v177; if (window.__ENGINE_HOST !== 'site' || !X) return 0; let n = 0
+  for (const it of [...APP.sched.items]) {
+    if (!it.at || it.reel || !(it.pub && it.pub.on && it.pub.state === 'queued') || Date.parse(it.at) < Date.now() + 6e5) continue
+    const k = __stackPic(itemPost(it)); if (!k || it.pub.pic === k) continue
+    await X.enqueue(it, true); n++
+  }
+  return n
+}
+window.__stackRedraw = redraw
 let tries = 0
 ;(function wait() {
   // only after the posts of the cloud are in: a post that was deleted or edited on another device is known by then

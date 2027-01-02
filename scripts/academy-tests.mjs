@@ -543,6 +543,10 @@ await t('S109 every font that can be chosen has a file for plain and for bold te
 await t('S110 the tape of a question has names of its own: it once took over the bar at the top of a lesson, which is also called tp', async () => {
   const at = (f) => readFileSync(new URL(`../src/pages/academy/${f}`, import.meta.url), 'utf8'); assert.match(at('Ask.jsx'), /className=\{`mtr\$/); assert.match(at('full.css'), /\.tp-b/); assert.ok(!/\.tp[-.\s{]/.test(at('play.css')), 'play.css is loaded last and does not touch the bar')
 })
+await t('S112 the practice opens with its button: it comes before everything that only explains, and the reason for the level is said once', () => {
+  const s = readFileSync(new URL('../src/pages/academy/Train.jsx', import.meta.url), 'utf8'), l = s.slice(s.indexOf('function Level('), s.indexOf('const Stairs')), at = (x) => { const i = l.indexOf(x); assert.ok(i > 0, x); return i }
+  const go = at("'מתחילים סיבוב'"); for (const x of ['"tr-ask"', '"tr-ch"', 'className="tr-got"', '"tr-why"']) assert.ok(at(x) > go, x); assert.ok(at('"tr-facts"') < go); assert.equal(s.split('"tr-why"').length, 2)
+})
 await t('S111 the home page offers to hear: what was stopped in the middle first, only chapters that are open, and nothing when there is no recording', async () => {
   const { hearNext: H } = await import('../src/lib/academy/voice.js'), v = [0, 1].flatMap((u) => [1, 2].map((n) => ({ id: `${n}${u}`, n, u, cues: { open: [0, 100] } })))
   assert.deepEqual(H(v, [1, 2], 2, null), { n: 2, at: 0, left: 200 }); assert.deepEqual(H(v, [1, 2], 2, { n: 1, pi: 1, t: 20 }), { n: 1, at: 120, left: 80 })
@@ -643,4 +647,4 @@ await t('S81 the moments of the mentor: each has a small picture, its own film a
   const act = at('Act.jsx'); assert.match(act, /calm\(el\)/); assert.match(act, /saveData/); assert.match(act, /muted playsInline/); assert.ok(!/<video[^>]* loop/.test(act)); assert.match(act, /aria-hidden="true"/)
 })
 
-console.log(`${n}/111 passed`)
+console.log(`${n}/112 passed`)

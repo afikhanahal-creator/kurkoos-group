@@ -34,7 +34,7 @@
 .svp-day span { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; transition: background-color 0.15s ease; }
 .svp .svp-day.is-out { color: var(--adm-muted); }
 .svp .svp-day:disabled, .svp .svp-hour:disabled { color: var(--adm-muted); opacity: 0.5; font-weight: 500; cursor: default; }
-.svp-day.is-today span { color: var(--color-accent); font-weight: 800; }
+.svp-day.is-today span { color: var(--color-accent); font-weight: 700; }
 .adm[data-theme='dark'] .svp-day.is-today span { color: #ff9d9e; }
 .svp .svp-day.is-sel span { background: var(--adm-act); color: var(--adm-act-ink); font-weight: 700; }
 .svp .svp-day:focus-visible { outline: 0; }
@@ -55,7 +55,7 @@
 .svp-lab i { width: 16px; height: 16px; border-radius: 5px; background: var(--svp-rec); }
 .svp-hours { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
 .svp .svp-hour { position: relative; height: 42px; padding: 0; border-radius: 12px; font-size: 1rem; font-weight: 600; transition: background-color 0.15s ease; }
-.svp .svp-hour.is-rec { background: var(--svp-rec); font-weight: 800; }
+.svp .svp-hour.is-rec { background: var(--svp-rec); font-weight: 700; }
 .svp .svp-hour.is-sel { background: var(--adm-act); color: var(--adm-act-ink); }
 .svp-hours + .svp-lab { margin-top: 0.7rem; }
 .svp-mins { display: grid; grid-template-columns: repeat(4, 1fr); padding: 3px; border-radius: 13px; background: var(--svp-soft); }

@@ -102,6 +102,11 @@ export function competing(byQuery) {
   return out.sort((a, b) => b.impressions - a.impressions).slice(0, 10)
 }
 
+/** How many searches stand at each place: 1 to 3, the rest of the first page, the second page, further. prev is null when there is no earlier period */
+export function bandsOf(raw) {
+  const count = (rows) => { const o = { top: 0, first: 0, second: 0, far: 0 }; for (const r of rows || []) o[r.position <= 3 ? 'top' : r.position <= 10 ? 'first' : r.position <= 20 ? 'second' : 'far']++; return o }
+  return { cur: count(raw.queries), prev: raw.queriesPrev?.length ? count(raw.queriesPrev) : null }
+}
 /** Searches by the name of the company apart from searches for a service. Only the second kind is what SEO brings.
     Google's own split when it answers with numbers; otherwise by the words of the searches it shows, and then the rare searches it hides are missing (`by: 'words'`) */
 export function brandSplit(raw) {
@@ -127,7 +132,7 @@ export function build(raw) {
     devices: (raw.devices || []).map((r) => ({ key: r.keys[0], ...one(r) })),
     // null = Google did not answer this question for the property; it is not zero
     ai: raw.ai ? { cur: one(raw.ai[0]), prev: raw.aiPrev?.[0] ? one(raw.aiPrev[0]) : null, pages: (raw.aiPages || []).map((r) => ({ key: pathOf(r.keys[0]), ...one(r) })).slice(0, 15) } : null,
-    split: brandSplit(raw),
+    split: brandSplit(raw), bands: bandsOf(raw),
     sitemaps: (raw.sitemaps || []).map((s) => ({ path: s.path, read: s.lastDownloaded || null, pending: !!s.isPending, errors: +s.errors || 0, warnings: +s.warnings || 0 })),
   }
 }

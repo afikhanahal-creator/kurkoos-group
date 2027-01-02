@@ -67,7 +67,9 @@ if ((todo.length && !noNet) || out) {
   await b.close(); srv.close()
 }
 
-const list = posts.map((p) => ({ id: p.id, set: p.set, date: p.date, cat: p.cat, head: p.head, sub: sub(p).replace(/\s*\n\s*/g, ' '), cta: p.cta, fb: fb(p), ig: ig(p), ...(p.glow ? { glow: 1 } : {}), ...(live(p) ? { fmt: p.fmt } : !flat(p) && noNet && done[p.id]?.sum != sum(p) ? { draw: sum(p) } : { img: flat(p) || done[p.id].url }), ...(flat(p) ? { flat: 1 } : {}), ...(!flat(p) && !/i\/\w+\.webp/.test(p.html) ? { ill: 1 } : {}), ...(guide(p) ? { guide: guide(p) } : {}), ...(proj(p) ? { proj: proj(p) } : {}), ...(p.chk ? { chk: p.chk } : {}) })).sort((x, y) => x.date < y.date ? -1 : 1)
+// the day a post joined the engine: written once and kept, so the screen can sort from new to old
+const added = new Map(read(dir + 'engine.json', []).map((p) => [p.id, p.add])), today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Jerusalem' })
+const list = posts.map((p) => ({ id: p.id, set: p.set, date: p.date, add: added.get(p.id) || today, cat: p.cat, head: p.head, sub: sub(p).replace(/\s*\n\s*/g, ' '), cta: p.cta, fb: fb(p), ig: ig(p), ...(p.glow ? { glow: 1 } : {}), ...(live(p) ? { fmt: p.fmt } : !flat(p) && noNet && done[p.id]?.sum != sum(p) ? { draw: sum(p) } : { img: flat(p) || done[p.id].url }), ...(flat(p) ? { flat: 1 } : {}), ...(!flat(p) && !/i\/\w+\.webp/.test(p.html) ? { ill: 1 } : {}), ...(guide(p) ? { guide: guide(p) } : {}), ...(proj(p) ? { proj: proj(p) } : {}), ...(p.chk ? { chk: p.chk } : {}) })).sort((x, y) => x.date < y.date ? -1 : 1)
 const bad = list.filter((p) => (!live(p) && !p.draw && !/^https:\/\/res\.cloudinary\.com\//.test(p.img)) || /[–—]|undefined| - /.test(p.fb + p.ig + p.sub) || p.fb.length > 2200 || new RegExp(`${TEL}[^]*${TEL}`).test(p.fb))
 if (bad.length) { console.error('bad posts: ' + bad.map((p) => p.id).join(', ')); process.exit(1) }
 fs.writeFileSync(dir + 'engine.json', '[\n' + list.map((p) => JSON.stringify(p)).join(',\n') + '\n]\n')
